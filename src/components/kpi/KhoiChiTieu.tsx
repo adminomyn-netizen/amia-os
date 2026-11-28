@@ -40,7 +40,9 @@ export function LuoiMoc({ m, ky, ghiChuTienDo }: { m: Moc; ky: Exclude<MaKy, "gi
         <O nhan="Còn thiếu" so={m.chiTieu == null ? "—" : dong(m.conThieu)} />
         <O nhan="Tiến độ lũy kế (đáng ra đã đạt)" so={m.chiTieu == null ? "—" : dong(m.luyKe)} phu={ghiChuTienDo} />
         <O nhan="Chênh lệch so với tiến độ" so={m.chiTieu == null ? "—" : `${m.chenh >= 0 ? "+" : "-"}${dong(Math.abs(m.chenh))}`} phu={m.chiTieu == null ? undefined : m.chenh >= 0 ? "đang vượt tiến độ" : "đang thiếu so với tiến độ"} />
-        <O nhan="Cần mỗi ngày còn lại" so={m.canMoiNgay == null ? "—" : dong(m.canMoiNgay)} phu={m.conNgay > 0 ? `còn ${m.conNgay} ${donVi} (không tính hôm nay)` : "kỳ đã hết ngày"} />
+        {ky === "ngay"
+          ? <O nhan="Còn cần hôm nay" so={m.chiTieu == null ? "—" : dong(m.conThieu)} phu="để đủ chỉ tiêu ngày" />
+          : <O nhan="Cần mỗi ngày còn lại" so={m.canMoiNgay == null ? "—" : dong(m.canMoiNgay)} phu={m.conNgay > 0 ? `còn ${m.conNgay} ${donVi} (không tính hôm nay)` : "kỳ đã hết ngày"} />}
       </div>
     </div>
   );

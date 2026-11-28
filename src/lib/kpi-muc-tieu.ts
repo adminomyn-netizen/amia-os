@@ -1,0 +1,180 @@
+import { unstable_cache } from "next/cache";
+import { sb } from "@/lib/db";
+import { congNgay } from "@/lib/dinh-dang";
+import { nguoiChot } from "@/lib/cs-hoa-hong";
+
+/**
+ * KPI mục tiêu doanh số theo ngày (thay sheet "04. KPI mục tiêu/ngày toàn CN" 2024).
+ * Doanh số thực = tiền thu thật theo ngày thu (trừ thẻ tiền), chia cho người chốt theo đúng luật của chính sách hoa hồng (bc_cs_hh_dong + nguoiChot),
+ * nên số ở đây trùng số tính hoa hồng. Mục tiêu do Giám đốc chi nhánh lập đầu tháng (bảng muc_tieu_doanh_so).
+ */
+
+const n = (x: unknown) => Number(x ?? 0) || 0;
+
+export type DongKpi = {
+  id: string; ten: string; chucDanh: string; nhom: string | null; pbId: string | null; pb: string;
+  mucTieu: number | null; ngay: number[]; tong: number;
+};
+export type TienDo = { mucTieu: number; tong: number; pct: number; canDat: number; mucTieuNgay: number; luyKeMucTieu: number; duBao: number; canMoiNgay: number; trangThai: "dat" | "dung" | "sat" | "cham" | "chua" };
+export type BangKpi = {
+  nam: number; thang: number; cn: { id: string; ten: string };
+  ngayThang: string[];      // mọi ngày của tháng, YYYY-MM-DD
+  ngayLe: string[];         // ngày nghỉ lễ (không có mục tiêu)
+  ngayLam: number;          // số ngày làm việc cả tháng
+  ngayQua: number;          // số ngày làm việc đã qua tính cả hôm nay
+  homNay: string;
+  toanCn: { mucTieu: number | null; tong: number; ngay: number[]; chuaGanNguoi: number };
+  phong: { id: string | null; ten: string; mucTieu: number | null; tong: number; ngay: number[]; nguoi: DongKpi[] }[];
+  tongMucTieuNguoi: number;
+};
+
+/** Tiến độ của một dòng (người, phòng hay cả chi nhánh) so với mục tiêu tháng. Mục tiêu ngày = mục tiêu tháng / số ngày làm việc. */
+export function tinhTienDo(mucTieu: number | null, tong: number, b: { ngayLam: number; ngayQua: number }): TienDo {
+  const ngayLam = Math.max(1, b.ngayLam), qua = Math.min(b.ngayQua, ngayLam);
+  const mt = mucTieu ?? 0;
+  const pct = mt > 0 ? tong / mt : 0;
+  const luyKe = mt * qua / ngayLam;
+  const con = ngayLam - qua;
+  const canDat = mt - tong;
+  const duBao = qua > 0 ? tong / qua * ngayLam : 0;
+  const canMoiNgay = con > 0 ? Math.max(0, canDat) / con : Math.max(0, canDat);
+  let trangThai: TienDo["trangThai"] = "chua";
+  if (mt > 0) trangThai = tong >= mt ? "dat" : tong >= luyKe ? "dung" : tong >= luyKe * 0.8 ? "sat" : "cham";
+  return { mucTieu: mt, tong, pct, canDat, mucTieuNgay: mt / ngayLam, luyKeMucTieu: luyKe, duBao, canMoiNgay, trangThai };
+}
+
+type DongRpc = { dong_id: string; hoa_don_id: string; chi_nhanh_id: string; ngay_hd: string; tt: number | string; nguoi: unknown };
+type NguoiRpc = { nv: string; vai: string; tl: number | string };
+
+async function dongNgay(ngay: string, cn: string): Promise<DongRpc[]> {
+  const { data, error } = await sb().rpc("bc_cs_hh_dong", { p_tu: ngay, p_den: ngay, p_cn: cn });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as unknown as DongRpc[];
+}
+const nguoiCua = (r: DongRpc) => nguoiChot(((r.nguoi as NguoiRpc[] | null) ?? []).map((p) => ({ nv: p.nv, vai: p.vai, tl: n(p.tl) })));
+
+async function tinh(nam: number, thang: number, homNay: string, cnId: string): Promise<BangKpi> {
+  const db = sb();
+  const tu = `${nam}-${String(thang).padStart(2, "0")}-01`;
+  const cuoi = congNgay(thang === 12 ? `${nam + 1}-01-01` : `${nam}-${String(thang + 1).padStart(2, "0")}-01`, -1);
+  const ngayThang: string[] = [];
+  for (let d = tu; d <= cuoi; d = congNgay(d, 1)) ngayThang.push(d);
+  const den = homNay < cuoi ? homNay : cuoi;
+  const dsNgayTinh = ngayThang.filter((d) => d <= den);
+
+  const [cnKq, leKq, mtKq, nvKq, pbKq] = await Promise.all([
+    db.from("chi_nhanh").select("id, ten").eq("id", cnId).maybeSingle(),
+    db.from("ngay_le").select("ngay").gte("ngay", tu).lte("ngay", cuoi),
+    db.from("muc_tieu_doanh_so").select("nhan_vien_id, muc_tieu").eq("chi_nhanh_id", cnId).eq("nam", nam).eq("thang", thang),
+    db.from("nhan_vien").select("id, ho_ten, chuc_danh, nhom_hh, phong_ban_id, hoat_dong, chi_nhanh_id").eq("chi_nhanh_id", cnId),
+    db.from("phong_ban").select("id, ten, thu_tu").order("thu_tu"),
+  ]);
+  const ngayLe = (leKq.data ?? []).map((x) => x.ngay as string);
+  const lamViec = ngayThang.filter((d) => !ngayLe.includes(d));
+  const ngayQua = lamViec.filter((d) => d <= homNay).length;
+
+  // Doanh số theo ngày: mỗi ngày một lần gọi, chạy song song từng đợt 8 ngày.
+  const theoNgay = new Map<string, DongRpc[]>();
+  for (let i = 0; i < dsNgayTinh.length; i += 8) {
+    const dot = dsNgayTinh.slice(i, i + 8);
+    const kq = await Promise.all(dot.map((d) => dongNgay(d, cnId)));
+    dot.forEach((d, k) => theoNgay.set(d, kq[k]));
+  }
+
+  const idx = new Map(ngayThang.map((d, i) => [d, i]));
+  const homNv = new Map<string, number[]>();
+  const toan = ngayThang.map(() => 0);
+  let chuaGan = 0;
+  for (const [d, rows] of theoNgay) {
+    const i = idx.get(d)!;
+    for (const r of rows) {
+      const tt = n(r.tt); toan[i] += tt;
+      const ng = nguoiCua(r);
+      if (!ng.length) { chuaGan += tt; continue; }
+      for (const p of ng) {
+        const a = homNv.get(p.nv) ?? ngayThang.map(() => 0);
+        a[i] += tt * p.tl / 100; homNv.set(p.nv, a);
+      }
+    }
+  }
+  for (const a of homNv.values()) for (let i = 0; i < a.length; i++) a[i] = Math.round(a[i]);
+
+  const mtNv = new Map<string, number>(); let mtCn: number | null = null;
+  for (const x of mtKq.data ?? []) { if (x.nhan_vien_id) mtNv.set(x.nhan_vien_id, n(x.muc_tieu)); else mtCn = n(x.muc_tieu); }
+  const pb = new Map((pbKq.data ?? []).map((p) => [p.id, p.ten]));
+  const thuTuPb = new Map((pbKq.data ?? []).map((p, i) => [p.id, i]));
+
+  const ds: DongKpi[] = [];
+  for (const x of nvKq.data ?? []) {
+    const ngay = homNv.get(x.id) ?? ngayThang.map(() => 0);
+    const tong = ngay.reduce((s, v) => s + v, 0);
+    const coMt = mtNv.has(x.id);
+    const thuoc = x.hoat_dong && (x.nhom_hh === "tu_van" || x.nhom_hh === "tri_lieu" || x.nhom_hh === "telesale");
+    if (!coMt && tong === 0 && !thuoc) continue;
+    ds.push({ id: x.id, ten: x.ho_ten.replace(/^MSC[.\-A-Z0-9]*\.\s*/, ""), chucDanh: x.chuc_danh ?? "", nhom: x.nhom_hh, pbId: x.phong_ban_id, pb: x.phong_ban_id ? pb.get(x.phong_ban_id) ?? "Chưa xếp phòng" : "Chưa xếp phòng", mucTieu: coMt ? mtNv.get(x.id)! : null, ngay, tong });
+  }
+  // Người có doanh số nhưng không thuộc chi nhánh này (nhân viên chuyển chi nhánh): vẫn hiện để tổng khớp.
+  const co = new Set(ds.map((d) => d.id));
+  const la = [...homNv.keys()].filter((id) => !co.has(id));
+  if (la.length) {
+    const { data } = await db.from("nhan_vien").select("id, ho_ten, chuc_danh, nhom_hh, phong_ban_id").in("id", la);
+    for (const x of data ?? []) {
+      const ngay = homNv.get(x.id)!;
+      ds.push({ id: x.id, ten: x.ho_ten.replace(/^MSC[.\-A-Z0-9]*\.\s*/, ""), chucDanh: x.chuc_danh ?? "", nhom: x.nhom_hh, pbId: x.phong_ban_id, pb: x.phong_ban_id ? pb.get(x.phong_ban_id) ?? "Chưa xếp phòng" : "Chưa xếp phòng", mucTieu: null, ngay, tong: ngay.reduce((s, v) => s + v, 0) });
+    }
+  }
+
+  const nhom = new Map<string | null, DongKpi[]>();
+  for (const d of ds) nhom.set(d.pbId, [...(nhom.get(d.pbId) ?? []), d]);
+  const phong = [...nhom.entries()].map(([id, nguoi]) => {
+    nguoi.sort((a, b) => (b.mucTieu ?? 0) - (a.mucTieu ?? 0) || b.tong - a.tong);
+    const coMt = nguoi.some((x) => x.mucTieu != null);
+    return { id, ten: id ? pb.get(id) ?? "Chưa xếp phòng" : "Chưa xếp phòng", mucTieu: coMt ? nguoi.reduce((s, x) => s + (x.mucTieu ?? 0), 0) : null, tong: nguoi.reduce((s, x) => s + x.tong, 0), ngay: ngayThang.map((_, i) => nguoi.reduce((s, x) => s + x.ngay[i], 0)), nguoi };
+  }).sort((a, b) => (id2(a.id, thuTuPb)) - (id2(b.id, thuTuPb)));
+
+  const tongMtNguoi = ds.reduce((s, x) => s + (x.mucTieu ?? 0), 0);
+  return {
+    nam, thang, cn: { id: cnId, ten: cnKq.data?.ten ?? "" }, ngayThang, ngayLe, ngayLam: lamViec.length, ngayQua, homNay,
+    toanCn: { mucTieu: mtCn ?? (tongMtNguoi > 0 ? tongMtNguoi : null), tong: Math.round(toan.reduce((s, v) => s + v, 0)), ngay: toan.map(Math.round), chuaGanNguoi: Math.round(chuaGan) },
+    phong, tongMucTieuNguoi: tongMtNguoi,
+  };
+}
+const id2 = (id: string | null, m: Map<string, number>) => (id ? m.get(id) ?? 98 : 99);
+
+/** Giữ 5 phút dùng chung cho mọi người xem. Lưu mục tiêu thì gọi revalidateTag("kpi-muc-tieu"). */
+export const layKpiThang = unstable_cache(tinh, ["kpi-muc-tieu-v1"], { revalidate: 300, tags: ["kpi-muc-tieu"] });
+
+export type KhachTrongNgay = { hoaDonId: string; ma: string; khach: string; tien: number; dichVu: string[]; nguoi: string[] };
+
+/** Khách phát sinh doanh thu trong một ngày: gộp theo hoá đơn, kèm dịch vụ và người chốt. */
+export async function layKhachTrongNgay(cnId: string, ngay: string): Promise<{ ds: KhachTrongNgay[]; tong: number }> {
+  const db = sb();
+  const rows = await dongNgay(ngay, cnId);
+  if (!rows.length) return { ds: [], tong: 0 };
+  const chia = <T,>(a: T[], k = 80) => Array.from({ length: Math.ceil(a.length / k) }, (_, i) => a.slice(i * k, i * k + k));
+  const hdIds = [...new Set(rows.map((r) => r.hoa_don_id))], dongIds = rows.map((r) => r.dong_id);
+  const nvIds = [...new Set(rows.flatMap((r) => nguoiCua(r).map((p) => p.nv)))];
+  const [hd, dong, nv] = await Promise.all([
+    Promise.all(chia(hdIds).map((c) => db.from("hoa_don").select("id, ma, khach_id").in("id", c))),
+    Promise.all(chia(dongIds).map((c) => db.from("hoa_don_dong").select("id, ten").in("id", c))),
+    nvIds.length ? db.from("nhan_vien").select("id, ho_ten").in("id", nvIds) : Promise.resolve({ data: [] as { id: string; ho_ten: string }[] }),
+  ]);
+  const hdMap = new Map(hd.flatMap((x) => x.data ?? []).map((x) => [x.id, x]));
+  const khIds = [...new Set([...hdMap.values()].map((x) => x.khach_id).filter((x): x is string => !!x))];
+  const kh = await Promise.all(chia(khIds).map((c) => db.from("khach_hang").select("id, ho_ten").in("id", c)));
+  const tenKh = new Map(kh.flatMap((x) => x.data ?? []).map((x) => [x.id, x.ho_ten]));
+  const tenDong = new Map(dong.flatMap((x) => x.data ?? []).map((x) => [x.id, x.ten]));
+  const tenNv = new Map((nv.data ?? []).map((x) => [x.id, x.ho_ten.replace(/^MSC[.\-A-Z0-9]*\.\s*/, "")]));
+
+  const gom = new Map<string, KhachTrongNgay>();
+  for (const r of rows) {
+    const h = hdMap.get(r.hoa_don_id);
+    const x = gom.get(r.hoa_don_id) ?? { hoaDonId: r.hoa_don_id, ma: h?.ma ?? "", khach: (h?.khach_id && tenKh.get(h.khach_id)) || "Khách lẻ", tien: 0, dichVu: [], nguoi: [] };
+    x.tien += n(r.tt);
+    const t = tenDong.get(r.dong_id); if (t && !x.dichVu.includes(t)) x.dichVu.push(t);
+    for (const p of nguoiCua(r)) { const t2 = tenNv.get(p.nv); if (t2 && !x.nguoi.includes(t2)) x.nguoi.push(t2); }
+    gom.set(r.hoa_don_id, x);
+  }
+  const ds = [...gom.values()].map((x) => ({ ...x, tien: Math.round(x.tien) })).sort((a, b) => b.tien - a.tien);
+  return { ds, tong: ds.reduce((s, x) => s + x.tien, 0) };
+}

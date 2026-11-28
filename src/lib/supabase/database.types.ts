@@ -1289,6 +1289,42 @@ export type Database = {
         }
         Relationships: []
       }
+      muc_tieu_doanh_so: {
+        Row: {
+          chi_nhanh_id: string
+          ghi_chu: string | null
+          id: string
+          muc_tieu: number
+          nam: number
+          nhan_vien_id: string | null
+          sua_boi: string | null
+          sua_luc: string
+          thang: number
+        }
+        Insert: {
+          chi_nhanh_id: string
+          ghi_chu?: string | null
+          id?: string
+          muc_tieu: number
+          nam: number
+          nhan_vien_id?: string | null
+          sua_boi?: string | null
+          sua_luc?: string
+          thang: number
+        }
+        Update: {
+          chi_nhanh_id?: string
+          ghi_chu?: string | null
+          id?: string
+          muc_tieu?: number
+          nam?: number
+          nhan_vien_id?: string | null
+          sua_boi?: string | null
+          sua_luc?: string
+          thang?: number
+        }
+        Relationships: []
+      }
       thu_viec_muc_tieu: {
         Row: {
           id: string

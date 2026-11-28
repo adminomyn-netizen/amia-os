@@ -68,6 +68,7 @@ export const MODULE: Module[] = [
         { ten: "Bán hàng tại quầy", moTa: "Lên đơn, dùng buổi thẻ, gia hạn, thu tiền, in hoá đơn.", duongDan: "/ban-hang", trangThai: "san_sang", quyen: ["ban.tao"] },
         { ten: "Danh sách hoá đơn", moTa: "Hoá đơn bán hàng, thu nợ, huỷ.", duongDan: "/hoa-don", trangThai: "san_sang", quyen: ["ban.xem"] },
         { ten: "Hoá đơn trong ngày", moTa: "Hoá đơn dịch vụ và hoá đơn bán hàng theo ngày, kiểm khách đã lên đủ chưa.", duongDan: "/bao-cao?tab=hoa-don-ngay", trangThai: "san_sang", quyen: ["baocao.tien"] },
+        { ten: "KPI mục tiêu theo ngày", moTa: "Mục tiêu doanh số tháng và từng ngày của chi nhánh, phòng ban, từng người; xem khách phát sinh doanh thu mỗi ngày.", duongDan: "/bao-cao/kpi", trangThai: "san_sang", quyen: ["baocao.xem"] },
       ] },
     ],
   },

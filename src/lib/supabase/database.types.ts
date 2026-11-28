@@ -1289,6 +1289,51 @@ export type Database = {
         }
         Relationships: []
       }
+      khach_muc_tieu_ngay: {
+        Row: {
+          chi_nhanh_id: string
+          doanh_thu_muc_tieu: number
+          ghi_chu: string | null
+          goi_ban: string | null
+          id: string
+          khach_id: string | null
+          ngay: string
+          nhan_vien_id: string
+          sdt: string | null
+          tao_boi: string | null
+          tao_luc: string
+          ten_khach: string
+        }
+        Insert: {
+          chi_nhanh_id: string
+          doanh_thu_muc_tieu?: number
+          ghi_chu?: string | null
+          goi_ban?: string | null
+          id?: string
+          khach_id?: string | null
+          ngay: string
+          nhan_vien_id: string
+          sdt?: string | null
+          tao_boi?: string | null
+          tao_luc?: string
+          ten_khach: string
+        }
+        Update: {
+          chi_nhanh_id?: string
+          doanh_thu_muc_tieu?: number
+          ghi_chu?: string | null
+          goi_ban?: string | null
+          id?: string
+          khach_id?: string | null
+          ngay?: string
+          nhan_vien_id?: string
+          sdt?: string | null
+          tao_boi?: string | null
+          tao_luc?: string
+          ten_khach?: string
+        }
+        Relationships: []
+      }
       muc_tieu_doanh_so: {
         Row: {
           chi_nhanh_id: string
@@ -1298,6 +1343,7 @@ export type Database = {
           nam: number
           nhan_vien_id: string | null
           sua_boi: string | null
+          so_ngay_lam: number | null
           sua_luc: string
           thang: number
         }
@@ -1309,6 +1355,7 @@ export type Database = {
           nam: number
           nhan_vien_id?: string | null
           sua_boi?: string | null
+          so_ngay_lam?: number | null
           sua_luc?: string
           thang: number
         }
@@ -1320,6 +1367,7 @@ export type Database = {
           nam?: number
           nhan_vien_id?: string | null
           sua_boi?: string | null
+          so_ngay_lam?: number | null
           sua_luc?: string
           thang?: number
         }

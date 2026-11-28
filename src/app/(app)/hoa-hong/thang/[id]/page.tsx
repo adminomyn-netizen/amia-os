@@ -20,6 +20,7 @@ export default async function TrangTinhThuNguoi({ params, searchParams }: { para
     <div>
       <TieuDeNoi icon={UserRound} quayLai={{ href: `/hoa-hong/thang?thang=${khoa}`, nhan: "Bảng tính tháng" }} tieuDe={r.ten} so={`${String(thang).padStart(2, "0")}/${nam}${b.tamTinh ? " · tạm tính" : ""}`}
         phu={`${r.nhom ? NHOM_HH[r.nhom] : "Chưa xếp nhóm hưởng"}. Tính thử theo chính sách từ 01/11/2026 với số liệu đến ${b.den.split("-").reverse().join("/")}.`} />
+      {b.mocPhanMem && <p className="mb-4 rounded-nho border border-vien-dam bg-giay-tram px-3 py-2 text-[13.5px]">Hoa hồng bán hàng, phí trị liệu và telesale của tháng này tính trên phần mềm từ {b.mocPhanMem.split("-").reverse().slice(0, 2).join("/")}; các ngày trước đó đã tính tay. Các ca trước ngày này vẫn hiện để tham khảo, không tính tiền. Bậc theo doanh số và các khoản thưởng theo tháng vẫn lấy cả tháng.</p>}
       <ChiTietNguoi r={r} b={b} />
     </div>
   );

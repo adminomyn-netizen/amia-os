@@ -39,6 +39,7 @@ export default async function TrangThuNhapCuaToi({ searchParams }: { searchParam
         </div>
       </TieuDeNoi>
       <DaiLienKet muc={lienKetCs(nd)} dang="/thu-nhap-cua-toi" />
+      {b.mocPhanMem && <p className="mb-4 rounded-nho border border-vien-dam bg-giay-tram px-3 py-2 text-[13.5px]">Hoa hồng bán hàng, phí trị liệu và telesale của tháng này tính trên phần mềm từ {b.mocPhanMem.split("-").reverse().slice(0, 2).join("/")}; các ngày trước đó đã tính tay. Các ca trước ngày này vẫn hiện để tham khảo, không tính tiền. Bậc theo doanh số và các khoản thưởng theo tháng vẫn lấy cả tháng.</p>}
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <OSo toi nhan="Tổng tạm tính (trước thuế, BHXH)" so={tien(tong)} phu={b.tamTinh ? "tăng dần theo ngày công và doanh số" : "đủ tháng"} />
         <OSo nhan="Lương theo công" so={tien(luongCong)} phu={dk ? `${soCong.toLocaleString("vi-VN")} / ${chuan} công${heSoTv < 1 ? ` · thử việc ${Math.round(heSoTv * 100)}%` : ""}` : "chưa có điều kiện lương"} />

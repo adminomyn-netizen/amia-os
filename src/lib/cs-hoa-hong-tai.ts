@@ -31,7 +31,12 @@ export type BangThang = {
     caChuaNguoiLam: number; caNguoiKhac: number };
   canhBao: { dongChuaGia: number; dsChuaGia: number; nguoiDatChuaKhop: [string, number][] };
   chot: { luc: string; soNguoi: number; tong: number } | null;
+  mocPhanMem: string | null;
 };
+
+/** Tháng đầu dùng phần mềm tính hoa hồng: các khoản tính theo từng dòng (bán, trị liệu, telesale, phí trị liệu) chỉ trả từ ngày mốc, trước đó kế toán đã tính tay.
+ *  Mốc chỉ lọc tiền phải trả; mọi số làm căn cứ tính bậc (doanh số chi nhánh, trần phí trị liệu, thưởng theo tháng) vẫn lấy cả tháng. */
+export const MOC_HH_PHAN_MEM: Record<string, string> = { "2026-11": "2026-11-17" };
 
 const n = (v: unknown) => Number(v ?? 0);
 const ngayVn = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3600_000).toISOString().slice(0, 10);
@@ -41,6 +46,9 @@ async function tinh(nam: number, thang: number, den: string): Promise<BangThang>
   const tu = `${nam}-${String(thang).padStart(2, "0")}-01`;
   const cuoi = congNgay(thang === 12 ? `${nam + 1}-01-01` : `${nam}-${String(thang + 1).padStart(2, "0")}-01`, -1);
   const toi = den < cuoi ? den : cuoi;
+  const moc = MOC_HH_PHAN_MEM[tu.slice(0, 7)] ?? null;
+  const tuTra = moc && moc > tu ? moc : tu;
+  const ghiMoc = moc && moc > tu ? `Tính từ ${moc.slice(8)}/${moc.slice(5, 7)}; trước đó đã tính tay` : undefined;
   const [cs, dongKq, caKq, dmKq, nvKq, cnKq, tcnKq, tnvKq, qcKq, dgKq, chotKq] = await Promise.all([
     db.from("cs_hoa_hong").select("ten, cau_hinh").lte("hieu_luc_tu", tu).order("hieu_luc_tu", { ascending: false }).limit(1).maybeSingle(),
     db.rpc("bc_cs_hh_dong", { p_tu: tu, p_den: toi }),
@@ -104,14 +112,16 @@ async function tinh(nam: number, thang: number, den: string): Promise<BangThang>
   const them = (id: string, k: Khoan) => { const r = lay(id); r.khoan.push({ ...k, tien: Math.round(k.tien) }); r.tong += Math.round(k.tien); };
 
   // PL05 A: tư vấn, trị liệu viên
-  const ban = tinhHoaHongBan(dong, g, cfg);
+  const banCaThang = tinhHoaHongBan(dong, g, cfg);
+  const sauMoc = new Set((dongKq.data ?? []).filter((r) => r.ngay_hd >= tuTra).map((r) => r.dong_id));
+  const ban = tuTra > tu ? tinhHoaHongBan(dong.filter((d) => sauMoc.has(d.dongId)), g, cfg) : banCaThang;
   const khongThuocDien: BangThang["khongThuocDien"] = [];
-  for (const [id, r] of ban) {
+  for (const [id, r] of banCaThang) {
     const nh = nhomNv(id);
     if (nh !== "tu_van" && nh !== "tri_lieu") { khongThuocDien.push({ id, ten: tenNv(id), chucDanh: nv.get(id)?.chuc_danh ?? "", ds: Math.round(r.ds) }); continue; }
     const x = lay(id); x.dsBan = r.ds;
-    for (const [k, v] of Object.entries(r.theoKhoan) as [KhoanBan, { ds: number; hh: number }][])
-      if (v.ds) them(id, { ma: `ban.${k}`, nhan: NHAN_KHOAN_BAN[k], ds: v.ds, tl: tiLeKhoanBan(k, cfg), tien: v.hh });
+    for (const [k, v] of Object.entries(ban.get(id)?.theoKhoan ?? {}) as [KhoanBan, { ds: number; hh: number }][])
+      if (v.ds) them(id, { ma: `ban.${k}`, nhan: NHAN_KHOAN_BAN[k], ds: v.ds, tl: tiLeKhoanBan(k, cfg), tien: v.hh, ghiChu: ghiMoc });
   }
   for (const [id, x] of ketQua) if (x.nhom === "tu_van" && x.chiTieu) {
     const t = thuongVuotChiTieu(x.dsBan, x.chiTieu, cfg);
@@ -123,13 +133,13 @@ async function tinh(nam: number, thang: number, den: string): Promise<BangThang>
   let nguoiDatChuaKhop: [string, number][] = [];
   {
     const theoHd = new Map<string, { hoaDonId: string; khachId: string | null; ngay: string; tien: number }>();
-    for (const r of dongKq.data ?? []) { const h = theoHd.get(r.hoa_don_id) ?? { hoaDonId: r.hoa_don_id, khachId: r.khach_id, ngay: r.ngay_hd, tien: 0 }; h.tien += n(r.tt); theoHd.set(r.hoa_don_id, h); }
+    for (const r of dongKq.data ?? []) { if (r.ngay_hd < tuTra) continue; const h = theoHd.get(r.hoa_don_id) ?? { hoaDonId: r.hoa_don_id, khachId: r.khach_id, ngay: r.ngay_hd, tien: 0 }; h.tien += n(r.tt); theoHd.set(r.hoa_don_id, h); }
     const { data: lh } = await db.from("lich_hen").select("khach_id, bat_dau, nguoi_tao_ten").gte("bat_dau", `${congNgay(tu, -cfg.telesale.so_ngay)}T00:00:00+07:00`).lte("bat_dau", `${toi}T23:59:59+07:00`).not("nguoi_tao_ten", "is", null).not("khach_id", "is", null).limit(20000);
     const r = doanhSoTelesale([...theoHd.values()], (lh ?? []).map((l) => ({ khachId: l.khach_id as string, ngay: ngayVn(l.bat_dau), nguoiTao: l.nguoi_tao_ten as string })), telesale, cfg.telesale.so_ngay);
     nguoiDatChuaKhop = r.nguoiDatChuaKhop;
     for (const t of telesale) {
       const so = soCuaNv(t.id), tl = tiLeThang(so.ds, cfg.telesale.bac), ds = r.theoNv.get(t.id)?.ds ?? 0;
-      them(t.id, { ma: "telesale", nhan: "Doanh số telesale mang về", ds, tl, tien: ds * tl, ghiChu: `${r.theoNv.get(t.id)?.soHd ?? 0} hoá đơn trong ${cfg.telesale.so_ngay} ngày kể từ lịch hẹn` });
+      them(t.id, { ma: "telesale", nhan: "Doanh số telesale mang về", ds, tl, tien: ds * tl, ghiChu: `${r.theoNv.get(t.id)?.soHd ?? 0} hoá đơn trong ${cfg.telesale.so_ngay} ngày kể từ lịch hẹn${ghiMoc ? ` · ${ghiMoc}` : ""}` });
     }
   }
 
@@ -157,10 +167,10 @@ async function tinh(nam: number, thang: number, den: string): Promise<BangThang>
   const tongBs = phi.dong.filter((d) => d.doiTuong === "bac_si").reduce((s, d) => s + d.tien, 0), tongTlv = phi.dong.filter((d) => d.doiTuong === "tri_lieu").reduce((s, d) => s + d.tien, 0);
   const bs = { tong: tongBs, ...heSoTran(tongBs, tong.dsDv, cfg.phi_tl.tran_bs) }, tlv = { tong: tongTlv, ...heSoTran(tongTlv, tong.dsDv, cfg.phi_tl.tran_tlv) };
   const phiNv = new Map<string, { tien: number; soCa: number; doiTuong: "bac_si" | "tri_lieu" }>();
-  for (const d of phi.dong) { const x = phiNv.get(d.nv) ?? { tien: 0, soCa: 0, doiTuong: d.doiTuong }; x.tien += d.tien; x.soCa += 1; phiNv.set(d.nv, x); }
+  for (const d of phi.dong) { if (d.ca.ngay < tuTra) continue; const x = phiNv.get(d.nv) ?? { tien: 0, soCa: 0, doiTuong: d.doiTuong }; x.tien += d.tien; x.soCa += 1; phiNv.set(d.nv, x); }
   for (const [id, x] of phiNv) {
     const hs = x.doiTuong === "bac_si" ? bs.heSo : tlv.heSo;
-    them(id, { ma: "phi_tl", nhan: x.doiTuong === "bac_si" ? "Phí trị liệu bác sĩ (PL01)" : "Phí trị liệu trị liệu viên (PL02)", ds: x.tien, tl: hs, tien: x.tien * hs, ghiChu: `${x.soCa} ca${hs < 1 ? ` · vượt trần, nhân hệ số ${hs.toFixed(4)}` : ""}` });
+    them(id, { ma: "phi_tl", nhan: x.doiTuong === "bac_si" ? "Phí trị liệu bác sĩ (PL01)" : "Phí trị liệu trị liệu viên (PL02)", ds: x.tien, tl: hs, tien: x.tien * hs, ghiChu: `${x.soCa} ca${hs < 1 ? ` · vượt trần, nhân hệ số ${hs.toFixed(4)}` : ""}${ghiMoc ? ` · ${ghiMoc}` : ""}` });
   }
   const chuaDonGia = new Map<string, { ten: string; doiTuong: "bac_si" | "tri_lieu"; soCa: number; dvId: string | null }>();
   for (const c of phi.chuaDonGia) { const k = `${c.doiTuong}|${khoaTen(c.ca.ten)}`; const x = chuaDonGia.get(k) ?? { ten: c.ca.ten.trim(), doiTuong: c.doiTuong, soCa: 0, dvId: c.ca.dvId }; x.soCa += 1; chuaDonGia.set(k, x); }
@@ -180,12 +190,12 @@ async function tinh(nam: number, thang: number, den: string): Promise<BangThang>
       loaiTru: phi.loaiTru.map((c) => ({ dongId: c.dongId, ngay: c.ngay, maHd: c.maHd, ten: c.ten, lyDo: c.loaiTru ?? "" })),
     },
     canhBao: { dongChuaGia: chuaGia.length, dsChuaGia: chuaGia.reduce((s, d) => s + d.tt, 0), nguoiDatChuaKhop },
-    chot,
+    chot, mocPhanMem: moc && moc > tu ? moc : null,
   };
 }
 
 /** Giữ 5 phút dùng chung cho mọi người xem (trang cá nhân của từng nhân viên chỉ lọc lại, không tính lại). Lưu / chốt thì gọi revalidateTag. */
-const tinhNho = unstable_cache(tinh, ["cs-hh-thang-v1"], { revalidate: 300, tags: ["cs-hh-thang"] });
+const tinhNho = unstable_cache(tinh, ["cs-hh-thang-v2"], { revalidate: 300, tags: ["cs-hh-thang"] });
 
 export async function layBangThang(nam: number, thang: number, homNay: string, moi = false) {
   return moi ? tinh(nam, thang, homNay) : tinhNho(nam, thang, homNay);

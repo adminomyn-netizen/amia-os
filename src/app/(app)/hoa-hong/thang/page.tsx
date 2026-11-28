@@ -41,6 +41,7 @@ export default async function TrangHoaHongThang({ searchParams }: { searchParams
           truong={b.tamTinh ? [{ ten: "chot_som", nhan: "Chốt dù tháng chưa hết", loai: "gat" }] : []} an={an} action={chotThang} nhanLuu="Chốt" />}
         {sua && b.chot && <NutHop kieu="phu" nhan="Bỏ chốt" tieuDe="Bỏ chốt tháng" moTa="Xoá số đã chốt; bảng lương tính lại sẽ dùng cách tính cũ cho tới khi chốt lại." an={an} action={boChotThang} nhanLuu="Bỏ chốt" nguy />}
       </TieuDeNoi>
+      {b.mocPhanMem && <p className="mb-4 rounded-nho border border-vien-dam bg-giay-tram px-3 py-2 text-[13.5px]">Hoa hồng bán hàng, phí trị liệu và telesale của tháng này tính trên phần mềm từ {b.mocPhanMem.split("-").reverse().slice(0, 2).join("/")}; các ngày trước đó đã tính tay. Các ca trước ngày này vẫn hiện để tham khảo, không tính tiền. Bậc theo doanh số và các khoản thưởng theo tháng vẫn lấy cả tháng.</p>}
       <DaiLienKet muc={lienKetCs(nd)} dang="/hoa-hong/thang" />
 
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">

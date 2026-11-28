@@ -21,7 +21,7 @@ describe("KPI từng nhân viên: tính chỉ số", () => {
     expect(a.dt_tong).toBe(2_600_000);
     expect(a.cu_dt_tong).toBe(1_700_000);
     expect(a.moi_dt_tong).toBe(800_000);
-    expect(a.cu_dt_tong + a.moi_dt_tong! + 100_000).toBe(a.dt_tong);   // phần lẻ = chênh lệch
+    expect(a.cu_dt_tong! + a.moi_dt_tong! + 100_000).toBe(a.dt_tong);   // phần lẻ = chênh lệch
   });
   it("khách mới / cũ không trùng nhau; lượt mua ≤ lượt tiếp", () => {
     expect(a.cd_cu).toBe(1);        // k1 (k3 hoàn hết)

@@ -112,8 +112,8 @@ export default async function TrangKpi({ searchParams }: { searchParams: Promise
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <OSo nhan="Mục tiêu tháng" so={b.toanCn.mucTieu == null ? "—" : tyDong(b.toanCn.mucTieu)} phu={td.mucTieuNgay ? `${tien(td.mucTieuNgay)} / ngày · còn ${Math.max(0, b.ngayLam - b.ngayQua)} ngày làm việc` : undefined} />
         <OSo nhan="Thực đạt" so={tyDong(b.toanCn.tong)} phu={b.toanCn.mucTieu ? `${phanTram(td.pct, 1)} mục tiêu · còn thiếu ${tien(Math.max(0, td.canDat))}` : undefined} toi />
-        <OSo nhan="Hôm nay" so={tyDong(homNayCn)} phu={td.mucTieuNgay ? `${phanTram(homNayCn / td.mucTieuNgay, 0)} của mục tiêu ngày` : undefined} />
-        <OSo nhan="Dự báo cuối tháng" so={b.ngayQua > 0 ? tyDong(td.duBao) : "—"} phu={b.toanCn.mucTieu ? `Cần ${tien(td.canMoiNgay)} / ngày còn lại · ${NHAN[td.trangThai].chu}` : undefined} />
+        <OSo nhan="Hôm nay" so={iHom >= 0 ? tyDong(homNayCn) : "—"} phu={iHom >= 0 && td.mucTieuNgay ? `${phanTram(homNayCn / td.mucTieuNgay, 0)} của mục tiêu ngày` : undefined} />
+        <OSo nhan="Dự báo cuối tháng" so={b.ngayQua > 0 ? tyDong(td.duBao) : "—"} phu={b.toanCn.mucTieu ? `${b.ngayLam > b.ngayQua ? `Cần ${tien(td.canMoiNgay)} / ngày còn lại · ` : ""}${NHAN[td.trangThai].chu}` : undefined} />
       </div>
       {b.toanCn.chuaGanNguoi > 0 && <p className="mb-4 text-[12.5px] text-muc-3">Có {tien(b.toanCn.chuaGanNguoi)} doanh số chưa gắn người bán (tính vào cả chi nhánh, không tính cho ai).</p>}
 
@@ -185,7 +185,7 @@ export default async function TrangKpi({ searchParams }: { searchParams: Promise
             <OSo nhan="% hoàn thành" so={b.toanCn.mucTieu ? phanTram(td.pct, 1) : "—"} />
             <OSo nhan="Còn thiếu" so={b.toanCn.mucTieu ? tien(Math.max(0, td.canDat)) : "—"} />
             <OSo nhan="Ngày làm việc còn lại" so={String(Math.max(0, b.ngayLam - b.ngayQua))} />
-            <OSo nhan="Cần mỗi ngày còn lại" so={b.toanCn.mucTieu ? tien(td.canMoiNgay) : "—"} />
+            <OSo nhan="Cần mỗi ngày còn lại" so={b.toanCn.mucTieu && b.ngayLam > b.ngayQua ? tien(td.canMoiNgay) : "—"} />
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] text-[13px]">

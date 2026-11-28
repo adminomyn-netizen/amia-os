@@ -1,0 +1,145 @@
+import Link from "next/link";
+import { AlertTriangle, Eye, Gauge } from "lucide-react";
+import { yeuCauNoiBo } from "@/lib/auth";
+import { coQuyen } from "@/lib/quyen";
+import { sb } from "@/lib/db";
+import { congNgay, homNayHCM } from "@/lib/dinh-dang";
+import { layChiTieu } from "@/lib/kpi-chi-tieu";
+import { bangTheoGio, canhBaoNam, chuoiXacNhan, type Muc } from "@/lib/kpi-chi-tieu-tinh";
+import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
+import { NutHop } from "@/components/ui/BieuMau";
+import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
+import { The, OSo } from "@/components/hoa-hong/cs/KhoiCs";
+import { BangGio, KY, NhanMuc, ThanhChuyenKy, dong, laMaKy, pct, type MaKy } from "@/components/kpi/KhoiChiTieu";
+import { luuChiTieuNam } from "../actions";
+
+const THU_TU: Record<Muc, number> = { do: 0, vang: 1, xanh: 2, chua: 3 };
+const gioHM = (iso: string) => new Date(iso).toLocaleTimeString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit" });
+
+/** Theo dõi chỉ tiêu cho quản lý: cả đội theo Năm / Quý / Tháng / Ngày / Giờ, ai đỏ/vàng, ai chưa xem số liệu hôm nay, lọc theo phòng ban. Phạm vi = chi nhánh của người xem (quyền xem báo cáo như trang KPI). Chỉ báo trong phần mềm. */
+export default async function TrangTheoDoi({ searchParams }: { searchParams: Promise<{ ky?: string; pb?: string; cn?: string; nv?: string }> }) {
+  const [nd, sp] = await Promise.all([yeuCauNoiBo(), searchParams]);
+  if (!coQuyen(nd, "baocao.xem")) return <p className="text-[14px] text-muc-3">Bạn không có quyền xem báo cáo.</p>;
+  const db = sb();
+  const { data: dsCn } = await db.from("chi_nhanh").select("id, ten").order("ten");
+  const cn = (nd.chiNhanhId && dsCn?.some((c) => c.id === nd.chiNhanhId) ? nd.chiNhanhId : dsCn?.find((c) => c.id === sp.cn)?.id ?? dsCn?.[0]?.id) as string | undefined;
+  if (!cn) return <p className="text-[14px] text-muc-3">Chưa có chi nhánh.</p>;
+  const ky: MaKy = laMaKy(sp.ky) ? sp.ky : "ngay";
+  const hom = homNayHCM();
+  const [dl, { data: me }] = await Promise.all([layChiTieu(cn), db.from("nhan_vien").select("nhom_hh").eq("id", nd.nhanVienId).maybeSingle()]);
+  const duocLap = me?.nhom_hh === "gd_chi_nhanh" || coQuyen(nd, "luong.sua");
+  const ids = dl.kq.nguoi.map((x) => x.id);
+  const { data: xn } = ids.length ? await db.from("kpi_xac_nhan_ngay").select("nhan_vien_id, ngay, luc_xac_nhan").in("nhan_vien_id", ids).gte("ngay", congNgay(hom, -60)).limit(5000) : { data: [] as { nhan_vien_id: string; ngay: string; luc_xac_nhan: string }[] };
+  const theoNguoi = new Map<string, string[]>(), homNay = new Map<string, string>();
+  for (const x of xn ?? []) { theoNguoi.set(x.nhan_vien_id, [...(theoNguoi.get(x.nhan_vien_id) ?? []), x.ngay]); if (x.ngay === hom) homNay.set(x.nhan_vien_id, x.luc_xac_nhan); }
+  const bat = new Set(dl.coChiTieuThang);
+
+  const phong = [...new Map(dl.kq.nguoi.map((x) => [x.pbId ?? "none", x.pb])).entries()];
+  const loc = dl.kq.nguoi.filter((x) => !sp.pb || (x.pbId ?? "none") === sp.pb);
+  const href = (o: Record<string, string | undefined>) => `?${new URLSearchParams(Object.entries({ ky, cn: nd.chiNhanhId ? undefined : cn, pb: sp.pb, ...o }).filter(([, v]) => v) as [string, string][]).toString()}`;
+  const dem = { do: 0, vang: 0, xanh: 0, chua: 0 } as Record<Muc, number>;
+  for (const x of loc) dem[x.mau]++;
+  const phaiXem = loc.filter((x) => bat.has(x.id));
+  const chuaXem = phaiXem.filter((x) => !homNay.has(x.id));
+  const kyBang = ky === "gio" ? "ngay" : ky;
+  const dsHien = [...loc].sort((a, b) => THU_TU[a[kyBang].mau] - THU_TU[b[kyBang].mau] || a.ten.localeCompare(b.ten, "vi"));
+  const canhBao = ky === "nam" || ky === "quy" ? canhBaoNam({ hom, mtThang: dl.mtThang, mtNam: dl.mtNam, tenNguoi: dl.tenNguoi }) : [];
+  const chonNv = sp.nv ? dl.kq.nguoi.find((x) => x.id === sp.nv) : undefined;
+  const thucGio = chonNv ?? dl.kq.cn;
+  const bGio = ky === "gio" ? bangTheoGio({ chiTieuNgay: thucGio.ngay.chiTieu, trongSo: dl.trongSo.trongSo, thucTheoGio: thucGio.thucTheoGio, gioVN: dl.gioVN, phutVN: dl.phutVN }) : [];
+  const tenCn = (dsCn ?? []).find((c) => c.id === cn)?.ten ?? "";
+
+  return (
+    <div>
+      <TieuDeNoi tieuDe="Theo dõi chỉ tiêu: năm, quý, tháng, ngày, giờ" icon={Gauge} quayLai={{ href: "/bao-cao/kpi", nhan: "KPI mục tiêu" }}
+        phu={`${tenCn} · hôm nay ${hom.split("-").reverse().join("/")}, ${String(dl.gioVN).padStart(2, "0")}:${String(dl.phutVN).padStart(2, "0")} giờ Việt Nam. Báo động xanh/vàng/đỏ chỉ hiện trong phần mềm (không gửi tin ra ngoài): vàng = dưới 90% tiến độ, đỏ = dưới 70% tiến độ.`}>
+        <div className="flex flex-wrap items-center gap-2">
+          {!nd.chiNhanhId && (dsCn?.length ?? 0) > 1 && (dsCn ?? []).map((c) => <Link key={c.id} href={`?ky=${ky}&cn=${c.id}`} className={`rounded-nho border px-2.5 py-1 text-[13px] ${c.id === cn ? "border-nhan bg-nhan-nhat font-medium text-nhan-dam" : "border-vien text-muc-2 hover:bg-giay-tram"}`}>{c.ten}</Link>)}
+          {duocLap && (
+            <NutHop nhan={`Đặt chỉ tiêu năm ${dl.nam}`} kieu="chinh" tieuDe={`Chỉ tiêu doanh số năm ${dl.nam}`} moTa="Để trống ô nào thì không có chỉ tiêu năm. Quý không cần nhập: quý = tổng chỉ tiêu 3 tháng đã lập ở trang KPI mục tiêu."
+              an={{ chi_nhanh_id: cn, nam: String(dl.nam) }} action={luuChiTieuNam}
+              giaTri={{ chung: dl.mtNam.cn ?? "", ...Object.fromEntries(dl.kq.nguoi.map((x) => [`nv_${x.id}`, dl.mtNam.nv[x.id] ?? ""])) }}
+              truong={[{ ten: "chung", nhan: "Chỉ tiêu năm cả chi nhánh", loai: "tien" as const }, ...dl.kq.nguoi.map((x) => ({ ten: `nv_${x.id}`, nhan: `${x.ten} · ${x.pb}`, loai: "tien" as const }))]} />
+          )}
+        </div>
+      </TieuDeNoi>
+
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <OSo nhan="Báo động đỏ" so={String(dem.do)} phu="đang dưới 70% tiến độ" />
+        <OSo nhan="Vàng" so={String(dem.vang)} phu="dưới 90% tiến độ" />
+        <OSo nhan="Kịp tiến độ" so={String(dem.xanh)} />
+        <OSo nhan="Chưa có chỉ tiêu" so={String(dem.chua)} />
+        <OSo nhan="Chưa xem số liệu hôm nay" so={`${chuaXem.length}/${phaiXem.length}`} phu="người có chỉ tiêu tháng" />
+      </div>
+
+      {chuaXem.length > 0 && (
+        <div className="mb-4">
+          <The icon={AlertTriangle} mau="cam" tieuDe="Cần kiểm soát" moTa="Hệ thống không nhắn tin cho ai; việc nhắc nhân viên do quản lý.">
+            <ul className="space-y-2 text-[13.5px]"><li className="flex items-start gap-2.5"><NhanTrangThai kieu="cho">Chưa xem</NhanTrangThai><span className="text-muc-2">{chuaXem.length} người chưa bấm “Đã xem” số liệu hôm nay: {chuaXem.map((x) => x.ten).join(", ")}.</span></li></ul>
+          </The>
+        </div>
+      )}
+      {canhBao.length > 0 && (
+        <div className="mb-4">
+          <The icon={AlertTriangle} mau="cam" tieuDe="Cần kiểm soát chỉ tiêu năm / quý">
+            <ul className="space-y-2 text-[13.5px]">{canhBao.map((c) => <li key={c.ma} className="flex items-start gap-2.5"><NhanTrangThai kieu={c.muc}>{c.muc === "loi" ? "Cần làm" : "Lưu ý"}</NhanTrangThai><span className="min-w-0 flex-1 text-muc-2">{c.chu}{c.href && <> <Link href={c.href} className="text-nhan-dam underline">Mở</Link></>}</span></li>)}</ul>
+          </The>
+        </div>
+      )}
+
+      <The icon={Eye} mau="xanh" tieuDe={`${KY.find((k) => k.ma === ky)!.nhan}${ky === "thang" ? ` ${dl.thang}/${dl.nam}` : ky === "quy" ? ` ${dl.kq.quy}/${dl.nam}` : ky === "nam" ? ` ${dl.nam}` : ""}: cả đội`}
+        moTa="Lũy kế tiến độ: ngày = chỉ tiêu ngày theo tỉ trọng giờ tới giờ hiện tại; tháng = theo ngày làm việc đã qua; quý = tổng 3 tháng; năm = theo ngày lịch. Quý = tổng chỉ tiêu 3 tháng, chưa đặt tháng nào thì không có chỉ tiêu quý.">
+        <ThanhChuyenKy dang={ky} href={(k) => href({ ky: k })} />
+        <div className="mb-3 flex flex-wrap gap-1.5">
+          <Link href={href({ pb: undefined })} className={`rounded-nho border px-2.5 py-1 text-[13px] ${!sp.pb ? "border-nhan bg-nhan-nhat font-medium text-nhan-dam" : "border-vien text-muc-2 hover:bg-giay-tram"}`}>Mọi phòng ban</Link>
+          {phong.map(([id, ten]) => <Link key={id} href={href({ pb: id })} className={`rounded-nho border px-2.5 py-1 text-[13px] ${sp.pb === id ? "border-nhan bg-nhan-nhat font-medium text-nhan-dam" : "border-vien text-muc-2 hover:bg-giay-tram"}`}>{ten}</Link>)}
+        </div>
+        {ky === "gio" ? (
+          <div>
+            <div className="mb-3 flex flex-wrap items-center gap-1.5">
+              <span className="text-[13px] text-muc-3">Xem giờ của:</span>
+              <Link href={href({ nv: undefined })} className={`rounded-nho border px-2.5 py-1 text-[13px] ${!chonNv ? "border-nhan bg-nhan-nhat font-medium text-nhan-dam" : "border-vien text-muc-2 hover:bg-giay-tram"}`}>Cả chi nhánh</Link>
+              {loc.map((x) => <Link key={x.id} href={href({ nv: x.id })} className={`rounded-nho border px-2.5 py-1 text-[13px] ${chonNv?.id === x.id ? "border-nhan bg-nhan-nhat font-medium text-nhan-dam" : "border-vien text-muc-2 hover:bg-giay-tram"}`}>{x.ten}</Link>)}
+            </div>
+            <BangGio dong={bGio} cach={dl.trongSo.cach} soHd={dl.trongSo.soHd} chiTieuNgay={thucGio.ngay.chiTieu} />
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[960px] text-[13.5px]">
+              <thead><tr className="nhan-muc border-b border-vien text-left">
+                <th className="py-2.5 pr-3 font-medium">Người</th><th className="py-2.5 pr-3 text-right font-medium">Chỉ tiêu</th><th className="py-2.5 pr-3 text-right font-medium">Thực đạt</th><th className="py-2.5 pr-3 text-right font-medium">% đạt</th>
+                <th className="py-2.5 pr-3 text-right font-medium">Lũy kế tiến độ</th><th className="py-2.5 pr-3 text-right font-medium">Chênh lệch</th><th className="py-2.5 pr-3 text-right font-medium">Cần / ngày còn lại</th><th className="py-2.5 pr-3 font-medium">Mức</th><th className="py-2.5 pr-3 font-medium">Xem hôm nay</th><th className="py-2.5 text-right font-medium">Chuỗi</th>
+              </tr></thead>
+              <tbody className="divide-y divide-vien">
+                <tr className="bg-giay-sang font-semibold">
+                  <td className="py-2.5 pr-3 text-muc">Toàn chi nhánh</td>
+                  {(() => { const m = dl.kq.cn[kyBang]; return (<>
+                    <td className="py-2.5 pr-3 text-right tabular-nums">{m.chiTieu == null ? "—" : dong(m.chiTieu)}</td><td className="py-2.5 pr-3 text-right tabular-nums">{dong(m.thuc)}</td><td className="py-2.5 pr-3 text-right tabular-nums">{pct(m.pct, 1)}</td>
+                    <td className="py-2.5 pr-3 text-right tabular-nums">{m.chiTieu == null ? "—" : dong(m.luyKe)}</td><td className={`py-2.5 pr-3 text-right tabular-nums ${m.chenh < 0 && m.chiTieu != null ? "text-loi" : ""}`}>{m.chiTieu == null ? "—" : `${m.chenh >= 0 ? "+" : "-"}${dong(Math.abs(m.chenh))}`}</td>
+                    <td className="py-2.5 pr-3 text-right tabular-nums">{m.canMoiNgay == null ? "—" : dong(m.canMoiNgay)}</td><td className="py-2.5 pr-3"><NhanMuc mau={m.mau} /></td><td colSpan={2} />
+                  </>); })()}
+                </tr>
+                {dsHien.map((x) => {
+                  const m = x[kyBang];
+                  const ngays = theoNguoi.get(x.id) ?? [];
+                  return (
+                    <tr key={x.id} className="align-top">
+                      <td className="py-2 pr-3 pl-3 text-muc">{x.ten}<span className="block text-[11.5px] text-muc-3">{x.pb}</span></td>
+                      <td className="py-2 pr-3 text-right tabular-nums text-muc-2">{m.chiTieu == null ? "—" : dong(m.chiTieu)}</td><td className="py-2 pr-3 text-right tabular-nums">{dong(m.thuc)}</td><td className="py-2 pr-3 text-right tabular-nums">{pct(m.pct, 1)}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums text-muc-2">{m.chiTieu == null ? "—" : dong(m.luyKe)}</td><td className={`py-2 pr-3 text-right tabular-nums ${m.chenh < 0 && m.chiTieu != null ? "text-loi" : "text-muc-2"}`}>{m.chiTieu == null ? "—" : `${m.chenh >= 0 ? "+" : "-"}${dong(Math.abs(m.chenh))}`}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{m.canMoiNgay == null ? "—" : dong(m.canMoiNgay)}</td>
+                      <td className="py-2 pr-3"><NhanMuc mau={m.mau} /></td>
+                      <td className="py-2 pr-3 text-[13px]">{!bat.has(x.id) ? <span className="text-muc-3">Không bắt buộc</span> : homNay.has(x.id) ? <span className="text-nhan-dam">Đã xem {gioHM(homNay.get(x.id)!)}</span> : <span className="font-medium text-loi">Chưa xem</span>}</td>
+                      <td className="py-2 text-right tabular-nums text-muc-2">{bat.has(x.id) ? `${chuoiXacNhan(ngays, hom)} ngày` : ""}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p className="mt-3 text-[12px] text-muc-3">Mức báo động của người = xấu nhất giữa ngày và tháng; từng cột mức ở trên là của kỳ đang xem. Chuỗi = số ngày liên tiếp đã bấm “Đã xem” (tính tới hôm qua nếu hôm nay chưa bấm).</p>
+      </The>
+    </div>
+  );
+}

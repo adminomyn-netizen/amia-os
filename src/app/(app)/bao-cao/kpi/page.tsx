@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertTriangle, CalendarDays, ChevronLeft, ChevronRight, ClipboardList, Download, PieChart, Receipt, Target, Trophy, TrendingUp, Users } from "lucide-react";
+import { AlertTriangle, CalendarDays, Gauge, ChevronLeft, ChevronRight, ClipboardList, Download, PieChart, Receipt, Target, Trophy, TrendingUp, Users } from "lucide-react";
 import { yeuCauNoiBo } from "@/lib/auth";
 import { coQuyen } from "@/lib/quyen";
 import { sb } from "@/lib/db";
@@ -72,6 +72,7 @@ export default async function TrangKpi({ searchParams }: { searchParams: Promise
           {!nd.chiNhanhId && (dsCn?.length ?? 0) > 1 && (dsCn ?? []).map((c) => (
             <Link key={c.id} href={`?thang=${khoa}&cn=${c.id}`} className={`rounded-nho border px-2.5 py-1 text-[13px] ${c.id === cn ? "border-nhan bg-nhan-nhat font-medium text-nhan-dam" : "border-vien text-muc-2 hover:bg-giay-tram"}`}>{c.ten}</Link>
           ))}
+          <Link href={`/bao-cao/kpi/theo-doi${!nd.chiNhanhId ? `?cn=${cn}` : ""}`} className={`${NUT_PHU} inline-flex h-10 items-center gap-1.5`}><Gauge className="h-4 w-4" />Năm · Quý · Ngày · Giờ</Link>
           <a href={`/api/xuat/kpi-muc-tieu?thang=${khoa}&cn=${cn}`} className={`${NUT_PHU} inline-flex h-10 items-center gap-1.5`}><Download className="h-4 w-4" />Tải Excel</a>
           {duocLap && (
             <NutHop nhan="Lập mục tiêu tháng" kieu="chinh" tieuDe={`Mục tiêu doanh số tháng ${thang}/${nam}`} moTa="Để trống ô nào thì người đó không có mục tiêu. Mục tiêu ngày = mục tiêu tháng chia đều số ngày làm việc (không trừ ngày lễ, spa mở cả tuần). Lưu = xác nhận mục tiêu tháng."

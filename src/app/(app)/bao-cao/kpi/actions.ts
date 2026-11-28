@@ -131,3 +131,29 @@ export async function saoChepCanDatThangTruoc(fd: FormData): Promise<KQ> {
   revalidateTag("kpi-muc-tieu", "max"); revalidatePath("/bao-cao/kpi");
   return { ok: true };
 }
+
+/** Quản lý lập CHỈ TIÊU NĂM (cả chi nhánh `chung` và từng người `nv_<id>`). Ô trống = xoá. Quý không có bảng riêng: quý = tổng 3 tháng của mục tiêu tháng. */
+export async function luuChiTieuNam(fd: FormData): Promise<KQ> {
+  fd.set("thang", "1");
+  const k = await kiemLap(fd);
+  if ("loi" in k) return k;
+  const { nd, db, cn, nam } = k;
+  const luc = new Date().toISOString();
+  const viec: { nv: string | null; v: number | null }[] = [];
+  for (const key of fd.keys()) if (key.startsWith("nv_") && UUID.test(key.slice(3))) viec.push({ nv: key.slice(3), v: soHoacNull(fd, key) });
+  if (fd.has("chung")) viec.push({ nv: null, v: soHoacNull(fd, "chung") });
+  for (const { nv, v } of viec) {
+    const q = db.from("muc_tieu_nam").select("id").eq("chi_nhanh_id", cn).eq("nam", nam);
+    const { data: cu } = await (nv ? q.eq("nhan_vien_id", nv) : q.is("nhan_vien_id", null)).maybeSingle();
+    if (v == null) {
+      if (cu) { const { error } = await db.from("muc_tieu_nam").delete().eq("id", cu.id); if (error) return { loi: thongBaoLoi(error) }; }
+      continue;
+    }
+    const gt = Math.max(0, Math.round(v));
+    const { error } = cu ? await db.from("muc_tieu_nam").update({ muc_tieu: gt, sua_boi: nd.nhanVienId, sua_luc: luc }).eq("id", cu.id) : await db.from("muc_tieu_nam").insert({ chi_nhanh_id: cn, nam, nhan_vien_id: nv, muc_tieu: gt, sua_boi: nd.nhanVienId, sua_luc: luc });
+    if (error) return { loi: thongBaoLoi(error) };
+  }
+  await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "lap_chi_tieu_nam", doi_tuong: "muc_tieu_nam", chi_tiet: { chi_nhanh_id: cn, nam, so_dong: viec.length } as never });
+  revalidateTag("kpi-muc-tieu", "max"); revalidatePath("/bao-cao/kpi"); revalidatePath("/bao-cao/kpi/theo-doi");
+  return { ok: true };
+}

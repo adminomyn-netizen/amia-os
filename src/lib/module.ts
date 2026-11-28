@@ -23,6 +23,7 @@ export const MODULE: Module[] = [
       ] },
       { nhan: "Thu nhập & hoa hồng", the: [
         { ten: "Thu nhập tạm tính của tôi", moTa: "Dự thảo lương theo công + hoa hồng, thưởng, phí trị liệu của tháng này, cập nhật hằng ngày.", duongDan: "/thu-nhap-cua-toi", trangThai: "san_sang" },
+        { ten: "Số liệu của tôi", moTa: "Chỉ tiêu doanh số và thực đạt của riêng bạn theo năm, quý, tháng, ngày, giờ; còn cần bao nhiêu; bấm Đã xem mỗi ngày.", duongDan: "/so-lieu-cua-toi", trangThai: "san_sang" },
         { ten: "Chính sách hoa hồng & phí trị liệu", moTa: "Toàn văn PL05, PL06, Quy định phí trị liệu và đơn giá PL01, PL02 áp dụng từ 01/11/2026.", duongDan: "/hoa-hong/chinh-sach", trangThai: "san_sang" },
       ] },
       { nhan: "Kiến thức nội bộ", the: [
@@ -69,6 +70,7 @@ export const MODULE: Module[] = [
         { ten: "Danh sách hoá đơn", moTa: "Hoá đơn bán hàng, thu nợ, huỷ.", duongDan: "/hoa-don", trangThai: "san_sang", quyen: ["ban.xem"] },
         { ten: "Hoá đơn trong ngày", moTa: "Hoá đơn dịch vụ và hoá đơn bán hàng theo ngày, kiểm khách đã lên đủ chưa.", duongDan: "/bao-cao?tab=hoa-don-ngay", trangThai: "san_sang", quyen: ["baocao.tien"] },
         { ten: "KPI mục tiêu theo ngày", moTa: "Mục tiêu doanh số tháng và từng ngày của chi nhánh, phòng ban, từng người; xem khách phát sinh doanh thu mỗi ngày.", duongDan: "/bao-cao/kpi", trangThai: "san_sang", quyen: ["baocao.xem"] },
+        { ten: "Theo dõi chỉ tiêu năm quý tháng ngày giờ", moTa: "Cả đội theo năm, quý, tháng, ngày, giờ: ai đỏ/vàng, ai chưa xem số liệu hôm nay.", duongDan: "/bao-cao/kpi/theo-doi", trangThai: "san_sang", quyen: ["baocao.xem"] },
       ] },
     ],
   },
@@ -78,6 +80,7 @@ export const MODULE: Module[] = [
     nhom: [
       { nhan: "Ở AMIA OS", the: [
         { ten: "Thu nhập tạm tính của tôi", moTa: "Dự thảo lương theo công + hoa hồng, thưởng, phí trị liệu tháng này.", duongDan: "/thu-nhap-cua-toi", trangThai: "san_sang", quyen: ["noibo.dung"] },
+        { ten: "Số liệu của tôi", moTa: "Chỉ tiêu và thực đạt của riêng bạn theo năm, quý, tháng, ngày, giờ.", duongDan: "/so-lieu-cua-toi", trangThai: "san_sang", quyen: ["noibo.dung"] },
         { ten: "Chính sách hoa hồng & phí trị liệu", moTa: "PL05, PL06, quy định phí trị liệu, đơn giá từ 01/11/2026.", duongDan: "/hoa-hong/chinh-sach", trangThai: "san_sang", quyen: ["noibo.dung"] },
         { ten: "Nhân viên phục vụ", moTa: "Người làm dịch vụ: chức danh, nhóm, chi nhánh.", duongDan: "/cai-dat/nhan-vien-phuc-vu", trangThai: "san_sang", quyen: ["nhanvien.quanly"] },
         { ten: "Tài khoản & phân quyền", moTa: "Tài khoản đăng nhập, vai trò, quyền từng người.", duongDan: "/nhan-vien", trangThai: "san_sang", quyen: ["hethong.phanquyen"] },

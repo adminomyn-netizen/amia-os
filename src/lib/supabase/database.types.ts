@@ -1373,6 +1373,57 @@ export type Database = {
         }
         Relationships: []
       }
+      muc_tieu_nam: {
+        Row: {
+          chi_nhanh_id: string
+          ghi_chu: string | null
+          id: string
+          muc_tieu: number
+          nam: number
+          nhan_vien_id: string | null
+          sua_boi: string | null
+          sua_luc: string
+        }
+        Insert: {
+          chi_nhanh_id: string
+          ghi_chu?: string | null
+          id?: string
+          muc_tieu: number
+          nam: number
+          nhan_vien_id?: string | null
+          sua_boi?: string | null
+          sua_luc?: string
+        }
+        Update: {
+          chi_nhanh_id?: string
+          ghi_chu?: string | null
+          id?: string
+          muc_tieu?: number
+          nam?: number
+          nhan_vien_id?: string | null
+          sua_boi?: string | null
+          sua_luc?: string
+        }
+        Relationships: []
+      }
+      kpi_xac_nhan_ngay: {
+        Row: {
+          luc_xac_nhan: string
+          ngay: string
+          nhan_vien_id: string
+        }
+        Insert: {
+          luc_xac_nhan?: string
+          ngay: string
+          nhan_vien_id: string
+        }
+        Update: {
+          luc_xac_nhan?: string
+          ngay?: string
+          nhan_vien_id?: string
+        }
+        Relationships: []
+      }
       muc_tieu_doanh_so: {
         Row: {
           chi_nhanh_id: string
@@ -13974,6 +14025,18 @@ export type Database = {
           luot_tien: number
           nhan: string
         }[]
+      }
+      kpi_ds_nguoi_thang: {
+        Args: { p_cn: string; p_den: string; p_nam: number }
+        Returns: { doanh_so: number; nhan_vien_id: string | null; thang: number }[]
+      }
+      kpi_thu_theo_gio: {
+        Args: { p_cn: string; p_ngay: string }
+        Returns: { gio: number; nhan_vien_id: string | null; so_tien: number }[]
+      }
+      kpi_ty_trong_gio: {
+        Args: { p_cn: string; p_den: string; p_tu: string }
+        Returns: { gio: number; so_hd: number; tien: number }[]
       }
       kpi_khach_da_co_thu: {
         Args: { p_ids: string[]; p_truoc: string }

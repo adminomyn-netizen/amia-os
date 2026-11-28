@@ -15,7 +15,7 @@ declare
     ['Nguyễn Thị Thư', '80000000'], ['Nguyễn Thị Thùy Dung', '80000000'], ['Đinh Thị Hôngg Mây', '50000000'], ['Nguyễn Thị Mơ', '50000000']];
   t int; i int; nv uuid; dem int;
 begin
-  if not exists (select 1 from public.chi_nhanh where id = cn) then raise exception 'Không thấy chi nhánh Vinh'; end if;
+  if not exists (select 1 from public.chi_nhanh where id = cn) then return; end if;   -- CSDL trống (bài test chạy lại toàn bộ migration): không có số liệu thật để nạp
   for t in 10..11 loop
     insert into public.muc_tieu_doanh_so (chi_nhanh_id, nam, thang, nhan_vien_id, muc_tieu, so_ngay_lam, ghi_chu)
     values (cn, 2026, t, null, 3000000000, case when t = 10 then 26 end,

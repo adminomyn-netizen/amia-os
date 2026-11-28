@@ -1,18 +1,18 @@
 import { kiemQuyen } from "@/lib/auth";
 import { sb } from "@/lib/db";
 import { homNayHCM } from "@/lib/dinh-dang";
-import { chonThang } from "@/lib/cs-hoa-hong-tai";
-import { layKpiThang, tinhTienDo } from "@/lib/kpi-muc-tieu";
+import { layKpiThang } from "@/lib/kpi-muc-tieu";
+import { baoCaoHangNgay, chonThangKpi, tinhTienDo } from "@/lib/kpi-muc-tieu-tinh";
 import { phanHoiExcel, type Cot } from "@/lib/xuat-excel";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Tải Excel bảng KPI mục tiêu tháng: mỗi người một dòng (mục tiêu, thực đạt, cơ cấu mỹ phẩm/dịch vụ/thẻ, lịch hẹn, lead) và doanh số từng ngày. Cùng số với trang /bao-cao/kpi (dùng chung bộ nhớ đệm). Quyền baocao.xem. */
+/** Tải Excel bảng KPI mục tiêu tháng (mọi tháng): tờ 1 mỗi người một dòng (mục tiêu, thực đạt, cơ cấu mỹ phẩm/dịch vụ/thẻ, lịch hẹn, lead) và doanh số từng ngày; tờ 2 "Báo cáo hằng ngày" theo mẫu chị Thuý (các ngày đã đến). Cùng số với trang /bao-cao/kpi (dùng chung bộ nhớ đệm). Quyền baocao.xem. */
 export async function GET(req: Request) {
   const nd = await kiemQuyen("baocao.xem");
   if (!nd) return new Response("Không đủ quyền", { status: 403 });
   const u = new URL(req.url).searchParams;
-  const hom = homNayHCM(), { nam, thang, khoa } = chonThang(u.get("thang") ?? undefined, hom);
+  const hom = homNayHCM(), { nam, thang, khoa } = chonThangKpi(u.get("thang") ?? undefined, hom);
   const db = sb();
   const cnQ = u.get("cn") ?? "";
   const { data: dsCn } = await db.from("chi_nhanh").select("id").order("ten");
@@ -41,5 +41,11 @@ export async function GET(req: Request) {
   const ng = dong.reduce<{ lich: number; den: number; lead: number; chot: number }>((a, r) => ({ lich: a.lich + Number(r.lich), den: a.den + Number(r.den), lead: a.lead + Number(r.lead), chot: a.chot + Number(r.chot) }), { lich: 0, den: 0, lead: 0, chot: 0 });
   dong.push({ pb: "", ten: "TOÀN CHI NHÁNH", cd: "", mt: b.toanCn.mucTieu ?? 0, tong: b.toanCn.tong, pct: b.toanCn.mucTieu ? Math.round(td.pct * 1000) / 10 : 0, can: b.toanCn.mucTieu ? Math.max(0, td.canDat) : 0, db: b.toanCn.mucTieu && b.ngayQua ? Math.round(td.duBao) : 0,
     my: b.toanCn.coCau.my, dv: b.toanCn.coCau.dv, the: b.toanCn.coCau.the, ...ng, pchot: ng.lead ? Math.round(ng.chot / ng.lead * 1000) / 10 : 0, ...ngayRa(b.toanCn.ngay) });
-  return phanHoiExcel(db, nd, [{ ten: `KPI ${thang}-${nam}`, cot, dong }], { tenTep: `kpi-muc-tieu-${khoa}`, doiTuong: "bao_cao", chiTiet: { loai: "kpi-muc-tieu", nam, thang, cn } });
+  const cotNgayBc: Cot[] = [
+    { nhan: "Ngày", khoa: "nhan", rong: 12 }, { nhan: "Số đơn", khoa: "don", so: true, rong: 9 }, { nhan: "Thực thu", khoa: "thu", tien: true }, { nhan: "Chỉ tiêu ngày", khoa: "ct", tien: true },
+    { nhan: "Lũy kế doanh thu", khoa: "lk", tien: true }, { nhan: "Lũy kế chỉ tiêu", khoa: "lkct", tien: true }, { nhan: "% lũy kế", khoa: "pct", so: true, rong: 10 }, { nhan: "Chênh lệch lũy kế", khoa: "chenh", tien: true },
+  ];
+  const dongNgayBc = baoCaoHangNgay({ ngayThang: b.ngayThang, homNay: b.homNay, mucTieu: b.toanCn.mucTieu, ngayLam: b.ngayLam, thu: b.toanCn.ngay, soDon: b.toanCn.soDon })
+    .filter((r) => r.denNgay).map((r) => ({ nhan: r.nhan, don: r.soDon, thu: r.thucThu, ct: Math.round(r.chiTieuNgay), lk: r.luyKeThu, lkct: Math.round(r.luyKeChiTieu), pct: b.toanCn.mucTieu ? Math.round(r.pct * 1000) / 10 : 0, chenh: b.toanCn.mucTieu ? Math.round(r.chenh) : 0 }));
+  return phanHoiExcel(db, nd, [{ ten: `KPI ${thang}-${nam}`, cot, dong }, { ten: `Báo cáo hằng ngày ${thang}-${nam}`, cot: cotNgayBc, dong: dongNgayBc }], { tenTep: `kpi-muc-tieu-${khoa}`, doiTuong: "bao_cao", chiTiet: { loai: "kpi-muc-tieu", nam, thang, cn } });
 }

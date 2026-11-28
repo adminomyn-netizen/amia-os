@@ -1,17 +1,18 @@
 import Link from "next/link";
-import { CalendarDays, ChevronLeft, ChevronRight, Download, PieChart, Receipt, Target, Trophy, TrendingUp } from "lucide-react";
+import { AlertTriangle, CalendarDays, ChevronLeft, ChevronRight, ClipboardList, Download, PieChart, Receipt, Target, Trophy, TrendingUp, Users } from "lucide-react";
 import { yeuCauNoiBo } from "@/lib/auth";
 import { coQuyen } from "@/lib/quyen";
 import { sb } from "@/lib/db";
 import { homNayHCM, ngayVN } from "@/lib/dinh-dang";
-import { chonThang } from "@/lib/cs-hoa-hong-tai";
-import { layKhachTrongNgay, layKpiThang, tinhTienDo, type TienDo } from "@/lib/kpi-muc-tieu";
+import { layKhachTrongNgay, layKpiThang } from "@/lib/kpi-muc-tieu";
+import { baoCaoHangNgay, chonThangKpi, taoCanhBao, tinhTienDo, type TienDo } from "@/lib/kpi-muc-tieu-tinh";
+import { layKhachMucTieuNgay, tomTatKhach, trungTrongThang } from "@/lib/kpi-khach-muc-tieu";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { NutHop } from "@/components/ui/BieuMau";
 import { NUT_PHU } from "@/components/ui/dinh-dang";
 import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
 import { OSo, phanTram, The, tien, tyDong } from "@/components/hoa-hong/cs/KhoiCs";
-import { luuMucTieuThang } from "./actions";
+import { luuMucTieuThang, saoChepThangTruoc } from "./actions";
 
 const NHAN: Record<TienDo["trangThai"], { kieu: "tot" | "cho" | "loi" | "tram"; chu: string }> = {
   dat: { kieu: "tot", chu: "Đã đạt" }, dung: { kieu: "tot", chu: "Kịp tiến độ" }, sat: { kieu: "cho", chu: "Sát tiến độ" }, cham: { kieu: "loi", chu: "Chậm tiến độ" }, chua: { kieu: "tram", chu: "Chưa đặt mục tiêu" },
@@ -23,11 +24,12 @@ export default async function TrangKpi({ searchParams }: { searchParams: Promise
   const [nd, sp] = await Promise.all([yeuCauNoiBo(), searchParams]);
   if (!coQuyen(nd, "baocao.xem")) return <p className="text-[14px] text-muc-3">Bạn không có quyền xem báo cáo.</p>;
   const db = sb();
-  const hom = homNayHCM(), { nam, thang, khoa } = chonThang(sp.thang, hom);
+  const hom = homNayHCM(), { nam, thang, khoa } = chonThangKpi(sp.thang, hom);
   const { data: dsCn } = await db.from("chi_nhanh").select("id, ten").order("ten");
   const cn = (nd.chiNhanhId && dsCn?.some((c) => c.id === nd.chiNhanhId) ? nd.chiNhanhId : dsCn?.find((c) => c.id === sp.cn)?.id ?? dsCn?.[0]?.id) as string | undefined;
   if (!cn) return <p className="text-[14px] text-muc-3">Chưa có chi nhánh.</p>;
-  const [b, { data: me }] = await Promise.all([layKpiThang(nam, thang, hom, cn), db.from("nhan_vien").select("nhom_hh").eq("id", nd.nhanVienId).maybeSingle()]);
+  const [b, { data: me }, khachHom] = await Promise.all([layKpiThang(nam, thang, hom, cn), db.from("nhan_vien").select("nhom_hh").eq("id", nd.nhanVienId).maybeSingle(), layKhachMucTieuNgay(cn, hom)]);
+  const trung = await trungTrongThang(cn, b.ngayThang[0], b.ngayThang[b.ngayThang.length - 1]);
   const duocLap = me?.nhom_hh === "gd_chi_nhanh" || coQuyen(nd, "luong.sua");
   const tr = thang === 1 ? `${nam - 1}-12` : `${nam}-${String(thang - 1).padStart(2, "0")}`, sau = thang === 12 ? `${nam + 1}-01` : `${nam}-${String(thang + 1).padStart(2, "0")}`;
   const qs = (o: Record<string, string>) => `?${new URLSearchParams({ thang: khoa, cn, ...o }).toString()}`;
@@ -38,7 +40,12 @@ export default async function TrangKpi({ searchParams }: { searchParams: Promise
   const iHom = b.ngayThang.indexOf(hom);
   const homNayCn = iHom >= 0 ? b.toanCn.ngay[iHom] : 0;
   const nguoiTatCa = b.phong.flatMap((p) => p.nguoi);
-  const nhacLap = b.toanCn.mucTieu == null;
+  const gioVN = Number(new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", hour12: false }).slice(0, 2)) || 0;
+  const tomKhachHom = tomTatKhach(khachHom);
+  const canhBao = taoCanhBao({ khoa, hom, gioVN, mucTieuCn: b.toanCn.mucTieu, mucTieuCnRieng: b.mucTieuCnRieng, tongMucTieuNguoi: b.tongMucTieuNguoi, soDongMucTieu: b.soDongMucTieu, soNgayLamDat: b.soNgayLamDat, choXacNhan: b.choXacNhan,
+    chuaGanNguoi: b.toanCn.chuaGanNguoi, ngayLam: b.ngayLam, ngayQua: b.ngayQua, ngayLich: b.ngayLich, nguoi: nguoiTatCa.map((x) => ({ ten: x.ten, mucTieu: x.mucTieu, tong: x.tong })),
+    khachHomNay: tomKhachHom.so, soCapTrung: trung.soDong, ngayTrungGanNhat: trung.ngayGanNhat });
+  const bcNgay = baoCaoHangNgay({ ngayThang: b.ngayThang, homNay: hom, mucTieu: b.toanCn.mucTieu, ngayLam: b.ngayLam, thu: b.toanCn.ngay, soDon: b.toanCn.soDon });
   const top = nguoiTatCa.filter((x) => x.tong > 0).sort((a, b) => b.tong - a.tong).slice(0, 5);
   const tongHd = nguoiTatCa.reduce((a, x) => ({ lich: a.lich + x.lich, den: a.den + x.den, lead: a.lead + x.lead, chot: a.chot + x.chot }), { lich: 0, den: 0, lead: 0, chot: 0 });
   const coHd = tongHd.lich > 0 || tongHd.lead > 0;
@@ -49,34 +56,62 @@ export default async function TrangKpi({ searchParams }: { searchParams: Promise
   return (
     <div>
       <TieuDeNoi tieuDe="KPI mục tiêu theo ngày" icon={Target} quayLai={{ href: "/bao-cao", nhan: "Báo cáo" }}
-        phu={`${tenCn} · tháng ${thang}/${nam} · ${b.ngayLam} ngày làm việc, đã qua ${b.ngayQua}. Doanh số lấy tự động từ hoá đơn, chia cho người bán đúng như tính hoa hồng.`}>
+        phu={`${tenCn} · tháng ${thang}/${nam} · ${b.ngayLam} ngày làm việc${b.soNgayLamDat ? "" : " (chưa đặt, đang dùng ngày lịch)"}, đã qua ${b.ngayQua}, còn ${Math.max(0, b.ngayLam - b.ngayQua)}. Doanh số lấy tự động từ hoá đơn, chia cho người chốt đúng như tính hoa hồng.${b.ghiChu ? ` Ghi chú: ${b.ghiChu}.` : ""}`}>
         <div className="flex flex-wrap items-center gap-2">
           <Link href={qs({ thang: tr })} className="rounded-nho border border-vien p-1.5 text-muc-2 hover:bg-giay-tram" aria-label="Tháng trước"><ChevronLeft className="h-4 w-4" /></Link>
           <span className="min-w-[88px] text-center text-[14px] font-semibold tabular-nums text-muc">{thang}/{nam}</span>
           <Link href={qs({ thang: sau })} className="rounded-nho border border-vien p-1.5 text-muc-2 hover:bg-giay-tram" aria-label="Tháng sau"><ChevronRight className="h-4 w-4" /></Link>
+          <form className="flex items-center gap-1.5" action="/bao-cao/kpi">
+            <input type="month" name="thang" defaultValue={khoa} min="2024-01" aria-label="Chọn tháng" className="h-10 rounded-nho border border-vien-dam bg-giay-sang px-2 text-[14px] text-muc" />
+            {!nd.chiNhanhId && <input type="hidden" name="cn" value={cn} />}
+            <button type="submit" className={`${NUT_PHU} !px-3`}>Xem</button>
+          </form>
+          <Link href={`/bao-cao/kpi/khach-muc-tieu?ngay=${hom}${!nd.chiNhanhId ? `&cn=${cn}` : ""}`} className={`${NUT_PHU} inline-flex h-10 items-center gap-1.5`}><Users className="h-4 w-4" />Khách mục tiêu</Link>
           {!nd.chiNhanhId && (dsCn?.length ?? 0) > 1 && (dsCn ?? []).map((c) => (
             <Link key={c.id} href={`?thang=${khoa}&cn=${c.id}`} className={`rounded-nho border px-2.5 py-1 text-[13px] ${c.id === cn ? "border-nhan bg-nhan-nhat font-medium text-nhan-dam" : "border-vien text-muc-2 hover:bg-giay-tram"}`}>{c.ten}</Link>
           ))}
           <a href={`/api/xuat/kpi-muc-tieu?thang=${khoa}&cn=${cn}`} className={`${NUT_PHU} inline-flex h-10 items-center gap-1.5`}><Download className="h-4 w-4" />Tải Excel</a>
           {duocLap && (
-            <NutHop nhan="Lập mục tiêu tháng" kieu="chinh" tieuDe={`Mục tiêu doanh số tháng ${thang}/${nam}`} moTa="Để trống ô nào thì người đó không có mục tiêu. Mục tiêu ngày = mục tiêu tháng chia đều số ngày làm việc (trừ ngày lễ)."
-              an={{ chi_nhanh_id: cn, nam: String(nam), thang: String(thang) }} action={luuMucTieuThang}
-              giaTri={{ chung: b.toanCn.mucTieu != null && b.toanCn.mucTieu !== b.tongMucTieuNguoi ? b.toanCn.mucTieu : "", ...Object.fromEntries(nguoiTatCa.map((x) => [`mt_${x.id}`, x.mucTieu ?? ""])) }}
+            <NutHop nhan="Lập mục tiêu tháng" kieu="chinh" tieuDe={`Mục tiêu doanh số tháng ${thang}/${nam}`} moTa="Để trống ô nào thì người đó không có mục tiêu. Mục tiêu ngày = mục tiêu tháng chia đều số ngày làm việc (không trừ ngày lễ, spa mở cả tuần). Lưu = xác nhận mục tiêu tháng."
+              an={{ chi_nhanh_id: cn, nam: String(nam), thang: String(thang) }} action={luuMucTieuThang} nutPhu={b.soDongMucTieu === 0 ? { nhan: "Sao chép từ tháng trước", action: saoChepThangTruoc } : undefined}
+              giaTri={{ chung: b.mucTieuCnRieng ?? "", so_ngay_lam: b.soNgayLamDat ? b.ngayLam : "", ...Object.fromEntries(nguoiTatCa.map((x) => [`mt_${x.id}`, x.mucTieu ?? ""])) }}
               truong={[{ ten: "chung", nhan: `Mục tiêu chung cả chi nhánh (để trống = cộng mục tiêu từng người, hiện ${tien(b.tongMucTieuNguoi)})`, loai: "tien" as const },
+                { ten: "so_ngay_lam", nhan: "Số ngày làm việc của tháng", loai: "so" as const, goiY: `Để trống = dùng ${b.ngayLich} ngày lịch`, ghiChu: "Chị Thuý tháng 10 đặt 26. Cần nhập mục tiêu chung ở ô trên thì mới lưu được số ngày." },
                 ...nguoiTatCa.map((x) => ({ ten: `mt_${x.id}`, nhan: `${x.ten} · ${x.pb}`, loai: "tien" as const }))]} />
           )}
         </div>
       </TieuDeNoi>
 
-      {nhacLap && (
-        <p className="mb-4 rounded-the border border-vien bg-giay p-3 text-[13.5px] text-muc-2">
-          Tháng này chưa có mục tiêu. {duocLap ? "Bấm “Lập mục tiêu tháng” để nhập cho từng người." : "Giám đốc chi nhánh lập mục tiêu đầu tháng."} Phần doanh số thực vẫn hiện bình thường.
-        </p>
-      )}
+      <div className="mb-5">
+        <The icon={AlertTriangle} mau="cam" tieuDe="Cần kiểm soát" moTa="Cảnh báo tự động theo số liệu thật. Hệ thống không nhắn tin cho ai; việc nhắc nhân viên do chị duyệt.">
+          {canhBao.length === 0 ? <p className="text-[13.5px] text-muc-3">Không có gì cần kiểm soát ở tháng này.</p> : (
+            <ul className="space-y-2 text-[13.5px]">
+              {canhBao.map((c) => (
+                <li key={c.ma} className="flex items-start gap-2.5">
+                  <NhanTrangThai kieu={c.muc}>{c.muc === "loi" ? "Cần làm" : "Lưu ý"}</NhanTrangThai>
+                  <span className="min-w-0 flex-1 text-muc-2">{c.chu}{c.href && <> <Link href={c.href} className="text-nhan-dam underline">Mở</Link></>}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </The>
+      </div>
+
+      <div className="mb-5">
+        <The icon={Users} mau="xanh" tieuDe={`Khách mục tiêu hôm nay (${ngayVN(hom)})`} phai={<Link href={`/bao-cao/kpi/khach-muc-tieu?ngay=${hom}${!nd.chiNhanhId ? `&cn=${cn}` : ""}`} className="text-[13px] text-nhan-dam underline">Xem và thêm khách</Link>}
+          moTa="Mỗi nhân viên ghi khách tiềm năng sẽ chốt trong ngày. Đã chốt = khách có thu tiền thật từ hôm nay đến hết tháng.">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <OSo nhan="Số khách mục tiêu" so={String(tomKhachHom.so)} />
+            <OSo nhan="Doanh thu mục tiêu" so={tien(tomKhachHom.mucTieu)} />
+            <OSo nhan="Đã chốt" so={String(tomKhachHom.chot)} phu={tomKhachHom.thucDat ? `thực đạt ${tien(tomKhachHom.thucDat)}` : undefined} />
+            <OSo nhan="Tỉ lệ chốt" so={tomKhachHom.so ? phanTram(tomKhachHom.chot / tomKhachHom.so, 0) : "—"} />
+          </div>
+        </The>
+      </div>
 
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <OSo nhan="Mục tiêu tháng" so={b.toanCn.mucTieu == null ? "—" : tyDong(b.toanCn.mucTieu)} phu={td.mucTieuNgay ? `${tien(td.mucTieuNgay)} / ngày` : undefined} />
-        <OSo nhan="Thực đạt" so={tyDong(b.toanCn.tong)} phu={b.toanCn.mucTieu ? `${phanTram(td.pct, 1)} mục tiêu · cần đạt ${tien(Math.max(0, td.canDat))}` : undefined} toi />
+        <OSo nhan="Mục tiêu tháng" so={b.toanCn.mucTieu == null ? "—" : tyDong(b.toanCn.mucTieu)} phu={td.mucTieuNgay ? `${tien(td.mucTieuNgay)} / ngày · còn ${Math.max(0, b.ngayLam - b.ngayQua)} ngày làm việc` : undefined} />
+        <OSo nhan="Thực đạt" so={tyDong(b.toanCn.tong)} phu={b.toanCn.mucTieu ? `${phanTram(td.pct, 1)} mục tiêu · còn thiếu ${tien(Math.max(0, td.canDat))}` : undefined} toi />
         <OSo nhan="Hôm nay" so={tyDong(homNayCn)} phu={td.mucTieuNgay ? `${phanTram(homNayCn / td.mucTieuNgay, 0)} của mục tiêu ngày` : undefined} />
         <OSo nhan="Dự báo cuối tháng" so={b.ngayQua > 0 ? tyDong(td.duBao) : "—"} phu={b.toanCn.mucTieu ? `Cần ${tien(td.canMoiNgay)} / ngày còn lại · ${NHAN[td.trangThai].chu}` : undefined} />
       </div>
@@ -143,6 +178,41 @@ export default async function TrangKpi({ searchParams }: { searchParams: Promise
       </The>
 
       <div className="mt-5">
+        <The icon={ClipboardList} mau="dat" tieuDe="Báo cáo hằng ngày" moTa={`Theo mẫu báo cáo của chị Thuý. Thực thu = đúng số làm doanh số KPI (tiền thu thật theo ngày thu, không tính thẻ tiền). Số đơn = số hoá đơn có thu tiền trong ngày. Chỉ tiêu ngày = mục tiêu tháng / ${b.ngayLam} ngày làm việc; lũy kế chỉ tiêu chia tỉ lệ theo ngày lịch để cuối tháng đúng bằng mục tiêu. Ngày chưa đến để trống.`}>
+          <div className="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-6">
+            <OSo nhan="Chỉ tiêu tháng" so={b.toanCn.mucTieu == null ? "—" : tien(b.toanCn.mucTieu)} />
+            <OSo nhan="Đã đạt (lũy kế)" so={tien(b.toanCn.tong)} />
+            <OSo nhan="% hoàn thành" so={b.toanCn.mucTieu ? phanTram(td.pct, 1) : "—"} />
+            <OSo nhan="Còn thiếu" so={b.toanCn.mucTieu ? tien(Math.max(0, td.canDat)) : "—"} />
+            <OSo nhan="Ngày làm việc còn lại" so={String(Math.max(0, b.ngayLam - b.ngayQua))} />
+            <OSo nhan="Cần mỗi ngày còn lại" so={b.toanCn.mucTieu ? tien(td.canMoiNgay) : "—"} />
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[820px] text-[13px]">
+              <thead><tr className="nhan-muc border-b border-vien text-left">
+                <th className="py-2 pr-3 font-medium">Ngày</th><th className="py-2 pr-3 text-right font-medium">Số đơn</th><th className="py-2 pr-3 text-right font-medium">Thực thu</th><th className="py-2 pr-3 text-right font-medium">Chỉ tiêu ngày</th>
+                <th className="py-2 pr-3 text-right font-medium">Lũy kế doanh thu</th><th className="py-2 pr-3 text-right font-medium">Lũy kế chỉ tiêu</th><th className="py-2 pr-3 text-right font-medium">% lũy kế</th><th className="py-2 text-right font-medium">Chênh lệch lũy kế</th>
+              </tr></thead>
+              <tbody className="divide-y divide-vien">
+                {bcNgay.map((r) => (
+                  <tr key={r.ngay} className={r.ngay === hom ? "bg-nhan-nhat/40" : ""}>
+                    <td className="py-1.5 pr-3 text-muc">{r.nhan}</td>
+                    <td className="py-1.5 pr-3 text-right tabular-nums">{r.denNgay ? r.soDon : ""}</td>
+                    <td className="py-1.5 pr-3 text-right tabular-nums">{r.denNgay ? tien(r.thucThu) : ""}</td>
+                    <td className="py-1.5 pr-3 text-right tabular-nums text-muc-2">{r.denNgay && b.toanCn.mucTieu ? tien(r.chiTieuNgay) : ""}</td>
+                    <td className="py-1.5 pr-3 text-right tabular-nums">{r.denNgay ? tien(r.luyKeThu) : ""}</td>
+                    <td className="py-1.5 pr-3 text-right tabular-nums text-muc-2">{r.denNgay && b.toanCn.mucTieu ? tien(r.luyKeChiTieu) : ""}</td>
+                    <td className="py-1.5 pr-3 text-right tabular-nums">{r.denNgay && b.toanCn.mucTieu ? phanTram(r.pct, 0) : ""}</td>
+                    <td className={`py-1.5 text-right tabular-nums ${r.chenh < 0 ? "text-loi" : "text-nhan-dam"}`}>{r.denNgay && b.toanCn.mucTieu ? tien(r.chenh) : ""}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </The>
+      </div>
+
+      <div className="mt-5">
         <The icon={PieChart} mau="tim" tieuDe="Cơ cấu doanh thu và hoạt động theo người" moTa="Doanh thu tháng tách theo loại dòng hoá đơn (mỹ phẩm / dịch vụ / thẻ - gói), cùng người chốt như trên. Lịch hẹn tính theo người tạo lịch (trừ lịch đã huỷ và lịch import từ SalonHero); lead tính theo người phụ trách, tháng phát sinh lead.">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[900px] text-[13.5px]">
@@ -176,14 +246,14 @@ export default async function TrangKpi({ searchParams }: { searchParams: Promise
       </div>
 
       <div className="mt-5">
-        <The icon={CalendarDays} mau="xanh" tieuDe="Doanh số từng ngày" moTa="Xanh = đạt mục tiêu ngày, vàng = có doanh số nhưng thấp hơn mục tiêu ngày, xám = chưa có. Bấm số ngày để xem khách phát sinh doanh thu hôm đó.">
+        <The icon={CalendarDays} mau="xanh" tieuDe="Doanh số từng ngày" moTa="Xanh = đạt mục tiêu ngày, vàng = có doanh số nhưng thấp hơn mục tiêu ngày, xám = chưa có. Mục tiêu ngày = mục tiêu tháng / số ngày làm việc, áp cho mọi ngày lịch (spa mở cả tuần). Bấm số ngày để xem khách phát sinh doanh thu hôm đó.">
           <div className="overflow-x-auto">
             <table className="w-full border-separate border-spacing-0 text-[11.5px]">
               <thead><tr>
                 <th className="sticky left-0 z-10 min-w-[130px] bg-giay-sang py-1.5 pr-2 text-left font-medium">Người</th>
                 {b.ngayThang.map((d) => {
-                  const le = b.ngayLe.includes(d), tuongLai = d > hom;
-                  return <th key={d} className={`min-w-[46px] px-0.5 py-1.5 text-center font-medium ${le ? "text-loi" : tuongLai ? "text-muc-3" : "text-muc"}`}><Link href={qs({ ngay: d })} className={`block rounded-nho py-0.5 hover:bg-giay-tram ${ngayXem === d ? "bg-nhan-nhat text-nhan-dam" : ""}`}>{Number(d.slice(8))}</Link></th>;
+                  const tuongLai = d > hom;
+                  return <th key={d} className={`min-w-[46px] px-0.5 py-1.5 text-center font-medium ${tuongLai ? "text-muc-3" : "text-muc"}`}><Link href={qs({ ngay: d })} className={`block rounded-nho py-0.5 hover:bg-giay-tram ${ngayXem === d ? "bg-nhan-nhat text-nhan-dam" : ""}`}>{Number(d.slice(8))}</Link></th>;
                 })}
               </tr></thead>
               <tbody>
@@ -193,8 +263,8 @@ export default async function TrangKpi({ searchParams }: { searchParams: Promise
                     <tr key={x.id} className={x.id === "cn" ? "font-semibold" : ""}>
                       <td className="sticky left-0 z-10 bg-giay-sang py-1 pr-2 text-left text-muc">{x.ten}</td>
                       {b.ngayThang.map((d, i) => {
-                        const v = x.ngay[i], le = b.ngayLe.includes(d), tuongLai = d > hom;
-                        const mau = tuongLai || le ? "" : v > 0 && mtNgay > 0 && v >= mtNgay ? "bg-nhan-nhat text-nhan-dam" : v > 0 ? "bg-canh-bao-nen text-canh-bao" : "bg-giay-tram text-muc-3";
+                        const v = x.ngay[i], tuongLai = d > hom;
+                        const mau = tuongLai ? "" : v > 0 && mtNgay > 0 && v >= mtNgay ? "bg-nhan-nhat text-nhan-dam" : v > 0 ? "bg-canh-bao-nen text-canh-bao" : "bg-giay-tram text-muc-3";
                         return <td key={d} className={`border-t border-vien px-0.5 py-1 text-center tabular-nums ${mau}`}>{tuongLai ? "" : gon(v)}</td>;
                       })}
                     </tr>

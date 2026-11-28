@@ -1,0 +1,45 @@
+import { kiemQuyen } from "@/lib/auth";
+import { sb } from "@/lib/db";
+import { homNayHCM } from "@/lib/dinh-dang";
+import { chonThang } from "@/lib/cs-hoa-hong-tai";
+import { layKpiThang, tinhTienDo } from "@/lib/kpi-muc-tieu";
+import { phanHoiExcel, type Cot } from "@/lib/xuat-excel";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Tải Excel bảng KPI mục tiêu tháng: mỗi người một dòng (mục tiêu, thực đạt, cơ cấu mỹ phẩm/dịch vụ/thẻ, lịch hẹn, lead) và doanh số từng ngày. Cùng số với trang /bao-cao/kpi (dùng chung bộ nhớ đệm). Quyền baocao.xem. */
+export async function GET(req: Request) {
+  const nd = await kiemQuyen("baocao.xem");
+  if (!nd) return new Response("Không đủ quyền", { status: 403 });
+  const u = new URL(req.url).searchParams;
+  const hom = homNayHCM(), { nam, thang, khoa } = chonThang(u.get("thang") ?? undefined, hom);
+  const db = sb();
+  const cnQ = u.get("cn") ?? "";
+  const { data: dsCn } = await db.from("chi_nhanh").select("id").order("ten");
+  const cn = nd.chiNhanhId && dsCn?.some((c) => c.id === nd.chiNhanhId) ? nd.chiNhanhId : UUID.test(cnQ) && dsCn?.some((c) => c.id === cnQ) ? cnQ : dsCn?.[0]?.id;
+  if (!cn) return new Response("Chưa có chi nhánh", { status: 404 });
+  const b = await layKpiThang(nam, thang, hom, cn);
+
+  const cotNgay: Cot[] = b.ngayThang.map((d) => ({ nhan: d.slice(8) + "/" + d.slice(5, 7), khoa: `n${d}`, tien: true, rong: 12 }));
+  const cot: Cot[] = [
+    { nhan: "Phòng ban", khoa: "pb", rong: 22 }, { nhan: "Người", khoa: "ten", rong: 26 }, { nhan: "Chức danh", khoa: "cd", rong: 20 },
+    { nhan: "Mục tiêu", khoa: "mt", tien: true }, { nhan: "Thực đạt", khoa: "tong", tien: true }, { nhan: "% đạt", khoa: "pct", so: true, rong: 9 }, { nhan: "Cần đạt", khoa: "can", tien: true }, { nhan: "Dự báo cuối tháng", khoa: "db", tien: true },
+    { nhan: "Mỹ phẩm", khoa: "my", tien: true }, { nhan: "Dịch vụ", khoa: "dv", tien: true }, { nhan: "Thẻ / gói", khoa: "the", tien: true },
+    { nhan: "Lịch hẹn", khoa: "lich", so: true }, { nhan: "Lịch đã đến", khoa: "den", so: true }, { nhan: "Lead", khoa: "lead", so: true }, { nhan: "Lead thắng", khoa: "chot", so: true }, { nhan: "% chốt lead", khoa: "pchot", so: true, rong: 11 },
+    ...cotNgay,
+  ];
+  const ngayRa = (ngay: number[]) => Object.fromEntries(b.ngayThang.map((d, i) => [`n${d}`, ngay[i] || 0]));
+  const dong: Record<string, unknown>[] = [];
+  for (const p of b.phong) {
+    for (const x of p.nguoi) {
+      const t = tinhTienDo(x.mucTieu, x.tong, b);
+      dong.push({ pb: p.ten, ten: x.ten, cd: x.chucDanh, mt: x.mucTieu ?? 0, tong: x.tong, pct: x.mucTieu ? Math.round(t.pct * 1000) / 10 : 0, can: x.mucTieu ? Math.max(0, t.canDat) : 0, db: x.mucTieu && b.ngayQua ? Math.round(t.duBao) : 0,
+        my: x.my, dv: x.dv, the: x.the, lich: x.lich, den: x.den, lead: x.lead, chot: x.chot, pchot: x.lead ? Math.round(x.chot / x.lead * 1000) / 10 : 0, ...ngayRa(x.ngay) });
+    }
+  }
+  const td = tinhTienDo(b.toanCn.mucTieu, b.toanCn.tong, b);
+  const ng = dong.reduce<{ lich: number; den: number; lead: number; chot: number }>((a, r) => ({ lich: a.lich + Number(r.lich), den: a.den + Number(r.den), lead: a.lead + Number(r.lead), chot: a.chot + Number(r.chot) }), { lich: 0, den: 0, lead: 0, chot: 0 });
+  dong.push({ pb: "", ten: "TOÀN CHI NHÁNH", cd: "", mt: b.toanCn.mucTieu ?? 0, tong: b.toanCn.tong, pct: b.toanCn.mucTieu ? Math.round(td.pct * 1000) / 10 : 0, can: b.toanCn.mucTieu ? Math.max(0, td.canDat) : 0, db: b.toanCn.mucTieu && b.ngayQua ? Math.round(td.duBao) : 0,
+    my: b.toanCn.coCau.my, dv: b.toanCn.coCau.dv, the: b.toanCn.coCau.the, ...ng, pchot: ng.lead ? Math.round(ng.chot / ng.lead * 1000) / 10 : 0, ...ngayRa(b.toanCn.ngay) });
+  return phanHoiExcel(db, nd, [{ ten: `KPI ${thang}-${nam}`, cot, dong }], { tenTep: `kpi-muc-tieu-${khoa}`, doiTuong: "bao_cao", chiTiet: { loai: "kpi-muc-tieu", nam, thang, cn } });
+}

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays, ChevronLeft, ChevronRight, Receipt, Target, TrendingUp } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Download, PieChart, Receipt, Target, Trophy, TrendingUp } from "lucide-react";
 import { yeuCauNoiBo } from "@/lib/auth";
 import { coQuyen } from "@/lib/quyen";
 import { sb } from "@/lib/db";
@@ -8,6 +8,7 @@ import { chonThang } from "@/lib/cs-hoa-hong-tai";
 import { layKhachTrongNgay, layKpiThang, tinhTienDo, type TienDo } from "@/lib/kpi-muc-tieu";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { NutHop } from "@/components/ui/BieuMau";
+import { NUT_PHU } from "@/components/ui/dinh-dang";
 import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
 import { OSo, phanTram, The, tien, tyDong } from "@/components/hoa-hong/cs/KhoiCs";
 import { luuMucTieuThang } from "./actions";
@@ -38,6 +39,11 @@ export default async function TrangKpi({ searchParams }: { searchParams: Promise
   const homNayCn = iHom >= 0 ? b.toanCn.ngay[iHom] : 0;
   const nguoiTatCa = b.phong.flatMap((p) => p.nguoi);
   const nhacLap = b.toanCn.mucTieu == null;
+  const top = nguoiTatCa.filter((x) => x.tong > 0).sort((a, b) => b.tong - a.tong).slice(0, 5);
+  const tongHd = nguoiTatCa.reduce((a, x) => ({ lich: a.lich + x.lich, den: a.den + x.den, lead: a.lead + x.lead, chot: a.chot + x.chot }), { lich: 0, den: 0, lead: 0, chot: 0 });
+  const coHd = tongHd.lich > 0 || tongHd.lead > 0;
+  const cc = b.toanCn.coCau, ccTong = cc.my + cc.dv + cc.the;
+  const tyLe = (a: number, t: number) => (t > 0 ? phanTram(a / t, 0) : "");
   const tenCn = (dsCn ?? []).find((c) => c.id === cn)?.ten ?? "";
 
   return (
@@ -51,6 +57,7 @@ export default async function TrangKpi({ searchParams }: { searchParams: Promise
           {!nd.chiNhanhId && (dsCn?.length ?? 0) > 1 && (dsCn ?? []).map((c) => (
             <Link key={c.id} href={`?thang=${khoa}&cn=${c.id}`} className={`rounded-nho border px-2.5 py-1 text-[13px] ${c.id === cn ? "border-nhan bg-nhan-nhat font-medium text-nhan-dam" : "border-vien text-muc-2 hover:bg-giay-tram"}`}>{c.ten}</Link>
           ))}
+          <a href={`/api/xuat/kpi-muc-tieu?thang=${khoa}&cn=${cn}`} className={`${NUT_PHU} inline-flex h-10 items-center gap-1.5`}><Download className="h-4 w-4" />Tải Excel</a>
           {duocLap && (
             <NutHop nhan="Lập mục tiêu tháng" kieu="chinh" tieuDe={`Mục tiêu doanh số tháng ${thang}/${nam}`} moTa="Để trống ô nào thì người đó không có mục tiêu. Mục tiêu ngày = mục tiêu tháng chia đều số ngày làm việc (trừ ngày lễ)."
               an={{ chi_nhanh_id: cn, nam: String(nam), thang: String(thang) }} action={luuMucTieuThang}
@@ -74,6 +81,25 @@ export default async function TrangKpi({ searchParams }: { searchParams: Promise
         <OSo nhan="Dự báo cuối tháng" so={b.ngayQua > 0 ? tyDong(td.duBao) : "—"} phu={b.toanCn.mucTieu ? `Cần ${tien(td.canMoiNgay)} / ngày còn lại · ${NHAN[td.trangThai].chu}` : undefined} />
       </div>
       {b.toanCn.chuaGanNguoi > 0 && <p className="mb-4 text-[12.5px] text-muc-3">Có {tien(b.toanCn.chuaGanNguoi)} doanh số chưa gắn người bán (tính vào cả chi nhánh, không tính cho ai).</p>}
+
+      {top.length > 0 && (
+        <div className="mb-5">
+          <The icon={Trophy} mau="cam" tieuDe="Top 5 doanh số tháng" moTa="Xếp theo doanh số thực đạt trong tháng, tính cho người chốt như hoa hồng.">
+            <ol className="divide-y divide-vien text-[13.5px]">
+              {top.map((x, i) => {
+                const tx = tinhTienDo(x.mucTieu, x.tong, b);
+                return (
+                  <li key={x.id} className="flex items-center gap-3 py-2">
+                    <span className="w-6 text-center text-[15px] font-bold tabular-nums text-nhan-dam">{i + 1}</span>
+                    <span className="min-w-0 flex-1 text-muc">{x.ten}<span className="block text-[11.5px] text-muc-3">{x.pb}{x.chucDanh ? ` · ${x.chucDanh}` : ""}</span></span>
+                    <span className="text-right tabular-nums"><span className="font-semibold">{tien(x.tong)}</span>{x.mucTieu ? <span className="block text-[11.5px] text-muc-3">{phanTram(tx.pct, 0)} mục tiêu</span> : null}</span>
+                  </li>
+                );
+              })}
+            </ol>
+          </The>
+        </div>
+      )}
 
       <The icon={TrendingUp} tieuDe="Theo phòng ban và từng người" moTa="Đã đạt so với mục tiêu tháng. Kịp tiến độ = thực đạt ≥ mục tiêu × số ngày đã qua / số ngày làm việc.">
         <div className="overflow-x-auto">
@@ -115,6 +141,39 @@ export default async function TrangKpi({ searchParams }: { searchParams: Promise
           </table>
         </div>
       </The>
+
+      <div className="mt-5">
+        <The icon={PieChart} mau="tim" tieuDe="Cơ cấu doanh thu và hoạt động theo người" moTa="Doanh thu tháng tách theo loại dòng hoá đơn (mỹ phẩm / dịch vụ / thẻ - gói), cùng người chốt như trên. Lịch hẹn tính theo người tạo lịch (trừ lịch đã huỷ và lịch import từ SalonHero); lead tính theo người phụ trách, tháng phát sinh lead.">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[900px] text-[13.5px]">
+              <thead><tr className="nhan-muc border-b border-vien text-left">
+                <th className="py-2.5 pr-3 font-medium">Phòng ban / Người</th><th className="py-2.5 pr-3 text-right font-medium">Mỹ phẩm</th><th className="py-2.5 pr-3 text-right font-medium">Dịch vụ</th><th className="py-2.5 pr-3 text-right font-medium">Thẻ / gói</th><th className="py-2.5 pr-3 text-right font-medium">Tổng</th>
+                <th className="py-2.5 pr-3 text-right font-medium">Lịch hẹn</th><th className="py-2.5 pr-3 text-right font-medium">Đã đến</th><th className="py-2.5 pr-3 text-right font-medium">Lead</th><th className="py-2.5 pr-3 text-right font-medium">Lead thắng</th><th className="py-2.5 text-right font-medium">% chốt</th>
+              </tr></thead>
+              <tbody className="divide-y divide-vien">
+                {b.phong.map((p) => {
+                  const ds = p.nguoi.filter((x) => x.tong > 0 || x.lich > 0 || x.lead > 0);
+                  if (!ds.length) return null;
+                  const s = ds.reduce((a, x) => ({ my: a.my + x.my, dv: a.dv + x.dv, the: a.the + x.the, tong: a.tong + x.tong, lich: a.lich + x.lich, den: a.den + x.den, lead: a.lead + x.lead, chot: a.chot + x.chot }), { my: 0, dv: 0, the: 0, tong: 0, lich: 0, den: 0, lead: 0, chot: 0 });
+                  const dong = (k: string, ten: React.ReactNode, v: typeof s, dam: boolean) => (
+                    <tr key={k} className={`align-top ${dam ? "bg-giay-sang font-semibold" : ""}`}>
+                      <td className={`py-2 pr-3 text-muc ${dam ? "" : "pl-4"}`}>{ten}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{v.my ? tien(v.my) : ""}</td><td className="py-2 pr-3 text-right tabular-nums">{v.dv ? tien(v.dv) : ""}</td><td className="py-2 pr-3 text-right tabular-nums">{v.the ? tien(v.the) : ""}</td><td className="py-2 pr-3 text-right tabular-nums">{v.tong ? tien(v.tong) : ""}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{v.lich || ""}</td><td className="py-2 pr-3 text-right tabular-nums">{v.lich ? `${v.den} (${tyLe(v.den, v.lich)})` : ""}</td><td className="py-2 pr-3 text-right tabular-nums">{v.lead || ""}</td><td className="py-2 pr-3 text-right tabular-nums">{v.lead ? v.chot : ""}</td><td className="py-2 text-right tabular-nums">{tyLe(v.chot, v.lead)}</td>
+                    </tr>
+                  );
+                  return [dong(`p${p.id}`, p.ten, s, true), ...ds.map((x) => dong(x.id, x.ten, x, false))];
+                })}
+                <tr className="border-t-2 border-vien-dam font-bold">
+                  <td className="py-2.5 pr-3 text-muc">Toàn chi nhánh</td>
+                  <td className="py-2.5 pr-3 text-right tabular-nums">{tien(cc.my)}<span className="block text-[11.5px] font-normal text-muc-3">{tyLe(cc.my, ccTong)}</span></td><td className="py-2.5 pr-3 text-right tabular-nums">{tien(cc.dv)}<span className="block text-[11.5px] font-normal text-muc-3">{tyLe(cc.dv, ccTong)}</span></td><td className="py-2.5 pr-3 text-right tabular-nums">{tien(cc.the)}<span className="block text-[11.5px] font-normal text-muc-3">{tyLe(cc.the, ccTong)}</span></td><td className="py-2.5 pr-3 text-right tabular-nums">{tien(b.toanCn.tong)}</td>
+                  <td className="py-2.5 pr-3 text-right tabular-nums">{coHd ? tongHd.lich : ""}</td><td className="py-2.5 pr-3 text-right tabular-nums">{tongHd.lich ? `${tongHd.den} (${tyLe(tongHd.den, tongHd.lich)})` : ""}</td><td className="py-2.5 pr-3 text-right tabular-nums">{tongHd.lead || ""}</td><td className="py-2.5 pr-3 text-right tabular-nums">{tongHd.lead ? tongHd.chot : ""}</td><td className="py-2.5 text-right tabular-nums">{tyLe(tongHd.chot, tongHd.lead)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </The>
+      </div>
 
       <div className="mt-5">
         <The icon={CalendarDays} mau="xanh" tieuDe="Doanh số từng ngày" moTa="Xanh = đạt mục tiêu ngày, vàng = có doanh số nhưng thấp hơn mục tiêu ngày, xám = chưa có. Bấm số ngày để xem khách phát sinh doanh thu hôm đó.">

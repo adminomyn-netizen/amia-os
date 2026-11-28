@@ -14,7 +14,12 @@ const n = (x: unknown) => Number(x ?? 0) || 0;
 export type DongKpi = {
   id: string; ten: string; chucDanh: string; nhom: string | null; pbId: string | null; pb: string;
   mucTieu: number | null; ngay: number[]; tong: number;
+  /** Cơ cấu doanh số tháng theo loại dòng hoá đơn: mỹ phẩm (sản phẩm) / dịch vụ / thẻ-gói. */
+  my: number; dv: number; the: number;
+  /** Hoạt động tháng: lịch hẹn do người đó tạo (trừ huỷ, trừ lịch import SalonHero), số lịch đã hoàn thành, lead được giao, lead thắng. */
+  lich: number; den: number; lead: number; chot: number;
 };
+export type CoCau = { my: number; dv: number; the: number };
 export type TienDo = { mucTieu: number; tong: number; pct: number; canDat: number; mucTieuNgay: number; luyKeMucTieu: number; duBao: number; canMoiNgay: number; trangThai: "dat" | "dung" | "sat" | "cham" | "chua" };
 export type BangKpi = {
   nam: number; thang: number; cn: { id: string; ten: string };
@@ -23,7 +28,7 @@ export type BangKpi = {
   ngayLam: number;          // số ngày làm việc cả tháng
   ngayQua: number;          // số ngày làm việc đã qua tính cả hôm nay
   homNay: string;
-  toanCn: { mucTieu: number | null; tong: number; ngay: number[]; chuaGanNguoi: number };
+  toanCn: { mucTieu: number | null; tong: number; ngay: number[]; chuaGanNguoi: number; coCau: CoCau };
   phong: { id: string | null; ten: string; mucTieu: number | null; tong: number; ngay: number[]; nguoi: DongKpi[] }[];
   tongMucTieuNguoi: number;
 };
@@ -43,8 +48,34 @@ export function tinhTienDo(mucTieu: number | null, tong: number, b: { ngayLam: n
   return { mucTieu: mt, tong, pct, canDat, mucTieuNgay: mt / ngayLam, luyKeMucTieu: luyKe, duBao, canMoiNgay, trangThai };
 }
 
-type DongRpc = { dong_id: string; hoa_don_id: string; chi_nhanh_id: string; ngay_hd: string; tt: number | string; nguoi: unknown };
+type DongRpc = { loai: string; dong_id: string; hoa_don_id: string; chi_nhanh_id: string; ngay_hd: string; tt: number | string; nguoi: unknown };
 type NguoiRpc = { nv: string; vai: string; tl: number | string };
+
+type HoatDong = { lich: number; den: number; lead: number; chot: number };
+/** Đọc hết một truy vấn có thể quá 1.000 dòng. */
+async function docHet<T>(lay: (tu: number, den: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>) {
+  const ra: T[] = [];
+  for (let i = 0; ; i += 1000) {
+    const { data, error } = await lay(i, i + 999);
+    if (error) throw new Error(error.message);
+    ra.push(...(data ?? []));
+    if (!data || data.length < 1000) return ra;
+  }
+}
+/** Lịch hẹn (theo người tạo) và lead (theo người phụ trách) của cả tháng: mỗi loại một truy vấn, gom theo người. */
+async function hoatDongThang(cnId: string, tu: string, cuoi: string): Promise<Map<string, HoatDong>> {
+  const db = sb();
+  const dau = `${tu}T00:00:00+07:00`, het = `${congNgay(cuoi, 1)}T00:00:00+07:00`;
+  const [lich, lead] = await Promise.all([
+    docHet((a, b) => db.from("lich_hen").select("id, tao_boi, trang_thai").eq("chi_nhanh_id", cnId).eq("la_lich_su", false).gte("bat_dau", dau).lt("bat_dau", het).order("id").range(a, b)),
+    docHet((a, b) => db.from("lead").select("id, owner_id, ket_qua").or(`chi_nhanh_id.eq.${cnId},chi_nhanh_id.is.null`).not("owner_id", "is", null).gte("thoi_diem_phat_sinh", dau).lt("thoi_diem_phat_sinh", het).order("id").range(a, b)),
+  ]);
+  const kq = new Map<string, HoatDong>();
+  const lay = (id: string) => { let x = kq.get(id); if (!x) { x = { lich: 0, den: 0, lead: 0, chot: 0 }; kq.set(id, x); } return x; };
+  for (const l of lich) { if (!l.tao_boi || l.trang_thai === "huy") continue; const x = lay(l.tao_boi); x.lich++; if (l.trang_thai === "hoan_thanh") x.den++; }
+  for (const l of lead) { if (!l.owner_id) continue; const x = lay(l.owner_id); x.lead++; if (l.ket_qua === "won") x.chot++; }
+  return kq;
+}
 
 async function dongNgay(ngay: string, cn: string): Promise<DongRpc[]> {
   const { data, error } = await sb().rpc("bc_cs_hh_dong", { p_tu: ngay, p_den: ngay, p_cn: cn });
@@ -62,12 +93,13 @@ async function tinh(nam: number, thang: number, homNay: string, cnId: string): P
   const den = homNay < cuoi ? homNay : cuoi;
   const dsNgayTinh = ngayThang.filter((d) => d <= den);
 
-  const [cnKq, leKq, mtKq, nvKq, pbKq] = await Promise.all([
+  const [cnKq, leKq, mtKq, nvKq, pbKq, hoatDong] = await Promise.all([
     db.from("chi_nhanh").select("id, ten").eq("id", cnId).maybeSingle(),
     db.from("ngay_le").select("ngay").gte("ngay", tu).lte("ngay", cuoi),
     db.from("muc_tieu_doanh_so").select("nhan_vien_id, muc_tieu").eq("chi_nhanh_id", cnId).eq("nam", nam).eq("thang", thang),
     db.from("nhan_vien").select("id, ho_ten, chuc_danh, nhom_hh, phong_ban_id, hoat_dong, chi_nhanh_id").eq("chi_nhanh_id", cnId),
     db.from("phong_ban").select("id, ten, thu_tu").order("thu_tu"),
+    hoatDongThang(cnId, tu, cuoi),
   ]);
   const ngayLe = (leKq.data ?? []).map((x) => x.ngay as string);
   const lamViec = ngayThang.filter((d) => !ngayLe.includes(d));
@@ -84,20 +116,27 @@ async function tinh(nam: number, thang: number, homNay: string, cnId: string): P
   const idx = new Map(ngayThang.map((d, i) => [d, i]));
   const homNv = new Map<string, number[]>();
   const toan = ngayThang.map(() => 0);
+  const ccNv = new Map<string, CoCau>(), ccToan: CoCau = { my: 0, dv: 0, the: 0 };
+  const khoaLoai = (loai: string): keyof CoCau => (loai === "san_pham" ? "my" : loai === "goi_the" ? "the" : "dv");
   let chuaGan = 0;
   for (const [d, rows] of theoNgay) {
     const i = idx.get(d)!;
     for (const r of rows) {
       const tt = n(r.tt); toan[i] += tt;
+      const kl = khoaLoai(r.loai); ccToan[kl] += tt;
       const ng = nguoiCua(r);
       if (!ng.length) { chuaGan += tt; continue; }
       for (const p of ng) {
         const a = homNv.get(p.nv) ?? ngayThang.map(() => 0);
         a[i] += tt * p.tl / 100; homNv.set(p.nv, a);
+        const c = ccNv.get(p.nv) ?? { my: 0, dv: 0, the: 0 }; c[kl] += tt * p.tl / 100; ccNv.set(p.nv, c);
       }
     }
   }
   for (const a of homNv.values()) for (let i = 0; i < a.length; i++) a[i] = Math.round(a[i]);
+
+  const cc = (id: string): CoCau => { const c = ccNv.get(id); return { my: Math.round(c?.my ?? 0), dv: Math.round(c?.dv ?? 0), the: Math.round(c?.the ?? 0) }; };
+  const hd = (id: string): HoatDong => hoatDong.get(id) ?? { lich: 0, den: 0, lead: 0, chot: 0 };
 
   const mtNv = new Map<string, number>(); let mtCn: number | null = null;
   for (const x of mtKq.data ?? []) { if (x.nhan_vien_id) mtNv.set(x.nhan_vien_id, n(x.muc_tieu)); else mtCn = n(x.muc_tieu); }
@@ -110,17 +149,17 @@ async function tinh(nam: number, thang: number, homNay: string, cnId: string): P
     const tong = ngay.reduce((s, v) => s + v, 0);
     const coMt = mtNv.has(x.id);
     const thuoc = x.hoat_dong && (x.nhom_hh === "tu_van" || x.nhom_hh === "tri_lieu" || x.nhom_hh === "telesale");
-    if (!coMt && tong === 0 && !thuoc) continue;
-    ds.push({ id: x.id, ten: x.ho_ten.replace(/^MSC[.\-A-Z0-9]*\.\s*/, ""), chucDanh: x.chuc_danh ?? "", nhom: x.nhom_hh, pbId: x.phong_ban_id, pb: x.phong_ban_id ? pb.get(x.phong_ban_id) ?? "Chưa xếp phòng" : "Chưa xếp phòng", mucTieu: coMt ? mtNv.get(x.id)! : null, ngay, tong });
+    if (!coMt && tong === 0 && !thuoc && !hoatDong.has(x.id)) continue;
+    ds.push({ id: x.id, ten: x.ho_ten.replace(/^MSC[.\-A-Z0-9]*\.\s*/, ""), chucDanh: x.chuc_danh ?? "", nhom: x.nhom_hh, pbId: x.phong_ban_id, pb: x.phong_ban_id ? pb.get(x.phong_ban_id) ?? "Chưa xếp phòng" : "Chưa xếp phòng", mucTieu: coMt ? mtNv.get(x.id)! : null, ngay, tong, ...cc(x.id), ...hd(x.id) });
   }
   // Người có doanh số nhưng không thuộc chi nhánh này (nhân viên chuyển chi nhánh): vẫn hiện để tổng khớp.
   const co = new Set(ds.map((d) => d.id));
-  const la = [...homNv.keys()].filter((id) => !co.has(id));
+  const la = [...new Set([...homNv.keys(), ...hoatDong.keys()])].filter((id) => !co.has(id));
   if (la.length) {
     const { data } = await db.from("nhan_vien").select("id, ho_ten, chuc_danh, nhom_hh, phong_ban_id").in("id", la);
     for (const x of data ?? []) {
-      const ngay = homNv.get(x.id)!;
-      ds.push({ id: x.id, ten: x.ho_ten.replace(/^MSC[.\-A-Z0-9]*\.\s*/, ""), chucDanh: x.chuc_danh ?? "", nhom: x.nhom_hh, pbId: x.phong_ban_id, pb: x.phong_ban_id ? pb.get(x.phong_ban_id) ?? "Chưa xếp phòng" : "Chưa xếp phòng", mucTieu: null, ngay, tong: ngay.reduce((s, v) => s + v, 0) });
+      const ngay = homNv.get(x.id) ?? ngayThang.map(() => 0);
+      ds.push({ id: x.id, ten: x.ho_ten.replace(/^MSC[.\-A-Z0-9]*\.\s*/, ""), chucDanh: x.chuc_danh ?? "", nhom: x.nhom_hh, pbId: x.phong_ban_id, pb: x.phong_ban_id ? pb.get(x.phong_ban_id) ?? "Chưa xếp phòng" : "Chưa xếp phòng", mucTieu: null, ngay, tong: ngay.reduce((s, v) => s + v, 0), ...cc(x.id), ...hd(x.id) });
     }
   }
 
@@ -135,14 +174,14 @@ async function tinh(nam: number, thang: number, homNay: string, cnId: string): P
   const tongMtNguoi = ds.reduce((s, x) => s + (x.mucTieu ?? 0), 0);
   return {
     nam, thang, cn: { id: cnId, ten: cnKq.data?.ten ?? "" }, ngayThang, ngayLe, ngayLam: lamViec.length, ngayQua, homNay,
-    toanCn: { mucTieu: mtCn ?? (tongMtNguoi > 0 ? tongMtNguoi : null), tong: Math.round(toan.reduce((s, v) => s + v, 0)), ngay: toan.map(Math.round), chuaGanNguoi: Math.round(chuaGan) },
+    toanCn: { mucTieu: mtCn ?? (tongMtNguoi > 0 ? tongMtNguoi : null), tong: Math.round(toan.reduce((s, v) => s + v, 0)), ngay: toan.map(Math.round), chuaGanNguoi: Math.round(chuaGan), coCau: { my: Math.round(ccToan.my), dv: Math.round(ccToan.dv), the: Math.round(ccToan.the) } },
     phong, tongMucTieuNguoi: tongMtNguoi,
   };
 }
 const id2 = (id: string | null, m: Map<string, number>) => (id ? m.get(id) ?? 98 : 99);
 
 /** Giữ 5 phút dùng chung cho mọi người xem. Lưu mục tiêu thì gọi revalidateTag("kpi-muc-tieu"). */
-export const layKpiThang = unstable_cache(tinh, ["kpi-muc-tieu-v1"], { revalidate: 300, tags: ["kpi-muc-tieu"] });
+export const layKpiThang = unstable_cache(tinh, ["kpi-muc-tieu-v2"], { revalidate: 300, tags: ["kpi-muc-tieu"] });
 
 export type KhachTrongNgay = { hoaDonId: string; ma: string; khach: string; tien: number; dichVu: string[]; nguoi: string[] };
 

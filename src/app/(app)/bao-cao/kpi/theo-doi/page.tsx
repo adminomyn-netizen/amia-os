@@ -1,49 +1,66 @@
 import Link from "next/link";
 import { AlertTriangle, Eye, Gauge } from "lucide-react";
 import { yeuCauNoiBo } from "@/lib/auth";
-import { coQuyen } from "@/lib/quyen";
+import { coQuyen, NHAN_VAI_TRO, type VaiTro } from "@/lib/quyen";
 import { sb } from "@/lib/db";
 import { congNgay, homNayHCM } from "@/lib/dinh-dang";
 import { layChiTieu } from "@/lib/kpi-chi-tieu";
 import { bangTheoGio, canhBaoNam, chuoiXacNhan, type Muc } from "@/lib/kpi-chi-tieu-tinh";
+import { canhBaoCaNam } from "@/lib/kpi-dai-tinh";
+import { layCaNam, layNgayThang } from "@/lib/kpi-dai";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { NutHop } from "@/components/ui/BieuMau";
 import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
 import { The, OSo } from "@/components/hoa-hong/cs/KhoiCs";
 import { BangGio, KY, NhanMuc, ThanhChuyenKy, dong, laMaKy, pct, type MaKy } from "@/components/kpi/KhoiChiTieu";
 import { luuChiTieuNam } from "../actions";
+import { KhoiCaNam } from "./KhoiCaNam";
 
 const THU_TU: Record<Muc, number> = { do: 0, vang: 1, xanh: 2, chua: 3 };
 const gioHM = (iso: string) => new Date(iso).toLocaleTimeString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit" });
 
 /** Theo dõi chỉ tiêu cho quản lý: cả đội theo Năm / Quý / Tháng / Ngày / Giờ, ai đỏ/vàng, ai chưa xem số liệu hôm nay, lọc theo phòng ban. Phạm vi = chi nhánh của người xem (quyền xem báo cáo như trang KPI). Chỉ báo trong phần mềm. */
-export default async function TrangTheoDoi({ searchParams }: { searchParams: Promise<{ ky?: string; pb?: string; cn?: string; nv?: string }> }) {
+export default async function TrangTheoDoi({ searchParams }: { searchParams: Promise<{ ky?: string; pb?: string; cn?: string; nv?: string; nam?: string; thang?: string }> }) {
   const [nd, sp] = await Promise.all([yeuCauNoiBo(), searchParams]);
   if (!coQuyen(nd, "baocao.xem")) return <p className="text-[14px] text-muc-3">Bạn không có quyền xem báo cáo.</p>;
   const db = sb();
-  const { data: dsCn } = await db.from("chi_nhanh").select("id, ten").order("ten");
-  const cn = (nd.chiNhanhId && dsCn?.some((c) => c.id === nd.chiNhanhId) ? nd.chiNhanhId : dsCn?.find((c) => c.id === sp.cn)?.id ?? dsCn?.[0]?.id) as string | undefined;
+  const { data: dsCn } = await db.from("chi_nhanh").select("id, ten, hoat_dong").order("thu_tu").order("ma");
+  const cn = (nd.chiNhanhId && dsCn?.some((c) => c.id === nd.chiNhanhId) ? nd.chiNhanhId : dsCn?.find((c) => c.id === sp.cn)?.id ?? dsCn?.find((c) => c.hoat_dong)?.id ?? dsCn?.[0]?.id) as string | undefined;
   if (!cn) return <p className="text-[14px] text-muc-3">Chưa có chi nhánh.</p>;
   const ky: MaKy = laMaKy(sp.ky) ? sp.ky : "ngay";
   const hom = homNayHCM();
-  const [dl, { data: me }] = await Promise.all([layChiTieu(cn), db.from("nhan_vien").select("nhom_hh").eq("id", nd.nhanVienId).maybeSingle()]);
+  const namHom = Number(hom.slice(0, 4));
+  const namXem = /^\d{4}$/.test(sp.nam ?? "") && Number(sp.nam) >= 2024 && Number(sp.nam) <= namHom + 1 ? Number(sp.nam) : namHom;
+  const thangChon = /^(1[0-2]|[1-9])$/.test(sp.thang ?? "") ? Number(sp.thang) : null;
+  const [dl, { data: me }, caNam, ngayThang] = await Promise.all([layChiTieu(cn), db.from("nhan_vien").select("nhom_hh").eq("id", nd.nhanVienId).maybeSingle(), layCaNam(cn, namXem), thangChon ? layNgayThang(cn, namXem, thangChon) : Promise.resolve(null)]);
   const duocLap = me?.nhom_hh === "gd_chi_nhanh" || coQuyen(nd, "luong.sua");
-  const ids = dl.kq.nguoi.map((x) => x.id);
+  // Người PHẢI xem số liệu mỗi ngày = mọi nhân sự đang làm của chi nhánh (kể cả quản lý, kế toán, admin, chủ), trừ Nhà đầu tư. Gồm người có chi nhánh chính ở đây, người làm được ở nhiều chi nhánh (nhan_vien_chi_nhanh) và người không gắn chi nhánh (chủ/kỹ thuật).
+  const [{ data: nvChinh }, { data: nvThem }] = await Promise.all([
+    db.from("nhan_vien").select("id, ho_ten, vai_tro").eq("hoat_dong", true).neq("vai_tro", "nha_dau_tu").or(`chi_nhanh_id.eq.${cn},chi_nhanh_id.is.null`).limit(1000),
+    db.from("nhan_vien_chi_nhanh").select("nhan_vien_id").eq("chi_nhanh_id", cn).limit(1000),
+  ]);
+  const daCo = new Set((nvChinh ?? []).map((x) => x.id));
+  const them = [...new Set((nvThem ?? []).map((x) => x.nhan_vien_id))].filter((id) => !daCo.has(id));
+  const { data: nvKhac } = them.length ? await db.from("nhan_vien").select("id, ho_ten, vai_tro").eq("hoat_dong", true).neq("vai_tro", "nha_dau_tu").in("id", them) : { data: [] as { id: string; ho_ten: string; vai_tro: string }[] };
+  const boMsc = (t: string) => t.replace(/^MSC[.\-A-Z0-9]*\.\s*/, "");
+  const nhanSu = [...(nvChinh ?? []), ...(nvKhac ?? [])].map((x) => ({ id: x.id, ten: boMsc(x.ho_ten), vai: NHAN_VAI_TRO[x.vai_tro as VaiTro] ?? x.vai_tro }));
+  const ids = [...new Set([...dl.kq.nguoi.map((x) => x.id), ...nhanSu.map((x) => x.id)])];
   const { data: xn } = ids.length ? await db.from("kpi_xac_nhan_ngay").select("nhan_vien_id, ngay, luc_xac_nhan").in("nhan_vien_id", ids).gte("ngay", congNgay(hom, -60)).limit(5000) : { data: [] as { nhan_vien_id: string; ngay: string; luc_xac_nhan: string }[] };
   const theoNguoi = new Map<string, string[]>(), homNay = new Map<string, string>();
   for (const x of xn ?? []) { theoNguoi.set(x.nhan_vien_id, [...(theoNguoi.get(x.nhan_vien_id) ?? []), x.ngay]); if (x.ngay === hom) homNay.set(x.nhan_vien_id, x.luc_xac_nhan); }
-  const bat = new Set(dl.coChiTieuThang);
+  const bat = new Set(nhanSu.map((x) => x.id));
 
   const phong = [...new Map(dl.kq.nguoi.map((x) => [x.pbId ?? "none", x.pb])).entries()];
   const loc = dl.kq.nguoi.filter((x) => !sp.pb || (x.pbId ?? "none") === sp.pb);
   const href = (o: Record<string, string | undefined>) => `?${new URLSearchParams(Object.entries({ ky, cn: nd.chiNhanhId ? undefined : cn, pb: sp.pb, ...o }).filter(([, v]) => v) as [string, string][]).toString()}`;
   const dem = { do: 0, vang: 0, xanh: 0, chua: 0 } as Record<Muc, number>;
   for (const x of loc) dem[x.mau]++;
-  const phaiXem = loc.filter((x) => bat.has(x.id));
+  const phaiXem = nhanSu;
   const chuaXem = phaiXem.filter((x) => !homNay.has(x.id));
   const kyBang = ky === "gio" ? "ngay" : ky;
   const dsHien = [...loc].sort((a, b) => THU_TU[a[kyBang].mau] - THU_TU[b[kyBang].mau] || a.ten.localeCompare(b.ten, "vi"));
-  const canhBao = ky === "nam" || ky === "quy" ? canhBaoNam({ hom, mtThang: dl.mtThang, mtNam: dl.mtNam, tenNguoi: dl.tenNguoi }) : [];
+  const canhBaoCaNamDs = canhBaoCaNam({ nam: dl.nam, mtThang: dl.mtThang, mtNam: dl.mtNam });
+  const canhBao = [...canhBaoCaNamDs, ...(ky === "nam" || ky === "quy" ? canhBaoNam({ hom, mtThang: dl.mtThang, mtNam: dl.mtNam, tenNguoi: dl.tenNguoi }).filter((c) => c.ma !== "nam-chua-dat") : [])];
   const chonNv = sp.nv ? dl.kq.nguoi.find((x) => x.id === sp.nv) : undefined;
   const thucGio = chonNv ?? dl.kq.cn;
   const bGio = ky === "gio" ? bangTheoGio({ chiTieuNgay: thucGio.ngay.chiTieu, trongSo: dl.trongSo.trongSo, thucTheoGio: thucGio.thucTheoGio, gioVN: dl.gioVN, phutVN: dl.phutVN }) : [];
@@ -69,23 +86,25 @@ export default async function TrangTheoDoi({ searchParams }: { searchParams: Pro
         <OSo nhan="Vàng" so={String(dem.vang)} phu="dưới 90% tiến độ" />
         <OSo nhan="Kịp tiến độ" so={String(dem.xanh)} />
         <OSo nhan="Chưa có chỉ tiêu" so={String(dem.chua)} />
-        <OSo nhan="Chưa xem số liệu hôm nay" so={`${chuaXem.length}/${phaiXem.length}`} phu="người có chỉ tiêu tháng" />
+        <OSo nhan="Chưa xem số liệu hôm nay" so={`${chuaXem.length}/${phaiXem.length}`} phu="nhân sự chi nhánh (kể cả quản lý, kế toán, admin, chủ)" />
       </div>
 
       {chuaXem.length > 0 && (
         <div className="mb-4">
           <The icon={AlertTriangle} mau="cam" tieuDe="Cần kiểm soát" moTa="Hệ thống không nhắn tin cho ai; việc nhắc nhân viên do quản lý.">
-            <ul className="space-y-2 text-[13.5px]"><li className="flex items-start gap-2.5"><NhanTrangThai kieu="cho">Chưa xem</NhanTrangThai><span className="text-muc-2">{chuaXem.length} người chưa bấm “Đã xem” số liệu hôm nay: {chuaXem.map((x) => x.ten).join(", ")}.</span></li></ul>
+            <ul className="space-y-2 text-[13.5px]"><li className="flex items-start gap-2.5"><NhanTrangThai kieu="cho">Chưa xem</NhanTrangThai><span className="text-muc-2">{chuaXem.length}/{phaiXem.length} người chưa bấm “Đã xem” số liệu hôm nay: {chuaXem.map((x) => `${x.ten} (${x.vai})`).join(", ")}.</span></li></ul>
           </The>
         </div>
       )}
       {canhBao.length > 0 && (
         <div className="mb-4">
-          <The icon={AlertTriangle} mau="cam" tieuDe="Cần kiểm soát chỉ tiêu năm / quý">
+          <The icon={AlertTriangle} mau="cam" tieuDe="Cần kiểm soát chỉ tiêu">
             <ul className="space-y-2 text-[13.5px]">{canhBao.map((c) => <li key={c.ma} className="flex items-start gap-2.5"><NhanTrangThai kieu={c.muc}>{c.muc === "loi" ? "Cần làm" : "Lưu ý"}</NhanTrangThai><span className="min-w-0 flex-1 text-muc-2">{c.chu}{c.href && <> <Link href={c.href} className="text-nhan-dam underline">Mở</Link></>}</span></li>)}</ul>
           </The>
         </div>
       )}
+
+      <KhoiCaNam cn={cn} nam={namXem} namHom={namHom} thangChon={thangChon} duocLap={duocLap} kq={caNam} mtThang={caNam.mtThang} mtNam={caNam.mtNam} hom={hom} frac={caNam.frac} soNgayLam={caNam.soNgayLam} ngayThang={ngayThang} />
 
       <The icon={Eye} mau="xanh" tieuDe={`${KY.find((k) => k.ma === ky)!.nhan}${ky === "thang" ? ` ${dl.thang}/${dl.nam}` : ky === "quy" ? ` ${dl.kq.quy}/${dl.nam}` : ky === "nam" ? ` ${dl.nam}` : ""}: cả đội`}
         moTa="Lũy kế tiến độ: ngày = chỉ tiêu ngày theo tỉ trọng giờ tới giờ hiện tại; tháng = theo ngày làm việc đã qua; quý = tổng 3 tháng; năm = theo ngày lịch. Quý = tổng chỉ tiêu 3 tháng, chưa đặt tháng nào thì không có chỉ tiêu quý.">
@@ -129,7 +148,7 @@ export default async function TrangTheoDoi({ searchParams }: { searchParams: Pro
                       <td className="py-2 pr-3 text-right tabular-nums text-muc-2">{m.chiTieu == null ? "—" : dong(m.luyKe)}</td><td className={`py-2 pr-3 text-right tabular-nums ${m.chenh < 0 && m.chiTieu != null ? "text-loi" : "text-muc-2"}`}>{m.chiTieu == null ? "—" : `${m.chenh >= 0 ? "+" : "-"}${dong(Math.abs(m.chenh))}`}</td>
                       <td className="py-2 pr-3 text-right tabular-nums">{m.canMoiNgay == null ? "—" : dong(m.canMoiNgay)}</td>
                       <td className="py-2 pr-3"><NhanMuc mau={m.mau} /></td>
-                      <td className="py-2 pr-3 text-[13px]">{!bat.has(x.id) ? <span className="text-muc-3">Không bắt buộc</span> : homNay.has(x.id) ? <span className="text-nhan-dam">Đã xem {gioHM(homNay.get(x.id)!)}</span> : <span className="font-medium text-loi">Chưa xem</span>}</td>
+                      <td className="py-2 pr-3 text-[13px]">{!bat.has(x.id) ? <span className="text-muc-3">Không thuộc chi nhánh</span> : homNay.has(x.id) ? <span className="text-nhan-dam">Đã xem {gioHM(homNay.get(x.id)!)}</span> : <span className="font-medium text-loi">Chưa xem</span>}</td>
                       <td className="py-2 text-right tabular-nums text-muc-2">{bat.has(x.id) ? `${chuoiXacNhan(ngays, hom)} ngày` : ""}</td>
                     </tr>
                   );

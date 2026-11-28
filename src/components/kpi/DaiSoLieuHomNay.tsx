@@ -1,26 +1,31 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState, useTransition } from "react";
-import { CheckCircle2, Eye } from "lucide-react";
-import { xacNhanDaXem } from "@/app/(app)/so-lieu-cua-toi/actions";
-import type { DaiKpi } from "@/app/api/kpi/hom-nay/route";
-import { gonTien } from "@/lib/kpi-chi-tieu-tinh";
+import { useCallback, useEffect, useState } from "react";
+import type { DaiKpi } from "@/lib/kpi-dai";
+import { cauChiNhanh, dauChenh, type MocGon } from "@/lib/kpi-dai-tinh";
+import { cauHomNay, gonTien, type Muc } from "@/lib/kpi-chi-tieu-tinh";
+import { NutDaXem } from "./NutDaXem";
 
 const NHIP_MS = 3 * 60_000;
 const MAU = { xanh: "border-nhan bg-nhan-nhat text-nhan-dam", vang: "border-canh-bao bg-canh-bao-nen text-canh-bao", do: "border-loi bg-loi-nen text-loi", chua: "border-vien bg-giay-tram text-muc-2" } as const;
+const VIEN_CHIP = { xanh: "border-nhan/50", vang: "border-canh-bao/60", do: "border-loi/60", chua: "border-vien" } as const;
 const pc = (x: number | null) => (x == null ? "—" : `${Math.round(x * 100).toLocaleString("vi-VN")}%`);
 
+function Chip({ href, nhan, mau, children }: { href: string; nhan: string; mau: Muc; children: React.ReactNode }) {
+  return <Link href={href} className={`flex shrink-0 items-baseline gap-1.5 whitespace-nowrap rounded-nho border bg-white/60 px-2.5 py-1 text-[12.5px] tabular-nums ${VIEN_CHIP[mau]}`}><span className="opacity-75">{nhan}</span><span className="font-semibold">{children}</span></Link>;
+}
+/** "1,2 tr / 3 tr · 40%" hoặc chỉ "40%" khi người xem không có quyền xem tiền. */
+const giaTri = (m: MocGon) => (m.thuc != null && m.chiTieu != null ? `${gonTien(m.thuc)} / ${gonTien(m.chiTieu)} · ${pc(m.pct)}` : m.pct != null ? pc(m.pct) : m.thuc != null ? `${gonTien(m.thuc)} · chưa có chỉ tiêu` : "chưa đặt chỉ tiêu");
+
 /**
- * Dải "Số liệu hôm nay" đứng trên đầu mọi trang cho người có chỉ tiêu tháng. KHÔNG phải hộp thoại: nằm trong dòng chảy của trang, không che, không bắt chuột, không khoá thao tác nào
- * (thu ngân vẫn bấm bình thường). Lần đầu mở app trong ngày dải mở rộng (4 kỳ) kèm nút "Đã xem" một chạm; bấm xong thu về một dòng.
- * Lấy số từ /api/kpi/hom-nay sau khi trang đã hiện (không chặn dựng trang); lỗi hay không có chỉ tiêu thì không hiện gì. Chỉ báo trong phần mềm, không gửi tin ra ngoài.
+ * Dải "Số liệu" đứng ĐẦU mọi trang cho MỌI người đăng nhập (trừ Nhà đầu tư), 2 dòng: một câu + hàng chip cuộn ngang. Người có chỉ tiêu cá nhân thấy phần của mình + chip Chi nhánh;
+ * người không có (quản lý, kế toán, admin, chủ...) thấy dải chi nhánh. Chủ/admin chưa chọn chi nhánh: cộng các chi nhánh có chỉ tiêu (ghi rõ). Số tiền chi nhánh chỉ có khi có quyền xem báo cáo (che ở máy chủ).
+ * KHÔNG phải hộp thoại: nằm trong dòng chảy trang (máy tính thì dính ngay dưới thanh đầu khi cuộn), không che, không bắt chuột, không khoá thao tác nào (thu ngân vẫn bấm bình thường).
+ * Lấy số từ /api/kpi/hom-nay sau khi trang đã hiện (không chặn dựng trang, máy chủ nhớ đệm 60 giây); lỗi thì không hiện gì. Chỉ báo trong phần mềm, không gửi tin ra ngoài.
  */
 export function DaiSoLieuHomNay() {
   const [d, setD] = useState<DaiKpi | null>(null);
-  const [dang, bat] = useTransition();
-  const [loi, setLoi] = useState("");
-
   const hoi = useCallback(() => {
     fetch("/api/kpi/hom-nay", { cache: "no-store" }).then((r) => (r.ok ? (r.json() as Promise<DaiKpi>) : null)).then((j) => setD(j && "bat" in j ? j : null)).catch(() => { /* mất mạng: giữ như cũ */ });
   }, []);
@@ -33,26 +38,34 @@ export function DaiSoLieuHomNay() {
   }, [hoi]);
 
   if (!d || !d.bat) return null;
-  const xem = () => { setLoi(""); bat(async () => { const r = await xacNhanDaXem().catch(() => ({ loi: "Lỗi mạng." } as { ok?: true; loi?: string })); if (r.ok) setD((x) => (x && x.bat ? { ...x, daXem: true } : x)); else setLoi(r.loi ?? "Chưa lưu được."); }); };
-
-  const o = (nhan: string, m: { chiTieu: number | null; thuc: number; pct: number | null }) => (
-    <div className="min-w-[120px] flex-1 rounded-nho bg-white/50 px-2.5 py-1.5"><p className="text-[11.5px] opacity-80">{nhan}</p><p className="text-[13.5px] font-semibold tabular-nums">{gonTien(m.thuc)}{m.chiTieu != null && <span className="font-normal opacity-80"> / {gonTien(m.chiTieu)}</span>}</p><p className="text-[11.5px] tabular-nums opacity-80">{m.chiTieu != null ? `đạt ${pc(m.pct)}` : "chưa có chỉ tiêu"}</p></div>
-  );
+  const { toi, cn, namInfo } = d;
+  const cau = toi ? cauHomNay({ chiTieu: toi.ngay.chiTieu, thuc: toi.ngay.thuc ?? 0, conThieu: toi.ngay.conThieu }) : cauChiNhanh(cn.ten, cn.ngay, d.coTien);
+  const dongHo = toi ? "" : d.mau === "do" ? " Đang chậm so với tiến độ." : d.mau === "vang" ? " Hơi chậm so với tiến độ." : "";
+  const namChip = cn.nam.pct != null ? pc(cn.nam.pct) : "chưa đặt chỉ tiêu năm";
   return (
-    <div role="status" data-kpi-dai className={`mx-4 mt-3 rounded-hop border px-3 py-2 text-[13.5px] lg:mx-10 ${MAU[d.mau]}`}>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <span className="min-w-0 flex-1 font-medium">{d.cau}{d.mau === "do" && " Đang chậm so với tiến độ."}{d.mau === "vang" && " Hơi chậm so với tiến độ."}</span>
-        <Link href="/so-lieu-cua-toi" className="shrink-0 underline">Số liệu của tôi</Link>
-        {d.daXem ? <span className="inline-flex shrink-0 items-center gap-1 text-[12.5px] opacity-80"><CheckCircle2 className="h-4 w-4" aria-hidden />Đã xem</span> : (
-          <button type="button" onClick={xem} disabled={dang} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-nho bg-nhan px-3.5 text-[13.5px] font-semibold text-white disabled:opacity-60"><Eye className="h-4 w-4" aria-hidden />{dang ? "Đang lưu..." : "Đã xem"}</button>
-        )}
-      </div>
-      {!d.daXem && (
-        <div className="mt-2 flex flex-wrap gap-2">
-          {o("Hôm nay", d.ngay)}{o("Tháng này", d.thang)}{o("Quý này", d.quy)}{o("Năm nay", d.nam)}
+    <div role="status" data-kpi-dai className="khong-in bg-giay px-4 pb-1 pt-3 lg:sticky lg:top-[72px] lg:z-20 lg:px-10">
+      <div className={`rounded-hop border px-3 py-2 text-[13.5px] ${MAU[d.mau]}`}>
+        <div className="flex items-center gap-x-3">
+          <Link href={d.href} title={`${cau}${dongHo}`} className="min-w-0 flex-1 truncate font-medium underline-offset-2 hover:underline">{cau}{dongHo}</Link>
+          <NutDaXem daXem={d.daXem} />
         </div>
-      )}
-      {loi && <p className="mt-1 text-[12.5px]">{loi}</p>}
+        <div className="mt-1.5 flex gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none]" aria-label="Số liệu theo kỳ">
+          {toi ? (
+            <>
+              <Chip href={d.href} nhan="Tôi hôm nay" mau={toi.ngay.mau}>{giaTri(toi.ngay)}</Chip>
+              <Chip href={d.href} nhan="Tôi tháng" mau={toi.thang.mau}>{giaTri(toi.thang)}</Chip>
+              <Chip href={d.coXemBaoCao ? "/bao-cao/kpi/theo-doi" : d.href} nhan="Chi nhánh" mau={cn.thang.mau}>{cn.ngay.pct != null ? `hôm nay ${pc(cn.ngay.pct)} · ` : ""}{cn.thang.pct != null ? `tháng ${pc(cn.thang.pct)}` : "chưa đặt chỉ tiêu tháng"}</Chip>
+            </>
+          ) : (
+            <>
+              <Chip href={d.href} nhan="Hôm nay" mau={cn.ngay.mau}>{giaTri(cn.ngay)}{cn.ngay.chiTieu != null && cn.ngay.pct != null && d.coTien && cn.ngay.conThieu > 0 ? ` · còn cần ${gonTien(cn.ngay.conThieu)}` : ""}</Chip>
+              <Chip href={d.href} nhan="Tháng" mau={cn.thang.mau}>{giaTri(cn.thang)}{cn.thang.chenh != null ? ` · ${dauChenh(cn.thang.chenh)} so tiến độ` : ""}</Chip>
+            </>
+          )}
+          <Chip href={d.hrefNam} nhan={`Cả năm ${namInfo.nam}`} mau={namInfo.chuaCoChiTieuNam ? "vang" : cn.nam.mau}>{namChip}{namInfo.soThangChuaDat > 0 ? ` · ${namInfo.soThangChuaDat} tháng chưa có chỉ tiêu` : ""}</Chip>
+          {cn.ghiChu && <span className="flex shrink-0 items-center whitespace-nowrap px-1 text-[12px] opacity-80">{cn.ghiChu}</span>}
+        </div>
+      </div>
     </div>
   );
 }

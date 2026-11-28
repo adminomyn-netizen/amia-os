@@ -14030,6 +14030,10 @@ export type Database = {
         Args: { p_cn: string; p_den: string; p_nam: number }
         Returns: { doanh_so: number; nhan_vien_id: string | null; thang: number }[]
       }
+      kpi_ds_theo_ngay: {
+        Args: { p_cn: string; p_den: string; p_tu: string }
+        Returns: { doanh_so: number; ngay: string }[]
+      }
       kpi_thu_theo_gio: {
         Args: { p_cn: string; p_ngay: string }
         Returns: { gio: number; nhan_vien_id: string | null; so_tien: number }[]

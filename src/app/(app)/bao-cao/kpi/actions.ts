@@ -6,6 +6,8 @@ import { coQuyen } from "@/lib/quyen";
 import { sb, thongBaoLoi } from "@/lib/db";
 import { chuoi, soHoacNull } from "@/lib/form";
 import { docCanDat, MA_CHI_SO } from "@/lib/kpi-nhan-vien-tinh";
+import { GHI_CHU_DIEN_NHANH, docSoTienNhap, thangCanDienNhanh } from "@/lib/kpi-dai-tinh";
+import type { MucTieuThang } from "@/lib/kpi-chi-tieu-tinh";
 
 type KQ = { ok?: true; loi?: string };
 type Lap = { nd: NonNullable<Awaited<ReturnType<typeof kiemQuyen>>>; db: ReturnType<typeof sb>; cn: string; nam: number; thang: number };
@@ -59,7 +61,7 @@ export async function luuMucTieuThang(fd: FormData): Promise<KQ> {
     if (error) return { loi: thongBaoLoi(error) };
   }
   await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "lap_muc_tieu_doanh_so", doi_tuong: "muc_tieu_doanh_so", chi_tiet: { chi_nhanh_id: cn, nam, thang, so_dong: ghi.length, xoa: xoa.length, so_ngay_lam: soNgay } as never });
-  revalidateTag("kpi-muc-tieu", "max"); revalidatePath("/bao-cao/kpi");
+  revalidateTag("kpi-muc-tieu", "max"); revalidatePath("/bao-cao/kpi"); revalidatePath("/bao-cao/kpi/theo-doi");
   return { ok: true };
 }
 
@@ -156,4 +158,27 @@ export async function luuChiTieuNam(fd: FormData): Promise<KQ> {
   await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "lap_chi_tieu_nam", doi_tuong: "muc_tieu_nam", chi_tiet: { chi_nhanh_id: cn, nam, so_dong: viec.length } as never });
   revalidateTag("kpi-muc-tieu", "max"); revalidatePath("/bao-cao/kpi"); revalidatePath("/bao-cao/kpi/theo-doi");
   return { ok: true };
+}
+
+/** "Điền nhanh cả năm" (timeline cả năm, chị Lâm 29/11/2026): áp MỘT số mẫu cho các tháng CHƯA có chỉ tiêu nào của năm, sau khi người có quyền bấm xác nhận (`xac_nhan` = 1). Không bao giờ đè tháng đã có (dòng chi nhánh hay chỉ tiêu từng người). Ghi chú "Điền nhanh, chờ xác nhận": lưu lại từng tháng trong biểu mẫu là xác nhận. */
+export async function dienNhanhCaNam(fd: FormData): Promise<KQ & { soThang?: number }> {
+  fd.set("thang", "1");
+  const k = await kiemLap(fd);
+  if ("loi" in k) return k;
+  const { nd, db, cn, nam } = k;
+  if (chuoi(fd, "xac_nhan") !== "1") return { loi: "Chưa xác nhận." };
+  const so = docSoTienNhap(chuoi(fd, "so_tien"));
+  if (so == null) return { loi: "Nhập số tiền lớn hơn 0 (ví dụ 3.000.000.000)." };
+  const { data, error: e0 } = await db.from("muc_tieu_doanh_so").select("thang, nhan_vien_id, muc_tieu").eq("chi_nhanh_id", cn).eq("nam", nam);
+  if (e0) return { loi: thongBaoLoi(e0) };
+  const mt: Record<number, MucTieuThang> = {};
+  for (const x of data ?? []) { const m = (mt[x.thang] ??= { cn: null, nv: {} }); if (x.nhan_vien_id) m.nv[x.nhan_vien_id] = Number(x.muc_tieu) || 0; else m.cn = Number(x.muc_tieu) || 0; }
+  const trong = thangCanDienNhanh(mt);
+  if (!trong.length) return { loi: `Năm ${nam} không còn tháng trống để điền.` };
+  const luc = new Date().toISOString();
+  const { error } = await db.from("muc_tieu_doanh_so").insert(trong.map((thang) => ({ chi_nhanh_id: cn, nam, thang, nhan_vien_id: null, muc_tieu: so, ghi_chu: GHI_CHU_DIEN_NHANH, sua_boi: nd.nhanVienId, sua_luc: luc })));
+  if (error) return { loi: thongBaoLoi(error) };
+  await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "dien_nhanh_muc_tieu_ca_nam", doi_tuong: "muc_tieu_doanh_so", chi_tiet: { chi_nhanh_id: cn, nam, muc_tieu: so, thang: trong } as never });
+  revalidateTag("kpi-muc-tieu", "max"); revalidatePath("/bao-cao/kpi"); revalidatePath("/bao-cao/kpi/theo-doi");
+  return { ok: true, soThang: trong.length };
 }

@@ -18,6 +18,7 @@ import { BaoCaoNgayDangTai, BaoCaoSang } from "@/components/trang-chu/BaoCaoSang
 import { BangSoLieu, type SoLieu } from "@/components/trang-chu/BangSoLieu";
 import type { CanhBao } from "@/lib/canh-bao";
 import { docBuoiCho } from "@/lib/buoi-cho-lam";
+import { KhoiKpiLon } from "@/components/kpi/KhoiKpiLon";
 
 const LOI_TAT = [
   { href: "/lich-hen", nhan: "Đặt lịch hẹn", q: "lich.sua" as const }, { href: "/ban-hang", nhan: "Bán hàng", q: "ban.tao" as const },
@@ -63,6 +64,7 @@ export default async function TrangChu({ searchParams }: { searchParams: Promise
   // Chỉ lời chào cần dữ liệu đăng nhập → hiện NGAY; phần thân (truy vấn nặng) nạp ở khối riêng, hiện khung xương trong lúc chờ.
   return (
     <div className="space-y-8">
+      {!nd.phaiDoiMatKhau && nd.vaiTro !== "nha_dau_tu" && <Suspense fallback={<Xuong cao="h-56" nhan="Đang tải số liệu KPI" />}><KhoiKpiLon nd={nd} /></Suspense>}
       <section className="the-noi the-noi-thap vao relative overflow-hidden px-5 py-6 sm:px-7 lg:py-7">
         <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-[40%] bg-nhan-nhat opacity-60" />
         <div aria-hidden className="pointer-events-none absolute -bottom-24 left-1/3 h-52 w-72 rounded-[40%] bg-dat-nen opacity-70" />

@@ -17,7 +17,7 @@ export function gioPhutVN(d = new Date()) {
   return { gio: Number(h) % 24, phut: Number(m) || 0 };
 }
 
-const dsDenHomQuaNho = unstable_cache(async (nam: number, cn: string, den: string): Promise<Record<number, Record<string, number>>> => {
+export const dsDenHomQuaNho = unstable_cache(async (nam: number, cn: string, den: string): Promise<Record<number, Record<string, number>>> => {
   const { data, error } = await sb().rpc("kpi_ds_nguoi_thang", { p_nam: nam, p_cn: cn, p_den: den });
   if (error) throw new Error(error.message);
   const ra: Record<number, Record<string, number>> = {};

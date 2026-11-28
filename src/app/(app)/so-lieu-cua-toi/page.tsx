@@ -8,7 +8,8 @@ import { bangTheoGio, cauHomNay, chuoiXacNhan, luyKeTaiGio } from "@/lib/kpi-chi
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { The } from "@/components/hoa-hong/cs/KhoiCs";
 import { BangGio, KY, LuoiMoc, NhanMuc, ThanhChuyenKy, dong, laMaKy, pct, type MaKy } from "@/components/kpi/KhoiChiTieu";
-import { NutXacNhan } from "./NutXacNhan";
+import { KhoiKpiLon } from "@/components/kpi/KhoiKpiLon";
+import { NutDaXem } from "@/components/kpi/NutDaXem";
 
 /** "Số liệu của tôi": nhân viên thấy chỉ tiêu và thực đạt của CHÍNH MÌNH theo Năm / Quý / Tháng / Ngày / Giờ, còn cần bao nhiêu, và bấm "Đã xem" mỗi ngày. Chỉ ĐỌC, không gửi tin ra ngoài. */
 export default async function TrangSoLieuCuaToi({ searchParams }: { searchParams: Promise<{ ky?: string }> }) {
@@ -17,10 +18,10 @@ export default async function TrangSoLieuCuaToi({ searchParams }: { searchParams
   const cn = (await chiNhanhCoChiTieu(nd.nhanVienId, hom)) ?? nd.chiNhanhId;
   const ky: MaKy = laMaKy(sp.ky) ? sp.ky : "ngay";
   const tieuDe = <TieuDeNoi tieuDe="Số liệu của tôi" icon={Gauge} quayLai={{ href: "/trang-chu", nhan: "Việc của tôi" }} phu="Chỉ tiêu doanh số và thực đạt của riêng bạn theo năm, quý, tháng, ngày và giờ. Tự chạy từ hoá đơn, chia cho người chốt đúng như tính hoa hồng." />;
-  if (!cn) return <div>{tieuDe}<p className="text-[14px] text-muc-3">Bạn chưa thuộc chi nhánh nào có chỉ tiêu.</p></div>;
+  if (!cn) return <div>{tieuDe}<p className="mb-4 text-[14px] text-muc-3">Bạn chưa thuộc chi nhánh nào có chỉ tiêu.</p><KhoiKpiLon nd={nd} /></div>;
   const dl = await layChiTieu(cn);
   const toi = dl.kq.nguoi.find((x) => x.id === nd.nhanVienId);
-  if (!toi) return <div>{tieuDe}<p className="text-[14px] text-muc-3">Tháng {dl.thang}/{dl.nam} chưa có chỉ tiêu và chưa có doanh số cho bạn. Nhờ quản lý đặt chỉ tiêu tháng cho bạn.</p></div>;
+  if (!toi) return <div>{tieuDe}<p className="mb-4 text-[14px] text-muc-3">Tháng {dl.thang}/{dl.nam} bạn chưa có chỉ tiêu cá nhân và chưa có doanh số riêng; dưới đây là số liệu của chi nhánh. Cần chỉ tiêu cá nhân thì nhờ quản lý đặt.</p><KhoiKpiLon nd={nd} /></div>;
   const [xn, lichSu] = await Promise.all([
     sb().from("kpi_xac_nhan_ngay").select("luc_xac_nhan").eq("nhan_vien_id", nd.nhanVienId).eq("ngay", hom).maybeSingle(),
     sb().from("kpi_xac_nhan_ngay").select("ngay").eq("nhan_vien_id", nd.nhanVienId).gte("ngay", `${dl.nam - 1}-01-01`).order("ngay", { ascending: false }).limit(400),
@@ -39,7 +40,7 @@ export default async function TrangSoLieuCuaToi({ searchParams }: { searchParams
           <div className="min-w-0"><p className="text-[15px] font-semibold text-muc">{toi.ten}<span className="ml-2 text-[12.5px] font-normal text-muc-3">{toi.pb}</span></p><p className="mt-1 text-[14px] text-muc-2">{cauHomNay(toi.ngay)}</p></div>
           <div className="flex items-center gap-3">
             <NhanMuc mau={toi.mau} />
-            {xaNhan ? <span className="inline-flex items-center gap-1 text-[13px] text-nhan-dam"><CheckCircle2 className="h-4 w-4" aria-hidden />Đã xem hôm nay{chuoi > 1 ? ` · chuỗi ${chuoi} ngày` : ""}</span> : <NutXacNhan />}
+            {xaNhan ? <span className="inline-flex items-center gap-1 text-[13px] text-nhan-dam"><CheckCircle2 className="h-4 w-4" aria-hidden />Đã xem hôm nay{chuoi > 1 ? ` · chuỗi ${chuoi} ngày` : ""}</span> : <NutDaXem daXem={false} lon />}
           </div>
         </div>
       </div>

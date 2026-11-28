@@ -20,6 +20,7 @@ import { ChonKhoangNgay } from "@/components/trang-chu/ChonKhoangNgay";
 import { ChonKy } from "@/components/trang-chu/ChonKy";
 import { KhoiSinhNhatThang } from "@/components/trang-chu/KhoiSinhNhatThang";
 import { cnXepHang } from "@/lib/xep-hang";
+import { KhoiKpiLon } from "@/components/kpi/KhoiKpiLon";
 
 const TIEU_DE_VAI_TRO: Partial<Record<string, string>> = { chu: "Bảng điều hành của Chủ", ky_thuat: "Bảng điều khiển kỹ thuật", quan_ly: "Bảng điều hành", ke_toan: "Bảng kế toán", thu_kho: "Bảng kho", thu_ngan: "Bảng thu ngân", marketing: "Bảng marketing", nha_dau_tu: "Bảng nhà đầu tư" };
 
@@ -51,6 +52,7 @@ export default async function TongQuan({ searchParams }: { searchParams: Promise
     <>
       <TieuDeNoi tieuDe={`Xin chào, ${nd.hoTen}`} phu={`${TIEU_DE_VAI_TRO[nd.vaiTro] ?? "Tổng quan"} · hôm nay ${ngayVN(homNay)}${cn ? "" : " · mọi chi nhánh"}`} />
       {banner}
+      {tab === "hom-nay" && !nd.phaiDoiMatKhau && nd.vaiTro !== "nha_dau_tu" && <div className="mb-5"><Suspense fallback={<div aria-busy="true" aria-label="Đang tải số liệu KPI" className="h-56 animate-pulse rounded-hop bg-vien/50" />}><KhoiKpiLon nd={nd} /></Suspense></div>}
       {TAB.length > 1 && <Tab muc={TAB} dang={tab} goc="/tong-quan" them={tab === "doanh-thu" ? (sp.ky ? `&ky=${kyDt}${kyDt === "tuy-chinh" ? themTc : ""}` : "") : ky !== "hom-nay" ? `&ky=${ky}` : ""} />}
       {tab === "doanh-thu" && <ChonKy dang={kyDt} goc="/tong-quan?tab=doanh-thu" ds={DS_KY_DT} them={{ "tuy-chinh": themTc }} luoi />}
       {tab === "doanh-thu" && kyDt === "tuy-chinh" && <ChonKhoangNgay goc="/tong-quan?tab=doanh-thu" tu={khoangDt.tu} den={khoangDt.den} />}

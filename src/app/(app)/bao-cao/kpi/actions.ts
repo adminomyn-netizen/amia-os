@@ -5,6 +5,7 @@ import { kiemQuyen, KHONG_DU_QUYEN } from "@/lib/auth";
 import { coQuyen } from "@/lib/quyen";
 import { sb, thongBaoLoi } from "@/lib/db";
 import { chuoi, soHoacNull } from "@/lib/form";
+import { docCanDat, MA_CHI_SO } from "@/lib/kpi-nhan-vien-tinh";
 
 type KQ = { ok?: true; loi?: string };
 type Lap = { nd: NonNullable<Awaited<ReturnType<typeof kiemQuyen>>>; db: ReturnType<typeof sb>; cn: string; nam: number; thang: number };
@@ -79,6 +80,54 @@ export async function saoChepThangTruoc(fd: FormData): Promise<KQ> {
   const { error } = await db.from("muc_tieu_doanh_so").insert(nguon.map((x) => ({ chi_nhanh_id: cn, nam, thang, nhan_vien_id: x.nhan_vien_id, muc_tieu: x.muc_tieu, ghi_chu: ghiChu, sua_boi: nd.nhanVienId, sua_luc: luc })));
   if (error) return { loi: thongBaoLoi(error) };
   await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "sao_chep_muc_tieu_doanh_so", doi_tuong: "muc_tieu_doanh_so", chi_tiet: { chi_nhanh_id: cn, nam, thang, tu_nam: tn, tu_thang: tt, so_dong: nguon.length } as never });
+  revalidateTag("kpi-muc-tieu", "max"); revalidatePath("/bao-cao/kpi");
+  return { ok: true };
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Quản lý (Giám đốc chi nhánh hoặc người có quyền sửa lương) nhập "Cần đạt" của MỘT nhân viên trong tháng: mỗi chỉ số một ô `cd_<mã chỉ số>`. Ô trống = chưa đặt (xoá dòng). Không có số mặc định nào. Lưu = xác nhận (xoá ghi chú "chờ xác nhận" do sao chép). */
+export async function luuCanDatNhanVien(fd: FormData): Promise<KQ> {
+  const k = await kiemLap(fd);
+  if ("loi" in k) return k;
+  const { nd, db, cn, nam, thang } = k;
+  const nv = chuoi(fd, "nhan_vien_id");
+  if (!UUID.test(nv)) return { loi: "Chưa chọn nhân viên." };
+  const { data: ng } = await db.from("nhan_vien").select("id").eq("id", nv).maybeSingle();
+  if (!ng) return { loi: "Không thấy nhân viên này." };
+  const luc = new Date().toISOString();
+  const ghi: { chi_nhanh_id: string; nam: number; thang: number; nhan_vien_id: string; chi_so: string; gia_tri: number; ghi_chu: null; sua_boi: string; sua_luc: string }[] = [];
+  const xoa: string[] = [];
+  for (const ma of MA_CHI_SO) {
+    if (!fd.has(`cd_${ma}`)) continue;
+    const v = docCanDat(chuoi(fd, `cd_${ma}`));
+    if (v === undefined) return { loi: `Ô “${ma}” phải là số không âm.` };
+    if (v === null) xoa.push(ma); else ghi.push({ chi_nhanh_id: cn, nam, thang, nhan_vien_id: nv, chi_so: ma, gia_tri: Math.round(v * 100) / 100, ghi_chu: null, sua_boi: nd.nhanVienId, sua_luc: luc });
+  }
+  if (ghi.length) { const { error } = await db.from("muc_tieu_chi_so_nv").upsert(ghi, { onConflict: "chi_nhanh_id,nam,thang,nhan_vien_id,chi_so" }); if (error) return { loi: thongBaoLoi(error) }; }
+  if (xoa.length) { const { error } = await db.from("muc_tieu_chi_so_nv").delete().eq("chi_nhanh_id", cn).eq("nam", nam).eq("thang", thang).eq("nhan_vien_id", nv).in("chi_so", xoa); if (error) return { loi: thongBaoLoi(error) }; }
+  await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "lap_can_dat_nhan_vien", doi_tuong: "muc_tieu_chi_so_nv", chi_tiet: { chi_nhanh_id: cn, nam, thang, nhan_vien_id: nv, ghi: ghi.length, xoa: xoa.length } as never });
+  revalidateTag("kpi-muc-tieu", "max"); revalidatePath("/bao-cao/kpi");
+  return { ok: true };
+}
+
+/** Sao chép "Cần đạt" từng nhân viên từ tháng liền trước. Chỉ khi tháng này CHƯA có dòng nào; ghi "chờ xác nhận" (lưu lại từng người là xác nhận). */
+export async function saoChepCanDatThangTruoc(fd: FormData): Promise<KQ> {
+  const k = await kiemLap(fd);
+  if ("loi" in k) return k;
+  const { nd, db, cn, nam, thang } = k;
+  const { count, error: e0 } = await db.from("muc_tieu_chi_so_nv").select("id", { count: "exact", head: true }).eq("chi_nhanh_id", cn).eq("nam", nam).eq("thang", thang);
+  if (e0) return { loi: thongBaoLoi(e0) };
+  if ((count ?? 0) > 0) return { loi: "Tháng này đã có Cần đạt, không sao chép đè. Sửa từng người." };
+  const tn = thang === 1 ? nam - 1 : nam, tt = thang === 1 ? 12 : thang - 1;
+  if (tn < 2024) return { loi: "Không có tháng trước để sao chép." };
+  const { data: nguon, error: e1 } = await db.from("muc_tieu_chi_so_nv").select("nhan_vien_id, chi_so, gia_tri").eq("chi_nhanh_id", cn).eq("nam", tn).eq("thang", tt);
+  if (e1) return { loi: thongBaoLoi(e1) };
+  if (!nguon?.length) return { loi: `Tháng ${tt}/${tn} cũng chưa có Cần đạt để sao chép.` };
+  const luc = new Date().toISOString(), ghiChu = `Sao chép từ tháng ${tt}/${tn}, chờ xác nhận`;
+  const { error } = await db.from("muc_tieu_chi_so_nv").insert(nguon.map((x) => ({ chi_nhanh_id: cn, nam, thang, nhan_vien_id: x.nhan_vien_id, chi_so: x.chi_so, gia_tri: x.gia_tri, ghi_chu: ghiChu, sua_boi: nd.nhanVienId, sua_luc: luc })));
+  if (error) return { loi: thongBaoLoi(error) };
+  await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "sao_chep_can_dat_nhan_vien", doi_tuong: "muc_tieu_chi_so_nv", chi_tiet: { chi_nhanh_id: cn, nam, thang, tu_nam: tn, tu_thang: tt, so_dong: nguon.length } as never });
   revalidateTag("kpi-muc-tieu", "max"); revalidatePath("/bao-cao/kpi");
   return { ok: true };
 }

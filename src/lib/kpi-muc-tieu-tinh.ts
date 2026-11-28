@@ -97,6 +97,8 @@ export type VaoCanhBao = {
   chuaGanNguoi: number; ngayLam: number; ngayQua: number; ngayLich: number;
   nguoi: { ten: string; mucTieu: number | null; tong: number }[];
   khachHomNay: number | null; soCapTrung: number; ngayTrungGanNhat: string | null;
+  /** Tên người có doanh thu trong tháng nhưng quản lý chưa nhập Cần đạt KPI từng nhân viên. Bỏ trống = không kiểm. */
+  chuaDatCanDat?: string[];
 };
 const tr = (x: number) => `${Math.round(x).toLocaleString("vi-VN")}đ`;
 /** Khối "Cần kiểm soát": cảnh báo tự động, không gửi tin cho ai. Chỉ xét tháng đã/đang diễn ra (tháng tương lai chưa cần). */
@@ -116,6 +118,7 @@ export function taoCanhBao(v: VaoCanhBao): CanhBao[] {
     const khong = v.nguoi.filter((x) => (x.mucTieu ?? 0) > 0 && x.tong <= 0).map((x) => x.ten);
     if (khong.length) ra.push({ ma: "khong-doanh-so", muc: "cho", chu: `${khong.length} người có mục tiêu nhưng chưa có đồng doanh số nào sau ${v.ngayQua}/${v.ngayLam} ngày làm việc: ${khong.join(", ")}.` });
   }
+  if (daBatDau && v.chuaDatCanDat?.length) ra.push({ ma: "chua-dat-can-dat", muc: "cho", chu: `${v.chuaDatCanDat.length} người có doanh thu nhưng chưa được đặt Cần đạt KPI từng nhân viên: ${v.chuaDatCanDat.join(", ")}.`, href: "#kpi-nhan-vien" });
   if (v.soCapTrung > 0) ra.push({ ma: "khach-trung", muc: "cho", chu: `${v.soCapTrung} dòng khách mục tiêu bị ghi trùng (2 người cùng ghi một khách trong một ngày).`, href: v.ngayTrungGanNhat ? `/bao-cao/kpi/khach-muc-tieu?ngay=${v.ngayTrungGanNhat}` : undefined });
   if (laThangNay && v.khachHomNay === 0 && v.gioVN >= 10) ra.push({ ma: "chua-co-khach-hom-nay", muc: "cho", chu: "Hôm nay chưa ai ghi khách mục tiêu (đã qua 10h sáng).", href: `/bao-cao/kpi/khach-muc-tieu?ngay=${v.hom}` });
   return ra;

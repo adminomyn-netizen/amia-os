@@ -1334,6 +1334,45 @@ export type Database = {
         }
         Relationships: []
       }
+      muc_tieu_chi_so_nv: {
+        Row: {
+          chi_nhanh_id: string
+          chi_so: string
+          ghi_chu: string | null
+          gia_tri: number
+          id: string
+          nam: number
+          nhan_vien_id: string
+          sua_boi: string | null
+          sua_luc: string
+          thang: number
+        }
+        Insert: {
+          chi_nhanh_id: string
+          chi_so: string
+          ghi_chu?: string | null
+          gia_tri: number
+          id?: string
+          nam: number
+          nhan_vien_id: string
+          sua_boi?: string | null
+          sua_luc?: string
+          thang: number
+        }
+        Update: {
+          chi_nhanh_id?: string
+          chi_so?: string
+          ghi_chu?: string | null
+          gia_tri?: number
+          id?: string
+          nam?: number
+          nhan_vien_id?: string
+          sua_boi?: string | null
+          sua_luc?: string
+          thang?: number
+        }
+        Relationships: []
+      }
       muc_tieu_doanh_so: {
         Row: {
           chi_nhanh_id: string
@@ -13935,6 +13974,14 @@ export type Database = {
           luot_tien: number
           nhan: string
         }[]
+      }
+      kpi_khach_da_co_thu: {
+        Args: { p_ids: string[]; p_truoc: string }
+        Returns: string[]
+      }
+      kpi_khach_phuc_vu: {
+        Args: { p_cn: string; p_den: string; p_tu: string }
+        Returns: { khach_ids: string[] | null; nhan_vien_id: string }[]
       }
       bc_cs_hh_dong: {
         Args: { p_cn?: string; p_den: string; p_tu: string }

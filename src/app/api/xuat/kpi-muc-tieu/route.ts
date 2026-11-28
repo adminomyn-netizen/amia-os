@@ -4,10 +4,11 @@ import { homNayHCM } from "@/lib/dinh-dang";
 import { layKpiThang } from "@/lib/kpi-muc-tieu";
 import { baoCaoHangNgay, chonThangKpi, tinhTienDo } from "@/lib/kpi-muc-tieu-tinh";
 import { phanHoiExcel, type Cot } from "@/lib/xuat-excel";
+import { gopChiSo, NHOM_CHI_SO, phanTramDat, type BangChiSo } from "@/lib/kpi-nhan-vien-tinh";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Tải Excel bảng KPI mục tiêu tháng (mọi tháng): tờ 1 mỗi người một dòng (mục tiêu, thực đạt, cơ cấu mỹ phẩm/dịch vụ/thẻ, lịch hẹn, lead) và doanh số từng ngày; tờ 2 "Báo cáo hằng ngày" theo mẫu chị Thuý (các ngày đã đến). Cùng số với trang /bao-cao/kpi (dùng chung bộ nhớ đệm). Quyền baocao.xem. */
+/** Tải Excel bảng KPI mục tiêu tháng (mọi tháng): tờ 1 mỗi người một dòng (mục tiêu, thực đạt, cơ cấu mỹ phẩm/dịch vụ/thẻ, lịch hẹn, lead) và doanh số từng ngày; tờ 2 "Báo cáo hằng ngày" theo mẫu chị Thuý (các ngày đã đến); tờ 3 "KPI từng nhân viên" theo mẫu chị Lâm (Thực đạt, % đạt, Cần đạt). Cùng số với trang /bao-cao/kpi (dùng chung bộ nhớ đệm). Quyền baocao.xem. */
 export async function GET(req: Request) {
   const nd = await kiemQuyen("baocao.xem");
   if (!nd) return new Response("Không đủ quyền", { status: 403 });
@@ -47,5 +48,24 @@ export async function GET(req: Request) {
   ];
   const dongNgayBc = baoCaoHangNgay({ ngayThang: b.ngayThang, homNay: b.homNay, mucTieu: b.toanCn.mucTieu, ngayLam: b.ngayLam, thu: b.toanCn.ngay, soDon: b.toanCn.soDon })
     .filter((r) => r.denNgay).map((r) => ({ nhan: r.nhan, don: r.soDon, thu: r.thucThu, ct: Math.round(r.chiTieuNgay), lk: r.luyKeThu, lkct: Math.round(r.luyKeChiTieu), pct: b.toanCn.mucTieu ? Math.round(r.pct * 1000) / 10 : 0, chenh: b.toanCn.mucTieu ? Math.round(r.chenh) : 0 }));
-  return phanHoiExcel(db, nd, [{ ten: `KPI ${thang}-${nam}`, cot, dong }, { ten: `Báo cáo hằng ngày ${thang}-${nam}`, cot: cotNgayBc, dong: dongNgayBc }], { tenTep: `kpi-muc-tieu-${khoa}`, doiTuong: "bao_cao", chiTiet: { loai: "kpi-muc-tieu", nam, thang, cn } });
+  // Tờ 3 "KPI từng nhân viên": mỗi người x mỗi chỉ số một dòng (Thực đạt | % đạt | Cần đạt), mỗi phòng có dòng tổng. Cần đạt trống = chưa đặt.
+  const cotNv: Cot[] = [
+    { nhan: "Phòng ban", khoa: "pb", rong: 22 }, { nhan: "Người", khoa: "ten", rong: 26 }, { nhan: "Nhóm", khoa: "nhom", rong: 22 }, { nhan: "Chỉ số", khoa: "cs", rong: 34 }, { nhan: "Đơn vị", khoa: "dv", rong: 9 },
+    { nhan: "Thực đạt", khoa: "thuc", so: true, tp: true }, { nhan: "% đạt", khoa: "pct", so: true, tp: true, rong: 9 }, { nhan: "Cần đạt", khoa: "can", so: true, tp: true },
+  ];
+  const DV = { so: "lượt", tien: "đồng", pct: "%" } as const;
+  const dongNv: Record<string, unknown>[] = [];
+  const ghiNguoi = (pb: string, ten: string, thuc: BangChiSo, can: Record<string, number>, mucTieuDt: number | null) => {
+    for (const g of NHOM_CHI_SO) for (const c of g.chiSo) {
+      const cd = can[c.ma] ?? (c.ma === "dt_tong" ? mucTieuDt : null), t = thuc[c.ma] ?? null, p = phanTramDat(t, cd);
+      dongNv.push({ pb, ten, nhom: g.nhan, cs: c.nhan, dv: DV[c.kieu], thuc: t ?? "", pct: p == null ? "" : Math.round(p * 1000) / 10, can: cd ?? "" });
+    }
+  };
+  for (const p of b.phong) {
+    const ds = p.nguoi.filter((x) => b.chiSoNv[x.id]);
+    if (!ds.length) continue;
+    for (const x of ds) ghiNguoi(p.ten, x.ten, b.chiSoNv[x.id], b.canDatNv[x.id] ?? {}, x.mucTieu);
+    ghiNguoi(p.ten, `TỔNG ${p.ten}`, gopChiSo(ds.map((x) => b.chiSoNv[x.id])), {}, null);
+  }
+  return phanHoiExcel(db, nd, [{ ten: `KPI ${thang}-${nam}`, cot, dong }, { ten: `Báo cáo hằng ngày ${thang}-${nam}`, cot: cotNgayBc, dong: dongNgayBc }, { ten: `KPI từng nhân viên ${thang}-${nam}`, cot: cotNv, dong: dongNv }], { tenTep: `kpi-muc-tieu-${khoa}`, doiTuong: "bao_cao", chiTiet: { loai: "kpi-muc-tieu", nam, thang, cn } });
 }

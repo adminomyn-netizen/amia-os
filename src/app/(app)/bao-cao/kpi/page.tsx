@@ -13,6 +13,7 @@ import { NUT_PHU } from "@/components/ui/dinh-dang";
 import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
 import { OSo, phanTram, The, tien, tyDong } from "@/components/hoa-hong/cs/KhoiCs";
 import { luuMucTieuThang, saoChepThangTruoc } from "./actions";
+import { KhoiKpiNhanVien } from "./KhoiKpiNhanVien";
 
 const NHAN: Record<TienDo["trangThai"], { kieu: "tot" | "cho" | "loi" | "tram"; chu: string }> = {
   dat: { kieu: "tot", chu: "Đã đạt" }, dung: { kieu: "tot", chu: "Kịp tiến độ" }, sat: { kieu: "cho", chu: "Sát tiến độ" }, cham: { kieu: "loi", chu: "Chậm tiến độ" }, chua: { kieu: "tram", chu: "Chưa đặt mục tiêu" },
@@ -20,7 +21,7 @@ const NHAN: Record<TienDo["trangThai"], { kieu: "tot" | "cho" | "loi" | "tram"; 
 const gon = (x: number) => (x >= 1e6 ? `${(x / 1e6).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}tr` : x >= 1e3 ? `${Math.round(x / 1e3)}k` : x ? String(Math.round(x)) : "");
 
 /** KPI mục tiêu doanh số theo ngày: toàn chi nhánh → phòng ban → từng người, tự chạy từ hoá đơn thật. Giám đốc chi nhánh lập mục tiêu đầu tháng. */
-export default async function TrangKpi({ searchParams }: { searchParams: Promise<{ thang?: string; cn?: string; ngay?: string }> }) {
+export default async function TrangKpi({ searchParams }: { searchParams: Promise<{ thang?: string; cn?: string; ngay?: string; nv?: string }> }) {
   const [nd, sp] = await Promise.all([yeuCauNoiBo(), searchParams]);
   if (!coQuyen(nd, "baocao.xem")) return <p className="text-[14px] text-muc-3">Bạn không có quyền xem báo cáo.</p>;
   const db = sb();
@@ -33,6 +34,7 @@ export default async function TrangKpi({ searchParams }: { searchParams: Promise
   const duocLap = me?.nhom_hh === "gd_chi_nhanh" || coQuyen(nd, "luong.sua");
   const tr = thang === 1 ? `${nam - 1}-12` : `${nam}-${String(thang - 1).padStart(2, "0")}`, sau = thang === 12 ? `${nam + 1}-01` : `${nam}-${String(thang + 1).padStart(2, "0")}`;
   const qs = (o: Record<string, string>) => `?${new URLSearchParams({ thang: khoa, cn, ...o }).toString()}`;
+  const lienKetNv = (id: string) => `${qs({ nv: id })}#kpi-nhan-vien`;
   const ngayXem = sp.ngay && b.ngayThang.includes(sp.ngay) ? sp.ngay : null;
   const khach = ngayXem ? await layKhachTrongNgay(cn, ngayXem) : null;
 
@@ -44,7 +46,7 @@ export default async function TrangKpi({ searchParams }: { searchParams: Promise
   const tomKhachHom = tomTatKhach(khachHom);
   const canhBao = taoCanhBao({ khoa, hom, gioVN, mucTieuCn: b.toanCn.mucTieu, mucTieuCnRieng: b.mucTieuCnRieng, tongMucTieuNguoi: b.tongMucTieuNguoi, soDongMucTieu: b.soDongMucTieu, soNgayLamDat: b.soNgayLamDat, choXacNhan: b.choXacNhan,
     chuaGanNguoi: b.toanCn.chuaGanNguoi, ngayLam: b.ngayLam, ngayQua: b.ngayQua, ngayLich: b.ngayLich, nguoi: nguoiTatCa.map((x) => ({ ten: x.ten, mucTieu: x.mucTieu, tong: x.tong })),
-    khachHomNay: tomKhachHom.so, soCapTrung: trung.soDong, ngayTrungGanNhat: trung.ngayGanNhat });
+    chuaDatCanDat: nguoiTatCa.filter((x) => x.tong > 0 && !b.canDatNv[x.id]).map((x) => x.ten), khachHomNay: tomKhachHom.so, soCapTrung: trung.soDong, ngayTrungGanNhat: trung.ngayGanNhat });
   const bcNgay = baoCaoHangNgay({ ngayThang: b.ngayThang, homNay: hom, mucTieu: b.toanCn.mucTieu, ngayLam: b.ngayLam, thu: b.toanCn.ngay, soDon: b.toanCn.soDon });
   const top = nguoiTatCa.filter((x) => x.tong > 0).sort((a, b) => b.tong - a.tong).slice(0, 5);
   const tongHd = nguoiTatCa.reduce((a, x) => ({ lich: a.lich + x.lich, den: a.den + x.den, lead: a.lead + x.lead, chot: a.chot + x.chot }), { lich: 0, den: 0, lead: 0, chot: 0 });
@@ -176,6 +178,10 @@ export default async function TrangKpi({ searchParams }: { searchParams: Promise
           </table>
         </div>
       </The>
+
+      <div className="mt-5">
+        <KhoiKpiNhanVien b={b} cn={cn} nam={nam} thang={thang} duocLap={duocLap} nvChon={sp.nv ?? null} lienKet={lienKetNv} />
+      </div>
 
       <div className="mt-5">
         <The icon={ClipboardList} mau="dat" tieuDe="Báo cáo hằng ngày" moTa={`Theo mẫu báo cáo của chị Thuý. Thực thu = đúng số làm doanh số KPI (tiền thu thật theo ngày thu, không tính thẻ tiền). Số đơn = số hoá đơn có thu tiền trong ngày. Chỉ tiêu ngày = mục tiêu tháng / ${b.ngayLam} ngày làm việc; lũy kế chỉ tiêu chia tỉ lệ theo ngày lịch để cuối tháng đúng bằng mục tiêu. Ngày chưa đến để trống.`}>

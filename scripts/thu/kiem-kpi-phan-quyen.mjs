@@ -192,6 +192,89 @@ try {
       r = await goiAction(gd, "/bao-cao/kpi", idKm, { id: idB, chi_tieu: 6, thuc_dat: 2 });
       kiem("GĐ sửa dòng chung của kênh: được", r.ok && (await lay2(idB)).chi_tieu === 6, r.loi ?? "");
     }
+
+    // ── Thêm / sửa / xoá / sao chép kênh khách mới (29/11/2026): tháng 2030-01 và 2030-02, dọn ở cuối
+    console.log("== Thêm / sửa / xoá / sao chép kênh khách mới");
+    const T = `/bao-cao/kpi?cn=${cn}`;
+    const [idThem, idSua, idXoa, idChep] = await Promise.all([idAction(chu, T, "themKenhKhachMoi", null), idAction(chu, T, "suaKenhKhachMoi", null), idAction(chu, T, "xoaKenhKhachMoi", null), idAction(chu, T, "saoChepKhachMoi", null)]);
+    kiem("tìm được mã 4 action thêm/sửa/xoá/sao chép kênh", !!(idThem && idSua && idXoa && idChep), [idThem, idSua, idXoa, idChep].map((x) => !!x).join("/"));
+    if (idThem && idSua && idXoa && idChep) {
+      const dong = async (kenh, thang = 1) => (await db.from("muc_tieu_khach_moi").select("id, kenh, nhan_vien_id, chi_tieu, thuc_dat, ghi_chu").eq("chi_nhanh_id", cn).eq("nam", 2030).eq("thang", thang).eq("kenh", kenh)).data ?? [];
+      const dem = async (thang) => (await db.from("muc_tieu_khach_moi").select("id", { count: "exact", head: true }).eq("chi_nhanh_id", cn).eq("nam", 2030).eq("thang", thang)).count;
+      const them = (tk, o) => goiAction(tk, "/bao-cao/kpi", idThem, { ...co, nhan_vien_id: "", ghi_chu: "", ...o });
+      // giao diện: GĐ/Chủ thấy nút Thêm kênh; thu ngân, marketing thì không
+      const [hG, hC, hT, hM] = await Promise.all([gd, chu, thu, mkt].map((tk) => lay(tk, `${T}&thang=2030-01`)));
+      kiem("GĐ và Chủ thấy nút 'Thêm kênh'", hG.html.includes("Thêm kênh") && hC.html.includes("Thêm kênh"));
+      kiem("thu ngân và marketing KHÔNG thấy nút 'Thêm kênh' / 'Sửa kênh' / 'Xoá'", !/Thêm kênh|Sửa kênh/.test(hT.html + hM.html));
+      kiem("GĐ thấy nút 'Sửa kênh' ở dòng", hG.html.includes("Sửa kênh"));
+      // thêm: trái quyền
+      let r = await them(thu, { kenh: "Thử kênh C", chi_tieu: 3, nhan_vien_id: thu.nvId });
+      kiem("nhân viên thêm kênh cho chính mình: từ chối", !!r.loi && (await dong("Thử kênh C")).length === 0, r.loi ?? r.raw);
+      r = await them(mkt, { kenh: "Thử kênh C", chi_tieu: 3 });
+      kiem("marketing thêm dòng nhóm/chung: từ chối", !!r.loi && (await dong("Thử kênh C")).length === 0, r.loi ?? r.raw);
+      // thêm: hợp lệ hoá
+      r = await them(gd, { kenh: "A", chi_tieu: 3 });
+      kiem("tên kênh 1 ký tự: lỗi rõ", !!r.loi && r.loi.includes("2 ký tự"), r.loi ?? r.raw);
+      r = await them(gd, { kenh: "x".repeat(61), chi_tieu: 3 });
+      kiem("tên kênh 61 ký tự: lỗi rõ", !!r.loi && r.loi.includes("60"), r.loi ?? r.raw);
+      for (const bad of ["-1", "2,5", "abc", ""]) { r = await them(gd, { kenh: "Thử kênh C", chi_tieu: bad }); kiem(`chỉ tiêu '${bad}': lỗi`, !!r.loi && (await dong("Thử kênh C")).length === 0, r.loi ?? r.raw); }
+      r = await them(gd, { kenh: "Thử kênh C", chi_tieu: 3, nhan_vien_id: "00000000-0000-4000-8000-000000000000" });
+      kiem("người phụ trách không tồn tại: lỗi", !!r.loi, r.loi ?? r.raw);
+      // thêm: đúng quyền
+      r = await them(gd, { kenh: "  Thử   kênh C ", chi_tieu: 3, nhan_vien_id: thu.nvId });
+      let c = await dong("Thử kênh C");
+      kiem("GĐ thêm kênh cho một người: được (gọn khoảng trắng, đã có = chưa nhập)", r.ok && c.length === 1 && c[0].nhan_vien_id === thu.nvId && c[0].chi_tieu === 3 && c[0].thuc_dat == null, r.loi ?? "");
+      r = await them(gd, { kenh: "thử KÊNH c", chi_tieu: 9, nhan_vien_id: thu.nvId });
+      kiem("thêm trùng (kênh, người, tháng): từ chối, không ghi thêm", !!r.loi && r.loi.includes("đã có") && (await dong("Thử kênh C")).length === 1, r.loi ?? r.raw);
+      r = await them(gd, { kenh: "Thử kênh D", chi_tieu: 8, ghi_chu: "Nhóm 2 người: A + B" });
+      let d = await dong("Thử kênh D");
+      kiem("GĐ thêm dòng nhóm/chung + ghi chú tên thành viên: được", r.ok && d.length === 1 && d[0].nhan_vien_id == null && d[0].ghi_chu === "Nhóm 2 người: A + B", r.loi ?? "");
+      r = await them(chu, { kenh: "Thử kênh D", chi_tieu: 1 });
+      kiem("thêm trùng dòng nhóm/chung cùng kênh: từ chối", !!r.loi && r.loi.includes("đã có"), r.loi ?? r.raw);
+      const idC = c[0].id, idD = d[0].id;
+      // sửa
+      r = await goiAction(thu, "/bao-cao/kpi", idSua, { id: idC, kenh: "Thử kênh C", chi_tieu: 50, nhan_vien_id: thu.nvId, ghi_chu: "" });
+      kiem("người được gán tự sửa chỉ tiêu qua form kênh: từ chối", !!r.loi && (await dong("Thử kênh C"))[0].chi_tieu === 3, r.loi ?? r.raw);
+      await db.from("muc_tieu_khach_moi").update({ thuc_dat: 1 }).eq("id", idC);
+      r = await goiAction(gd, "/bao-cao/kpi", idSua, { id: idC, kenh: "Thử kênh C2", chi_tieu: 4, nhan_vien_id: thu.nvId, ghi_chu: "ghi chú mới" });
+      c = await dong("Thử kênh C2");
+      kiem("GĐ đổi tên + chỉ tiêu + ghi chú: được, 'đã có' giữ nguyên", r.ok && c.length === 1 && c[0].chi_tieu === 4 && c[0].thuc_dat === 1 && c[0].ghi_chu === "ghi chú mới", r.loi ?? "");
+      r = await goiAction(gd, "/bao-cao/kpi", idSua, { id: idD, kenh: "thử kenh c2", chi_tieu: 8, nhan_vien_id: thu.nvId, ghi_chu: "" });
+      kiem("sửa thành tên + người trùng dòng khác: từ chối", !!r.loi && r.loi.includes("đã có"), r.loi ?? r.raw);
+      r = await goiAction(gd, "/bao-cao/kpi", idSua, { id: idC, kenh: "Thử kênh C2", chi_tieu: 4, nhan_vien_id: thu.nvId, ghi_chu: "ghi chú mới" });
+      kiem("lưu không đổi gì: báo không có thay đổi", !!r.loi && r.loi.includes("Không có thay đổi"), r.loi ?? r.raw);
+      r = await goiAction(gd, "/bao-cao/kpi", idSua, { id: idC, kenh: "Thử kênh C2", chi_tieu: 4, nhan_vien_id: mkt.nvId, ghi_chu: "ghi chú mới" });
+      c = await dong("Thử kênh C2");
+      kiem("GĐ đổi người phụ trách: được, 'đã có' về chưa nhập", r.ok && c[0].nhan_vien_id === mkt.nvId && c[0].thuc_dat == null, r.loi ?? "");
+      // xoá
+      for (const [tk, ten] of [[thu, "nhân viên"], [mkt, "marketing"]]) { r = await goiAction(tk, "/bao-cao/kpi", idXoa, { id: idD }); kiem(`${ten} xoá dòng nhóm/chung: từ chối`, !!r.loi && (await dong("Thử kênh D")).length === 1, r.loi ?? r.raw); }
+      r = await goiAction(mkt, "/bao-cao/kpi", idXoa, { id: idC });
+      kiem("người được gán (marketing) tự xoá dòng của mình: từ chối", !!r.loi && (await dong("Thử kênh C2")).length === 1, r.loi ?? r.raw);
+      r = await goiAction(gd, "/bao-cao/kpi", idXoa, { id: idC });
+      kiem("GĐ xoá dòng một người: được", r.ok && (await dong("Thử kênh C2")).length === 0, r.loi ?? "");
+      r = await goiAction(gd, "/bao-cao/kpi", idXoa, { id: idC });
+      kiem("xoá dòng đã mất: báo rõ, không lỗi hệ thống", !!r.loi && r.loi.includes("Không thấy"), r.loi ?? r.raw);
+      r = await goiAction(chu, "/bao-cao/kpi", idXoa, { id: idD });
+      kiem("Chủ xoá dòng nhóm/chung: được", r.ok && (await dong("Thử kênh D")).length === 0, r.loi ?? "");
+      // sao chép: tháng 2030-02 đang trống, tháng 2030-01 còn dòng A (thu) và B (nhóm)
+      const nguon = await dem(1);
+      const sc = (tk, thang) => goiAction(tk, "/bao-cao/kpi", idChep, { chi_nhanh_id: cn, nam: 2030, thang });
+      r = await sc(thu, 2);
+      kiem("nhân viên sao chép từ tháng trước: từ chối, không ghi", !!r.loi && (await dem(2)) === 0, r.loi ?? r.raw);
+      r = await sc(gd, 1);
+      kiem("sao chép vào tháng ĐÃ có dòng: từ chối", !!r.loi && r.loi.includes("đã có"), r.loi ?? r.raw);
+      r = await sc(gd, 4);
+      kiem("sao chép khi tháng trước (2030-03) chưa có gì: báo rõ", !!r.loi && r.loi.includes("chưa có"), r.loi ?? r.raw);
+      r = await sc(gd, 2);
+      const sao = (await db.from("muc_tieu_khach_moi").select("kenh, thuc_dat, ghi_chu").eq("chi_nhanh_id", cn).eq("nam", 2030).eq("thang", 2)).data ?? [];
+      kiem("GĐ sao chép từ tháng trước: đủ dòng, không chép 'đã có', ghi chú chờ xác nhận", r.ok && sao.length === nguon && sao.every((x) => x.thuc_dat == null && x.ghi_chu?.startsWith("Sao chép từ tháng 1/2030, chờ xác nhận")), r.loi ?? `${sao.length}/${nguon}`);
+      r = await sc(gd, 2);
+      kiem("sao chép lần hai (tháng đã có dòng): từ chối, không nhân đôi", !!r.loi && (await dem(2)) === nguon, r.loi ?? r.raw);
+      const [hC2, hT2] = await Promise.all([lay(chu, `${T}&thang=2030-03`), lay(thu, `${T}&thang=2030-03`)]);
+      kiem("tháng trống có tháng trước có dòng: Chủ thấy nút 'Sao chép từ tháng 2/2030', thu ngân không", hC2.html.includes("Sao chép từ tháng 2/2030") && !hT2.html.includes("Sao chép từ tháng"));
+      const { count: ls } = await db.from("nhat_ky_truy_cap").select("id", { count: "exact", head: true }).in("hanh_dong", ["them_muc_tieu_khach_moi", "sua_kenh_khach_moi", "xoa_kenh_khach_moi", "sao_chep_khach_moi"]).in("nguoi_id", [gd.nvId, chu.nvId]);
+      kiem("có nhật ký thêm/sửa/xoá/sao chép", (ls ?? 0) >= 6, String(ls));
+    }
   }
 } finally {
   const ids = made.map((m) => m.nvId);

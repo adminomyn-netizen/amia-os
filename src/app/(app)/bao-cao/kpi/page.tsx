@@ -10,8 +10,8 @@ import { layKhachMucTieuNgay, tomTatKhach, trungTrongThang } from "@/lib/kpi-kha
 import { nguoiGiaoMoi } from "@/lib/kpi-giao";
 import { GHI_CHU_PHONG_KHAC, duocSuaNut } from "@/lib/kpi-giao-tinh";
 import { locBangKpi } from "@/lib/kpi-xem-nguoi";
-import { layKhachMoi } from "@/lib/kpi-khach-moi";
-import { hienKhachMoi, quyenKhachMoi } from "@/lib/kpi-khach-moi-tinh";
+import { demKhachMoi, layKhachMoi, layNguoiChonKhachMoi } from "@/lib/kpi-khach-moi";
+import { hienKhachMoi, KENH_GOI_Y, quyenKhachMoi } from "@/lib/kpi-khach-moi-tinh";
 import { KhoiKhachMoi } from "@/components/kpi/KhoiKhachMoi";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { NutHop } from "@/components/ui/BieuMau";
@@ -39,6 +39,13 @@ export default async function TrangKpi({ searchParams }: { searchParams: Promise
   const { b, kieu, idHien } = locBangKpi(bGoc, v);
   // Khách hàng mới theo kênh (email chỉ tiêu 11/2026): dòng chung của kênh ai vào trang cũng thấy, dòng từng người theo quyền xem từng người; quyền sửa theo cấp (cấp trên giao).
   const dsKm = kmGoc.filter((r) => hienKhachMoi(v, r)).map((r) => { const q = quyenKhachMoi(v, r); return { ...r, ghiChu: r.nvId == null && kieu !== "tat_ca" ? null : r.ghiChu, suaChiTieu: q.giao, suaThuc: q.thuc }; });   // ghi chú dòng chung có tên các thành viên nhóm: chỉ người xem được từng người
+  // Thêm/sửa/xoá kênh: chỉ người có quyền giao (nhóm/chung: Chủ, Kỹ thuật, Giám đốc chi nhánh; từng người: thêm trưởng phòng của họ). Máy chủ kiểm lại ở từng thao tác.
+  const coChungKm = quyenKhachMoi(v, { cnId: cn, nvId: null, pbId: null }).giao;
+  const nguoiKm = coChungKm || v.truongPhongIds.length > 0 ? (await layNguoiChonKhachMoi(cn)).filter((x) => quyenKhachMoi(v, { cnId: cn, nvId: x.id, pbId: x.pbId }).giao) : [];
+  const thangTrKm = { thang: thang === 1 ? 12 : thang - 1, nam: thang === 1 ? nam - 1 : nam };
+  const quanLyKm = coChungKm || nguoiKm.length > 0
+    ? { cn, nam, thang, nguoi: nguoiKm.map((x) => ({ id: x.id, ten: x.ten, phong: x.phong })), coChung: coChungKm, kenhGoiY: [...new Set([...KENH_GOI_Y, ...kmGoc.map((r) => r.kenh)])], saoChep: kmGoc.length === 0 && thangTrKm.nam >= 2024 && (await demKhachMoi(cn, thangTrKm.nam, thangTrKm.thang)) > 0 ? thangTrKm : null }
+    : undefined;
   const khachHom = kieu === "tat_ca" ? khachHomGoc : khachHomGoc.filter((x) => idHien.has(x.nhanVienId));
   const trung = await trungTrongThang(cn, b.ngayThang[0], b.ngayThang[b.ngayThang.length - 1]);
   const duocLapChung = duocSuaNut(v, "chi_nhanh", { cnId: cn });   // số chung chi nhánh: từ trên xuống, chỉ Chủ / Kỹ thuật
@@ -130,7 +137,7 @@ export default async function TrangKpi({ searchParams }: { searchParams: Promise
         </The>
       </div>
 
-      <div className="mb-5"><KhoiKhachMoi ds={dsKm} thang={thang} nam={nam} /></div>
+      <div className="mb-5"><KhoiKhachMoi ds={dsKm} thang={thang} nam={nam} quanLy={quanLyKm} /></div>
 
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <OSo nhan="Mục tiêu tháng" so={b.toanCn.mucTieu == null ? "—" : tyDong(b.toanCn.mucTieu)} phu={td.mucTieuNgay ? `${tien(td.mucTieuNgay)} / ngày · còn ${Math.max(0, b.ngayLam - b.ngayQua)} ngày làm việc` : undefined} />

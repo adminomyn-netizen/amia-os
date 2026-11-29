@@ -135,10 +135,10 @@ type DongNgay = Awaited<ReturnType<typeof bcDoanhThuNgayNho>>[number];
 async function ChiSoKy({ pNgay, ky, homNay, coTien }: { pNgay: Promise<DongNgay[]>; ky: KyXh; homNay: string; coTien: boolean }) {
   const { tu, den, nhan } = khoangKy(ky, homNay);
   const trong = (await pNgay).filter((n) => n.ngay >= tu && n.ngay <= den);
-  const tong = (k: "doanh_thu" | "thuc_thu" | "tien_mat" | "so_don" | "so_buoi" | "doanh_thu_buoi") => trong.reduce((s, n) => s + Number(n[k] ?? 0), 0);
+  const tong = (k: "doanh_thu" | "thuc_thu" | "tien_mat" | "so_don" | "so_buoi" | "doanh_thu_buoi" | "thu_don_moi" | "thu_no_cu" | "no_moi") => trong.reduce((s, n) => s + Number(n[k] ?? 0), 0);
   const ten = ky === "hom-nay" ? "hôm nay" : nhan;
   return <HangChiSo muc={coTien
-    ? [{ nhan: `Doanh thu ${ten}`, so: tienVN(tong("doanh_thu")) }, { nhan: `Thực thu ${ten}`, so: tienVN(tong("thuc_thu")), ghiChu: `tiền mặt ${tienVN(tong("tien_mat"))}` }, { nhan: "Đơn mới", so: soVN(tong("so_don")) }, { nhan: "Buổi đã làm", so: soVN(tong("so_buoi")), ghiChu: `doanh thu buổi ${tienVN(tong("doanh_thu_buoi"))}` }]
+    ? [{ nhan: `Doanh thu ${ten}`, so: tienVN(tong("doanh_thu")), ghiChu: `giá trị đơn chốt, chưa thu đủ ${tienVN(tong("no_moi"))}` }, { nhan: `Thực thu ${ten}`, so: tienVN(tong("thuc_thu")), ghiChu: `đơn mới ${tienVN(tong("thu_don_moi"))} + thu nợ cũ ${tienVN(tong("thu_no_cu"))} · tiền mặt ${tienVN(tong("tien_mat"))}` }, { nhan: "Đơn mới", so: soVN(tong("so_don")) }, { nhan: "Buổi đã làm", so: soVN(tong("so_buoi")), ghiChu: `doanh thu buổi ${tienVN(tong("doanh_thu_buoi"))}` }]
     : [{ nhan: `Đơn mới ${ten}`, so: soVN(tong("so_don")) }, { nhan: `Buổi đã làm ${ten}`, so: soVN(tong("so_buoi")) }]} />;
 }
 

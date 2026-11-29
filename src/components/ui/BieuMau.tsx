@@ -33,6 +33,8 @@ export type Truong = {
   chiKhiTao?: boolean;
   /** Dòng chú thích nhỏ dưới ô nhập (thay cho việc nhét hướng dẫn vào nhãn làm nhãn dài, lệch hàng). */
   ghiChu?: string;
+  /** Ô chỉ để xem (ô số / số tiền): hiện mờ, không sửa được; giá trị vẫn gửi lên và máy chủ vẫn tự kiểm quyền (ví dụ số "Chủ giao"). */
+  voHieu?: boolean;
   /** Chỉ hiện (và chỉ gửi) khi ô `ten` đang có một trong các giá trị `la`. */
   hienKhi?: { ten: string; la: string[] };
   /** Ô giờ (loai "gio"): chọn trong danh sách khung giờ cố định, mặc định 05:00–22:00 cách nhau 15 phút. */
@@ -194,8 +196,8 @@ export function NutHop({
                 {t.loai === "email" && <input id={id} type="email" value={String(gt ?? "")} onChange={(e) => dat(t.ten, e.target.value)} placeholder={t.goiY} className={O_NHAP} autoComplete="off" />}
                 {t.loai === "mat_khau" && <input id={id} type="text" value={String(gt ?? "")} onChange={(e) => dat(t.ten, e.target.value)} placeholder={t.goiY} className={O_NHAP} autoComplete="off" />}
                 {t.loai === "mat_khau_an" && <input id={id} type="password" value={String(gt ?? "")} onChange={(e) => dat(t.ten, e.target.value)} className={O_NHAP} autoComplete="new-password" />}
-                {t.loai === "so" && <input id={id} inputMode="decimal" {...CHON_HET} value={String(gt ?? "")} onChange={(e) => dat(t.ten, e.target.value.replace(/[^\d.,-]/g, ""))} placeholder={t.goiY} className={`${O_NHAP} text-right tabular-nums`} autoComplete="off" />}
-                {t.loai === "tien" && <OTien id={id} giaTriMacDinh={Number(gt) || 0} onDoi={(n) => dat(t.ten, n)} />}
+                {t.loai === "so" && <input id={id} inputMode="decimal" disabled={t.voHieu} {...CHON_HET} value={String(gt ?? "")} onChange={(e) => dat(t.ten, e.target.value.replace(/[^\d.,-]/g, ""))} placeholder={t.goiY} className={`${O_NHAP} text-right tabular-nums`} autoComplete="off" />}
+                {t.loai === "tien" && <OTien id={id} giaTriMacDinh={Number(gt) || 0} onDoi={(n) => dat(t.ten, n)} voHieu={t.voHieu} />}
                 {t.loai === "chon" && <Chon id={id} luaChon={luaChonDiaBan(t, v, diaBan)} giaTri={String(gt ?? "")} onDoi={(x) => dat(t.ten, x)} trong={t.goiY ?? "Chọn"} />}
                 {t.loai === "ngay" && <NgayChon id={id} giaTri={String(gt ?? "")} onDoi={(x) => dat(t.ten, x)} />}
                 {t.loai === "ngay_sinh" && <ONgaySinh id={id} giaTri={String(gt ?? "")} onDoi={(x) => dat(t.ten, x)} />}

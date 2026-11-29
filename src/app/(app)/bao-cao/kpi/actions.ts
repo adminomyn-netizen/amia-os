@@ -2,39 +2,55 @@
 
 import { revalidatePath, updateTag } from "next/cache";
 import { kiemQuyen, KHONG_DU_QUYEN } from "@/lib/auth";
-import { coQuyen } from "@/lib/quyen";
 import { sb, thongBaoLoi } from "@/lib/db";
 import { chuoi, soHoacNull } from "@/lib/form";
 import { docCanDat, MA_CHI_SO } from "@/lib/kpi-nhan-vien-tinh";
-import { ghiLichSu, type DongLichSu } from "@/lib/kpi-giao";
+import { ghiLichSu, nguoiGiaoMoi, type DongLichSu } from "@/lib/kpi-giao";
+import { duocSuaNut, type NguoiGiao } from "@/lib/kpi-giao-tinh";
 import { GHI_CHU_DIEN_NHANH, docSoTienNhap, thangCanDienNhanh } from "@/lib/kpi-dai-tinh";
 import type { MucTieuThang } from "@/lib/kpi-chi-tieu-tinh";
 
 type KQ = { ok?: true; loi?: string };
-type Lap = { nd: NonNullable<Awaited<ReturnType<typeof kiemQuyen>>>; db: ReturnType<typeof sb>; cn: string; nam: number; thang: number };
+type Lap = { nd: NonNullable<Awaited<ReturnType<typeof kiemQuyen>>>; db: ReturnType<typeof sb>; cn: string; nam: number; thang: number; v: NguoiGiao; suaChung: boolean };
+const CHUNG_CHU_GIAO = "Mục tiêu chung của chi nhánh do Chủ giao (Giám đốc chi nhánh chỉ giao cho phòng và từng người). Nhờ Chủ hoặc Kỹ thuật đổi ở “Giao chỉ tiêu theo cấp”.";
 
-/** Chỉ Giám đốc chi nhánh (hoặc người có quyền sửa lương) lập mục tiêu; đọc chi nhánh + tháng từ biểu mẫu. */
+/** Chỉ Giám đốc chi nhánh (nhóm gd_chi_nhanh) hoặc Chủ / Kỹ thuật lập mục tiêu; đọc chi nhánh + tháng từ biểu mẫu. `suaChung` = được đổi số CHUNG của chi nhánh (cấp chi nhánh, từ trên xuống: chỉ Chủ / Kỹ thuật). Quyền đọc TƯƠI từ CSDL. */
 async function kiemLap(fd: FormData): Promise<Lap | { loi: string }> {
   const nd = await kiemQuyen("baocao.xem");
   if (!nd) return { loi: KHONG_DU_QUYEN };
   const db = sb();
   const cn = chuoi(fd, "chi_nhanh_id"), nam = Math.round(Number(chuoi(fd, "nam"))), thang = Math.round(Number(chuoi(fd, "thang")));
   if (!cn || !(nam >= 2024) || !(thang >= 1 && thang <= 12)) return { loi: "Thiếu chi nhánh hoặc tháng." };
-  const { data: me } = await db.from("nhan_vien").select("nhom_hh").eq("id", nd.nhanVienId).maybeSingle();
-  if (!(me?.nhom_hh === "gd_chi_nhanh" || coQuyen(nd, "hethong.phanquyen"))) return { loi: "Chỉ Giám đốc chi nhánh hoặc Chủ / Kỹ thuật lập mục tiêu (kế toán và quản lý thường chỉ xem)." };
+  const v = await nguoiGiaoMoi(nd);
+  const suaChung = duocSuaNut(v, "chi_nhanh", { cnId: cn });
+  if (!(v.nhomHh === "gd_chi_nhanh" || suaChung)) return { loi: "Chỉ Giám đốc chi nhánh hoặc Chủ / Kỹ thuật lập mục tiêu (kế toán và quản lý thường chỉ xem)." };
   if (nd.chiNhanhId && nd.chiNhanhId !== cn) return { loi: "Bạn không thuộc chi nhánh này." };
-  return { nd, db, cn, nam, thang };
+  if (!duocSuaNut(v, "nhan_vien", { cnId: cn })) return { loi: "Bạn không có quyền giao chỉ tiêu cho người ở chi nhánh này." };
+  return { nd, db, cn, nam, thang, v, suaChung };
 }
 
 /** Giám đốc chi nhánh (hoặc người có quyền sửa lương) lập mục tiêu doanh số tháng: mỗi người một ô `mt_<id nhân viên>`, ô `chung` cho cả chi nhánh và ô `so_ngay_lam` (số ngày làm việc của tháng, chỉ lưu ở dòng chi nhánh). Ô trống = xoá mục tiêu. Lưu = xác nhận: ghi chú "chờ xác nhận" (do sao chép / lấy tạm) được xoá. */
 export async function luuMucTieuThang(fd: FormData): Promise<KQ> {
   const k = await kiemLap(fd);
   if ("loi" in k) return k;
-  const { nd, db, cn, nam, thang } = k;
+  const { nd, db, cn, nam, thang, suaChung } = k;
   const soNgayTho = chuoi(fd, "so_ngay_lam");
   const soNgay = soNgayTho === "" ? null : Math.round(Number(soNgayTho));
   if (soNgay != null && !(soNgay >= 1 && soNgay <= 31)) return { loi: "Số ngày làm việc phải từ 1 đến 31." };
-  if (soNgay != null && fd.has("chung") && soHoacNull(fd, "chung") == null) return { loi: "Cần nhập mục tiêu chung của chi nhánh thì mới lưu được số ngày làm việc." };
+  if (suaChung && soNgay != null && fd.has("chung") && soHoacNull(fd, "chung") == null) return { loi: "Cần nhập mục tiêu chung của chi nhánh thì mới lưu được số ngày làm việc." };
+  // Không phải Chủ / Kỹ thuật: số chung chi nhánh GIỮ NGUYÊN (không ghi, không xoá). Gửi số khác số đang lưu thì từ chối; số ngày làm việc chỉ cập nhật trên dòng chi nhánh ĐÃ có (không tạo dòng chi nhánh).
+  let capNhatNgayChiNhanh = false;
+  if (!suaChung) {
+    const { data: cuCn } = await db.from("muc_tieu_doanh_so").select("id, muc_tieu").eq("chi_nhanh_id", cn).eq("nam", nam).eq("thang", thang).is("nhan_vien_id", null).maybeSingle();
+    if (fd.has("chung")) {
+      const gui = soHoacNull(fd, "chung"), dangLuu = cuCn ? Number(cuCn.muc_tieu) : null;
+      if ((gui == null ? null : Math.max(0, Math.round(gui))) !== dangLuu) return { loi: CHUNG_CHU_GIAO };
+    }
+    if (fd.has("so_ngay_lam")) {
+      if (!cuCn) return { loi: "Chủ chưa giao mục tiêu chung của chi nhánh tháng này nên chưa lưu được số ngày làm việc. Nhờ Chủ giao ở “Giao chỉ tiêu theo cấp” trước." };
+      capNhatNgayChiNhanh = true;
+    }
+  }
 
   type Ghi = { chi_nhanh_id: string; nam: number; thang: number; nhan_vien_id: string | null; muc_tieu: number; sua_boi: string; sua_luc: string; so_ngay_lam?: number | null };
   const ghi: Ghi[] = [];
@@ -46,7 +62,7 @@ export async function luuMucTieuThang(fd: FormData): Promise<KQ> {
     ghi.push(g);
   };
   for (const key of fd.keys()) if (key.startsWith("mt_")) them(key.slice(3), soHoacNull(fd, key));
-  if (fd.has("chung")) them(null, soHoacNull(fd, "chung"));
+  if (suaChung && fd.has("chung")) them(null, soHoacNull(fd, "chung"));
 
   const ls: DongLichSu[] = [];
   const dong = (nv: string | null, cu: number | null, moi: number | null): DongLichSu => ({ cap: nv ? "nhan_vien" : "chi_nhanh", chi_nhanh_id: cn, nhan_vien_id: nv, nam, thang, cu, moi });
@@ -67,6 +83,10 @@ export async function luuMucTieuThang(fd: FormData): Promise<KQ> {
     if (error) return { loi: thongBaoLoi(error) };
     if (cu) ls.push(dong(nv, Number(cu.muc_tieu), null));
   }
+  if (capNhatNgayChiNhanh) {
+    const { error } = await db.from("muc_tieu_doanh_so").update({ so_ngay_lam: soNgay, sua_boi: nd.nhanVienId, sua_luc: new Date().toISOString() }).eq("chi_nhanh_id", cn).eq("nam", nam).eq("thang", thang).is("nhan_vien_id", null);
+    if (error) return { loi: thongBaoLoi(error) };
+  }
   await ghiLichSu(nd.nhanVienId, ls);
   await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "lap_muc_tieu_doanh_so", doi_tuong: "muc_tieu_doanh_so", chi_tiet: { chi_nhanh_id: cn, nam, thang, so_dong: ghi.length, xoa: xoa.length, so_ngay_lam: soNgay } as never });
   updateTag("kpi-muc-tieu"); revalidatePath("/bao-cao/kpi"); revalidatePath("/bao-cao/kpi/theo-doi");
@@ -77,14 +97,16 @@ export async function luuMucTieuThang(fd: FormData): Promise<KQ> {
 export async function saoChepThangTruoc(fd: FormData): Promise<KQ> {
   const k = await kiemLap(fd);
   if ("loi" in k) return k;
-  const { nd, db, cn, nam, thang } = k;
+  const { nd, db, cn, nam, thang, suaChung } = k;
   const { count, error: e0 } = await db.from("muc_tieu_doanh_so").select("id", { count: "exact", head: true }).eq("chi_nhanh_id", cn).eq("nam", nam).eq("thang", thang);
   if (e0) return { loi: thongBaoLoi(e0) };
   if ((count ?? 0) > 0) return { loi: "Tháng này đã có mục tiêu, không sao chép đè. Sửa trực tiếp trong biểu mẫu." };
   const tn = thang === 1 ? nam - 1 : nam, tt = thang === 1 ? 12 : thang - 1;
   if (tn < 2024) return { loi: "Không có tháng trước để sao chép." };
-  const { data: nguon, error: e1 } = await db.from("muc_tieu_doanh_so").select("nhan_vien_id, muc_tieu").eq("chi_nhanh_id", cn).eq("nam", tn).eq("thang", tt);
+  const { data: nguon0, error: e1 } = await db.from("muc_tieu_doanh_so").select("nhan_vien_id, muc_tieu").eq("chi_nhanh_id", cn).eq("nam", tn).eq("thang", tt);
   if (e1) return { loi: thongBaoLoi(e1) };
+  // Dòng chi nhánh (số chung) chỉ Chủ / Kỹ thuật sao chép; Giám đốc chi nhánh chỉ chép chỉ tiêu từng người.
+  const nguon = suaChung ? nguon0 : (nguon0 ?? []).filter((x) => x.nhan_vien_id);
   if (!nguon?.length) return { loi: `Tháng ${tt}/${tn} cũng chưa có mục tiêu để sao chép.` };
   const luc = new Date().toISOString(), ghiChu = `Sao chép từ tháng ${tt}/${tn}, chờ xác nhận`;
   const { error } = await db.from("muc_tieu_doanh_so").insert(nguon.map((x) => ({ chi_nhanh_id: cn, nam, thang, nhan_vien_id: x.nhan_vien_id, muc_tieu: x.muc_tieu, ghi_chu: ghiChu, sua_boi: nd.nhanVienId, sua_luc: luc })));
@@ -148,11 +170,19 @@ export async function luuChiTieuNam(fd: FormData): Promise<KQ> {
   fd.set("thang", "1");
   const k = await kiemLap(fd);
   if ("loi" in k) return k;
-  const { nd, db, cn, nam } = k;
+  const { nd, db, cn, nam, suaChung } = k;
   const luc = new Date().toISOString();
   const viec: { nv: string | null; v: number | null }[] = [];
   for (const key of fd.keys()) if (key.startsWith("nv_") && UUID.test(key.slice(3))) viec.push({ nv: key.slice(3), v: soHoacNull(fd, key) });
-  if (fd.has("chung")) viec.push({ nv: null, v: soHoacNull(fd, "chung") });
+  if (fd.has("chung")) {
+    if (suaChung) viec.push({ nv: null, v: soHoacNull(fd, "chung") });
+    else {
+      // Chỉ tiêu năm chung của chi nhánh: chỉ Chủ / Kỹ thuật đổi; gửi số khác số đang lưu thì từ chối.
+      const { data: cuN } = await db.from("muc_tieu_nam").select("muc_tieu").eq("chi_nhanh_id", cn).eq("nam", nam).is("nhan_vien_id", null).maybeSingle();
+      const gui = soHoacNull(fd, "chung");
+      if ((gui == null ? null : Math.max(0, Math.round(gui))) !== (cuN ? Number(cuN.muc_tieu) : null)) return { loi: CHUNG_CHU_GIAO };
+    }
+  }
   for (const { nv, v } of viec) {
     const q = db.from("muc_tieu_nam").select("id").eq("chi_nhanh_id", cn).eq("nam", nam);
     const { data: cu } = await (nv ? q.eq("nhan_vien_id", nv) : q.is("nhan_vien_id", null)).maybeSingle();
@@ -174,7 +204,8 @@ export async function dienNhanhCaNam(fd: FormData): Promise<KQ & { soThang?: num
   fd.set("thang", "1");
   const k = await kiemLap(fd);
   if ("loi" in k) return k;
-  const { nd, db, cn, nam } = k;
+  const { nd, db, cn, nam, suaChung } = k;
+  if (!suaChung) return { loi: CHUNG_CHU_GIAO };
   if (chuoi(fd, "xac_nhan") !== "1") return { loi: "Chưa xác nhận." };
   const so = docSoTienNhap(chuoi(fd, "so_tien"));
   if (so == null) return { loi: "Nhập số tiền lớn hơn 0 (ví dụ 3.000.000.000)." };

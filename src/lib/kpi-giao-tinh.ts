@@ -26,7 +26,44 @@ const laGd = (v: NguoiGiao) => v.nhomHh === "gd_chi_nhanh";
 /** Trưởng phòng chỉ có hiệu lực ở chi nhánh đang làm việc của mình (phòng ban dùng chung, nhưng chỉ tiêu phòng đặt theo từng chi nhánh). */
 const laTp = (v: NguoiGiao, pb?: string | null, cn?: string | null) => !!pb && v.truongPhongIds.includes(pb) && trongPhamVi(v, cn);
 const trongPhamVi = (v: NguoiGiao, cn?: string | null) => v.chiNhanhId == null || (!!cn && v.chiNhanhId === cn);
-const xemQuanLy = (v: NguoiGiao) => v.quyen.includes("baocao.xem") || laGd(v);
+/** Quản lý được xem cả chi nhánh: Giám đốc chi nhánh, vai Quản lý, vai Chỉ xem (giám sát). Kế toán và Chủ/Kỹ thuật xem toàn công ty ở chỗ khác. Quyền "baocao.xem" ĐƠN LẺ (thu ngân, marketing, nhân sự, nhân viên được cấp riêng…) không đủ để xem từng người (chị Lâm 29/11/2026). */
+const xemQuanLy = (v: NguoiGiao) => laGd(v) || v.vaiTro === "quan_ly" || v.vaiTro === "chi_xem";
+
+/* ───────── Phạm vi KINH DOANH (chị Lâm 29/11/2026: "đây là phạm vi kinh doanh thôi; KPI chi tiết từng phòng ban còn lại là việc sau") ───────── */
+/** Phòng ban thuộc phạm vi chỉ tiêu doanh số hiện tại, khớp theo TÊN (không phân biệt hoa thường/khoảng trắng/gạch nối). ID thật trong phong_ban: Kinh doanh dd26006b, Tư vấn 5919a913, Chuyên môn - Trị liệu 24286aba. Muốn thêm phòng vào phạm vi thì chỉ sửa danh sách này. */
+export const PHONG_KINH_DOANH: readonly string[] = ["Kinh doanh", "Tư vấn", "Chuyên môn - Trị liệu"];
+export const GHI_CHU_PHONG_KHAC = "KPI chi tiết các phòng ban khác: làm riêng sau.";
+export const TEN_CHUA_XEP_PHONG = "Chưa xếp phòng";
+const chuanTenPhong = (s: string) => s.normalize("NFC").toLowerCase().replace(/[‐-―−]/g, "-").replace(/\s+/g, " ").replace(/\s*-\s*/g, " - ").trim();
+const TEN_KD = new Set(PHONG_KINH_DOANH.map(chuanTenPhong));
+/** Một người/phòng có thuộc phạm vi kinh doanh không. Người CHƯA có phòng (tên rỗng hoặc "Chưa xếp phòng") chỉ tính khi đang có chỉ tiêu hoặc doanh số kinh doanh (`coSo`, ví dụ bác sĩ/chuyên viên chưa gán phòng); phòng ngoài danh sách thì không. */
+export function trongPhamViKinhDoanh(tenPhong: string | null | undefined, coSo = false): boolean {
+  if (!tenPhong || chuanTenPhong(tenPhong) === chuanTenPhong(TEN_CHUA_XEP_PHONG)) return coSo;
+  return TEN_KD.has(chuanTenPhong(tenPhong));
+}
+
+/* ───────── Ai được xem bảng TỪNG NGƯỜI / từng phòng ───────── */
+export type KieuXem = "tat_ca" | "phong" | "minh";
+/** Chủ/Kỹ thuật, Kế toán: mọi chi nhánh. Giám đốc chi nhánh, vai Quản lý, vai Chỉ xem: chi nhánh của mình. Trưởng phòng: phòng mình (ở chi nhánh đang làm). Còn lại (kể cả có baocao.xem riêng, Nhà đầu tư): chỉ phần của chính mình. */
+export function kieuXemNguoi(v: NguoiGiao, cnId?: string | null): KieuXem {
+  if (v.vaiTro === "nha_dau_tu") return "minh";
+  if (laAdmin(v) || v.vaiTro === "ke_toan") return "tat_ca";
+  if (xemQuanLy(v) && trongPhamVi(v, cnId)) return "tat_ca";
+  if (v.truongPhongIds.length > 0 && trongPhamVi(v, cnId)) return "phong";
+  return "minh";
+}
+/** Có xem được số liệu (chỉ tiêu, doanh thu, khách mục tiêu…) của MỘT người không: chính mình luôn được; còn lại theo kieuXemNguoi. */
+export function duocXemNguoi(v: NguoiGiao, o: { nvId: string | null | undefined; pbId?: string | null; cnId?: string | null }): boolean {
+  if (o.nvId && o.nvId === v.nhanVienId) return true;
+  const k = kieuXemNguoi(v, o.cnId);
+  return k === "tat_ca" || (k === "phong" && !!o.pbId && v.truongPhongIds.includes(o.pbId));
+}
+/** Xoá một khách mục tiêu: chính người ghi; Chủ/Kỹ thuật; Giám đốc chi nhánh và vai Quản lý của chi nhánh đó; trưởng phòng của người ghi. (Trước đây theo quyền luong.sua nên cả nhân sự/kế toán xoá được.) */
+export function duocXoaKhachMucTieu(v: NguoiGiao, o: { nvId: string; pbId?: string | null; cnId?: string | null }): boolean {
+  if (v.vaiTro === "nha_dau_tu" || v.vaiTro === "chi_xem") return false;
+  if (o.nvId === v.nhanVienId || laAdmin(v)) return true;
+  return ((laGd(v) || v.vaiTro === "quan_ly") && trongPhamVi(v, o.cnId)) || laTp(v, o.pbId, o.cnId);
+}
 
 /** Có XEM được nút ở cấp này không. Công ty: Chủ/Kỹ thuật/Kế toán. Chi nhánh: những người đó + quản lý (báo cáo) của chính chi nhánh. Phòng/Nhân viên: như chi nhánh, thêm trưởng phòng của phòng đó. Nhà đầu tư không có. */
 export function duocXemNut(v: NguoiGiao, cap: Cap, vt: ViTri = {}): boolean {
@@ -106,6 +143,8 @@ export function dungCay(r: RawGiao, v: NguoiGiao): { goc: Nut[]; chuaGiaoCuaToi:
   const tien = tienDoThang(r.nam, r.thang, r.hom, r.frac);
   const tienLe = new Set(r.tienLe);
   const cho = new Set(r.cho);
+  // Phạm vi kinh doanh: chỉ phòng trong PHONG_KINH_DOANH; người chưa có phòng chỉ khi đang có chỉ tiêu / doanh số (kể cả tháng trước). Phòng ngoài phạm vi không có nút nào (không đếm "chưa giao").
+  const phongKd = new Set(r.phong.filter((p) => trongPhamViKinhDoanh(p.ten)).map((p) => p.id));
   let chuaGiaoCuaToi = 0;
 
   const taoNut = (o: { cap: Cap; ten: string; cn?: string | null; pb?: string | null; nv?: string | null; chiTieu: number | null; thuc: number; con: Nut[]; canGiao: boolean; coThuoc?: boolean }): Nut => {
@@ -130,17 +169,19 @@ export function dungCay(r: RawGiao, v: NguoiGiao): { goc: Nut[]; chuaGiaoCuaToi:
   };
 
   const nutChiNhanh = r.chiNhanh.map((c) => {
-    const nguoiCn = r.nv.filter((n) => n.cnId === c.id || `${c.id}|${n.id}` in r.mtNv || `${c.id}|${n.id}` in r.thucNv);
+    const nguoiCn = r.nv
+      .filter((n) => n.cnId === c.id || `${c.id}|${n.id}` in r.mtNv || `${c.id}|${n.id}` in r.thucNv)
+      .filter((n) => { const k = `${c.id}|${n.id}`; return n.pbId && dsPhong.has(n.pbId) ? phongKd.has(n.pbId) : k in r.mtNv || k in r.thucNv || tienLe.has(k); });
     const theoPhong = new Map<string | null, typeof nguoiCn>();
     for (const n of nguoiCn) { const k = n.pbId && dsPhong.has(n.pbId) ? n.pbId : null; theoPhong.set(k, [...(theoPhong.get(k) ?? []), n]); }
-    for (const k of Object.keys(r.mtPhong)) { const [cn, pb] = k.split("|"); if (cn === c.id && !theoPhong.has(pb)) theoPhong.set(pb, []); }
+    for (const k of Object.keys(r.mtPhong)) { const [cn, pb] = k.split("|"); if (cn === c.id && phongKd.has(pb) && !theoPhong.has(pb)) theoPhong.set(pb, []); }
     const phong = [...theoPhong.entries()].map(([pb, ds]) => {
       const nguoi = ds.map((n) => {
         const k = `${c.id}|${n.id}`;
         return taoNut({ cap: "nhan_vien", ten: n.ten, cn: c.id, pb, nv: n.id, chiTieu: r.mtNv[k] ?? null, thuc: r.thucNv[k] ?? 0, con: [], canGiao: tienLe.has(k) });
       }).sort((a, b) => (b.hieuLuc ?? -1) - (a.hieuLuc ?? -1) || a.ten.localeCompare(b.ten, "vi"));
       const k = pb ? `${c.id}|${pb}` : "";
-      return taoNut({ cap: "phong", ten: pb ? dsPhong.get(pb)!.ten : "Chưa xếp phòng", cn: c.id, pb, chiTieu: pb ? r.mtPhong[k] ?? null : null, thuc: tong(nguoi.map((x) => x.thuc)), con: nguoi, canGiao: !!pb && nguoi.length > 0, coThuoc: !!pb });
+      return taoNut({ cap: "phong", ten: pb ? dsPhong.get(pb)!.ten : TEN_CHUA_XEP_PHONG, cn: c.id, pb, chiTieu: pb ? r.mtPhong[k] ?? null : null, thuc: tong(nguoi.map((x) => x.thuc)), con: nguoi, canGiao: !!pb && nguoi.length > 0, coThuoc: !!pb });
     }).sort((a, b) => (a.pbId == null ? 1 : 0) - (b.pbId == null ? 1 : 0) || a.ten.localeCompare(b.ten, "vi"));
     return taoNut({ cap: "chi_nhanh", ten: c.ten, cn: c.id, chiTieu: r.mtCn[c.id] ?? null, thuc: r.thucCn[c.id] ?? 0, con: phong, canGiao: c.hoatDong });
   });
@@ -170,7 +211,7 @@ export function nhanTrangThai(n: Pick<Nut, "trangThai" | "chenhCon">): string {
 /** % của PHÒNG của một người (chỉ phần trăm, để mọi nhân viên thấy phòng mình đang ở đâu, không lộ số tiền): chỉ tiêu phòng đã giao, chưa giao thì tổng chỉ tiêu người trong phòng. null = phòng chưa có chỉ tiêu nào. */
 export function tomTatPhong(r: RawGiao, cn: string, pb: string): { ten: string; pct: number | null; mau: Muc } | null {
   const p = r.phong.find((x) => x.id === pb);
-  if (!p) return null;
+  if (!p || !trongPhamViKinhDoanh(p.ten)) return null;
   const nguoi = r.nv.filter((n) => n.pbId === pb && (n.cnId === cn || `${cn}|${n.id}` in r.mtNv || `${cn}|${n.id}` in r.thucNv));
   const tongNguoi = tong(nguoi.map((n) => r.mtNv[`${cn}|${n.id}`] ?? 0));
   const hl = r.mtPhong[`${cn}|${pb}`] ?? (tongNguoi > 0 ? tongNguoi : null);

@@ -4,6 +4,8 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { kiemNoiBo, KHONG_DU_QUYEN } from "@/lib/auth";
 import { coQuyen } from "@/lib/quyen";
 import { sb, thongBaoLoi } from "@/lib/db";
+import { nguoiGiaoMoi } from "@/lib/kpi-giao";
+import { duocXoaKhachMucTieu } from "@/lib/kpi-giao-tinh";
 import { boDau, chuanSdt, coSdtHopLe, congNgay, homNayHCM } from "@/lib/dinh-dang";
 import { chuoi, soHoacNull } from "@/lib/form";
 
@@ -72,7 +74,7 @@ export async function luuKhachMucTieu(fd: FormData): Promise<KQ> {
   return { ok: true };
 }
 
-/** Xoá một khách mục tiêu: người ghi tự xoá của mình; Giám đốc chi nhánh (hoặc người có quyền sửa lương) xoá được của mọi người trong chi nhánh. */
+/** Xoá một khách mục tiêu: người ghi tự xoá của mình; Chủ / Kỹ thuật, Giám đốc chi nhánh và Quản lý của chi nhánh đó, trưởng phòng của người ghi (kiểm ở máy chủ, đọc quyền tươi). */
 export async function xoaKhachMucTieu(fd: FormData): Promise<KQ> {
   const nd = await kiemNoiBo();
   if (!nd) return { loi: KHONG_DU_QUYEN };
@@ -83,8 +85,8 @@ export async function xoaKhachMucTieu(fd: FormData): Promise<KQ> {
   if (!r) return { ok: true };
   if (nd.chiNhanhId && nd.chiNhanhId !== r.chi_nhanh_id) return { loi: KHONG_DU_QUYEN };
   if (r.nhan_vien_id !== nd.nhanVienId) {
-    const { data: me } = await db.from("nhan_vien").select("nhom_hh").eq("id", nd.nhanVienId).maybeSingle();
-    if (!(me?.nhom_hh === "gd_chi_nhanh" || coQuyen(nd, "luong.sua"))) return { loi: "Chỉ người ghi hoặc Giám đốc chi nhánh được xoá." };
+    const [v, { data: nguoiGhi }] = await Promise.all([nguoiGiaoMoi(nd), db.from("nhan_vien").select("phong_ban_id").eq("id", r.nhan_vien_id).maybeSingle()]);
+    if (!duocXoaKhachMucTieu(v, { nvId: r.nhan_vien_id, pbId: nguoiGhi?.phong_ban_id ?? null, cnId: r.chi_nhanh_id })) return { loi: "Chỉ người ghi, Giám đốc chi nhánh, Quản lý, trưởng phòng của người ghi hoặc Chủ / Kỹ thuật được xoá." };
   }
   const { error } = await db.from("khach_muc_tieu_ngay").delete().eq("id", id);
   if (error) return { loi: thongBaoLoi(error) };

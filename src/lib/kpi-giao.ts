@@ -78,6 +78,16 @@ export function nguoiGiaoTu(nd: NguoiDung, raw: RawGiao): NguoiGiao {
   return { nhanVienId: nd.nhanVienId, vaiTro: nd.vaiTro, quyen: nd.quyen, chiNhanhId: nd.chiNhanhId, nhomHh: toi?.nhomHh ?? null, truongPhongIds: raw.phong.filter((p) => p.truongId === nd.nhanVienId).map((p) => p.id) };
 }
 
+/** Ngữ cảnh quyền theo cấp đọc TƯƠI từ CSDL (không dùng bản nhớ đệm): giám đốc chi nhánh = nhan_vien.nhom_hh, trưởng phòng = phong_ban.truong_phong_id. Dùng ở mọi chỗ kiểm quyền phía máy chủ (trang, route Excel, server action). Không để trong tệp "use server" (mọi export ở đó thành action gọi được từ ngoài). */
+export async function nguoiGiaoMoi(nd: NguoiDung): Promise<NguoiGiao> {
+  const db = sb();
+  const [{ data: me }, { data: pbs }] = await Promise.all([
+    db.from("nhan_vien").select("nhom_hh").eq("id", nd.nhanVienId).maybeSingle(),
+    db.from("phong_ban").select("id").eq("truong_phong_id", nd.nhanVienId).eq("hoat_dong", true),
+  ]);
+  return { nhanVienId: nd.nhanVienId, vaiTro: nd.vaiTro, quyen: nd.quyen, chiNhanhId: nd.chiNhanhId, nhomHh: me?.nhom_hh ?? null, truongPhongIds: (pbs ?? []).map((p) => p.id) };
+}
+
 /** Cây giao chỉ tiêu của tháng cho người xem (đã cắt theo quyền) + số nút chưa giao thuộc trách nhiệm của họ. */
 export async function layCayGiao(nd: NguoiDung, nam: number, thang: number) {
   const raw = await layRawGiao(nam, thang);

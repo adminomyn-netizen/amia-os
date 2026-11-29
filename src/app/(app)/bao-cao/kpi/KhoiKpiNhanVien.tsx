@@ -4,6 +4,7 @@ import type { BangKpi } from "@/lib/kpi-muc-tieu";
 import { gopChiSo, MA_CHI_SO, NHOM_CHI_SO, phanTramDat, type BangChiSo, type ChiSo } from "@/lib/kpi-nhan-vien-tinh";
 import { NutHop } from "@/components/ui/BieuMau";
 import { The } from "@/components/hoa-hong/cs/KhoiCs";
+import { GHI_CHU_PHONG_KHAC, type KieuXem } from "@/lib/kpi-giao-tinh";
 import { luuCanDatNhanVien, saoChepCanDatThangTruoc } from "./actions";
 
 const vn = (x: number, toiDa = 0) => x.toLocaleString("vi-VN", { maximumFractionDigits: toiDa });
@@ -15,7 +16,7 @@ const DON_VI = { so: "lượt", tien: "đồng", pct: "%" } as const;
  * Khối "KPI từng nhân viên" (mẫu chị Lâm): chọn một người → bảng 3 cột THỰC ĐẠT | % đạt | CẦN ĐẠT cho 4 nhóm chỉ số;
  * bên dưới là bảng Thực đạt của cả đội theo phòng ban (cuộn ngang, có dòng tổng mỗi phòng). Cần đạt do quản lý nhập, không có số mặc định.
  */
-export function KhoiKpiNhanVien({ b, cn, nam, thang, duocLap, nvChon, lienKet }: { b: BangKpi; cn: string; nam: number; thang: number; duocLap: boolean; nvChon: string | null; lienKet: (nv: string) => string }) {
+export function KhoiKpiNhanVien({ b, cn, nam, thang, duocLap, nvChon, lienKet, kieu = "tat_ca" }: { b: BangKpi; cn: string; nam: number; thang: number; duocLap: boolean; nvChon: string | null; lienKet: (nv: string) => string; kieu?: KieuXem }) {
   const nguoi = b.phong.flatMap((p) => p.nguoi);
   const chon = nguoi.find((x) => x.id === nvChon) ?? nguoi.filter((x) => x.tong > 0).sort((a, c) => c.tong - a.tong)[0] ?? nguoi[0];
   const thuc = chon ? b.chiSoNv[chon.id] ?? {} : {};
@@ -30,7 +31,7 @@ export function KhoiKpiNhanVien({ b, cn, nam, thang, duocLap, nvChon, lienKet }:
       moTa={`Theo mẫu của chị Lâm: mỗi người một bảng THỰC ĐẠT | % đạt | CẦN ĐẠT cho tháng ${thang}/${nam}. Thực đạt tự chạy từ hoá đơn, lịch hẹn, lead; Cần đạt do quản lý nhập (chưa nhập thì % đạt hiện “—”).`}
       phai={duocLap && soNguoiDaDat === 0 ? <NutHop nhan="Sao chép Cần đạt từ tháng trước" kieu="phu" tieuDe="Sao chép Cần đạt từ tháng trước" moTa="Chép Cần đạt của mọi nhân viên từ tháng liền trước sang tháng này (chỉ khi tháng này chưa có số nào). Mỗi người cần mở và Lưu lại để xác nhận."
         an={{ chi_nhanh_id: cn, nam: String(nam), thang: String(thang) }} action={saoChepCanDatThangTruoc} nhanLuu="Sao chép" /> : undefined}>
-      <div className="mb-3 flex flex-wrap gap-1.5">
+      {kieu !== "minh" && <div className="mb-3 flex flex-wrap gap-1.5">
         {b.phong.map((p) => p.nguoi.length === 0 ? null : (
           <div key={p.id ?? "none"} className="flex flex-wrap items-center gap-1.5">
             <span className="text-[12px] font-medium text-muc-3">{p.ten}:</span>
@@ -39,7 +40,7 @@ export function KhoiKpiNhanVien({ b, cn, nam, thang, duocLap, nvChon, lienKet }:
             ))}
           </div>
         ))}
-      </div>
+      </div>}
 
       {chon ? (
         <div>
@@ -90,7 +91,7 @@ export function KhoiKpiNhanVien({ b, cn, nam, thang, duocLap, nvChon, lienKet }:
         </ul>
       </details>
 
-      <h3 className="mb-2 mt-5 text-[14px] font-semibold text-muc">Thực đạt cả đội theo phòng ban</h3>
+      {kieu !== "minh" && <><h3 className="mb-2 mt-5 text-[14px] font-semibold text-muc">Thực đạt cả đội theo phòng ban</h3>
       <div className="overflow-x-auto">
         <table className="w-full border-separate border-spacing-0 text-[12.5px]">
           <thead>
@@ -116,7 +117,8 @@ export function KhoiKpiNhanVien({ b, cn, nam, thang, duocLap, nvChon, lienKet }:
             })}
           </tbody>
         </table>
-      </div>
+      </div></>}
+      <p className="mt-3 text-[12px] text-muc-3">{GHI_CHU_PHONG_KHAC}</p>
     </The>
   );
 }

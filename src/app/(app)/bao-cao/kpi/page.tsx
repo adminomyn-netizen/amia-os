@@ -7,6 +7,9 @@ import { homNayHCM, ngayVN } from "@/lib/dinh-dang";
 import { layKhachTrongNgay, layKpiThang } from "@/lib/kpi-muc-tieu";
 import { baoCaoHangNgay, chonThangKpi, taoCanhBao, tinhTienDo, type TienDo } from "@/lib/kpi-muc-tieu-tinh";
 import { layKhachMucTieuNgay, tomTatKhach, trungTrongThang } from "@/lib/kpi-khach-muc-tieu";
+import { nguoiGiaoMoi } from "@/lib/kpi-giao";
+import { GHI_CHU_PHONG_KHAC, duocSuaNut } from "@/lib/kpi-giao-tinh";
+import { locBangKpi } from "@/lib/kpi-xem-nguoi";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { NutHop } from "@/components/ui/BieuMau";
 import { NUT_PHU } from "@/components/ui/dinh-dang";
@@ -20,7 +23,7 @@ const NHAN: Record<TienDo["trangThai"], { kieu: "tot" | "cho" | "loi" | "tram"; 
 };
 const gon = (x: number) => (x >= 1e6 ? `${(x / 1e6).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}tr` : x >= 1e3 ? `${Math.round(x / 1e3)}k` : x ? String(Math.round(x)) : "");
 
-/** KPI mục tiêu doanh số theo ngày: toàn chi nhánh → phòng ban → từng người, tự chạy từ hoá đơn thật. Giám đốc chi nhánh lập mục tiêu đầu tháng. */
+/** KPI mục tiêu doanh số theo ngày: toàn chi nhánh → phòng ban → từng người, tự chạy từ hoá đơn. Phạm vi KINH DOANH (phòng khác làm riêng sau). Số chung chi nhánh ai có quyền xem báo cáo cũng thấy; bảng TỪNG NGƯỜI chỉ Chủ/Kỹ thuật, Giám đốc chi nhánh, Quản lý, Kế toán, Chỉ xem (trưởng phòng: phòng mình), còn lại chỉ thấy phần của mình (lọc ở máy chủ trong locBangKpi). Giám đốc chi nhánh lập mục tiêu từng người; số chung chi nhánh do Chủ giao. */
 export default async function TrangKpi({ searchParams }: { searchParams: Promise<{ thang?: string; cn?: string; ngay?: string; nv?: string }> }) {
   const [nd, sp] = await Promise.all([yeuCauNoiBo(), searchParams]);
   if (!coQuyen(nd, "baocao.xem")) return <p className="text-[14px] text-muc-3">Bạn không có quyền xem báo cáo.</p>;
@@ -29,14 +32,23 @@ export default async function TrangKpi({ searchParams }: { searchParams: Promise
   const { data: dsCn } = await db.from("chi_nhanh").select("id, ten").order("ten");
   const cn = (nd.chiNhanhId && dsCn?.some((c) => c.id === nd.chiNhanhId) ? nd.chiNhanhId : dsCn?.find((c) => c.id === sp.cn)?.id ?? dsCn?.[0]?.id) as string | undefined;
   if (!cn) return <p className="text-[14px] text-muc-3">Chưa có chi nhánh.</p>;
-  const [b, { data: me }, khachHom] = await Promise.all([layKpiThang(nam, thang, hom, cn), db.from("nhan_vien").select("nhom_hh").eq("id", nd.nhanVienId).maybeSingle(), layKhachMucTieuNgay(cn, hom)]);
+  const [bGoc, v, khachHomGoc] = await Promise.all([layKpiThang(nam, thang, hom, cn), nguoiGiaoMoi(nd), layKhachMucTieuNgay(cn, hom)]);
+  const { b, kieu, idHien } = locBangKpi(bGoc, v);
+  const khachHom = kieu === "tat_ca" ? khachHomGoc : khachHomGoc.filter((x) => idHien.has(x.nhanVienId));
   const trung = await trungTrongThang(cn, b.ngayThang[0], b.ngayThang[b.ngayThang.length - 1]);
-  const duocLap = me?.nhom_hh === "gd_chi_nhanh" || coQuyen(nd, "hethong.phanquyen");
+  const duocLapChung = duocSuaNut(v, "chi_nhanh", { cnId: cn });   // số chung chi nhánh: từ trên xuống, chỉ Chủ / Kỹ thuật
+  const duocLap = v.nhomHh === "gd_chi_nhanh" || duocLapChung;
+  const tatCa = kieu === "tat_ca";
   const tr = thang === 1 ? `${nam - 1}-12` : `${nam}-${String(thang - 1).padStart(2, "0")}`, sau = thang === 12 ? `${nam + 1}-01` : `${nam}-${String(thang + 1).padStart(2, "0")}`;
   const qs = (o: Record<string, string>) => `?${new URLSearchParams({ thang: khoa, cn, ...o }).toString()}`;
   const lienKetNv = (id: string) => `${qs({ nv: id })}#kpi-nhan-vien`;
   const ngayXem = sp.ngay && b.ngayThang.includes(sp.ngay) ? sp.ngay : null;
-  const khach = ngayXem ? await layKhachTrongNgay(cn, ngayXem) : null;
+  const khachGoc = ngayXem ? await layKhachTrongNgay(cn, ngayXem) : null;
+  // Người không xem được từng người: chỉ hoá đơn có người xem được là người chốt (kèm tên người xem được), không hoá đơn chưa gắn người.
+  const tenHien = new Set(b.phong.flatMap((p) => p.nguoi.map((x) => x.ten)));
+  const khach = khachGoc && !tatCa
+    ? (() => { const ds = khachGoc.ds.map((x) => ({ ...x, nguoi: x.nguoi.filter((t) => tenHien.has(t)) })).filter((x) => x.nguoi.length > 0); return { ds, tong: ds.reduce((s, x) => s + x.tien, 0) }; })()
+    : khachGoc;
 
   const td = tinhTienDo(b.toanCn.mucTieu, b.toanCn.tong, b);
   const iHom = b.ngayThang.indexOf(hom);
@@ -49,8 +61,8 @@ export default async function TrangKpi({ searchParams }: { searchParams: Promise
     chuaDatCanDat: nguoiTatCa.filter((x) => x.tong > 0 && !b.canDatNv[x.id]).map((x) => x.ten), khachHomNay: tomKhachHom.so, soCapTrung: trung.soDong, ngayTrungGanNhat: trung.ngayGanNhat });
   const bcNgay = baoCaoHangNgay({ ngayThang: b.ngayThang, homNay: hom, mucTieu: b.toanCn.mucTieu, ngayLam: b.ngayLam, thu: b.toanCn.ngay, soDon: b.toanCn.soDon });
   const top = nguoiTatCa.filter((x) => x.tong > 0).sort((a, b) => b.tong - a.tong).slice(0, 5);
-  const tongHd = nguoiTatCa.reduce((a, x) => ({ lich: a.lich + x.lich, den: a.den + x.den, lead: a.lead + x.lead, chot: a.chot + x.chot }), { lich: 0, den: 0, lead: 0, chot: 0 });
-  const coHd = tongHd.lich > 0 || tongHd.lead > 0;
+  const tongHd = (tatCa ? bGoc.phong.flatMap((p) => p.nguoi) : nguoiTatCa).reduce((a, x) => ({ lich: a.lich + x.lich, den: a.den + x.den, lead: a.lead + x.lead, chot: a.chot + x.chot }), { lich: 0, den: 0, lead: 0, chot: 0 });
+  const coHd = tatCa && (tongHd.lich > 0 || tongHd.lead > 0);
   const cc = b.toanCn.coCau, ccTong = cc.my + cc.dv + cc.the;
   const tyLe = (a: number, t: number) => (t > 0 ? phanTram(a / t, 0) : "");
   const tenCn = (dsCn ?? []).find((c) => c.id === cn)?.ten ?? "";
@@ -78,14 +90,15 @@ export default async function TrangKpi({ searchParams }: { searchParams: Promise
             <NutHop nhan="Lập mục tiêu tháng" kieu="chinh" tieuDe={`Mục tiêu doanh số tháng ${thang}/${nam}`} moTa="Để trống ô nào thì người đó không có mục tiêu. Mục tiêu ngày = mục tiêu tháng chia đều số ngày làm việc (không trừ ngày lễ, spa mở cả tuần). Lưu = xác nhận mục tiêu tháng."
               an={{ chi_nhanh_id: cn, nam: String(nam), thang: String(thang) }} action={luuMucTieuThang} nutPhu={b.soDongMucTieu === 0 ? { nhan: "Sao chép từ tháng trước", action: saoChepThangTruoc } : undefined}
               giaTri={{ chung: b.mucTieuCnRieng ?? "", so_ngay_lam: b.soNgayLamDat ? b.ngayLam : "", ...Object.fromEntries(nguoiTatCa.map((x) => [`mt_${x.id}`, x.mucTieu ?? ""])) }}
-              truong={[{ ten: "chung", nhan: `Mục tiêu chung cả chi nhánh (để trống = cộng mục tiêu từng người, hiện ${tien(b.tongMucTieuNguoi)})`, loai: "tien" as const },
-                { ten: "so_ngay_lam", nhan: "Số ngày làm việc của tháng", loai: "so" as const, goiY: `Để trống = dùng ${b.ngayLich} ngày lịch`, ghiChu: "Chị Thuý tháng 10 đặt 26. Cần nhập mục tiêu chung ở ô trên thì mới lưu được số ngày." },
+              truong={[duocLapChung ? { ten: "chung", nhan: `Mục tiêu chung cả chi nhánh (để trống = cộng mục tiêu từng người, hiện ${tien(b.tongMucTieuNguoi)})`, loai: "tien" as const }
+                  : { ten: "chung", nhan: "Mục tiêu chung cả chi nhánh", loai: "tien" as const, voHieu: true, ghiChu: "Chủ giao. Giám đốc chi nhánh giao tiếp cho từng người ở các ô bên dưới." },
+                { ten: "so_ngay_lam", nhan: "Số ngày làm việc của tháng", loai: "so" as const, goiY: `Để trống = dùng ${b.ngayLich} ngày lịch`, ghiChu: duocLapChung ? "Chị Thuý tháng 10 đặt 26. Cần nhập mục tiêu chung ở ô trên thì mới lưu được số ngày." : "Lưu trên mục tiêu chung đã được Chủ giao; chưa có mục tiêu chung thì chưa lưu được số ngày." },
                 ...nguoiTatCa.map((x) => ({ ten: `mt_${x.id}`, nhan: `${x.ten} · ${x.pb}`, loai: "tien" as const }))]} />
           )}
         </div>
       </TieuDeNoi>
 
-      <div className="mb-5">
+      {tatCa && <div className="mb-5">
         <The icon={AlertTriangle} mau="cam" tieuDe="Cần kiểm soát" moTa="Cảnh báo tự động theo số liệu thật. Hệ thống không nhắn tin cho ai; việc nhắc nhân viên do chị duyệt.">
           {canhBao.length === 0 ? <p className="text-[13.5px] text-muc-3">Không có gì cần kiểm soát ở tháng này.</p> : (
             <ul className="space-y-2 text-[13.5px]">
@@ -98,7 +111,7 @@ export default async function TrangKpi({ searchParams }: { searchParams: Promise
             </ul>
           )}
         </The>
-      </div>
+      </div>}
 
       <div className="mb-5">
         <The icon={Users} mau="xanh" tieuDe={`Khách mục tiêu hôm nay (${ngayVN(hom)})`} phai={<Link href={`/bao-cao/kpi/khach-muc-tieu?ngay=${hom}${!nd.chiNhanhId ? `&cn=${cn}` : ""}`} className="text-[13px] text-nhan-dam underline">Xem và thêm khách</Link>}
@@ -120,7 +133,7 @@ export default async function TrangKpi({ searchParams }: { searchParams: Promise
       </div>
       {b.toanCn.chuaGanNguoi > 0 && <p className="mb-4 text-[12.5px] text-muc-3">Có {tien(b.toanCn.chuaGanNguoi)} doanh số chưa gắn người bán (tính vào cả chi nhánh, không tính cho ai).</p>}
 
-      {top.length > 0 && (
+      {kieu !== "minh" && top.length > 0 && (
         <div className="mb-5">
           <The icon={Trophy} mau="cam" tieuDe="Top 5 doanh số tháng" moTa="Xếp theo doanh số thực đạt trong tháng, tính cho người chốt như hoa hồng.">
             <ol className="divide-y divide-vien text-[13.5px]">
@@ -150,7 +163,7 @@ export default async function TrangKpi({ searchParams }: { searchParams: Promise
               {b.phong.map((p) => {
                 const t = tinhTienDo(p.mucTieu, p.tong, b);
                 return [
-                  <tr key={`p${p.id}`} className="bg-giay-sang align-top font-semibold">
+                  kieu === "minh" ? null : <tr key={`p${p.id}`} className="bg-giay-sang align-top font-semibold">
                     <td className="py-2.5 pr-3 text-muc">{p.ten}</td><td className="py-2.5 pr-3 text-right tabular-nums">{p.mucTieu == null ? "" : tien(p.mucTieu)}</td><td className="py-2.5 pr-3 text-right tabular-nums">{tien(p.tong)}</td>
                     <td className="py-2.5 pr-3 text-right tabular-nums">{p.mucTieu ? phanTram(t.pct, 1) : ""}</td><td className="py-2.5 pr-3 text-right tabular-nums">{p.mucTieu ? tien(t.canDat) : ""}</td>
                     <td className="py-2.5 pr-3 text-right tabular-nums">{iHom >= 0 ? tien(p.ngay[iHom]) : ""}</td><td className="py-2.5 pr-3 text-right tabular-nums">{p.mucTieu && b.ngayQua ? tien(t.duBao) : ""}</td>
@@ -178,10 +191,11 @@ export default async function TrangKpi({ searchParams }: { searchParams: Promise
             </tbody>
           </table>
         </div>
+        <p className="mt-3 text-[12px] text-muc-3">{kieu === "tat_ca" ? GHI_CHU_PHONG_KHAC : kieu === "phong" ? `Bạn xem phòng mình phụ trách và số chung chi nhánh. ${GHI_CHU_PHONG_KHAC}` : `Bạn xem phần của mình và số chung chi nhánh. ${GHI_CHU_PHONG_KHAC}`}</p>
       </The>
 
       <div className="mt-5">
-        <KhoiKpiNhanVien b={b} cn={cn} nam={nam} thang={thang} duocLap={duocLap} nvChon={sp.nv ?? null} lienKet={lienKetNv} />
+        <KhoiKpiNhanVien b={b} cn={cn} nam={nam} thang={thang} duocLap={duocLap} nvChon={sp.nv ?? null} lienKet={lienKetNv} kieu={kieu} />
       </div>
 
       <div className="mt-5">
@@ -219,7 +233,7 @@ export default async function TrangKpi({ searchParams }: { searchParams: Promise
         </The>
       </div>
 
-      <div className="mt-5">
+      {kieu !== "minh" && <div className="mt-5">
         <The icon={PieChart} mau="tim" tieuDe="Cơ cấu doanh thu và hoạt động theo người" moTa="Doanh thu tháng tách theo loại dòng hoá đơn (mỹ phẩm / dịch vụ / thẻ - gói), cùng người chốt như trên. Lịch hẹn tính theo người tạo lịch (trừ lịch đã huỷ và lịch import từ SalonHero); lead tính theo người phụ trách, tháng phát sinh lead.">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[900px] text-[13.5px]">
@@ -244,13 +258,13 @@ export default async function TrangKpi({ searchParams }: { searchParams: Promise
                 <tr className="border-t-2 border-vien-dam font-bold">
                   <td className="py-2.5 pr-3 text-muc">Toàn chi nhánh</td>
                   <td className="py-2.5 pr-3 text-right tabular-nums">{tien(cc.my)}<span className="block text-[11.5px] font-normal text-muc-3">{tyLe(cc.my, ccTong)}</span></td><td className="py-2.5 pr-3 text-right tabular-nums">{tien(cc.dv)}<span className="block text-[11.5px] font-normal text-muc-3">{tyLe(cc.dv, ccTong)}</span></td><td className="py-2.5 pr-3 text-right tabular-nums">{tien(cc.the)}<span className="block text-[11.5px] font-normal text-muc-3">{tyLe(cc.the, ccTong)}</span></td><td className="py-2.5 pr-3 text-right tabular-nums">{tien(b.toanCn.tong)}</td>
-                  <td className="py-2.5 pr-3 text-right tabular-nums">{coHd ? tongHd.lich : ""}</td><td className="py-2.5 pr-3 text-right tabular-nums">{tongHd.lich ? `${tongHd.den} (${tyLe(tongHd.den, tongHd.lich)})` : ""}</td><td className="py-2.5 pr-3 text-right tabular-nums">{tongHd.lead || ""}</td><td className="py-2.5 pr-3 text-right tabular-nums">{tongHd.lead ? tongHd.chot : ""}</td><td className="py-2.5 text-right tabular-nums">{tyLe(tongHd.chot, tongHd.lead)}</td>
+                  <td className="py-2.5 pr-3 text-right tabular-nums">{coHd ? tongHd.lich : ""}</td><td className="py-2.5 pr-3 text-right tabular-nums">{tatCa && tongHd.lich ? `${tongHd.den} (${tyLe(tongHd.den, tongHd.lich)})` : ""}</td><td className="py-2.5 pr-3 text-right tabular-nums">{tatCa ? tongHd.lead || "" : ""}</td><td className="py-2.5 pr-3 text-right tabular-nums">{tatCa && tongHd.lead ? tongHd.chot : ""}</td><td className="py-2.5 text-right tabular-nums">{tatCa ? tyLe(tongHd.chot, tongHd.lead) : ""}</td>
                 </tr>
               </tbody>
             </table>
           </div>
         </The>
-      </div>
+      </div>}
 
       <div className="mt-5">
         <The icon={CalendarDays} mau="xanh" tieuDe="Doanh số từng ngày" moTa="Xanh = đạt mục tiêu ngày, vàng = có doanh số nhưng thấp hơn mục tiêu ngày, xám = chưa có. Mục tiêu ngày = mục tiêu tháng / số ngày làm việc, áp cho mọi ngày lịch (spa mở cả tuần). Bấm số ngày để xem khách phát sinh doanh thu hôm đó.">

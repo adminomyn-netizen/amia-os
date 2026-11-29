@@ -1,26 +1,17 @@
 "use server";
 
 import { revalidatePath, updateTag } from "next/cache";
-import { kiemNoiBo, KHONG_DU_QUYEN, type NguoiDung } from "@/lib/auth";
+import { kiemNoiBo, KHONG_DU_QUYEN } from "@/lib/auth";
 import { sb, thongBaoLoi } from "@/lib/db";
 import { chuoi } from "@/lib/form";
 import { docSoTienNhap } from "@/lib/kpi-dai-tinh";
-import { ghiLichSu, type DongLichSu } from "@/lib/kpi-giao";
-import { duocSuaNut, type Cap, type NguoiGiao } from "@/lib/kpi-giao-tinh";
+import { ghiLichSu, nguoiGiaoMoi, type DongLichSu } from "@/lib/kpi-giao";
+import { duocSuaNut, type Cap } from "@/lib/kpi-giao-tinh";
 
 type KQ = { ok?: true; loi?: string; soDong?: number };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CAP: readonly Cap[] = ["cong_ty", "chi_nhanh", "phong", "nhan_vien"];
 
-/** Ngữ cảnh quyền theo cấp, đọc TƯƠI từ CSDL (không dùng bản nhớ đệm): giám đốc chi nhánh = nhan_vien.nhom_hh, trưởng phòng = phong_ban.truong_phong_id. */
-async function nguoiGiaoMoi(nd: NguoiDung): Promise<NguoiGiao> {
-  const db = sb();
-  const [{ data: me }, { data: pbs }] = await Promise.all([
-    db.from("nhan_vien").select("nhom_hh").eq("id", nd.nhanVienId).maybeSingle(),
-    db.from("phong_ban").select("id").eq("truong_phong_id", nd.nhanVienId).eq("hoat_dong", true),
-  ]);
-  return { nhanVienId: nd.nhanVienId, vaiTro: nd.vaiTro, quyen: nd.quyen, chiNhanhId: nd.chiNhanhId, nhomHh: me?.nhom_hh ?? null, truongPhongIds: (pbs ?? []).map((p) => p.id) };
-}
 const lamMoi = () => { updateTag("kpi-muc-tieu"); revalidatePath("/bao-cao/kpi/giao-chi-tieu"); revalidatePath("/bao-cao/kpi"); revalidatePath("/bao-cao/kpi/theo-doi"); };
 
 /** Giao / sửa / xoá chỉ tiêu MỘT nút của cây (cấp `cap`). Quyền kiểm ở ĐÂY (server), theo ma trận cấp: cấp trên giao cấp ngay dưới. so_tien trống = xoá (chưa giao). Lưu = xác nhận (xoá ghi chú "chờ xác nhận"). Ghi lịch sử cũ → mới. */

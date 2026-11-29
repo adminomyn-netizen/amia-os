@@ -31,16 +31,16 @@ export default async function TrangGoiDien({ searchParams }: { searchParams: Pro
   const { data: nv } = await sb().from("nhan_vien").select("id, ho_ten, chuc_danh, phong_ban_id, nhom_hh").eq("chi_nhanh_id", cn).eq("hoat_dong", true).limit(2000);
   const thay = (nv ?? []).filter((x) => duocXemChecklistNguoi(v, { nvId: x.id, pbId: x.phong_ban_id, cnId: cn }));
   const hoSo = new Map(thay.map((x) => [x.id, x]));
-  const tatCa = sp.tatca === "1";
+  const tatCa = sp.tatca !== "0"; // mặc định hiện TOÀN BỘ nhân sự (chị Thúy 29/11)
   const dong = sapGoiNgay(await layBaoCaoGoiNgay(cn, ngay, thay.map((x) => x.id)));
-  // Mặc định: người làm gọi/tư vấn (hoặc đã có hoạt động trong ngày); "Hiện tất cả" để thấy cả người không có số.
+  // Mặc định hiện toàn bộ nhân sự trong phạm vi được xem; nút lọc chỉ giữ người làm gọi/tư vấn hoặc có số trong ngày.
   const coSo = (d: DongGoiNgay) => d.tongGhi + d.ghiChu + d.tuVan + d.lichDat + d.khachDen + d.thucThu + d.nhapTay > 0;
   const hien = dong.filter((d) => hoSo.has(d.nv) && (tatCa || coSo(d) || NHOM_GOI.has(hoSo.get(d.nv)?.nhom_hh ?? "")));
   const t = tongGoiNgay(hien);
 
   const lien = (o: { ngay?: string; cn?: string; tatca?: boolean }) => {
     const q = new URLSearchParams();
-    q.set("ngay", o.ngay ?? ngay); if (dsCn.length > 1 || o.cn) q.set("cn", o.cn ?? cn); if (o.tatca ?? tatCa) q.set("tatca", "1");
+    q.set("ngay", o.ngay ?? ngay); if (dsCn.length > 1 || o.cn) q.set("cn", o.cn ?? cn); if (!(o.tatca ?? tatCa)) q.set("tatca", "0");
     return `/bao-cao/goi-dien?${q}`;
   };
   const cot: Cot<DongGoiNgay>[] = [
@@ -68,12 +68,12 @@ export default async function TrangGoiDien({ searchParams }: { searchParams: Pro
         <form action="/bao-cao/goi-dien" className="inline-flex items-center gap-2">
           <input type="date" name="ngay" defaultValue={ngay} max={hom} className="rounded-nho border border-vien-dam bg-transparent px-2.5 py-1.5" aria-label="Chọn ngày" />
           {dsCn.length > 1 && <input type="hidden" name="cn" value={cn} />}
-          {tatCa && <input type="hidden" name="tatca" value="1" />}
+          {!tatCa && <input type="hidden" name="tatca" value="0" />}
           <button className="rounded-nho border border-vien-dam px-2.5 py-1.5 text-muc-2 hover:bg-giay-tram">Xem</button>
         </form>
         {ngay < hom && <Link href={lien({ ngay: congNgay(ngay, 1) })} className="inline-flex items-center gap-1 rounded-nho border border-vien-dam px-2.5 py-1.5 text-muc-2 hover:bg-giay-tram">Hôm sau<ChevronRight size={14} aria-hidden /></Link>}
         {ngay !== hom && <Link href={lien({ ngay: hom })} className="rounded-nho border border-vien-dam px-2.5 py-1.5 text-muc-2 hover:bg-giay-tram">Hôm nay</Link>}
-        <Link href={lien({ tatca: !tatCa })} className="rounded-nho border border-vien-dam px-2.5 py-1.5 text-muc-2 hover:bg-giay-tram">{tatCa ? "Chỉ người có số / làm gọi" : "Hiện tất cả nhân sự"}</Link>
+        <Link href={lien({ tatca: !tatCa })} className="rounded-nho border border-vien-dam px-2.5 py-1.5 text-muc-2 hover:bg-giay-tram">{tatCa ? "Chỉ người có số / làm gọi" : "Hiện toàn bộ nhân sự"}</Link>
         {dsCn.length > 1 && dsCn.map((c) => <Link key={c.id} href={lien({ cn: c.id })} className={`rounded-nho border px-2.5 py-1.5 ${c.id === cn ? "border-nhan bg-nhan-nhat font-medium" : "border-vien-dam text-muc-2 hover:bg-giay-tram"}`}>{c.ten}</Link>)}
       </div>
 

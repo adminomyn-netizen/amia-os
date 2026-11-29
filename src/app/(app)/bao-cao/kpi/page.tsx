@@ -36,9 +36,9 @@ export default async function TrangKpi({ searchParams }: { searchParams: Promise
   const cn = (nd.chiNhanhId && dsCn?.some((c) => c.id === nd.chiNhanhId) ? nd.chiNhanhId : dsCn?.find((c) => c.id === sp.cn)?.id ?? dsCn?.[0]?.id) as string | undefined;
   if (!cn) return <p className="text-[14px] text-muc-3">Chưa có chi nhánh.</p>;
   const [bGoc, v, khachHomGoc, kmGoc] = await Promise.all([layKpiThang(nam, thang, hom, cn), nguoiGiaoMoi(nd), layKhachMucTieuNgay(cn, hom), layKhachMoi(cn, nam, thang)]);
-  // Khách hàng mới theo kênh (email chỉ tiêu 11/2026): dòng chung của kênh ai vào trang cũng thấy, dòng từng người theo quyền xem từng người; quyền sửa theo cấp (cấp trên giao).
-  const dsKm = kmGoc.filter((r) => hienKhachMoi(v, r)).map((r) => { const q = quyenKhachMoi(v, r); return { ...r, suaChiTieu: q.giao, suaThuc: q.thuc }; });
   const { b, kieu, idHien } = locBangKpi(bGoc, v);
+  // Khách hàng mới theo kênh (email chỉ tiêu 11/2026): dòng chung của kênh ai vào trang cũng thấy, dòng từng người theo quyền xem từng người; quyền sửa theo cấp (cấp trên giao).
+  const dsKm = kmGoc.filter((r) => hienKhachMoi(v, r)).map((r) => { const q = quyenKhachMoi(v, r); return { ...r, ghiChu: r.nvId == null && kieu !== "tat_ca" ? null : r.ghiChu, suaChiTieu: q.giao, suaThuc: q.thuc }; });   // ghi chú dòng chung có tên các thành viên nhóm: chỉ người xem được từng người
   const khachHom = kieu === "tat_ca" ? khachHomGoc : khachHomGoc.filter((x) => idHien.has(x.nhanVienId));
   const trung = await trungTrongThang(cn, b.ngayThang[0], b.ngayThang[b.ngayThang.length - 1]);
   const duocLapChung = duocSuaNut(v, "chi_nhanh", { cnId: cn });   // số chung chi nhánh: từ trên xuống, chỉ Chủ / Kỹ thuật

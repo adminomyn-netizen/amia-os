@@ -266,6 +266,19 @@ export async function chotDonBanHang(json: string): Promise<KQ> {
 
   const dauDon = { khach_id: don.khachId, lich_hen_id: don.lichId, giam_gia_don: don.giamDon + tienDiem + tienVoucher, vat_pct: don.vatPct, phu_phi: don.phuPhi, tip: don.tip,
     nguoi_gioi_thieu_id: don.nguoiGioiThieu || null, ghi_chu: don.ghiChu?.trim() || null, gio_vao: gioVao?.toISOString() ?? null, gio_ra: gioRa?.toISOString() ?? null, so_khach: soKhach, khach_dua: khachDua };
+  // Chống lập TRÙNG (29/11: khách KH…4210 bị HD000094 và HD000095 giống hệt, cách nhau 7 giây, sinh 2 thẻ 10 buổi): đơn MỚI cho khách có tên, cùng người lập, cùng chi nhánh,
+  // đúng các dòng hàng và số lượng như một hoá đơn vừa chốt trong 2 phút → từ chối và chỉ mã hoá đơn đã có. Đơn sửa lại hoá đơn nháp và khách lẻ (không chọn khách) không bị chặn.
+  if (!suaCu && don.khachId) {
+    const { data: gan } = await db.from("hoa_don").select("id, ma").eq("khach_id", don.khachId).eq("chi_nhanh_id", don.chiNhanhId).eq("nguoi_lap_id", nd.nhanVienId)
+      .eq("trang_thai", "hoan_thanh").gte("tao_luc", new Date(Date.now() - 120_000).toISOString()).order("tao_luc", { ascending: false }).limit(5);
+    const dau = (d: { loai: string; ref: string; sl: number }) => `${d.loai}:${d.ref}:${d.sl}`;
+    const chuKy = don.dong.map(dau).sort().join("|");
+    for (const g of gan ?? []) {
+      const { data: dg } = await db.from("hoa_don_dong").select("loai, dich_vu_id, san_pham_id, goi_id, so_luong").eq("hoa_don_id", g.id);
+      const cu = (dg ?? []).map((x) => dau({ loai: x.loai, ref: String((x.loai === "dich_vu" ? x.dich_vu_id : x.loai === "san_pham" ? x.san_pham_id : x.goi_id) ?? ""), sl: x.so_luong })).sort().join("|");
+      if (cu && cu === chuKy) return { loi: `Đơn giống hệt vừa chốt cho khách này (hoá đơn ${g.ma}, trong 2 phút qua). Mở hoá đơn ${g.ma} để kiểm tra, không chốt lại. Nếu khách thật sự mua thêm một đơn giống hệt, tăng số lượng ở đơn đó hoặc chờ 2 phút.` };
+    }
+  }
   let h: { id: string };
   let ma: string;
   if (suaCu) {

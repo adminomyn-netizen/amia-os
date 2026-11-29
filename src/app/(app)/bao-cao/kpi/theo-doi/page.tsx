@@ -8,6 +8,7 @@ import { layChiTieu } from "@/lib/kpi-chi-tieu";
 import { bangTheoGio, canhBaoNam, chuoiXacNhan, type Muc } from "@/lib/kpi-chi-tieu-tinh";
 import { canhBaoCaNam } from "@/lib/kpi-dai-tinh";
 import { layCaNam, layNgayThang } from "@/lib/kpi-dai";
+import { layCayGiao } from "@/lib/kpi-giao";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { NutHop } from "@/components/ui/BieuMau";
 import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
@@ -32,8 +33,8 @@ export default async function TrangTheoDoi({ searchParams }: { searchParams: Pro
   const namHom = Number(hom.slice(0, 4));
   const namXem = /^\d{4}$/.test(sp.nam ?? "") && Number(sp.nam) >= 2024 && Number(sp.nam) <= namHom + 1 ? Number(sp.nam) : namHom;
   const thangChon = /^(1[0-2]|[1-9])$/.test(sp.thang ?? "") ? Number(sp.thang) : null;
-  const [dl, { data: me }, caNam, ngayThang] = await Promise.all([layChiTieu(cn), db.from("nhan_vien").select("nhom_hh").eq("id", nd.nhanVienId).maybeSingle(), layCaNam(cn, namXem), thangChon ? layNgayThang(cn, namXem, thangChon) : Promise.resolve(null)]);
-  const duocLap = me?.nhom_hh === "gd_chi_nhanh" || coQuyen(nd, "luong.sua");
+  const [dl, { data: me }, caNam, ngayThang, cayGiao] = await Promise.all([layChiTieu(cn), db.from("nhan_vien").select("nhom_hh").eq("id", nd.nhanVienId).maybeSingle(), layCaNam(cn, namXem), thangChon ? layNgayThang(cn, namXem, thangChon) : Promise.resolve(null), layCayGiao(nd, namHom, Number(hom.slice(5, 7))).catch(() => null)]);
+  const duocLap = me?.nhom_hh === "gd_chi_nhanh" || coQuyen(nd, "hethong.phanquyen");
   // Người PHẢI xem số liệu mỗi ngày = mọi nhân sự đang làm của chi nhánh (kể cả quản lý, kế toán, admin, chủ), trừ Nhà đầu tư. Gồm người có chi nhánh chính ở đây, người làm được ở nhiều chi nhánh (nhan_vien_chi_nhanh) và người không gắn chi nhánh (chủ/kỹ thuật).
   const [{ data: nvChinh }, { data: nvThem }] = await Promise.all([
     db.from("nhan_vien").select("id, ho_ten, vai_tro").eq("hoat_dong", true).neq("vai_tro", "nha_dau_tu").or(`chi_nhanh_id.eq.${cn},chi_nhanh_id.is.null`).limit(1000),
@@ -60,7 +61,7 @@ export default async function TrangTheoDoi({ searchParams }: { searchParams: Pro
   const kyBang = ky === "gio" ? "ngay" : ky;
   const dsHien = [...loc].sort((a, b) => THU_TU[a[kyBang].mau] - THU_TU[b[kyBang].mau] || a.ten.localeCompare(b.ten, "vi"));
   const canhBaoCaNamDs = canhBaoCaNam({ nam: dl.nam, mtThang: dl.mtThang, mtNam: dl.mtNam });
-  const canhBao = [...canhBaoCaNamDs, ...(ky === "nam" || ky === "quy" ? canhBaoNam({ hom, mtThang: dl.mtThang, mtNam: dl.mtNam, tenNguoi: dl.tenNguoi }).filter((c) => c.ma !== "nam-chua-dat") : [])];
+  const canhBao = [...(cayGiao && cayGiao.chuaGiaoCuaToi > 0 ? [{ ma: "con-nut-chua-giao", muc: "loi" as const, chu: `Tháng ${Number(hom.slice(5, 7))}/${namHom} còn ${cayGiao.chuaGiaoCuaToi} nút chưa giao chỉ tiêu thuộc trách nhiệm của bạn.`, href: "/bao-cao/kpi/giao-chi-tieu" }] : []), ...canhBaoCaNamDs, ...(ky === "nam" || ky === "quy" ? canhBaoNam({ hom, mtThang: dl.mtThang, mtNam: dl.mtNam, tenNguoi: dl.tenNguoi }).filter((c) => c.ma !== "nam-chua-dat") : [])];
   const chonNv = sp.nv ? dl.kq.nguoi.find((x) => x.id === sp.nv) : undefined;
   const thucGio = chonNv ?? dl.kq.cn;
   const bGio = ky === "gio" ? bangTheoGio({ chiTieuNgay: thucGio.ngay.chiTieu, trongSo: dl.trongSo.trongSo, thucTheoGio: thucGio.thucTheoGio, gioVN: dl.gioVN, phutVN: dl.phutVN }) : [];
@@ -71,6 +72,7 @@ export default async function TrangTheoDoi({ searchParams }: { searchParams: Pro
       <TieuDeNoi tieuDe="Theo dõi chỉ tiêu: năm, quý, tháng, ngày, giờ" icon={Gauge} quayLai={{ href: "/bao-cao/kpi", nhan: "KPI mục tiêu" }}
         phu={`${tenCn} · hôm nay ${hom.split("-").reverse().join("/")}, ${String(dl.gioVN).padStart(2, "0")}:${String(dl.phutVN).padStart(2, "0")} giờ Việt Nam. Báo động xanh/vàng/đỏ chỉ hiện trong phần mềm (không gửi tin ra ngoài): vàng = dưới 90% tiến độ, đỏ = dưới 70% tiến độ.`}>
         <div className="flex flex-wrap items-center gap-2">
+          <Link href="/bao-cao/kpi/giao-chi-tieu" className="rounded-nho border border-nhan px-3 py-1.5 text-[13.5px] font-semibold text-nhan-dam hover:bg-nhan-nhat">Giao chỉ tiêu theo cấp</Link>
           {!nd.chiNhanhId && (dsCn?.length ?? 0) > 1 && (dsCn ?? []).map((c) => <Link key={c.id} href={`?ky=${ky}&cn=${c.id}`} className={`rounded-nho border px-2.5 py-1 text-[13px] ${c.id === cn ? "border-nhan bg-nhan-nhat font-medium text-nhan-dam" : "border-vien text-muc-2 hover:bg-giay-tram"}`}>{c.ten}</Link>)}
           {duocLap && (
             <NutHop nhan={`Đặt chỉ tiêu năm ${dl.nam}`} kieu="chinh" tieuDe={`Chỉ tiêu doanh số năm ${dl.nam}`} moTa="Để trống ô nào thì không có chỉ tiêu năm. Quý không cần nhập: quý = tổng chỉ tiêu 3 tháng đã lập ở trang KPI mục tiêu."

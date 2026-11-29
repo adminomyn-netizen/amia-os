@@ -99,3 +99,6 @@ export async function chiNhanhCoChiTieu(nvId: string, hom: string): Promise<stri
   const { data } = await sb().from("muc_tieu_doanh_so").select("chi_nhanh_id").eq("nhan_vien_id", nvId).eq("nam", Number(hom.slice(0, 4))).eq("thang", Number(hom.slice(5, 7))).gt("muc_tieu", 0).limit(1);
   return data?.[0]?.chi_nhanh_id ?? null;
 }
+
+/** Bản nhớ đệm 60 giây của layChiTieu theo (chi nhánh, ngày), tag "kpi-muc-tieu" (mọi thao tác lưu chỉ tiêu xoá tag này). Dùng cho dải đầu trang, khối KPI lớn, timeline và cây giao chỉ tiêu: nhớ đệm nóng thì không tốn truy vấn nào. */
+export const layChiTieuNho = unstable_cache(async (cn: string, hom: string): Promise<DuLieuChiTieu> => { void hom; return layChiTieu(cn); }, ["kpi-dai-v1"], { revalidate: 60, tags: ["kpi-muc-tieu"] });

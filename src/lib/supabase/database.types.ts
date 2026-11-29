@@ -1406,6 +1406,117 @@ export type Database = {
         }
         Relationships: []
       }
+      muc_tieu_cong_ty: {
+        Row: {
+          ghi_chu: string | null
+          id: string
+          muc_tieu: number
+          nam: number
+          sua_boi: string | null
+          sua_luc: string
+          thang: number
+        }
+        Insert: {
+          ghi_chu?: string | null
+          id?: string
+          muc_tieu: number
+          nam: number
+          sua_boi?: string | null
+          sua_luc?: string
+          thang: number
+        }
+        Update: {
+          ghi_chu?: string | null
+          id?: string
+          muc_tieu?: number
+          nam?: number
+          sua_boi?: string | null
+          sua_luc?: string
+          thang?: number
+        }
+        Relationships: []
+      }
+      muc_tieu_phong: {
+        Row: {
+          chi_nhanh_id: string
+          ghi_chu: string | null
+          id: string
+          muc_tieu: number
+          nam: number
+          phong_ban_id: string
+          sua_boi: string | null
+          sua_luc: string
+          thang: number
+        }
+        Insert: {
+          chi_nhanh_id: string
+          ghi_chu?: string | null
+          id?: string
+          muc_tieu: number
+          nam: number
+          phong_ban_id: string
+          sua_boi?: string | null
+          sua_luc?: string
+          thang: number
+        }
+        Update: {
+          chi_nhanh_id?: string
+          ghi_chu?: string | null
+          id?: string
+          muc_tieu?: number
+          nam?: number
+          phong_ban_id?: string
+          sua_boi?: string | null
+          sua_luc?: string
+          thang?: number
+        }
+        Relationships: []
+      }
+      muc_tieu_lich_su: {
+        Row: {
+          cap: string
+          chi_nhanh_id: string | null
+          cu: number | null
+          ghi_chu: string | null
+          id: string
+          luc: string
+          moi: number | null
+          nam: number
+          nguoi_id: string | null
+          nhan_vien_id: string | null
+          phong_ban_id: string | null
+          thang: number
+        }
+        Insert: {
+          cap: string
+          chi_nhanh_id?: string | null
+          cu?: number | null
+          ghi_chu?: string | null
+          id?: string
+          luc?: string
+          moi?: number | null
+          nam: number
+          nguoi_id?: string | null
+          nhan_vien_id?: string | null
+          phong_ban_id?: string | null
+          thang: number
+        }
+        Update: {
+          cap?: string
+          chi_nhanh_id?: string | null
+          cu?: number | null
+          ghi_chu?: string | null
+          id?: string
+          luc?: string
+          moi?: number | null
+          nam?: number
+          nguoi_id?: string | null
+          nhan_vien_id?: string | null
+          phong_ban_id?: string | null
+          thang?: number
+        }
+        Relationships: []
+      }
       kpi_xac_nhan_ngay: {
         Row: {
           luc_xac_nhan: string

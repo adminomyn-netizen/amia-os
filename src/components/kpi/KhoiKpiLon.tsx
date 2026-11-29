@@ -28,7 +28,7 @@ function The({ nhan, m, coTien, phuThem }: { nhan: string; m: MocGon; coTien: bo
 
 /** Khối KPI NỔI BẬT ở ĐẦU trang chủ / bảng điều hành (chị Lâm 29/11/2026: số liệu phải lên đầu trang): hôm nay, tháng, năm. Có chỉ tiêu cá nhân thì thêm hàng "Của tôi" phía trên hàng chi nhánh.
  *  Dùng chung bản nhớ đệm 60 giây với dải đầu trang; số tiền chi nhánh chỉ có khi người xem có quyền baocao.xem. Lỗi thì không hiện gì. Chỉ ĐỌC. */
-export async function KhoiKpiLon({ nd }: { nd: NguoiDung }) {
+export async function KhoiKpiLon({ nd, anPhanToi = false }: { nd: NguoiDung; /** true = bỏ hàng "Của tôi" (trang Số liệu của tôi đã có). */ anPhanToi?: boolean }) {
   const d = await layDaiKpi(nd).catch(() => null);
   if (!d || !d.bat) return null;
   const { toi, cn, namInfo } = d;
@@ -39,19 +39,25 @@ export async function KhoiKpiLon({ nd }: { nd: NguoiDung }) {
         <div className="min-w-0"><h2 className="flex items-center gap-2 text-[16px] font-semibold text-muc"><Gauge className="h-5 w-5 text-nhan-dam" aria-hidden />Số liệu KPI hôm nay</h2>{cn.ghiChu && <p className="mt-0.5 text-[12px] text-muc-3">{cn.ghiChu}</p>}</div>
         <div className="flex flex-wrap items-center gap-3"><Link href={d.href} className="text-[13.5px] font-medium text-nhan-dam underline">Chi tiết</Link><NutDaXem daXem={d.daXem} lon /></div>
       </div>
-      {toi && (
+      {toi && !anPhanToi && (
         <div className="mt-3">
           <p className="mb-1.5 text-[13px] font-medium text-muc-2">Của tôi</p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><The nhan="Hôm nay" m={toi.ngay} coTien /><The nhan="Tháng này" m={toi.thang} coTien /><The nhan="Quý này" m={toi.quy} coTien /><The nhan="Cả năm" m={toi.nam} coTien /></div>
         </div>
       )}
       <div className="mt-3">
-        <p className="mb-1.5 text-[13px] font-medium text-muc-2">{cn.ten}</p>
+        <p className="mb-1.5 text-[13px] font-medium text-muc-2">{d.cap === "cong_ty" ? cn.ten : `${d.capNhan}: ${cn.ten}`}</p>
         <div className="grid gap-3 sm:grid-cols-3">
           <The nhan="Hôm nay" m={cn.ngay} coTien={d.coTien} />
           <The nhan="Tháng này" m={cn.thang} coTien={d.coTien} />
           <Link href={d.hrefNam} className="block min-w-0"><The nhan={namTen} m={cn.nam} coTien={d.coTien} phuThem={namInfo.chuaCoChiTieuNam ? `Chưa đặt chỉ tiêu năm ${namInfo.nam}${namInfo.soThangChuaDat > 0 ? `; ${namInfo.soThangChuaDat}/12 tháng chưa có chỉ tiêu` : ""}` : namInfo.soThangChuaDat > 0 ? `${namInfo.soThangChuaDat}/12 tháng chưa có chỉ tiêu` : undefined} /></Link>
         </div>
+        {(d.con.length > 0 || d.chuaGiao != null) && (
+          <div className="mt-3 flex flex-wrap items-center gap-2" aria-label="Cấp dưới">
+            {d.chuaGiao != null && <Link href={d.hrefGiao} className="rounded-nho border border-canh-bao bg-canh-bao-nen px-2.5 py-1 text-[13px] font-medium text-canh-bao">Tháng này còn {d.chuaGiao} nút chưa giao chỉ tiêu</Link>}
+            {d.con.map((c) => <Link key={c.href} href={c.href} className="inline-flex items-baseline gap-1.5 rounded-nho border border-vien bg-giay-sang px-2.5 py-1 text-[13px] hover:bg-giay-tram"><span className="text-muc-2">{c.ten}</span><span className="font-semibold tabular-nums text-muc">{c.pct == null ? "—" : pct(c.pct)}</span><NhanMuc mau={c.mau} /></Link>)}
+          </div>
+        )}
       </div>
     </section>
   );

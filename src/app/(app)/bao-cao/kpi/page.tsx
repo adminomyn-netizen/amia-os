@@ -31,7 +31,7 @@ export default async function TrangKpi({ searchParams }: { searchParams: Promise
   if (!cn) return <p className="text-[14px] text-muc-3">Chưa có chi nhánh.</p>;
   const [b, { data: me }, khachHom] = await Promise.all([layKpiThang(nam, thang, hom, cn), db.from("nhan_vien").select("nhom_hh").eq("id", nd.nhanVienId).maybeSingle(), layKhachMucTieuNgay(cn, hom)]);
   const trung = await trungTrongThang(cn, b.ngayThang[0], b.ngayThang[b.ngayThang.length - 1]);
-  const duocLap = me?.nhom_hh === "gd_chi_nhanh" || coQuyen(nd, "luong.sua");
+  const duocLap = me?.nhom_hh === "gd_chi_nhanh" || coQuyen(nd, "hethong.phanquyen");
   const tr = thang === 1 ? `${nam - 1}-12` : `${nam}-${String(thang - 1).padStart(2, "0")}`, sau = thang === 12 ? `${nam + 1}-01` : `${nam}-${String(thang + 1).padStart(2, "0")}`;
   const qs = (o: Record<string, string>) => `?${new URLSearchParams({ thang: khoa, cn, ...o }).toString()}`;
   const lienKetNv = (id: string) => `${qs({ nv: id })}#kpi-nhan-vien`;

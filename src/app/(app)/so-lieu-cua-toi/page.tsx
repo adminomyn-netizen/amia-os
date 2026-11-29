@@ -62,6 +62,7 @@ export default async function TrangSoLieuCuaToi({ searchParams }: { searchParams
         <ThanhChuyenKy dang={ky} href={(k) => `?ky=${k}`} />
         {ky === "gio" ? <BangGio dong={gioDong} cach={dl.trongSo.cach} soHd={dl.trongSo.soHd} chiTieuNgay={toi.ngay.chiTieu} /> : <LuoiMoc m={m} ky={ky} ghiChuTienDo={ghiChu[ky]} />}
       </The>
+      <div className="mt-4"><KhoiKpiLon nd={nd} anPhanToi /></div>
     </div>
   );
 }

@@ -10,22 +10,32 @@ import { The } from "@/components/hoa-hong/cs/KhoiCs";
 import { BangGio, KY, LuoiMoc, NhanMuc, ThanhChuyenKy, dong, laMaKy, pct, type MaKy } from "@/components/kpi/KhoiChiTieu";
 import { KhoiKpiLon } from "@/components/kpi/KhoiKpiLon";
 import { NutDaXem } from "@/components/kpi/NutDaXem";
+import { NutXacNhanChiTieu } from "@/components/kpi/NutXacNhanChiTieu";
+import { KhoiKhachMoi } from "@/components/kpi/KhoiKhachMoi";
+import { nguoiGiaoMoi } from "@/lib/kpi-giao";
+import { layKhachMoiCuaToi } from "@/lib/kpi-khach-moi";
+import { quyenKhachMoi } from "@/lib/kpi-khach-moi-tinh";
+import { xacNhanCuaToi } from "@/lib/kpi-xac-nhan";
 
 /** "Số liệu của tôi": nhân viên thấy chỉ tiêu và thực đạt của CHÍNH MÌNH theo Năm / Quý / Tháng / Ngày / Giờ, còn cần bao nhiêu, và bấm "Đã xem" mỗi ngày. Chỉ ĐỌC, không gửi tin ra ngoài. */
 export default async function TrangSoLieuCuaToi({ searchParams }: { searchParams: Promise<{ ky?: string }> }) {
   const [nd, sp] = await Promise.all([yeuCauNoiBo(), searchParams]);
   const hom = homNayHCM();
   const cn = (await chiNhanhCoChiTieu(nd.nhanVienId, hom)) ?? nd.chiNhanhId;
+  // Khách hàng mới của RIÊNG tôi (email chỉ tiêu 11/2026): chỉ dòng của chính mình; nhập số khách mới đã có.
+  const [v, kmToi] = await Promise.all([nguoiGiaoMoi(nd), layKhachMoiCuaToi(nd.nhanVienId, Number(hom.slice(0, 4)), Number(hom.slice(5, 7)))]);
+  const khoiKm = <KhoiKhachMoi rieng tieuDe="Khách hàng mới của bạn" nam={Number(hom.slice(0, 4))} thang={Number(hom.slice(5, 7))} ds={kmToi.map((r) => { const q = quyenKhachMoi(v, r); return { ...r, suaChiTieu: q.giao, suaThuc: q.thuc }; })} />;
   const ky: MaKy = laMaKy(sp.ky) ? sp.ky : "ngay";
   const tieuDe = <TieuDeNoi tieuDe="Số liệu của tôi" icon={Gauge} quayLai={{ href: "/trang-chu", nhan: "Việc của tôi" }} phu="Chỉ tiêu doanh số và thực đạt của riêng bạn theo năm, quý, tháng, ngày và giờ. Tự chạy từ hoá đơn, chia cho người chốt đúng như tính hoa hồng." />;
-  if (!cn) return <div>{tieuDe}<p className="mb-4 text-[14px] text-muc-3">Bạn chưa thuộc chi nhánh nào có chỉ tiêu.</p><KhoiKpiLon nd={nd} /></div>;
+  if (!cn) return <div>{tieuDe}<p className="mb-4 text-[14px] text-muc-3">Bạn chưa thuộc chi nhánh nào có chỉ tiêu.</p><div className="mb-4">{khoiKm}</div><KhoiKpiLon nd={nd} /></div>;
   const dl = await layChiTieu(cn);
   const toi = dl.kq.nguoi.find((x) => x.id === nd.nhanVienId);
-  if (!toi) return <div>{tieuDe}<p className="mb-4 text-[14px] text-muc-3">Tháng {dl.thang}/{dl.nam} bạn chưa có chỉ tiêu cá nhân và chưa có doanh số riêng; dưới đây là số liệu của chi nhánh. Cần chỉ tiêu cá nhân thì nhờ quản lý đặt.</p><KhoiKpiLon nd={nd} /></div>;
+  if (!toi) return <div>{tieuDe}<p className="mb-4 text-[14px] text-muc-3">Tháng {dl.thang}/{dl.nam} bạn chưa có chỉ tiêu cá nhân và chưa có doanh số riêng; dưới đây là số liệu của chi nhánh. Cần chỉ tiêu cá nhân thì nhờ quản lý đặt.</p><div className="mb-4">{khoiKm}</div><KhoiKpiLon nd={nd} /></div>;
   const [xn, lichSu] = await Promise.all([
     sb().from("kpi_xac_nhan_ngay").select("luc_xac_nhan").eq("nhan_vien_id", nd.nhanVienId).eq("ngay", hom).maybeSingle(),
     sb().from("kpi_xac_nhan_ngay").select("ngay").eq("nhan_vien_id", nd.nhanVienId).gte("ngay", `${dl.nam - 1}-01-01`).order("ngay", { ascending: false }).limit(400),
   ]);
+  const xnToi = (await xacNhanCuaToi(nd.nhanVienId, dl.nam, dl.thang, [{ cnId: cn, mucTieu: dl.mtThang[dl.thang]?.nv[nd.nhanVienId] ?? 0 }]))[0] ?? null;
   const chuoi = chuoiXacNhan((lichSu.data ?? []).map((x) => x.ngay), hom);
   const luyKeNgayPct = luyKeTaiGio(dl.trongSo.trongSo, dl.gioVN, dl.phutVN);
   const m = ky === "gio" ? toi.ngay : toi[ky];
@@ -35,6 +45,7 @@ export default async function TrangSoLieuCuaToi({ searchParams }: { searchParams
   return (
     <div>
       {tieuDe}
+      {xnToi && <div className="mb-4"><NutXacNhanChiTieu lon cn={xnToi.cnId} nam={xnToi.nam} thang={xnToi.thang} mucTieu={xnToi.mucTieu} trangThai={xnToi.trangThai} luc={xnToi.luc} /></div>}
       <div className="mb-4 rounded-hop border border-vien bg-giay-sang p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0"><p className="text-[15px] font-semibold text-muc">{toi.ten}<span className="ml-2 text-[12.5px] font-normal text-muc-3">{toi.pb}</span></p><p className="mt-1 text-[14px] text-muc-2">{cauHomNay(toi.ngay)}</p></div>
@@ -62,6 +73,7 @@ export default async function TrangSoLieuCuaToi({ searchParams }: { searchParams
         <ThanhChuyenKy dang={ky} href={(k) => `?ky=${k}`} />
         {ky === "gio" ? <BangGio dong={gioDong} cach={dl.trongSo.cach} soHd={dl.trongSo.soHd} chiTieuNgay={toi.ngay.chiTieu} /> : <LuoiMoc m={m} ky={ky} ghiChuTienDo={ghiChu[ky]} />}
       </The>
+      <div className="mt-4">{khoiKm}</div>
       <div className="mt-4"><KhoiKpiLon nd={nd} anPhanToi /></div>
     </div>
   );

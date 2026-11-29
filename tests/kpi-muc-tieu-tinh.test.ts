@@ -102,6 +102,11 @@ describe("Khối Cần kiểm soát", () => {
     const c = taoCanhBao(goc).find((x) => x.ma === "lech-muc-tieu")!;
     expect(c.chu).toContain("1.360.000.000đ");
   });
+  it("tổng cá nhân CAO hơn chi nhánh (chồng chéo theo email HCNS): chỉ mức thông tin, không phải lỗi đỏ", () => {
+    const c = taoCanhBao({ ...goc, tongMucTieuNguoi: 2.91e9, mucTieuCn: 2.5e9, mucTieuCnRieng: 2.5e9 }).find((x) => x.ma === "lech-muc-tieu")!;
+    expect(c.muc).toBe("tram"); expect(c.chu).toContain("chồng chéo"); expect(c.chu).toContain("410.000.000đ");
+    expect(taoCanhBao(goc).find((x) => x.ma === "lech-muc-tieu")!.muc).toBe("cho");   // thấp hơn: vẫn là lưu ý
+  });
   it("người có mục tiêu mà thực đạt 0 sau 1/3 tháng", () => {
     expect(taoCanhBao(goc).find((x) => x.ma === "khong-doanh-so")!.chu).toContain("A");
     expect(ma({ ...goc, ngayQua: 8 })).not.toContain("khong-doanh-so");

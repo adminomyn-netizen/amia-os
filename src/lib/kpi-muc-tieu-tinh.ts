@@ -90,7 +90,9 @@ export function ketQuaChot(khachId: string | null, thuTheoKhach: Record<string, 
   return { chot: t > 0, thucDat: t };
 }
 
-export type CanhBao = { ma: string; muc: "loi" | "cho"; chu: string; href?: string };
+/** muc "tram" = chỉ để biết (không phải lỗi, không phải việc phải làm). */
+export type CanhBao = { ma: string; muc: "loi" | "cho" | "tram"; chu: string; href?: string };
+export const NHAN_MUC_CANH_BAO = { loi: "Cần làm", cho: "Lưu ý", tram: "Thông tin" } as const;
 export type VaoCanhBao = {
   khoa: string; hom: string; gioVN: number;
   mucTieuCn: number | null; mucTieuCnRieng: number | null; tongMucTieuNguoi: number; soDongMucTieu: number; soNgayLamDat: boolean; choXacNhan: boolean;
@@ -109,7 +111,8 @@ export function taoCanhBao(v: VaoCanhBao): CanhBao[] {
   if (v.mucTieuCn == null) ra.push({ ma: "chua-co-muc-tieu", muc: "loi", chu: `Tháng ${Number(thang)}/${nam} chưa có mục tiêu chi nhánh${v.soDongMucTieu === 0 ? "" : " (mới có mục tiêu từng người)"}. Giám đốc chi nhánh bấm “Lập mục tiêu tháng” hoặc “Sao chép từ tháng trước”.` });
   if (v.mucTieuCnRieng != null && v.tongMucTieuNguoi > 0 && v.mucTieuCnRieng !== v.tongMucTieuNguoi) {
     const c = v.mucTieuCnRieng - v.tongMucTieuNguoi;
-    ra.push({ ma: "lech-muc-tieu", muc: "cho", chu: `Tổng mục tiêu từng người ${tr(v.tongMucTieuNguoi)} ${c > 0 ? "thấp" : "cao"} hơn mục tiêu chi nhánh ${tr(v.mucTieuCnRieng)} đúng ${tr(Math.abs(c))}.` });
+    // Tổng cá nhân CAO hơn chi nhánh là chồng chéo có chủ ý (bác sĩ / giám đốc / tư vấn cùng một đơn, email chỉ tiêu 11/2026 của P. HCNS): chỉ là thông tin, không phải lỗi. Thấp hơn thì vẫn là lưu ý (còn phần chưa giao).
+    ra.push({ ma: "lech-muc-tieu", muc: c > 0 ? "cho" : "tram", chu: c > 0 ? `Tổng mục tiêu từng người ${tr(v.tongMucTieuNguoi)} thấp hơn mục tiêu chi nhánh ${tr(v.mucTieuCnRieng)} đúng ${tr(Math.abs(c))}.` : `Tổng mục tiêu từng người ${tr(v.tongMucTieuNguoi)} cao hơn mục tiêu chi nhánh ${tr(v.mucTieuCnRieng)} đúng ${tr(Math.abs(c))}: chồng chéo vì bác sĩ, giám đốc, tư vấn cùng một đơn (theo email chỉ tiêu của Phòng HCNS), không phải lỗi.` });
   }
   if (v.choXacNhan && v.soDongMucTieu > 0) ra.push({ ma: "cho-xac-nhan", muc: "cho", chu: "Mục tiêu tháng này đang ở dạng tạm (sao chép hoặc lấy theo tháng trước), chờ Giám đốc chi nhánh xác nhận: mở “Lập mục tiêu tháng” và bấm Lưu để xác nhận." });
   if (v.chuaGanNguoi > 0) ra.push({ ma: "chua-gan-nguoi", muc: "cho", chu: `${tr(v.chuaGanNguoi)} doanh số chưa gắn người chốt (tính vào cả chi nhánh, không tính cho ai).` });

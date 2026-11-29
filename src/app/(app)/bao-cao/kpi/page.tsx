@@ -5,11 +5,14 @@ import { coQuyen } from "@/lib/quyen";
 import { sb } from "@/lib/db";
 import { homNayHCM, ngayVN } from "@/lib/dinh-dang";
 import { layKhachTrongNgay, layKpiThang } from "@/lib/kpi-muc-tieu";
-import { baoCaoHangNgay, chonThangKpi, taoCanhBao, tinhTienDo, type TienDo } from "@/lib/kpi-muc-tieu-tinh";
+import { NHAN_MUC_CANH_BAO, baoCaoHangNgay, chonThangKpi, taoCanhBao, tinhTienDo, type TienDo } from "@/lib/kpi-muc-tieu-tinh";
 import { layKhachMucTieuNgay, tomTatKhach, trungTrongThang } from "@/lib/kpi-khach-muc-tieu";
 import { nguoiGiaoMoi } from "@/lib/kpi-giao";
 import { GHI_CHU_PHONG_KHAC, duocSuaNut } from "@/lib/kpi-giao-tinh";
 import { locBangKpi } from "@/lib/kpi-xem-nguoi";
+import { layKhachMoi } from "@/lib/kpi-khach-moi";
+import { hienKhachMoi, quyenKhachMoi } from "@/lib/kpi-khach-moi-tinh";
+import { KhoiKhachMoi } from "@/components/kpi/KhoiKhachMoi";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { NutHop } from "@/components/ui/BieuMau";
 import { NUT_PHU } from "@/components/ui/dinh-dang";
@@ -32,7 +35,9 @@ export default async function TrangKpi({ searchParams }: { searchParams: Promise
   const { data: dsCn } = await db.from("chi_nhanh").select("id, ten").order("ten");
   const cn = (nd.chiNhanhId && dsCn?.some((c) => c.id === nd.chiNhanhId) ? nd.chiNhanhId : dsCn?.find((c) => c.id === sp.cn)?.id ?? dsCn?.[0]?.id) as string | undefined;
   if (!cn) return <p className="text-[14px] text-muc-3">Chưa có chi nhánh.</p>;
-  const [bGoc, v, khachHomGoc] = await Promise.all([layKpiThang(nam, thang, hom, cn), nguoiGiaoMoi(nd), layKhachMucTieuNgay(cn, hom)]);
+  const [bGoc, v, khachHomGoc, kmGoc] = await Promise.all([layKpiThang(nam, thang, hom, cn), nguoiGiaoMoi(nd), layKhachMucTieuNgay(cn, hom), layKhachMoi(cn, nam, thang)]);
+  // Khách hàng mới theo kênh (email chỉ tiêu 11/2026): dòng chung của kênh ai vào trang cũng thấy, dòng từng người theo quyền xem từng người; quyền sửa theo cấp (cấp trên giao).
+  const dsKm = kmGoc.filter((r) => hienKhachMoi(v, r)).map((r) => { const q = quyenKhachMoi(v, r); return { ...r, suaChiTieu: q.giao, suaThuc: q.thuc }; });
   const { b, kieu, idHien } = locBangKpi(bGoc, v);
   const khachHom = kieu === "tat_ca" ? khachHomGoc : khachHomGoc.filter((x) => idHien.has(x.nhanVienId));
   const trung = await trungTrongThang(cn, b.ngayThang[0], b.ngayThang[b.ngayThang.length - 1]);
@@ -104,7 +109,7 @@ export default async function TrangKpi({ searchParams }: { searchParams: Promise
             <ul className="space-y-2 text-[13.5px]">
               {canhBao.map((c) => (
                 <li key={c.ma} className="flex items-start gap-2.5">
-                  <NhanTrangThai kieu={c.muc}>{c.muc === "loi" ? "Cần làm" : "Lưu ý"}</NhanTrangThai>
+                  <NhanTrangThai kieu={c.muc}>{NHAN_MUC_CANH_BAO[c.muc]}</NhanTrangThai>
                   <span className="min-w-0 flex-1 text-muc-2">{c.chu}{c.href && <> <Link href={c.href} className="text-nhan-dam underline">Mở</Link></>}</span>
                 </li>
               ))}
@@ -124,6 +129,8 @@ export default async function TrangKpi({ searchParams }: { searchParams: Promise
           </div>
         </The>
       </div>
+
+      <div className="mb-5"><KhoiKhachMoi ds={dsKm} thang={thang} nam={nam} /></div>
 
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <OSo nhan="Mục tiêu tháng" so={b.toanCn.mucTieu == null ? "—" : tyDong(b.toanCn.mucTieu)} phu={td.mucTieuNgay ? `${tien(td.mucTieuNgay)} / ngày · còn ${Math.max(0, b.ngayLam - b.ngayQua)} ngày làm việc` : undefined} />
@@ -152,7 +159,7 @@ export default async function TrangKpi({ searchParams }: { searchParams: Promise
         </div>
       )}
 
-      <The icon={TrendingUp} tieuDe="Theo phòng ban và từng người" moTa="Đã đạt so với mục tiêu tháng. Kịp tiến độ = thực đạt ≥ mục tiêu × số ngày đã qua / số ngày làm việc.">
+      <The icon={TrendingUp} tieuDe="Theo phòng ban và từng người" moTa="Đã đạt so với mục tiêu tháng. Kịp tiến độ = thực đạt ≥ mục tiêu × số ngày đã qua / số ngày làm việc. Doanh số tính theo người chốt đơn (tư vấn; không có thì người bán) nên có thể chồng giữa các người (bác sĩ, giám đốc, tư vấn cùng một đơn); tổng chi nhánh không cộng chồng.">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[820px] text-[13.5px]">
             <thead><tr className="nhan-muc border-b border-vien text-left">

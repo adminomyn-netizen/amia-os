@@ -145,8 +145,57 @@ try {
     const { count } = await db.from("muc_tieu_doanh_so").select("id", { count: "exact", head: true }).eq("chi_nhanh_id", cn).eq("nam", 2030).is("nhan_vien_id", null).gt("thang", 1);
     kiem("không có dòng nào bị ghi sau lần điền nhanh bị từ chối", (count ?? 0) === 0);
   } else console.log("(bỏ qua dienNhanhCaNam: không tìm được mã action)");
+
+  console.log("== Xác nhận chỉ tiêu tháng + khách hàng mới (tháng 2030-01, dọn sau)");
+  {
+    const co = { chi_nhanh_id: cn, nam: 2030, thang: 1 };
+    // gieo dữ liệu thử cho tài khoản thử (đúng tháng xa, tự xoá ở cuối)
+    await db.from("muc_tieu_doanh_so").insert({ chi_nhanh_id: cn, nam: 2030, thang: 1, nhan_vien_id: thu.nvId, muc_tieu: 7000000, sua_boi: chu.nvId });
+    const km = await db.from("muc_tieu_khach_moi").insert([
+      { chi_nhanh_id: cn, nam: 2030, thang: 1, kenh: "Thử kênh A", nhan_vien_id: thu.nvId, chi_tieu: 2, sua_boi: chu.nvId },
+      { chi_nhanh_id: cn, nam: 2030, thang: 1, kenh: "Thử kênh B", nhan_vien_id: null, chi_tieu: 5, sua_boi: chu.nvId },
+    ]).select("id, kenh");
+    const idA = km.data.find((x) => x.kenh === "Thử kênh A").id, idB = km.data.find((x) => x.kenh === "Thử kênh B").id;
+    // khối khách mới trên trang KPI: Chủ và GĐ thấy; marketing/thu ngân không thấy dòng người khác
+    const trangCn = await Promise.all([chu, gd, mkt].map((tk) => lay(tk, `/bao-cao/kpi?cn=${cn}`)));
+    kiem("Chủ và GĐ thấy khối 'Khách hàng mới theo kênh'", trangCn[0].html.includes("Khách hàng mới theo kênh") && trangCn[1].html.includes("Khách hàng mới theo kênh"));
+    kiem("trang KPI có ghi chú chồng chéo / người chốt", trangCn[0].html.includes("không cộng chồng"));
+    // xác nhận chỉ tiêu: mã action lấy từ dải đầu trang (NutXacNhanChiTieu nằm ở layout)
+    const idXn = await idAction(thu, "/so-lieu-cua-toi", "xacNhanChiTieu", null);
+    kiem("tìm được mã action xacNhanChiTieu", !!idXn);
+    if (idXn) {
+      let r = await goiAction(mkt, "/so-lieu-cua-toi", idXn, { ...co });
+      kiem("marketing (không có chỉ tiêu) xác nhận: từ chối", !!r.loi && r.loi.includes("chưa có chỉ tiêu"), r.loi ?? r.raw);
+      r = await goiAction(thu, "/so-lieu-cua-toi", idXn, { ...co, ghi_chu: "Em cam kết" });
+      const { data: ack } = await db.from("kpi_xac_nhan_chi_tieu").select("nhan_vien_id, muc_tieu").eq("nam", 2030).eq("thang", 1);
+      kiem("thu ngân có chỉ tiêu xác nhận được, đúng 1 dòng, đúng của mình, lưu số lúc xác nhận", r.ok && ack?.length === 1 && ack[0].nhan_vien_id === thu.nvId && Number(ack[0].muc_tieu) === 7000000, r.loi ?? "");
+      // sửa chỉ tiêu sau xác nhận: số lưu khác số hiện tại => cần xác nhận lại
+      await db.from("muc_tieu_doanh_so").update({ muc_tieu: 9000000 }).eq("nam", 2030).eq("thang", 1).eq("nhan_vien_id", thu.nvId);
+      const { data: ack2 } = await db.from("kpi_xac_nhan_chi_tieu").select("muc_tieu").eq("nam", 2030).eq("thang", 1);
+      kiem("chỉ tiêu đổi thì số xác nhận cũ khác số mới (ứng dụng coi là cần xác nhận lại)", Number(ack2?.[0]?.muc_tieu) === 7000000);
+    }
+    // khách mới: quyền sửa
+    const idKm = await idAction(chu, `/bao-cao/kpi?cn=${cn}`, "capNhatKhachMoi", null);
+    kiem("tìm được mã action capNhatKhachMoi", !!idKm);
+    if (idKm) {
+      const lay2 = async (id) => (await db.from("muc_tieu_khach_moi").select("chi_tieu, thuc_dat").eq("id", id).single()).data;
+      let r = await goiAction(thu, "/bao-cao/kpi", idKm, { id: idA, thuc_dat: 1 });
+      kiem("người của dòng nhập số đã có của mình: được", r.ok && (await lay2(idA)).thuc_dat === 1, r.loi ?? "");
+      r = await goiAction(thu, "/bao-cao/kpi", idKm, { id: idA, chi_tieu: 50 });
+      kiem("người của dòng tự đổi chỉ tiêu: từ chối", !!r.loi && (await lay2(idA)).chi_tieu === 2, r.loi ?? r.raw);
+      r = await goiAction(mkt, "/bao-cao/kpi", idKm, { id: idA, thuc_dat: 9 });
+      kiem("người khác nhập số cho dòng không phải của mình: từ chối", !!r.loi && (await lay2(idA)).thuc_dat === 1, r.loi ?? r.raw);
+      r = await goiAction(thu, "/bao-cao/kpi", idKm, { id: idB, thuc_dat: 3 });
+      kiem("nhân viên sửa dòng chung của kênh: từ chối", !!r.loi && (await lay2(idB)).thuc_dat == null, r.loi ?? r.raw);
+      r = await goiAction(gd, "/bao-cao/kpi", idKm, { id: idA, chi_tieu: 4 });
+      kiem("GĐ chi nhánh giao chỉ tiêu cho người: được", r.ok && (await lay2(idA)).chi_tieu === 4, r.loi ?? "");
+      r = await goiAction(gd, "/bao-cao/kpi", idKm, { id: idB, chi_tieu: 6, thuc_dat: 2 });
+      kiem("GĐ sửa dòng chung của kênh: được", r.ok && (await lay2(idB)).chi_tieu === 6, r.loi ?? "");
+    }
+  }
 } finally {
   const ids = made.map((m) => m.nvId);
+  if (ids.length) { await db.from("kpi_xac_nhan_chi_tieu").delete().eq("nam", 2030).in("nhan_vien_id", ids); await db.from("muc_tieu_khach_moi").delete().eq("nam", 2030).in("sua_boi", ids); await db.from("muc_tieu_khach_moi").delete().eq("nam", 2030).in("nhan_vien_id", ids); }
   if (ids.length) { await db.from("muc_tieu_doanh_so").delete().eq("nam", 2030).in("sua_boi", ids); await db.from("muc_tieu_doanh_so").delete().eq("nam", 2030).in("nhan_vien_id", ids); }
   await db.from("muc_tieu_nam").delete().eq("nam", 2030).in("sua_boi", ids);
   await db.from("muc_tieu_lich_su").delete().eq("nam", 2030).in("nguoi_id", ids);

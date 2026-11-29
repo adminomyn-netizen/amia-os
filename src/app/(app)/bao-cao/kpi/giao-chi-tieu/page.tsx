@@ -5,14 +5,18 @@ import { sb } from "@/lib/db";
 import { homNayHCM } from "@/lib/dinh-dang";
 import { chonThangKpi } from "@/lib/kpi-muc-tieu-tinh";
 import { layCayGiao } from "@/lib/kpi-giao";
-import { NHAN_CAP, duocVaoTrangGiao, duocXemNut, lamPhang, nhanTrangThai, duocSuaNut, type Nut } from "@/lib/kpi-giao-tinh";
+import { NHAN_CAP, GHI_CHU_PHONG_KHAC, duocVaoTrangGiao, duocXemNut, lamPhang, nhanTrangThai, duocSuaNut, type Nut } from "@/lib/kpi-giao-tinh";
+import { hienNguoi } from "@/lib/kpi-xem-nguoi";
+import { layBangXacNhan } from "@/lib/kpi-xac-nhan";
+import { BangXacNhanChiTieu } from "@/components/kpi/BangXacNhanChiTieu";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
 import { The } from "@/components/hoa-hong/cs/KhoiCs";
 import { NhanMuc, dong, pct } from "@/components/kpi/KhoiChiTieu";
 import { OGiaoNut, NutSaoChepGiao } from "./OGiao";
 
-const KIEU = { chua: "cho", "da-giao": "tot", du: "tot", thieu: "cho", vuot: "loi" } as const;
+/** "Vượt" (tổng cấp con lớn hơn cấp cha) là chồng chéo có chủ ý theo email chỉ tiêu 11/2026 của P. HCNS (bác sĩ, giám đốc, tư vấn cùng một đơn): hiện ở mức thông tin, không đỏ. */
+const KIEU = { chua: "cho", "da-giao": "tot", du: "tot", thieu: "cho", vuot: "tram" } as const;
 const gio = (iso: string) => new Date(iso).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
 /** Giao chỉ tiêu theo cấp: cây Công ty → Chi nhánh → Phòng → Người của một tháng. Cấp trên giao cấp ngay dưới; mỗi người chỉ thấy và sửa phần mình được phân quyền (kiểm ở máy chủ). Chỉ báo trong phần mềm. */
@@ -29,6 +33,7 @@ export default async function TrangGiaoChiTieu({ searchParams }: { searchParams:
   const lech = phang.filter((n) => n.trangThai === "thieu" || n.trangThai === "vuot");
   const tenTruong = (pb: string | null) => { const p = raw.phong.find((x) => x.id === pb); return p?.truongId ? raw.nv.find((x) => x.id === p.truongId)?.ten ?? null : null; };
   const duocDatTruong = v.vaiTro === "chu" || v.vaiTro === "ky_thuat";
+  const bangXn = (await layBangXacNhan(nam, thang)).filter((x) => hienNguoi(v, x.cnId, { id: x.nvId, pbId: x.pbId, pb: x.pb, coSo: true }));
 
   // Lịch sử đổi chỉ tiêu của tháng, chỉ những dòng người xem được phép thấy.
   const { data: ls } = await sb().from("muc_tieu_lich_su").select("luc, nguoi_id, cap, chi_nhanh_id, phong_ban_id, nhan_vien_id, cu, moi, ghi_chu").eq("nam", nam).eq("thang", thang).order("luc", { ascending: false }).limit(200);
@@ -53,7 +58,7 @@ export default async function TrangGiaoChiTieu({ searchParams }: { searchParams:
           <The icon={AlertTriangle} mau="cam" tieuDe="Cần kiểm soát" moTa="Hệ thống không nhắn tin cho ai; việc nhắc người phụ trách do cấp trên.">
             <ul className="space-y-2 text-[13.5px]">
               {chuaGiaoCuaToi > 0 && <li className="flex items-start gap-2.5"><NhanTrangThai kieu="loi">Cần giao</NhanTrangThai><span className="text-muc-2">Tháng {thang}/{nam} còn <b>{chuaGiaoCuaToi}</b> nút chưa giao chỉ tiêu thuộc trách nhiệm của bạn (các nút “Chưa giao” có đánh dấu bên dưới).</span></li>}
-              {lech.slice(0, 12).map((n) => <li key={n.khoa} className="flex items-start gap-2.5"><NhanTrangThai kieu={n.trangThai === "vuot" ? "loi" : "cho"}>Lệch</NhanTrangThai><span className="text-muc-2">{NHAN_CAP[n.cap]} {n.ten}: {nhanTrangThai(n).toLowerCase()} (tổng cấp con {dong(n.tongCon)} so với chỉ tiêu {dong(n.chiTieu ?? 0)}).</span></li>)}
+              {lech.slice(0, 12).map((n) => <li key={n.khoa} className="flex items-start gap-2.5"><NhanTrangThai kieu={n.trangThai === "vuot" ? "tram" : "cho"}>{n.trangThai === "vuot" ? "Thông tin" : "Lệch"}</NhanTrangThai><span className="text-muc-2">{NHAN_CAP[n.cap]} {n.ten}: {nhanTrangThai(n).toLowerCase()} (tổng cấp con {dong(n.tongCon)} so với chỉ tiêu {dong(n.chiTieu ?? 0)}){n.trangThai === "vuot" ? ". Chồng chéo vì bác sĩ, giám đốc, tư vấn cùng một đơn (theo email chỉ tiêu của Phòng HCNS), không phải lỗi" : ""}.</span></li>)}
               {lech.length > 12 && <li className="text-muc-3">… và {lech.length - 12} nút lệch khác.</li>}
             </ul>
           </The>
@@ -104,8 +109,10 @@ export default async function TrangGiaoChiTieu({ searchParams }: { searchParams:
             </table>
           </div>
         )}
-        <p className="mt-3 text-[12px] text-muc-3">Quyền giao: Chủ / Kỹ thuật giao công ty và chi nhánh; Giám đốc chi nhánh giao phòng và nhân viên của chi nhánh mình; trưởng phòng (được chỉ định ở Nhân sự &gt; Danh mục phòng ban) giao nhân viên trong phòng; Kế toán xem mọi chi nhánh, không sửa. Nút có ô nhập là nút bạn được giao.</p>
+        <p className="mt-3 text-[12px] text-muc-3">Quyền giao: Chủ / Kỹ thuật giao công ty và chi nhánh; Giám đốc chi nhánh giao phòng và nhân viên của chi nhánh mình; trưởng phòng (được chỉ định ở Nhân sự &gt; Danh mục phòng ban) giao nhân viên trong phòng; Kế toán xem mọi chi nhánh, không sửa. Nút có ô nhập là nút bạn được giao. Doanh số tính theo người chốt đơn nên chỉ tiêu cá nhân có thể chồng nhau; tổng chi nhánh không cộng chồng. {GHI_CHU_PHONG_KHAC}</p>
       </The>
+
+      <div className="mt-4"><BangXacNhanChiTieu ds={bangXn} nam={nam} thang={thang} hom={hom} /></div>
 
       <div className="mt-4">
         <The icon={History} mau="xanh" tieuDe={`Lịch sử đổi chỉ tiêu tháng ${thang}/${nam}`} moTa="Ai, lúc nào, cũ → mới. Chỉ hiện những nút bạn được xem.">

@@ -5,6 +5,7 @@ import { congNgay, homNayHCM } from "@/lib/dinh-dang";
 import { dsDenHomQuaNho, layChiTieuNho, type DuLieuChiTieu } from "@/lib/kpi-chi-tieu";
 import { BAT_XAC_NHAN_NGAY, mucXauNhat, tinhMoc, type Muc, type MucTieuThang } from "@/lib/kpi-chi-tieu-tinh";
 import { layCayGiao } from "@/lib/kpi-giao";
+import { xacNhanCuaToi, type XacNhanCuaToi } from "@/lib/kpi-xac-nhan";
 import { NHAN_CAP, lamPhang, tienDoThang, tomTatPhong, type Cap, type Nut } from "@/lib/kpi-giao-tinh";
 import { gonMoc, gopMoc, thangChuaDat, tinhCaNam, type MocGon } from "@/lib/kpi-dai-tinh";
 import type { NguoiDung } from "@/lib/auth";
@@ -28,6 +29,8 @@ export type DaiKpi = { bat: false } | {
   phongToi: { ten: string; pct: number | null; mau: Muc } | null;
   /** Chip bấm xuống cấp dưới (công ty → chi nhánh → phòng → người). */
   con: { ten: string; pct: number | null; mau: Muc; href: string }[];
+  /** Chỉ tiêu tháng này của người này + đã xác nhận chưa (null = không có chỉ tiêu cá nhân). Một chạm "Xác nhận đã nhận & cam kết" ở dải. */
+  xacNhan: XacNhanCuaToi | null;
   /** Số nút chưa giao chỉ tiêu tháng này thuộc trách nhiệm của người này (null = không phải người giao). */
   chuaGiao: number | null; hrefGiao: string;
   namInfo: { nam: number; thangHienTai: number; soThangChuaDat: number; chuaCoChiTieuNam: boolean };
@@ -68,6 +71,10 @@ export async function layDaiKpi(nd: NguoiDung): Promise<DaiKpi> {
     const x = d.kq.nguoi.find((n) => n.id === nd.nhanVienId);
     if (x) { toi = { ngay: gonMoc(x.ngay, true), thang: gonMoc(x.thang, true), quy: gonMoc(x.quy, true), nam: gonMoc(x.nam, true) }; break; }
   }
+  // Chỉ tiêu tháng của chính mình (lấy từ bản nhớ đệm đã có) + dấu xác nhận (một truy vấn nhỏ theo khoá chính).
+  const mtToi: { cnId: string; mucTieu: number }[] = [];
+  for (const d of co.values()) { const m = d.mtThang[thangHom]?.nv[nd.nhanVienId] ?? 0; if (m > 0) mtToi.push({ cnId: d.cn, mucTieu: m }); }
+  const xacNhan = (await xacNhanCuaToi(nd.nhanVienId, namHom, thangHom, mtToi).catch(() => []))[0] ?? null;
   const nhieu = dsPv.length > 1;
   let ngay = nhieu ? gopMoc(dsPv.map((d) => d.kq.cn.ngay)) : dsPv[0].kq.cn.ngay;
   let thang = nhieu ? gopMoc(dsPv.map((d) => d.kq.cn.thang)) : dsPv[0].kq.cn.thang;
@@ -105,7 +112,7 @@ export async function layDaiKpi(nd: NguoiDung): Promise<DaiKpi> {
     toi,
     cn: { ten: tenPv, ghiChu, nhieuCn: nhieu, ngay: gonMoc(ngay, coTien), thang: gonMoc(thang, coTien), nam: gonMoc(nam, coTien) },
     namInfo: { nam: dsPv[0].nam, thangHienTai: dsPv[0].thang, soThangChuaDat: thangChuaDat(mtThangs).length, chuaCoChiTieuNam: dsPv.every((d) => d.mtNam.cn == null) },
-    cap, capNhan: NHAN_CAP[cap], con, phongToi: raw && cap === "chi_nhanh" ? ((p) => (p ? tomTatPhong(raw, dsPv[0].cn, p) : null))(raw.nv.find((x) => x.id === nd.nhanVienId)?.pbId ?? null) : null, chuaGiao: v && chuaGiaoCuaToi > 0 ? chuaGiaoCuaToi : null, hrefGiao: "/bao-cao/kpi/giao-chi-tieu",
+    xacNhan, cap, capNhan: NHAN_CAP[cap], con, phongToi: raw && cap === "chi_nhanh" ? ((p) => (p ? tomTatPhong(raw, dsPv[0].cn, p) : null))(raw.nv.find((x) => x.id === nd.nhanVienId)?.pbId ?? null) : null, chuaGiao: v && chuaGiaoCuaToi > 0 ? chuaGiaoCuaToi : null, hrefGiao: "/bao-cao/kpi/giao-chi-tieu",
     href: !toi && coQuyen(nd, "baocao.xem") ? "/bao-cao/kpi/theo-doi" : !toi && v && cap !== "chi_nhanh" ? "/bao-cao/kpi/giao-chi-tieu" : "/so-lieu-cua-toi",
     hrefNam: coQuyen(nd, "baocao.xem") ? `/bao-cao/kpi/theo-doi?nam=${dsPv[0].nam}#ca-nam` : "/so-lieu-cua-toi?ky=nam",
   };

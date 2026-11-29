@@ -1535,6 +1535,78 @@ export type Database = {
         }
         Relationships: []
       }
+      kpi_xac_nhan_chi_tieu: {
+        Row: {
+          chi_nhanh_id: string
+          ghi_chu: string | null
+          luc_xac_nhan: string
+          muc_tieu: number
+          nam: number
+          nhan_vien_id: string
+          thang: number
+        }
+        Insert: {
+          chi_nhanh_id: string
+          ghi_chu?: string | null
+          luc_xac_nhan?: string
+          muc_tieu: number
+          nam: number
+          nhan_vien_id: string
+          thang: number
+        }
+        Update: {
+          chi_nhanh_id?: string
+          ghi_chu?: string | null
+          luc_xac_nhan?: string
+          muc_tieu?: number
+          nam?: number
+          nhan_vien_id?: string
+          thang?: number
+        }
+        Relationships: []
+      }
+      muc_tieu_khach_moi: {
+        Row: {
+          chi_nhanh_id: string
+          chi_tieu: number
+          ghi_chu: string | null
+          id: string
+          kenh: string
+          nam: number
+          nhan_vien_id: string | null
+          sua_boi: string | null
+          sua_luc: string
+          thang: number
+          thuc_dat: number | null
+        }
+        Insert: {
+          chi_nhanh_id: string
+          chi_tieu: number
+          ghi_chu?: string | null
+          id?: string
+          kenh: string
+          nam: number
+          nhan_vien_id?: string | null
+          sua_boi?: string | null
+          sua_luc?: string
+          thang: number
+          thuc_dat?: number | null
+        }
+        Update: {
+          chi_nhanh_id?: string
+          chi_tieu?: number
+          ghi_chu?: string | null
+          id?: string
+          kenh?: string
+          nam?: number
+          nhan_vien_id?: string | null
+          sua_boi?: string | null
+          sua_luc?: string
+          thang?: number
+          thuc_dat?: number | null
+        }
+        Relationships: []
+      }
       muc_tieu_doanh_so: {
         Row: {
           chi_nhanh_id: string

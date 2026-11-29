@@ -7,6 +7,7 @@ import type { DaiKpi } from "@/lib/kpi-dai";
 import { cauChiNhanh, dauChenh, type MocGon } from "@/lib/kpi-dai-tinh";
 import { cauHomNay, gonTien, type Muc } from "@/lib/kpi-chi-tieu-tinh";
 import { NutDaXem } from "./NutDaXem";
+import { NutXacNhanChiTieu } from "./NutXacNhanChiTieu";
 
 const NHIP_MS = 3 * 60_000;
 const MAU = { xanh: "border-nhan bg-nhan-nhat text-nhan-dam", vang: "border-canh-bao bg-canh-bao-nen text-canh-bao", do: "border-loi bg-loi-nen text-loi", chua: "border-vien bg-giay-tram text-muc-2" } as const;
@@ -54,6 +55,7 @@ export function DaiSoLieuHomNay() {
           <NutDaXem daXem={d.daXem} />
         </div>
         <div className="mt-1.5 flex gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none]" aria-label="Số liệu theo kỳ">
+          {d.xacNhan && d.xacNhan.trangThai !== "da" && <NutXacNhanChiTieu gon cn={d.xacNhan.cnId} nam={d.xacNhan.nam} thang={d.xacNhan.thang} mucTieu={d.xacNhan.mucTieu} trangThai={d.xacNhan.trangThai} luc={d.xacNhan.luc} />}
           {toi ? (
             <>
               <Chip href={d.href} nhan="Tôi hôm nay" mau={toi.ngay.mau}>{giaTri(toi.ngay)}</Chip>

@@ -10,7 +10,10 @@ import { canhBaoCaNam } from "@/lib/kpi-dai-tinh";
 import { layCaNam, layNgayThang } from "@/lib/kpi-dai";
 import { layCayGiao, nguoiGiaoMoi } from "@/lib/kpi-giao";
 import { GHI_CHU_PHONG_KHAC, duocSuaNut, kieuXemNguoi } from "@/lib/kpi-giao-tinh";
-import { locNguoiTheoDoi } from "@/lib/kpi-xem-nguoi";
+import { hienNguoi, locNguoiTheoDoi } from "@/lib/kpi-xem-nguoi";
+import { layBangXacNhan } from "@/lib/kpi-xac-nhan";
+import { NHAN_MUC_CANH_BAO } from "@/lib/kpi-muc-tieu-tinh";
+import { BangXacNhanChiTieu } from "@/components/kpi/BangXacNhanChiTieu";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { NutHop } from "@/components/ui/BieuMau";
 import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
@@ -40,6 +43,8 @@ export default async function TrangTheoDoi({ searchParams }: { searchParams: Pro
   const kieu = kieuXemNguoi(v, cn), tatCa = kieu === "tat_ca";
   const nguoiHien = locNguoiTheoDoi(dl.kq.nguoi, v, cn);
   const idHien = new Set(nguoiHien.map((x) => x.id));
+  // Ai đã / chưa xác nhận chỉ tiêu THÁNG NÀY (email chỉ tiêu 11/2026): chỉ người xem được từng người (đã lọc theo phạm vi kinh doanh và quyền xem).
+  const bangXn = tatCa || kieu === "phong" ? (await layBangXacNhan(namHom, Number(hom.slice(5, 7)), cn)).filter((x) => hienNguoi(v, cn, { id: x.nvId, pbId: x.pbId, pb: x.pb, coSo: true })) : [];
   const duocLapChung = duocSuaNut(v, "chi_nhanh", { cnId: cn });   // chỉ tiêu chung chi nhánh (tháng/năm): từ trên xuống, chỉ Chủ / Kỹ thuật
   const duocLap = v.nhomHh === "gd_chi_nhanh" || duocLapChung;
   // Người PHẢI xem số liệu mỗi ngày = mọi nhân sự đang làm của chi nhánh (kể cả quản lý, kế toán, admin, chủ), trừ Nhà đầu tư. Gồm người có chi nhánh chính ở đây, người làm được ở nhiều chi nhánh (nhan_vien_chi_nhanh) và người không gắn chi nhánh (chủ/kỹ thuật).
@@ -112,10 +117,12 @@ export default async function TrangTheoDoi({ searchParams }: { searchParams: Pro
       {canhBao.length > 0 && (
         <div className="mb-4">
           <The icon={AlertTriangle} mau="cam" tieuDe="Cần kiểm soát chỉ tiêu">
-            <ul className="space-y-2 text-[13.5px]">{canhBao.map((c) => <li key={c.ma} className="flex items-start gap-2.5"><NhanTrangThai kieu={c.muc}>{c.muc === "loi" ? "Cần làm" : "Lưu ý"}</NhanTrangThai><span className="min-w-0 flex-1 text-muc-2">{c.chu}{c.href && <> <Link href={c.href} className="text-nhan-dam underline">Mở</Link></>}</span></li>)}</ul>
+            <ul className="space-y-2 text-[13.5px]">{canhBao.map((c) => <li key={c.ma} className="flex items-start gap-2.5"><NhanTrangThai kieu={c.muc}>{NHAN_MUC_CANH_BAO[c.muc]}</NhanTrangThai><span className="min-w-0 flex-1 text-muc-2">{c.chu}{c.href && <> <Link href={c.href} className="text-nhan-dam underline">Mở</Link></>}</span></li>)}</ul>
           </The>
         </div>
       )}
+
+      <div className="mb-4"><BangXacNhanChiTieu ds={bangXn} nam={namHom} thang={Number(hom.slice(5, 7))} hom={hom} /></div>
 
       <KhoiCaNam cn={cn} nam={namXem} namHom={namHom} thangChon={thangChon} duocLap={duocLapChung} kq={caNam} mtThang={caNam.mtThang} mtNam={caNam.mtNam} hom={hom} frac={caNam.frac} soNgayLam={caNam.soNgayLam} ngayThang={ngayThang} />
 

@@ -10,7 +10,8 @@
  *  - Tổng lượt tiếp cận = lead được giao cho người đó, phát sinh trong tháng. Lượt đặt lịch = lịch hẹn người đó tạo trong tháng (trừ huỷ và trừ lịch import SalonHero). TLCĐ 1 = đặt lịch / tiếp cận.
  */
 
-export type KieuSo = "so" | "tien" | "pct";
+/** "ngay" = số TRUNG BÌNH MỖI NGÀY làm việc (chỉ số gọi data: Cần đạt cũng là số mỗi ngày). */
+export type KieuSo = "so" | "tien" | "pct" | "ngay";
 export type ChiSo = {
   ma: string; nhan: string; kieu: KieuSo;
   /** Chỉ số suy ra từ chỉ số khác (tỉ lệ, trung bình): khi cộng phòng ban thì tính lại từ tổng, không cộng thẳng. */
@@ -30,6 +31,11 @@ const khach = (t: string): ChiSo[] => [
 export const NHOM_CHI_SO: NhomChiSo[] = [
   { ma: "lich", nhan: "Chuyển đổi lịch hẹn", chiSo: [
     { ma: "tiep_can", nhan: "Tổng lượt tiếp cận", kieu: "so" }, { ma: "dat_lich", nhan: "Lượt đặt lịch", kieu: "so" }, { ma: "tlcd1", nhan: "TLCĐ 1 (đặt lịch / tiếp cận)", kieu: "pct", suy: true },
+  ] },
+  /** Chỉ số gọi data (chị Lâm 29/11/2026): Thực đạt = tổng trong tháng / số ngày làm việc đã qua; Cần đạt là số MỖI NGÀY (Tư vấn 50 khách + 7 lịch, Trị liệu 30 + 3 theo checklist 2023; Telesales chưa có số). Nguồn: Chăm sóc khách, Hộp Lead, lịch hẹn + số nhập tay. Xem goi-data.ts. */
+  { ma: "goi", nhan: "Gọi data (trung bình mỗi ngày làm việc)", chiSo: [
+    { ma: "goi_cuoc", nhan: "Khách liên lạc / ngày", kieu: "ngay" }, { ma: "goi_lich", nhan: "Lịch hẹn mới / ngày", kieu: "ngay" },
+    { ma: "goi_cskh", nhan: "Chăm sóc sau dịch vụ / ngày", kieu: "ngay" }, { ma: "goi_phut", nhan: "Phút đàm thoại / ngày (nhập tay)", kieu: "ngay" },
   ] },
   { ma: "cu", nhan: "Khách hàng cũ", chiSo: khach("cu") },
   { ma: "moi", nhan: "Khách hàng mới", chiSo: khach("moi") },
@@ -113,6 +119,7 @@ export function tinhChiSoNhanVien(v: VaoChiSoNv): Record<string, BangChiSo> {
       moi_tiep: dem(tiep, false), moi_mua_mp: dem(m.mp, false), moi_dt_mp: lamTron(dt.moiMy), moi_mua_dv: dem(m.dv, false), moi_dt_dv: lamTron(dt.moiDv), moi_dt_tong: lamTron(dt.moiMy) + lamTron(dt.moiDv),
       dt_mp: lamTron(dt.my), dt_dv: lamTron(dt.dv), dt_tong: lamTron(dt.my) + lamTron(dt.dv),
       cd_cu: dem(m.bat, true), cd_moi: dem(m.bat, false),
+      goi_cuoc: null, goi_lich: null, goi_cskh: null, goi_phut: null,   // số gọi lấy ở goi-data.ts (cần truy vấn khác), ghép sau ở kpi-muc-tieu.ts
     };
     ra[nv] = suyRaTyLe(b);
   }
@@ -136,6 +143,7 @@ export function phanTramDat(thuc: number | null | undefined, can: number | null 
 export function hienChiSo(c: ChiSo, x: number | null | undefined): string {
   if (x == null) return "—";
   if (c.kieu === "pct") return `${x.toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%`;
+  if (c.kieu === "ngay") return x.toLocaleString("vi-VN", { maximumFractionDigits: 1 });
   return Math.round(x).toLocaleString("vi-VN");
 }
 

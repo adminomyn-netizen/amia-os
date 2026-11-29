@@ -14,6 +14,147 @@ export type Database = {
   }
   public: {
     Tables: {
+      checklist_mau: {
+        Row: {
+          bat_buoc: boolean
+          chi_nhanh_id: string
+          do_bang: string | null
+          gio: string
+          han_gio: string | null
+          hoat_dong: boolean
+          id: string
+          nguon: string | null
+          noi_dung: string
+          sua_boi: string | null
+          sua_luc: string
+          tan_suat: string
+          thu_tu: number
+          tu_do_so_lieu: boolean
+          vai: string
+        }
+        Insert: {
+          bat_buoc?: boolean
+          chi_nhanh_id: string
+          do_bang?: string | null
+          gio?: string
+          han_gio?: string | null
+          hoat_dong?: boolean
+          id?: string
+          nguon?: string | null
+          noi_dung: string
+          sua_boi?: string | null
+          sua_luc?: string
+          tan_suat?: string
+          thu_tu: number
+          tu_do_so_lieu?: boolean
+          vai: string
+        }
+        Update: {
+          bat_buoc?: boolean
+          chi_nhanh_id?: string
+          do_bang?: string | null
+          gio?: string
+          han_gio?: string | null
+          hoat_dong?: boolean
+          id?: string
+          nguon?: string | null
+          noi_dung?: string
+          sua_boi?: string | null
+          sua_luc?: string
+          tan_suat?: string
+          thu_tu?: number
+          tu_do_so_lieu?: boolean
+          vai?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checklist_mau_chi_nhanh_id_fkey"
+            columns: ["chi_nhanh_id"]
+            isOneToOne: false
+            referencedRelation: "chi_nhanh"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checklist_mau_sua_boi_fkey"
+            columns: ["sua_boi"]
+            isOneToOne: false
+            referencedRelation: "nhan_vien"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      checklist_tick: {
+        Row: {
+          luc_tick: string
+          muc_id: string
+          ngay: string
+          nhan_vien_id: string
+        }
+        Insert: {
+          luc_tick?: string
+          muc_id: string
+          ngay: string
+          nhan_vien_id: string
+        }
+        Update: {
+          luc_tick?: string
+          muc_id?: string
+          ngay?: string
+          nhan_vien_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checklist_tick_muc_id_fkey"
+            columns: ["muc_id"]
+            isOneToOne: false
+            referencedRelation: "checklist_mau"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checklist_tick_nhan_vien_id_fkey"
+            columns: ["nhan_vien_id"]
+            isOneToOne: false
+            referencedRelation: "nhan_vien"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chi_so_goi: {
+        Row: {
+          ap_dung: string | null
+          chi_so_phan_mem: string | null
+          chi_tieu_mac_dinh: string | null
+          dinh_nghia: string | null
+          ma: string
+          nguon: string | null
+          sua_luc: string
+          ten: string
+          thu_tu: number
+        }
+        Insert: {
+          ap_dung?: string | null
+          chi_so_phan_mem?: string | null
+          chi_tieu_mac_dinh?: string | null
+          dinh_nghia?: string | null
+          ma: string
+          nguon?: string | null
+          sua_luc?: string
+          ten: string
+          thu_tu: number
+        }
+        Update: {
+          ap_dung?: string | null
+          chi_so_phan_mem?: string | null
+          chi_tieu_mac_dinh?: string | null
+          dinh_nghia?: string | null
+          ma?: string
+          nguon?: string | null
+          sua_luc?: string
+          ten?: string
+          thu_tu?: number
+        }
+        Relationships: []
+      }
       ctv_ma_xac_thuc: {
         Row: {
           id: string
@@ -154,6 +295,117 @@ export type Database = {
           tao_luc?: string
         }
         Relationships: []
+      }
+      goi_nhap_tay: {
+        Row: {
+          chi_so: string
+          ghi_chu: string | null
+          ngay: string
+          nhan_vien_id: string
+          nhap_boi: string
+          nhap_luc: string
+          so_luong: number
+        }
+        Insert: {
+          chi_so: string
+          ghi_chu?: string | null
+          ngay: string
+          nhan_vien_id: string
+          nhap_boi: string
+          nhap_luc?: string
+          so_luong: number
+        }
+        Update: {
+          chi_so?: string
+          ghi_chu?: string | null
+          ngay?: string
+          nhan_vien_id?: string
+          nhap_boi?: string
+          nhap_luc?: string
+          so_luong?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "goi_nhap_tay_nhan_vien_id_fkey"
+            columns: ["nhan_vien_id"]
+            isOneToOne: false
+            referencedRelation: "nhan_vien"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "goi_nhap_tay_nhap_boi_fkey"
+            columns: ["nhap_boi"]
+            isOneToOne: false
+            referencedRelation: "nhan_vien"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mo_ta_cong_viec: {
+        Row: {
+          bao_cao_cho: string | null
+          chi_nhanh_id: string
+          chuc_danh: string
+          hoat_dong: boolean
+          id: string
+          kpi: Json
+          ma: string
+          muc_dich: string | null
+          nguon: string | null
+          nhiem_vu: Json
+          quyen_han: Json
+          sua_boi: string | null
+          sua_luc: string
+          trang_thai: string
+        }
+        Insert: {
+          bao_cao_cho?: string | null
+          chi_nhanh_id: string
+          chuc_danh: string
+          hoat_dong?: boolean
+          id?: string
+          kpi?: Json
+          ma: string
+          muc_dich?: string | null
+          nguon?: string | null
+          nhiem_vu?: Json
+          quyen_han?: Json
+          sua_boi?: string | null
+          sua_luc?: string
+          trang_thai?: string
+        }
+        Update: {
+          bao_cao_cho?: string | null
+          chi_nhanh_id?: string
+          chuc_danh?: string
+          hoat_dong?: boolean
+          id?: string
+          kpi?: Json
+          ma?: string
+          muc_dich?: string | null
+          nguon?: string | null
+          nhiem_vu?: Json
+          quyen_han?: Json
+          sua_boi?: string | null
+          sua_luc?: string
+          trang_thai?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mo_ta_cong_viec_chi_nhanh_id_fkey"
+            columns: ["chi_nhanh_id"]
+            isOneToOne: false
+            referencedRelation: "chi_nhanh"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mo_ta_cong_viec_sua_boi_fkey"
+            columns: ["sua_boi"]
+            isOneToOne: false
+            referencedRelation: "nhan_vien"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       yeu_cau_rut_hh: {
         Row: {

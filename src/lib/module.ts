@@ -20,6 +20,9 @@ export const MODULE: Module[] = [
         { ten: "Việc cần hoàn thành", moTa: "Việc được giao cho tôi, việc tôi giao và việc quá hạn.", duongDan: "/noi-lam-viec/viec", trangThai: "san_sang" },
         { ten: "Bảng chốt 12h và 17h", moTa: "Việc đến hạn, đã nộp, đạt, trễ (cờ đỏ từ 30 phút) và kẹt ở ai.", duongDan: "/noi-lam-viec/chot-ngay", trangThai: "san_sang" },
         { ten: "Báo cáo ngày", moTa: "Nhân viên nộp báo cáo công việc cuối ngày.", duongDan: "/noi-lam-viec/bao-cao-ngay", trangThai: "san_sang" },
+        { ten: "Checklist công việc hôm nay", moTa: "Checklist ngày theo vai: mục tự đo từ phần mềm, mục còn lại tick tay; quản lý xem % từng người, cảnh báo quá giờ.", duongDan: "/noi-lam-viec/checklist", trangThai: "san_sang" },
+        { ten: "Mô tả công việc của tôi", moTa: "Mô tả công việc (JD) theo chức danh / vai của bạn: nhiệm vụ, quyền hạn, KPI.", duongDan: "/noi-lam-viec/mo-ta-cong-viec", trangThai: "san_sang" },
+        { ten: "Quản lý mô tả công việc & checklist mẫu", moTa: "Xem mọi vai, sửa JD và checklist mẫu (Chủ, Kỹ thuật, Giám đốc chi nhánh), danh mục chỉ tiêu gọi data.", duongDan: "/noi-lam-viec/mo-ta-cong-viec/quan-ly", trangThai: "san_sang", quyen: ["baocao.xem"] },
       ] },
       { nhan: "Thu nhập & hoa hồng", the: [
         { ten: "Thu nhập tạm tính của tôi", moTa: "Dự thảo lương theo công + hoa hồng, thưởng, phí trị liệu của tháng này, cập nhật hằng ngày.", duongDan: "/thu-nhap-cua-toi", trangThai: "san_sang" },

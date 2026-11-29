@@ -10,6 +10,8 @@ import { NHAN_CAP, lamPhang, tienDoThang, tomTatPhong, type Cap, type Nut } from
 import { gonMoc, gopMoc, thangChuaDat, tinhCaNam, type MocGon } from "@/lib/kpi-dai-tinh";
 import type { NguoiDung } from "@/lib/auth";
 import { coQuyen } from "@/lib/quyen";
+import { layChipChecklist, type ChipChecklist } from "@/lib/checklist";
+import { phutHienTaiVN } from "@/lib/jd-checklist-tinh";
 
 /**
  * Dữ liệu cho dải KPI đầu trang (mọi vai), khối KPI lớn ở trang chủ và timeline cả năm.
@@ -35,6 +37,8 @@ export type DaiKpi = { bat: false } | {
   chuaGiao: number | null; hrefGiao: string;
   namInfo: { nam: number; thangHienTai: number; soThangChuaDat: number; chuaCoChiTieuNam: boolean };
   href: string; hrefNam: string;
+  /** Checklist công việc HÔM NAY của riêng người này (null = không có checklist theo vai hoặc lỗi đọc). Tính riêng từng người, ngoài bản nhớ đệm chi nhánh. */
+  checklist: ChipChecklist | null;
 };
 
 const tenCnDe = (ds: { id: string; ten: string }[], id: string) => ds.find((c) => c.id === id)?.ten ?? "Chi nhánh";
@@ -75,6 +79,7 @@ export async function layDaiKpi(nd: NguoiDung): Promise<DaiKpi> {
   const mtToi: { cnId: string; mucTieu: number }[] = [];
   for (const d of co.values()) { const m = d.mtThang[thangHom]?.nv[nd.nhanVienId] ?? 0; if (m > 0) mtToi.push({ cnId: d.cn, mucTieu: m }); }
   const xacNhan = (await xacNhanCuaToi(nd.nhanVienId, namHom, thangHom, mtToi).catch(() => []))[0] ?? null;
+  const checklist = await layChipChecklist(nd.nhanVienId, nd.chiNhanhId, hom, phutHienTaiVN()).catch(() => null);
   const nhieu = dsPv.length > 1;
   let ngay = nhieu ? gopMoc(dsPv.map((d) => d.kq.cn.ngay)) : dsPv[0].kq.cn.ngay;
   let thang = nhieu ? gopMoc(dsPv.map((d) => d.kq.cn.thang)) : dsPv[0].kq.cn.thang;
@@ -107,7 +112,7 @@ export async function layDaiKpi(nd: NguoiDung): Promise<DaiKpi> {
   const ghiChu = capGhi ? capGhi : nhieu ? (coChiTieu.length ? `Cộng ${coChiTieu.length} chi nhánh có chỉ tiêu tháng này (${coChiTieu.map((d) => tenCn(d.cn)).join(", ")}); chi nhánh chưa đặt chỉ tiêu không tính` : "Chưa chi nhánh nào đặt chỉ tiêu tháng này") : null;
   const mtThangs: Record<number, MucTieuThang>[] = dsPv.map((d) => d.mtThang);
   return {
-    bat: true, daXem: !!xn.data, coTien, coXemBaoCao: coQuyen(nd, "baocao.xem"),
+    bat: true, checklist, daXem: !!xn.data, coTien, coXemBaoCao: coQuyen(nd, "baocao.xem"),
     mau: toi ? mucXauNhat(toi.ngay.mau, toi.thang.mau) : mucXauNhat(ngay.mau, thang.mau),
     toi,
     cn: { ten: tenPv, ghiChu, nhieuCn: nhieu, ngay: gonMoc(ngay, coTien), thang: gonMoc(thang, coTien), nam: gonMoc(nam, coTien) },

@@ -56,6 +56,7 @@ export function DaiSoLieuHomNay() {
         </div>
         <div className="mt-1.5 flex gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none]" aria-label="Số liệu theo kỳ">
           {d.xacNhan && d.xacNhan.trangThai !== "da" && <NutXacNhanChiTieu gon cn={d.xacNhan.cnId} nam={d.xacNhan.nam} thang={d.xacNhan.thang} mucTieu={d.xacNhan.mucTieu} trangThai={d.xacNhan.trangThai} luc={d.xacNhan.luc} />}
+          {d.checklist && <Chip href={d.checklist.href} nhan="Checklist" mau={d.checklist.mau}>{d.checklist.pct != null ? pc(d.checklist.pct) : "—"} · {d.checklist.xong}/{d.checklist.batBuoc} bắt buộc{d.checklist.treDo > 0 ? ` · ${d.checklist.treDo} quá giờ lâu` : d.checklist.treVang > 0 ? ` · ${d.checklist.treVang} quá giờ` : ""}</Chip>}
           {toi ? (
             <>
               <Chip href={d.href} nhan="Tôi hôm nay" mau={toi.ngay.mau}>{giaTri(toi.ngay)}</Chip>

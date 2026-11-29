@@ -1,0 +1,801 @@
+{
+ "jd": [
+  {
+   "chuc_danh": "Giám đốc Chi nhánh (kiêm Trưởng phòng Kinh doanh chi nhánh)",
+   "vai": "quan_ly_chi_nhanh",
+   "muc_dich": "Lãnh đạo, điều hành, kiểm soát toàn bộ hoạt động chi nhánh để đạt mục tiêu chung của Công ty và mục tiêu riêng của chi nhánh.",
+   "nhiem_vu": [
+    "Cùng CEO đặt mục tiêu chi nhánh; chủ trì lập và theo dõi kế hoạch hành động.",
+    "Chỉ đạo, duyệt, kiểm soát kế hoạch các bộ phận; kiểm tra vận hành hằng ngày (đón khách, tư vấn, trị liệu, thu ngân).",
+    "Thúc đẩy doanh số, tỷ lệ khách lên gói; tham gia tư vấn khách lớn; xử lý khiếu nại; phối hợp Marketing chạy chương trình tại điểm.",
+    "Kiểm tra báo cáo các bộ phận; báo cáo, giải trình với CEO trong giao ban.",
+    "Chủ trì giao ban chi nhánh; đại diện làm việc với đối tác, cơ quan bên ngoài.",
+    "Quản lý tài chính, lao động, dữ liệu, máy thiết bị, vật tư của chi nhánh.",
+    "Giữ tuân thủ nội bộ và quy định Nhà nước (giấy phép, y tế, PCCC); xử lý rủi ro.",
+    "Cập nhật dữ liệu khách, lịch hẹn, kết quả ngày lên hệ thống (100% trong ngày); dùng AI vào điều hành."
+   ],
+   "quyen_han": [
+    "Tự quyết: chương trình hành động chi nhánh; chi tạm ứng trong hạn mức (sự cố khách, trải nghiệm khách, tiếp khách); hoàn tiền khách do lỗi nội bộ trong hạn mức.",
+    "Duyệt nghỉ, điều chuyển tạm dưới 05 ngày; tạm đình chỉ nhân viên khi có rủi ro; đánh giá kết quả nhân viên.",
+    "Duyệt (cho nhân viên đề xuất): ưu đãi ngoài khung, trả góp, hoàn tiền, chuyển gói, hủy hóa đơn, xử lý chênh lệch."
+   ],
+   "kpi": [
+    "Doanh thu chi nhánh (KPI chính, 35%, chỉ tiêu T11/2026: 2.000.000.000 đ)",
+    "Khách mới (15%, chưa có chỉ tiêu)",
+    "Tỷ lệ khách mồi lên gói (15%, 70%)",
+    "Khiếu nại của khách (10%, 0 lượt, càng thấp càng tốt)",
+    "Công suất giường trị liệu (15%, chưa có chỉ tiêu)",
+    "Nhân sự chi nhánh đạt KPI loại A, B (10%, 80%)"
+   ],
+   "bao_cao_cho": "CEO",
+   "nguon": "MSC Group - Sơ đồ tổ chức & Mô tả công việc 2027 (Dự thảo), tab 13 GĐ Chi nhánh (dự thảo 2027); 02_AMIA Vinh_KPI_T11.2026, tab GĐ Chi nhánh (T11/2026)"
+  },
+  {
+   "chuc_danh": "Chuyên viên / Nhân viên Tư vấn",
+   "vai": "tu_van",
+   "muc_dich": "Tư vấn bán dịch vụ, liệu trình, sản phẩm; đồng hành khách suốt liệu trình. Chuyển lịch hẹn thành doanh thu, giúp khách lên gói và quay lại. Chuyên viên và Nhân viên cùng JD, khác mức chỉ tiêu.",
+   "nhiem_vu": [
+    "Nắm sản phẩm, thang giá trị, chính sách bán, chương trình của Công ty và đối thủ; đạt bài kiểm tra nghiệp vụ.",
+    "Phân tích dữ liệu khách, lập và thực hiện kế hoạch tư vấn; cập nhật phần mềm sau mỗi lần tư vấn.",
+    "Tiếp cận, thăm hỏi, giữ quan hệ khách mới và cũ; đảm bảo lịch hẹn để khách đi đúng lộ trình trị liệu.",
+    "Đón khách theo lịch, tư vấn cùng Bác sĩ, lập phác đồ, chốt gói; bán sản phẩm chăm sóc tại nhà.",
+    "Phối hợp Trị liệu theo dõi tiến triển, nhắc lịch, thúc đẩy khách điều trị đủ.",
+    "Phối hợp Thu ngân hướng dẫn thanh toán, xử lý công nợ.",
+    "Tham gia giải quyết khiếu nại; chăm sóc, tri ân khách; tham gia sự kiện, lên hình khi Marketing cần.",
+    "Nhận lịch hẹn từ Telesales; cập nhật kết quả tư vấn trong ngày (100% lịch hẹn có kết quả cuối ngày)."
+   ],
+   "quyen_han": [
+    "Tự quyết: áp dụng chính sách giá, ưu đãi trong khung đã duyệt; xếp lịch khách của mình.",
+    "Đề xuất Giám đốc CN duyệt: ưu đãi ngoài khung, trả góp, hoàn tiền, chuyển gói."
+   ],
+   "kpi": [
+    "Doanh số (KPI chính, 45%, chưa có chỉ tiêu; lấy số từ phần mềm quản lý khách hàng)",
+    "Tỷ lệ khách mồi lên gói (20%, 70%)",
+    "Khách cũ tái mua (15%, chưa có chỉ tiêu)",
+    "Công nợ thu đúng hạn (10%, 90%; báo cáo công nợ)",
+    "Hoàn thành đào tạo tư vấn (10%, 1 khóa)"
+   ],
+   "bao_cao_cho": "Giám đốc Chi nhánh",
+   "nguon": "MSC Group - Sơ đồ tổ chức & Mô tả công việc 2027 (Dự thảo), tab 17 Tư vấn (dự thảo 2027); 02_AMIA Vinh_KPI_T11.2026, tab Tư vấn (T11/2026)"
+  },
+  {
+   "chuc_danh": "Telesales",
+   "vai": "telesales",
+   "muc_dich": "Gọi điện số lượng lớn để chuyển data thành lịch hẹn và khách đến chi nhánh. Không trực page, inbox. Tiếp cận nhanh mọi nguồn data (lead quảng cáo, social, khách cũ, khách tiềm năng), tư vấn sơ bộ qua điện thoại và chốt lịch hẹn.",
+   "nhiem_vu": [
+    "Gọi ra cho data mới trong ngày, data tồn, khách cũ, khách tiềm năng; gọi trong giờ 08:00 - 20:30.",
+    "Gọi data mới trong 15 phút (giờ làm việc); đủ số cuộc gọi, phút đàm thoại mỗi ngày theo KPI.",
+    "Khai thác nhu cầu, tình trạng da; giới thiệu dịch vụ phù hợp; mời khách đến soi da, tư vấn với bác sĩ; bàn giao thông tin cho Tư vấn.",
+    "Gọi nhắc lịch trước 1 ngày và 2 giờ; gọi lại khách chưa chốt; gọi khách cũ mời tái khám, quay lại theo chương trình.",
+    "Ghi kết quả từng cuộc gọi lên hệ thống ngay sau khi gọi (trạng thái, nhu cầu, lịch gọi lại); cuối ngày 0 data thiếu trạng thái.",
+    "Ghi lý do từ chối, câu hỏi hay gặp; đề xuất sửa kịch bản gọi.",
+    "Báo cáo ngày: số cuộc gọi, phút đàm thoại, lịch hẹn, khách đến."
+   ],
+   "quyen_han": [
+    "Tự quyết: xếp lịch hẹn theo khung giờ chi nhánh; áp dụng ưu đãi trong kịch bản đã duyệt.",
+    "Đề xuất Trưởng phòng Marketing duyệt: ưu đãi ngoài kịch bản, đổi kịch bản gọi.",
+    "Không liên hệ khách ngoài 08:00 - 20:30."
+   ],
+   "kpi": [
+    "Doanh thu từ khách gọi về (KPI chính, 30%, chưa có chỉ tiêu)",
+    "Khách đến theo lịch hẹn (25%, chưa có chỉ tiêu)",
+    "Số lịch hẹn (20%, chưa có chỉ tiêu)",
+    "Số cuộc gọi (15%, chưa có chỉ tiêu)",
+    "Đạt bài kiểm tra kịch bản gọi (10%, 80%)"
+   ],
+   "bao_cao_cho": "Trưởng phòng Marketing (theo sơ đồ 2027; Telesales thuộc Phòng Marketing, không thuộc chi nhánh)",
+   "nguon": "MSC Group - Sơ đồ tổ chức & Mô tả công việc 2027 (Dự thảo), tab 07 Telesales (dự thảo 2027); Sơ đồ tổ chức; 02_KPI T11.2026 + MSC Group - KPI tháng (bản rút gọn), tab KPI T11.2026. Bản cũ để đối chiếu: QT.05 Bản mô tả công việc TELESALE.docx (2020, Phòng CSKH, cấp trên: Giám đốc/Trưởng phòng)"
+  },
+  {
+   "chuc_danh": "Nhân viên Thu ngân - Lễ tân",
+   "vai": "thu_ngan",
+   "muc_dich": "Thu tiền, lập hóa đơn, báo cáo doanh thu; đón tiễn khách tại quầy. Thu đúng, đủ, đúng chính sách; khách có ấn tượng tốt từ lúc đến đến lúc về.",
+   "nhiem_vu": [
+    "Lập hóa đơn, thu tiền mặt/chuyển khoản/thẻ theo đúng chính sách giá.",
+    "Nhắc Tư vấn thu hồi công nợ; theo dõi khách trả góp.",
+    "Báo cáo doanh thu ngày; nộp tiền cho Thủ quỹ theo quy định.",
+    "Cập nhật, lập báo cáo dữ liệu khách, giao dịch phục vụ quản trị.",
+    "Đón, chỉ dẫn, tiễn khách; xác nhận lịch hẹn; báo Tư vấn, Trị liệu khi khách đến.",
+    "Hẹn lịch, thăm hỏi khách; tư vấn bán sản phẩm khi được phân công.",
+    "Giao nhận hàng hóa, vật phẩm; tham gia kiểm kê kho mỹ phẩm chi nhánh.",
+    "Hỗ trợ chương trình tiếp thị, đào tạo, sự kiện tập thể."
+   ],
+   "quyen_han": [
+    "Tự quyết: từ chối thu sai chính sách giá; yêu cầu Tư vấn xác nhận ưu đãi trước khi thu.",
+    "Đề xuất Giám đốc CN duyệt: hoàn tiền, hủy hóa đơn, xử lý chênh lệch."
+   ],
+   "kpi": [
+    "Lỗi thu ngân (KPI chính, 35%, 0 lỗi; lấy số từ báo cáo ca)",
+    "Báo cáo ngày đúng hạn (20%, 100%; gửi trước 21h mỗi ngày)",
+    "Phản ánh của khách về quầy (20%, 0 lượt)",
+    "Doanh số sản phẩm (15%, chưa có chỉ tiêu)",
+    "Hoàn thành đào tạo nghiệp vụ (10%, 1 khóa)"
+   ],
+   "bao_cao_cho": "Giám đốc Chi nhánh; chuyên môn theo Kế toán nội bộ",
+   "nguon": "MSC Group - Sơ đồ tổ chức & Mô tả công việc 2027 (Dự thảo), tab 18 Thu ngân (dự thảo 2027); 02_AMIA Vinh_KPI_T11.2026, tab Thu ngân. Bản Lễ tân riêng chỉ có ở tài liệu cũ: 4.MTCV- LỄ TÂN.docx (cũ, 2019-2020)"
+  },
+  {
+   "chuc_danh": "Nhân viên Trị liệu",
+   "vai": "tri_lieu",
+   "muc_dich": "Thực hiện trị liệu cho khách theo phác đồ bác sĩ chỉ định. Mang lại kết quả và trải nghiệm tốt; góp phần giữ khách và bán liệu trình tiếp theo.",
+   "nhiem_vu": [
+    "Học và thực hành quy trình, tiêu chuẩn, máy mới; đạt bài kiểm tra nghiệp vụ.",
+    "Chuẩn bị phòng, máy; sử dụng, vệ sinh, bảo quản máy và vật tư; tham gia kiểm kê.",
+    "Xem lịch sử khách, làm đúng phác đồ, hướng dẫn khách chăm sóc sau trị liệu.",
+    "Thấy dấu hiệu bất thường: báo ngay Bác sĩ, thăm hỏi, cùng xử lý; đặt lịch tiếp.",
+    "Cập nhật thông tin ca, ảnh trước/sau (khi được phân công) lên phần mềm ngay sau ca.",
+    "Giới thiệu liệu trình tiếp theo, sản phẩm tại nhà theo chính sách bán.",
+    "Thăm hỏi khách sau trị liệu; phối hợp Thu ngân về thanh toán, công nợ.",
+    "Phối hợp giải quyết khiếu nại; tham gia chương trình tiếp thị tại chi nhánh."
+   ],
+   "quyen_han": [
+    "Tự quyết: tạm dừng ca khi thấy khách có dấu hiệu bất thường và báo Bác sĩ.",
+    "Đề xuất Trưởng BP duyệt: đổi ca, nghỉ, cải tiến quy trình."
+   ],
+   "kpi": [
+    "Số ca trị liệu (KPI chính, 35%, chưa có chỉ tiêu; lấy số từ lịch trị liệu)",
+    "Khách hài lòng sau ca (25%, 95%; phiếu đánh giá)",
+    "Doanh số liệu trình, sản phẩm (20%, chưa có chỉ tiêu)",
+    "Lỗi quy trình (10%, 0 lỗi; sổ kiểm tra quy trình)",
+    "Hoàn thành đào tạo tay nghề (10%, 1 khóa)"
+   ],
+   "bao_cao_cho": "Trưởng BP Trị liệu",
+   "nguon": "MSC Group - Sơ đồ tổ chức & Mô tả công việc 2027 (Dự thảo), tab 16 NV Trị liệu (dự thảo 2027); 02_AMIA Vinh_KPI_T11.2026, tab NV Trị liệu. Cũ để đối chiếu: 1. MTCV- KTV-Yta.docx (2019-2020)"
+  },
+  {
+   "chuc_danh": "Trưởng Bộ phận Trị liệu",
+   "vai": "truong_bp_tri_lieu",
+   "muc_dich": "Quản lý đội trị liệu, phòng trị liệu và máy móc; trực tiếp làm trị liệu. Mọi ca đúng phác đồ, an toàn, đúng lịch, khách hài lòng.",
+   "nhiem_vu": [
+    "Xếp lịch ca, phân công kỹ thuật viên theo lịch hẹn; xử lý trùng lịch, khách đến sớm/muộn (chờ trung bình tối đa 10 phút).",
+    "Trực tiếp làm ca khó, khách VIP; hỗ trợ kỹ thuật viên.",
+    "Kiểm tra tuân thủ phác đồ, vô khuẩn, hướng dẫn sau trị liệu; ghi phản hồi khách.",
+    "Quản lý sử dụng, vệ sinh, bảo trì máy; theo dõi đầu tip, vật tư; đề xuất nhập kịp thời.",
+    "Đào tạo đội trị liệu cùng Bác sĩ; kiểm tra tay nghề định kỳ.",
+    "Phối hợp Tư vấn giới thiệu liệu trình tiếp theo, sản phẩm tại nhà; tham gia xử lý khiếu nại.",
+    "Báo cáo ngày: số ca, sự cố, phản hồi khách; cập nhật dữ liệu lên phần mềm."
+   ],
+   "quyen_han": [
+    "Tự quyết: phân công, đổi ca kỹ thuật viên; dừng ca khi có rủi ro và báo Bác sĩ; duyệt nghỉ dưới 01 ngày cho nhân viên (báo HCNS)."
+   ],
+   "kpi": [
+    "Số ca trị liệu của bộ phận (KPI chính, 30%, chưa có chỉ tiêu)",
+    "Khách hài lòng sau ca (25%, 95%)",
+    "Lỗi quy trình, biến chứng (20%, 0)",
+    "Doanh số bán thêm (15%, chưa có chỉ tiêu)",
+    "Buổi kèm tay nghề cho nhân viên (10%, chưa có chỉ tiêu)"
+   ],
+   "bao_cao_cho": "Giám đốc Chi nhánh; Bác sĩ (về chuyên môn)",
+   "nguon": "MSC Group - Sơ đồ tổ chức & Mô tả công việc 2027 (Dự thảo), tab 15 Trưởng BP Trị liệu (dự thảo 2027); 02_AMIA Vinh_KPI_T11.2026, tab Trưởng BP Trị liệu"
+  },
+  {
+   "chuc_danh": "Bác sĩ Da liễu",
+   "vai": "bac_si",
+   "muc_dich": "Chịu trách nhiệm chuyên môn: khám, chẩn đoán, chỉ định và giám sát phác đồ điều trị. Khách được điều trị an toàn, đúng phác đồ, có kết quả; là gương mặt chuyên môn của thương hiệu.",
+   "nhiem_vu": [
+    "Khám, soi da, chẩn đoán; tư vấn chuyên môn cùng Tư vấn; chỉ định phác đồ cá nhân hóa (máy + tiêm cấy).",
+    "Thực hiện thủ thuật thuộc phạm vi bác sĩ; giám sát thủ thuật của đội trị liệu.",
+    "Đánh giá tiến triển theo mốc, điều chỉnh phác đồ, theo dõi tái khám.",
+    "Chủ trì xử lý biến chứng, phản hồi khách trong 2 giờ; báo Giám đốc CN và CEO ngay.",
+    "Ghi hồ sơ, ảnh trước/sau, chỉ định lên phần mềm; khách ký phiếu đồng ý điều trị (100% khách có hồ sơ và phiếu).",
+    "Chuẩn hóa phác đồ, quy trình; đào tạo đội trị liệu và tư vấn.",
+    "Duyệt nội dung chuyên môn trước khi đăng; lên hình theo kế hoạch Marketing."
+   ],
+   "quyen_han": [
+    "Tự quyết: chẩn đoán, chỉ định, từ chối điều trị khi không an toàn.",
+    "Dừng thủ thuật của đội trị liệu khi có rủi ro; duyệt hoặc từ chối nội dung chuyên môn."
+   ],
+   "kpi": [
+    "Tỷ lệ khách đồng ý phác đồ, lên gói (KPI chính, 35%, 70%)",
+    "Doanh số từ chỉ định (25%, chưa có chỉ tiêu)",
+    "Ca biến chứng (25%, 0 ca)",
+    "Buổi đào tạo, nội dung chuyên môn (15%, chưa có chỉ tiêu)"
+   ],
+   "bao_cao_cho": "Giám đốc Chi nhánh (hành chính); CEO (chuyên môn)",
+   "nguon": "MSC Group - Sơ đồ tổ chức & Mô tả công việc 2027 (Dự thảo), tab 14 Bác sĩ (dự thảo 2027); 02_AMIA Vinh_KPI_T11.2026, tab Bác sĩ"
+  },
+  {
+   "chuc_danh": "Lễ tân (JD riêng, tài liệu cũ)",
+   "vai": "le_tan_cu",
+   "muc_dich": "Tiếp đón khách khi đến và ra về, thu ngân, chăm sóc khách trước/sau điều trị, quản lý hồ sơ khách. CHỈ để đối chiếu: bản 2027 đã gộp vào Thu ngân - Lễ tân.",
+   "nhiem_vu": [
+    "Đón khách theo quy định đón tiếp; hỏi thông tin, hướng dẫn điền hồ sơ khách mới; tra mã khách cũ.",
+    "Chuyển khách cho TVV/Y tá/Bác sĩ; không để khách tự đi lên phòng điều trị.",
+    "Kiểm tra, sắp xếp lịch hẹn ngày hôm sau cùng TVV; ghi sổ đặt hẹn.",
+    "Lập phiếu thu, thu tiền, ghi đúng số tiền vào hồ sơ; quản lý tiền mặt trong ngày; hỗ trợ nộp quỹ.",
+    "Nhập và theo dõi công nợ khách.",
+    "Quản lý hồ sơ khách (giấy và file mềm).",
+    "Tiễn khách, xin ý kiến khách vào phiếu hài lòng.",
+    "Báo cáo thu ngân, nộp tiền, doanh thu, hồ sơ mới hằng ngày; báo cáo công nợ hằng tuần."
+   ],
+   "quyen_han": [
+    "Mục Quyền trong tài liệu cũ để trống."
+   ],
+   "kpi": [
+    "Không có KPI trong tài liệu cũ."
+   ],
+   "bao_cao_cho": "Trưởng bộ phận Hành chính / Trưởng phòng Nhân sự tổng hợp (tài liệu cũ)",
+   "nguon": "4.MTCV- LỄ TÂN.docx (cũ, 2019-2020)"
+  }
+ ],
+ "checklist": [
+  {
+   "vai": "tu_van",
+   "muc": [
+    {
+     "gio": "đầu ngày (0,2 giờ)",
+     "noi_dung": "Họp, lập danh sách khách, nhận data cuộc gọi và chỉ tiêu cuộc gọi, xác nhận KPI đặt lịch hẹn trong ngày",
+     "bat_buoc": true,
+     "tu_do_so_lieu": false
+    },
+    {
+     "gio": "đầu ngày (0,3 giờ)",
+     "noi_dung": "Phân tích, dự đoán nhu cầu khách đón trong ngày và gói giải pháp; ghi dự báo doanh thu ngày",
+     "bat_buoc": true,
+     "tu_do_so_lieu": false
+    },
+    {
+     "gio": "trước 09:00 (0,2 giờ)",
+     "noi_dung": "Xác nhận 100% lịch hẹn trong ngày",
+     "bat_buoc": true,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "trong ngày (2,5 giờ gồm kiểm tra thông tin)",
+     "noi_dung": "Liên lạc tối thiểu 50 khách (gọi, Zalo, FB): chào hỏi, chăm sóc, ghi kết quả lên phần mềm",
+     "bat_buoc": true,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "trong ngày",
+     "noi_dung": "Thiết lập 7 lịch hẹn khách đến trong ngày (mốc 2023)",
+     "bat_buoc": true,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "theo tua (2,5 giờ)",
+     "noi_dung": "Đón khách theo tua; mục tiêu 6 khách/ngày (mốc 2023); khai thác thông tin theo form mẫu, ảnh da khách mới",
+     "bat_buoc": true,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "trong ngày",
+     "noi_dung": "Khám da cùng bác sĩ; tư vấn giải pháp, chứng minh giá trị, chốt gói",
+     "bat_buoc": true,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "sau chốt",
+     "noi_dung": "Hoàn thành hợp đồng trị liệu; bổ sung thông tin đón tiếp vào hệ thống (Drive, phần mềm)",
+     "bat_buoc": true,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "trong ngày (0,3 giờ)",
+     "noi_dung": "Tư vấn và chào bán online (Zalo, FB): ghi số khách, khách nhu cầu nóng, doanh thu online",
+     "bat_buoc": false,
+     "tu_do_so_lieu": false
+    },
+    {
+     "gio": "trong ngày (0,3 giờ)",
+     "noi_dung": "Chăm sóc khách đã dùng dịch vụ sau 5 ngày / 10 ngày; cập nhật kết quả lên phần mềm",
+     "bat_buoc": true,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "trong ngày (0,2 giờ)",
+     "noi_dung": "Đăng 2 bài tiếp cận khách (1 dịch vụ + 1 mỹ phẩm); chỉ có ở checklist 2023, JD 2027 không nhắc",
+     "bat_buoc": false,
+     "tu_do_so_lieu": false
+    },
+    {
+     "gio": "trong ngày",
+     "noi_dung": "Nhắc khách trước hạn công nợ 3 ngày (KPI T11/2026)",
+     "bat_buoc": false,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "cuối ngày",
+     "noi_dung": "100% lịch hẹn có kết quả cuối ngày; cập nhật phần mềm sau mỗi lần tư vấn (JD 2027)",
+     "bat_buoc": true,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "cuối ngày (0,2 giờ)",
+     "noi_dung": "Báo cáo cá nhân: cập nhật kết quả vào checklist, file khách mới, báo cáo theo chiến dịch",
+     "bat_buoc": true,
+     "tu_do_so_lieu": false
+    },
+    {
+     "gio": "thứ 2 hằng tuần (0,2 giờ; tài liệu ghi 12h00 hoặc 17h00)",
+     "noi_dung": "Báo cáo BSC - KPI tuần; họp check-in 15 phút",
+     "bat_buoc": true,
+     "tu_do_so_lieu": false
+    },
+    {
+     "gio": "hằng ngày (1 giờ)",
+     "noi_dung": "Học sản phẩm, dịch vụ",
+     "bat_buoc": false,
+     "tu_do_so_lieu": false
+    },
+    {
+     "gio": "1 lần/tháng (2 giờ)",
+     "noi_dung": "Báo cáo kho",
+     "bat_buoc": false,
+     "tu_do_so_lieu": false
+    }
+   ],
+   "nguon": "MSC.AV_Checklist Tư Vấn_final.xlsx (2023), tab chung + tab từng người (mục 1-6, hàng Tần suất/Giờ); bảng CHỈ TIÊU LỊCH HẸN PHÒNG TƯ VẤN; MSC Group - Sơ đồ tổ chức & Mô tả công việc 2027 (Dự thảo), tab 17 Tư vấn; 02_AMIA Vinh_KPI_T11.2026, tab Tư vấn. Cột bắt buộc: lấy 'Hàng ngày' = bắt buộc, còn lại = không bắt buộc; tài liệu không có cột 'bắt buộc' riêng"
+  },
+  {
+   "vai": "tri_lieu",
+   "muc": [
+    {
+     "gio": "đầu ngày (0,2 giờ)",
+     "noi_dung": "Họp, nhận danh sách khách, data cuộc gọi, chỉ tiêu cuộc gọi, KPI đặt lịch hẹn",
+     "bat_buoc": true,
+     "tu_do_so_lieu": false
+    },
+    {
+     "gio": "đầu ngày (0,3 giờ)",
+     "noi_dung": "Phân tích nhu cầu khách đón trong ngày, dự báo doanh thu",
+     "bat_buoc": true,
+     "tu_do_so_lieu": false
+    },
+    {
+     "gio": "trước 09:00 (0,2 giờ)",
+     "noi_dung": "Xác nhận lịch hẹn trong ngày trên phần mềm",
+     "bat_buoc": true,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "trong ngày (1 giờ)",
+     "noi_dung": "Kiểm tra thông tin khách từ phần mềm: tình trạng, liệu trình, dịch vụ quan tâm",
+     "bat_buoc": true,
+     "tu_do_so_lieu": false
+    },
+    {
+     "gio": "trong ngày (1 giờ)",
+     "noi_dung": "Liên lạc tối thiểu 30 khách (gọi, Zalo, FB), cập nhật kết quả lịch hẹn lên phần mềm",
+     "bat_buoc": true,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "trong ngày (1 giờ)",
+     "noi_dung": "Thiết lập 3 lịch hẹn khách đến/ngày",
+     "bat_buoc": true,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "trong ngày (3 phút/khách)",
+     "noi_dung": "Chăm sóc khách sau dịch vụ 5 ngày / 10 ngày: 4-5 khách/ngày, cập nhật kết quả",
+     "bat_buoc": true,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "theo tua",
+     "noi_dung": "Tiếp nhận khách từ thu ngân; mục tiêu 6 khách/ngày, 90 phút/khách (mốc 2023)",
+     "bat_buoc": true,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "trong ca",
+     "noi_dung": "Cất tư trang, kiểm da so với buổi trước, thực hiện dịch vụ đúng phác đồ, giới thiệu từng bước, dặn dò",
+     "bat_buoc": true,
+     "tu_do_so_lieu": false
+    },
+    {
+     "gio": "trong ca",
+     "noi_dung": "Tư vấn giải pháp, chứng minh giá trị cùng bác sĩ, chốt gói",
+     "bat_buoc": false,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "sau ca",
+     "noi_dung": "Cập nhật thông tin ca, ảnh trước/sau lên phần mềm ngay sau ca (JD 2027)",
+     "bat_buoc": true,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "sau ca",
+     "noi_dung": "Khách đã chốt: hoàn thành hợp đồng, quét QR Zalo OA, tiễn khách. Khách chưa chốt: bàn giao Tư vấn (tình trạng da, phác đồ, giá, chân dung khách)",
+     "bat_buoc": true,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "khi có",
+     "noi_dung": "Dấu hiệu bất thường: báo ngay Bác sĩ, tạm dừng ca",
+     "bat_buoc": true,
+     "tu_do_so_lieu": false
+    },
+    {
+     "gio": "hằng ngày (0,5 giờ)",
+     "noi_dung": "Set up và kiểm tra hệ thống máy công nghệ cao, phòng, vật tư",
+     "bat_buoc": true,
+     "tu_do_so_lieu": false
+    },
+    {
+     "gio": "cuối ngày (0,2 giờ)",
+     "noi_dung": "Báo cáo: cập nhật checklist, báo cáo theo chiến dịch",
+     "bat_buoc": true,
+     "tu_do_so_lieu": false
+    },
+    {
+     "gio": "thứ 2 hằng tuần (17h00)",
+     "noi_dung": "Báo cáo BSC - KPI",
+     "bat_buoc": true,
+     "tu_do_so_lieu": false
+    },
+    {
+     "gio": "hằng ngày (1 giờ)",
+     "noi_dung": "Học tư vấn sản phẩm, dịch vụ",
+     "bat_buoc": false,
+     "tu_do_so_lieu": false
+    },
+    {
+     "gio": "2 lần/tháng; 1 lần/tháng",
+     "noi_dung": "Đề xuất công cụ, sản phẩm; kiểm kho sản phẩm dịch vụ",
+     "bat_buoc": false,
+     "tu_do_so_lieu": false
+    }
+   ],
+   "nguon": "MSC.AV_Checklist trị liệu viên_final.xlsx (2023), tab chung + tab từng người; MSC Group - Sơ đồ tổ chức & Mô tả công việc 2027 (Dự thảo), tab 16 NV Trị liệu; 02_AMIA Vinh_KPI_T11.2026, tab NV Trị liệu"
+  },
+  {
+   "vai": "thu_ngan",
+   "muc": [
+    {
+     "gio": "đầu giờ sáng (5 phút)",
+     "noi_dung": "Họp 5 phút lên kế hoạch ngày (tài liệu cũ)",
+     "bat_buoc": false,
+     "tu_do_so_lieu": false
+    },
+    {
+     "gio": "trong ngày",
+     "noi_dung": "Đón, chỉ dẫn khách; xác nhận lịch hẹn; báo Tư vấn, Trị liệu khi khách đến",
+     "bat_buoc": true,
+     "tu_do_so_lieu": false
+    },
+    {
+     "gio": "trong ngày",
+     "noi_dung": "Lập hóa đơn, thu tiền theo đúng chính sách giá; từ chối thu sai giá",
+     "bat_buoc": true,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "trước khi đóng ca",
+     "noi_dung": "Đối chiếu hóa đơn với phần mềm (KPI lỗi thu ngân)",
+     "bat_buoc": true,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "khi nhập thu",
+     "noi_dung": "Nhập công nợ ngay khi nhập số liệu thu ngân; nhắc Tư vấn thu hồi nợ, theo dõi trả góp",
+     "bat_buoc": true,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "cuối ngày",
+     "noi_dung": "Nộp tiền cho Thủ quỹ theo quy định; báo cáo nộp tiền",
+     "bat_buoc": true,
+     "tu_do_so_lieu": false
+    },
+    {
+     "gio": "trước 21:00",
+     "noi_dung": "Gửi báo cáo doanh thu ngày, khớp số (JD 2019-2020 ghi trước 22h)",
+     "bat_buoc": true,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "hằng ngày",
+     "noi_dung": "Cập nhật, lập báo cáo dữ liệu khách, giao dịch cho quản trị",
+     "bat_buoc": true,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "khi được giao",
+     "noi_dung": "Hẹn lịch, thăm hỏi khách; tư vấn bán sản phẩm khi được phân công",
+     "bat_buoc": false,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "định kỳ",
+     "noi_dung": "Giao nhận hàng hóa; tham gia kiểm kê kho mỹ phẩm",
+     "bat_buoc": false,
+     "tu_do_so_lieu": false
+    },
+    {
+     "gio": "hằng tuần (trước 22h chủ nhật, tài liệu cũ)",
+     "noi_dung": "Báo cáo công nợ và tình hình thanh toán công nợ",
+     "bat_buoc": false,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "cuối giờ chiều",
+     "noi_dung": "Kiểm tra việc trong ngày, vệ sinh khu vực, dự kiến việc hôm sau (tài liệu cũ)",
+     "bat_buoc": false,
+     "tu_do_so_lieu": false
+    }
+   ],
+   "nguon": "MSC Group - Sơ đồ tổ chức & Mô tả công việc 2027 (Dự thảo), tab 18 Thu ngân; 02_AMIA Vinh_KPI_T11.2026, tab Thu ngân (báo cáo trước 21h); 4.MTCV- LỄ TÂN.docx (cũ, 2019-2020) (mục V, VI)"
+  },
+  {
+   "vai": "quan_ly_chi_nhanh",
+   "muc": [
+    {
+     "gio": "đầu ngày",
+     "noi_dung": "Giao ban chi nhánh; chốt việc trong ngày (mốc cũ 2019: 08:00-08:30)",
+     "bat_buoc": true,
+     "tu_do_so_lieu": false
+    },
+    {
+     "gio": "trong ngày",
+     "noi_dung": "Kiểm tra vận hành: đón khách, tư vấn, trị liệu, thu ngân; duyệt kế hoạch các bộ phận",
+     "bat_buoc": true,
+     "tu_do_so_lieu": false
+    },
+    {
+     "gio": "trong ngày",
+     "noi_dung": "Xử lý khiếu nại; tham gia tư vấn khách lớn",
+     "bat_buoc": false,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "trong ngày",
+     "noi_dung": "Dữ liệu khách, lịch hẹn, kết quả ngày được cập nhật 100% trong ngày",
+     "bat_buoc": true,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "cuối ngày",
+     "noi_dung": "Kiểm tra báo cáo các bộ phận (thu ngân, trị liệu, tư vấn)",
+     "bat_buoc": true,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "trước 09:00 / 12:00 / 21:00 (tài liệu cũ 2019-2020)",
+     "noi_dung": "Kiểm tra set up phòng (có ảnh), kiểm kho, báo cáo ngày và khớp tài chính",
+     "bat_buoc": false,
+     "tu_do_so_lieu": false
+    },
+    {
+     "gio": "thứ 2 hằng tuần",
+     "noi_dung": "Họp check-in KPI 15 phút với cả phòng",
+     "bat_buoc": true,
+     "tu_do_so_lieu": false
+    },
+    {
+     "gio": "ngày 01-03 tháng sau",
+     "noi_dung": "Kiểm tra số, duyệt KPI từng người",
+     "bat_buoc": true,
+     "tu_do_so_lieu": false
+    }
+   ],
+   "nguon": "MSC Group - Sơ đồ tổ chức & Mô tả công việc 2027 (Dự thảo), tab 13 GĐ Chi nhánh; 02_AMIA Vinh_KPI_T11.2026 tab Hướng dẫn; KPI hàng ngày (cũ, 2019-2020); Kế hoạch công việc ngày cấp Quản Lý (2019)"
+  },
+  {
+   "vai": "telesales",
+   "muc": [
+    {
+     "gio": "08:00 - 20:30",
+     "noi_dung": "Gọi data mới, data tồn, khách cũ, khách tiềm năng; không gọi ngoài khung giờ",
+     "bat_buoc": true,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "trong 15 phút kể từ khi có data (giờ làm việc)",
+     "noi_dung": "Gọi data mới",
+     "bat_buoc": true,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "sau mỗi cuộc gọi",
+     "noi_dung": "Ghi kết quả lên hệ thống (trạng thái, nhu cầu, lịch gọi lại)",
+     "bat_buoc": true,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "trước 1 ngày và 2 giờ trước lịch",
+     "noi_dung": "Gọi nhắc lịch hẹn",
+     "bat_buoc": true,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "trong ngày",
+     "noi_dung": "Tư vấn sơ bộ, chốt lịch hẹn, bàn giao thông tin cho Tư vấn",
+     "bat_buoc": true,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "cuối ngày",
+     "noi_dung": "0 data thiếu trạng thái; báo cáo ngày (cuộc gọi, phút đàm thoại, lịch hẹn, khách đến)",
+     "bat_buoc": true,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "định kỳ",
+     "noi_dung": "Ghi lý do từ chối, câu hỏi hay gặp; đề xuất sửa kịch bản",
+     "bat_buoc": false,
+     "tu_do_so_lieu": false
+    }
+   ],
+   "nguon": "MSC Group - Sơ đồ tổ chức & Mô tả công việc 2027 (Dự thảo), tab 07 Telesales; MSC_Telesale_KHHĐ 2024, tab 01.MSC_BKD.BTT_QUY ĐỊNH RECHAT- RECALL (công thức gọi 1-2-3-7-15-30)"
+  },
+  {
+   "vai": "bac_si",
+   "muc": [
+    {
+     "gio": "trong ngày",
+     "noi_dung": "Khám, soi da, chẩn đoán, chỉ định phác đồ",
+     "bat_buoc": true,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "trong ngày",
+     "noi_dung": "Ghi hồ sơ, ảnh trước/sau, chỉ định; khách ký phiếu đồng ý điều trị",
+     "bat_buoc": true,
+     "tu_do_so_lieu": true
+    },
+    {
+     "gio": "trong ngày",
+     "noi_dung": "Giám sát thủ thuật của đội trị liệu; xử lý biến chứng, phản hồi khách trong 2 giờ",
+     "bat_buoc": true,
+     "tu_do_so_lieu": false
+    },
+    {
+     "gio": "hằng tháng",
+     "noi_dung": "Đào tạo chuyên môn đội trị liệu, tư vấn",
+     "bat_buoc": false,
+     "tu_do_so_lieu": false
+    }
+   ],
+   "nguon": "MSC Group - Sơ đồ tổ chức & Mô tả công việc 2027 (Dự thảo), tab 14 Bác sĩ"
+  }
+ ],
+ "chi_so_goi": [
+  {
+   "ma": "CG01",
+   "ten": "Số khách liên lạc/ngày (Tư vấn)",
+   "dinh_nghia": "Số khách được gọi/nhắn (điện thoại, Zalo, FB) trong ngày, có ghi kết quả lên phần mềm",
+   "ap_dung": "Tư vấn",
+   "chi_tieu_mac_dinh": "50 khách/ngày (checklist Tư vấn 2023). Bảng chỉ tiêu phòng Tư vấn 2023: đón 1 giờ tiếp 3-4 khách thì gọi 120 cuộc; 2 giờ/6 khách/100 cuộc; 3 giờ/9 khách/90 cuộc; 4 giờ/12 khách/70 cuộc; 5 giờ/15 khách/40 cuộc. Bản 2027 và KPI T11/2026: chưa có",
+   "nguon": "MSC.AV_Checklist Tư Vấn_final.xlsx (2023), tab chung + tab từng người"
+  },
+  {
+   "ma": "CG02",
+   "ten": "Số khách liên lạc/ngày (Trị liệu)",
+   "dinh_nghia": "Như CG01, cho nhân viên trị liệu",
+   "ap_dung": "Trị liệu",
+   "chi_tieu_mac_dinh": "30 khách/ngày (checklist trị liệu 2023). Bản 2027: chưa có",
+   "nguon": "MSC.AV_Checklist trị liệu viên_final.xlsx (2023), tab chung + tab từng người"
+  },
+  {
+   "ma": "CG03",
+   "ten": "Số cuộc gọi/ngày (Telesales)",
+   "dinh_nghia": "Số cuộc gọi ra mỗi ngày",
+   "ap_dung": "Telesales",
+   "chi_tieu_mac_dinh": "chưa có (JD 2027: 'theo KPI'; KPI T11/2026 để trống, tỷ trọng 15%)",
+   "nguon": "MSC Group - Sơ đồ tổ chức & Mô tả công việc 2027 (Dự thảo), tab 07 Telesales; 02_AMIA Vinh_KPI_T11.2026, tab dòng Telesales ở file MSC Group - KPI tháng (bản rút gọn)"
+  },
+  {
+   "ma": "CG04",
+   "ten": "Phút đàm thoại/ngày",
+   "dinh_nghia": "Tổng thời lượng đàm thoại trong ngày",
+   "ap_dung": "Telesales",
+   "chi_tieu_mac_dinh": "chưa có (JD 2027: 'theo KPI')",
+   "nguon": "MSC Group - Sơ đồ tổ chức & Mô tả công việc 2027 (Dự thảo), tab 07 Telesales"
+  },
+  {
+   "ma": "CG05",
+   "ten": "Thời gian gọi data mới",
+   "dinh_nghia": "Từ lúc có số điện thoại đến cuộc gọi đầu tiên, trong giờ làm việc",
+   "ap_dung": "Telesales, Tư vấn",
+   "chi_tieu_mac_dinh": "15 phút (JD 2027). Quy định 2024 ghi lệch trong cùng bảng: 'không trễ quá 10 phút' và 'không trễ quá 5 phút'; ngày đầu chưa liên hệ được thì gọi tối thiểu 3 lần",
+   "nguon": "MSC Group - Sơ đồ tổ chức & Mô tả công việc 2027 (Dự thảo), tab 07 Telesales; MSC_Telesale_KHHĐ 2024, tab 01.MSC_BKD.BTT_QUY ĐỊNH RECHAT- RECALL"
+  },
+  {
+   "ma": "CG06",
+   "ten": "Công thức gọi lại 1-2-3-7-15-30",
+   "dinh_nghia": "Ngày 1: gọi ngay, gọi lại sau 1 giờ, gọi lại trước khi hết ca 1 giờ, add Zalo. Ngày 2: 1-2 cuộc. Ngày 3: 1 cuộc. Ngày 7: 1 cuộc. Dưới 2 tuần: 2 cuộc. Dưới 1 tháng: 1 cuộc. Sau 3 tháng không phản hồi: gắn 'Không nhu cầu'",
+   "ap_dung": "Telesales, Tư vấn",
+   "chi_tieu_mac_dinh": "Theo định nghĩa (tài liệu 2024)",
+   "nguon": "MSC_Telesale_KHHĐ 2024, tab 01.MSC_BKD.BTT_QUY ĐỊNH RECHAT- RECALL"
+  },
+  {
+   "ma": "CG07",
+   "ten": "Rechat 1-2-3-7 (nhắn tin)",
+   "dinh_nghia": "Khách im lặng: nhắn sau 1 giờ, 2 giờ, cuối ca; sau 1 ngày gửi ảnh phản hồi; ngày 2: 2 tin; ngày 3: 1 tin; ngày 7: 1 tin",
+   "ap_dung": "Telesales, Tư vấn (kênh chat)",
+   "chi_tieu_mac_dinh": "Theo định nghĩa (tài liệu 2024)",
+   "nguon": "MSC_Telesale_KHHĐ 2024, tab 01.MSC_BKD.BTT_QUY ĐỊNH RECHAT- RECALL"
+  },
+  {
+   "ma": "CG08",
+   "ten": "Xử lý khách không nghe máy",
+   "dinh_nghia": "KNM/thuê bao/bận: gọi lại hôm sau tới khi đặt được lịch; KNM hoặc thuê bao 5 ngày liền: nhắn tin hỏi nguyên nhân; 7 ngày không gọi: chuyển data cho nhân sự khác",
+   "ap_dung": "Mọi người được giao data",
+   "chi_tieu_mac_dinh": "5 ngày, 7 ngày (tab 01. Định nghĩa của file báo cáo chi nhánh Vinh 2024; đã rà ở ra-soat-file-bao-cao-vinh.md, không đọc lại bản gốc lần này)",
+   "nguon": "MSC.AV - Báo cáo chi nhánh Vinh 2024, tab 01. Định nghĩa"
+  },
+  {
+   "ma": "CG09",
+   "ten": "Số lịch hẹn/ngày",
+   "dinh_nghia": "Số lịch hẹn mới đặt được trong ngày (người đặt là người gọi)",
+   "ap_dung": "Telesales, Tư vấn, Trị liệu",
+   "chi_tieu_mac_dinh": "Tư vấn 7 lịch khách đến/ngày; Trị liệu 3 lịch khách đến/ngày (checklist 2023). Telesales: chưa có (KPI T11/2026 để trống, tỷ trọng 20%). Cũ 2019-2020: CSKH đặt 20 lịch khách cũ trước 12h, 2 khách mới/renew trước 17h",
+   "nguon": "MSC.AV_Checklist Tư Vấn_final.xlsx (2023), tab chung + tab từng người; MSC.AV_Checklist trị liệu viên_final.xlsx (2023), tab chung + tab từng người; KPI hàng ngày (cũ, 2019-2020)"
+  },
+  {
+   "ma": "CG10",
+   "ten": "Tỷ lệ data ra lịch hẹn",
+   "dinh_nghia": "Lịch hẹn / data được gọi (JD 2027). File 2024 dùng 'lượt đặt lịch / tổng lượt tiếp cận'",
+   "ap_dung": "Telesales",
+   "chi_tieu_mac_dinh": "chưa có",
+   "nguon": "MSC Group - Sơ đồ tổ chức & Mô tả công việc 2027 (Dự thảo), tab 07 Telesales (thước đo mục 2)"
+  },
+  {
+   "ma": "CG11",
+   "ten": "Tỷ lệ khách đến / lịch hẹn",
+   "dinh_nghia": "Khách đến đúng lịch / tổng lịch hẹn. KPI T11/2026 của Telesales đo bằng số khách (không phải %): 'Khách đến theo lịch hẹn'",
+   "ap_dung": "Telesales, Thu ngân (khách đến đúng lịch)",
+   "chi_tieu_mac_dinh": "chưa có. Ví dụ trong mẫu báo cáo 2023 'Trong ngày có 7/12 lịch đến' chỉ là ví dụ, không phải chỉ tiêu",
+   "nguon": "MSC Group - Sơ đồ tổ chức & Mô tả công việc 2027 (Dự thảo), tab 07 Telesales, 18 Thu ngân; 02_AMIA Vinh_KPI_T11.2026, tab "
+  },
+  {
+   "ma": "CG12",
+   "ten": "Tỷ lệ chốt (TLCĐ)",
+   "dinh_nghia": "Lượt chốt đơn / lượt tiếp khách (file 2024: TLCĐ = lượt CĐ / lượt tiếp)",
+   "ap_dung": "Tư vấn",
+   "chi_tieu_mac_dinh": "chưa có chỉ tiêu %. Gần nhất: 'Tỷ lệ khách mồi lên gói' 70% (KPI T11/2026, Tư vấn và Bác sĩ)",
+   "nguon": "MSC.AV - Báo cáo chi nhánh Vinh 2024, tab 05; 02_AMIA Vinh_KPI_T11.2026, tab Tư vấn"
+  },
+  {
+   "ma": "CG13",
+   "ten": "Xác nhận lịch hẹn trong ngày",
+   "dinh_nghia": "Xác nhận 100% khách có lịch trong ngày, trước 09:00 mỗi sáng",
+   "ap_dung": "Tư vấn, Trị liệu",
+   "chi_tieu_mac_dinh": "100%, trước 09:00 (checklist 2023)",
+   "nguon": "MSC.AV_Checklist Tư Vấn_final.xlsx (2023), tab chung + tab từng người; MSC.AV_Checklist trị liệu viên_final.xlsx (2023), tab chung + tab từng người"
+  },
+  {
+   "ma": "CG14",
+   "ten": "Nhắc lịch trước hẹn",
+   "dinh_nghia": "Gọi nhắc trước ngày hẹn 1 ngày và trước giờ hẹn 2 giờ (kịch bản cũ ghi 1-2 giờ)",
+   "ap_dung": "Telesales",
+   "chi_tieu_mac_dinh": "1 ngày + 2 giờ (JD 2027)",
+   "nguon": "MSC Group - Sơ đồ tổ chức & Mô tả công việc 2027 (Dự thảo), tab 07 Telesales; 4.Kịch bản gọi điện khách hàng.docx (cũ)"
+  },
+  {
+   "ma": "CG15",
+   "ten": "Chăm sóc sau dịch vụ 5 ngày / 10 ngày",
+   "dinh_nghia": "Gọi hoặc nhắn hỏi thăm khách đã dùng dịch vụ, cập nhật kết quả",
+   "ap_dung": "Trị liệu, Tư vấn",
+   "chi_tieu_mac_dinh": "4-5 khách/ngày, 3 phút/khách (checklist trị liệu 2023). Kịch bản cũ: khách hết gói chưa mua tiếp thì chăm sóc 2 tuần/lần",
+   "nguon": "MSC.AV_Checklist trị liệu viên_final.xlsx (2023), tab chung + tab từng người; 4.Kịch bản gọi điện khách hàng.docx"
+  },
+  {
+   "ma": "CG16",
+   "ten": "Data thiếu trạng thái cuối ngày",
+   "dinh_nghia": "Số data đã gọi nhưng chưa có trạng thái cuối ngày",
+   "ap_dung": "Telesales",
+   "chi_tieu_mac_dinh": "0",
+   "nguon": "MSC Group - Sơ đồ tổ chức & Mô tả công việc 2027 (Dự thảo), tab 07 Telesales (mục 4)"
+  },
+  {
+   "ma": "CG17",
+   "ten": "Khung giờ được gọi",
+   "dinh_nghia": "Không liên hệ khách ngoài khung giờ",
+   "ap_dung": "Telesales",
+   "chi_tieu_mac_dinh": "08:00 - 20:30 (JD 2027). Tài liệu 2024 ghi chi nhánh làm việc 8h-22h (mẫu rechat); JD 2020 ghi 08:00-11:30, 13:00-17:30",
+   "nguon": "MSC Group - Sơ đồ tổ chức & Mô tả công việc 2027 (Dự thảo), tab 07 Telesales; MSC_Telesale_KHHĐ 2024, tab 01.MSC_BKD.BTT_QUY ĐỊNH RECHAT- RECALL"
+  },
+  {
+   "ma": "CG18",
+   "ten": "Lịch hẹn có kết quả cuối ngày",
+   "dinh_nghia": "Tỷ lệ lịch hẹn nhận từ Telesales có kết quả tư vấn cuối ngày",
+   "ap_dung": "Tư vấn",
+   "chi_tieu_mac_dinh": "100%",
+   "nguon": "MSC Group - Sơ đồ tổ chức & Mô tả công việc 2027 (Dự thảo), tab 17 Tư vấn (mục 9)"
+  }
+ ]
+}

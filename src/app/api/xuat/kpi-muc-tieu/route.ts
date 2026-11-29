@@ -59,7 +59,7 @@ export async function GET(req: Request) {
     { nhan: "Phòng ban", khoa: "pb", rong: 22 }, { nhan: "Người", khoa: "ten", rong: 26 }, { nhan: "Nhóm", khoa: "nhom", rong: 22 }, { nhan: "Chỉ số", khoa: "cs", rong: 34 }, { nhan: "Đơn vị", khoa: "dv", rong: 9 },
     { nhan: "Thực đạt", khoa: "thuc", so: true, tp: true }, { nhan: "% đạt", khoa: "pct", so: true, tp: true, rong: 9 }, { nhan: "Cần đạt", khoa: "can", so: true, tp: true },
   ];
-  const DV = { so: "lượt", tien: "đồng", pct: "%" } as const;
+  const DV = { so: "lượt", tien: "đồng", pct: "%", ngay: "lượt/ngày" } as const;
   const dongNv: Record<string, unknown>[] = [];
   const ghiNguoi = (pb: string, ten: string, thuc: BangChiSo, can: Record<string, number>, mucTieuDt: number | null) => {
     for (const g of NHOM_CHI_SO) for (const c of g.chiSo) {

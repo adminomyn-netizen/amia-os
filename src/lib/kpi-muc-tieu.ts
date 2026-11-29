@@ -4,6 +4,8 @@ import { congNgay } from "@/lib/dinh-dang";
 import { nguoiChot } from "@/lib/cs-hoa-hong";
 import { ngayLamViec, tinhNgayQua, tinhTienDo, type TienDo } from "@/lib/kpi-muc-tieu-tinh";
 import { tinhChiSoNhanVien, MA_CHI_SO, type BangChiSo, type DongNv } from "@/lib/kpi-nhan-vien-tinh";
+import { layGoiKhoang } from "@/lib/goi-data";
+import { trungBinhNgay } from "@/lib/jd-checklist-tinh";
 
 export { tinhTienDo, type TienDo };
 
@@ -167,6 +169,15 @@ async function tinh(nam: number, thang: number, homNay: string, cnId: string): P
   for (const ks of khachTiepThem.values()) for (const k of ks) moiKhach.add(k);
   const daCoThuTruoc = await khachDaCoThuTruoc(tu, [...moiKhach]);
   const chiSoNv = tinhChiSoNhanVien({ dong: dongNv, daCoThuTruoc, khachTiepThem, hoatDong: new Map([...hoatDong].map(([id, h]) => [id, { lich: h.lich, lead: h.lead }])) });
+  // Chỉ số gọi data (chị Lâm 29/11/2026): Thực đạt = tổng từ đầu tháng đến hôm nay / số ngày làm đã qua (Cần đạt cũng là số MỖI NGÀY). Lỗi đọc số gọi không làm hỏng cả bảng KPI.
+  const nhomGoi = new Set(["tu_van", "tri_lieu", "telesale"]);
+  const goi = await layGoiKhoang(cnId, (nvKq.data ?? []).filter((x) => x.hoat_dong).map((x) => x.id), tu, den).catch(() => new Map<string, Record<"goi_cuoc" | "goi_lich" | "goi_cskh" | "goi_phut", number>>());
+  const trongKhong = (): BangChiSo => Object.fromEntries(MA_CHI_SO.map((m) => [m, null]));
+  const gan = (nv: string, t: Record<"goi_cuoc" | "goi_lich" | "goi_cskh" | "goi_phut", number>) => {
+    chiSoNv[nv] = { ...(chiSoNv[nv] ?? trongKhong()), goi_cuoc: trungBinhNgay(t.goi_cuoc, ngayQua), goi_lich: trungBinhNgay(t.goi_lich, ngayQua), goi_cskh: trungBinhNgay(t.goi_cskh, ngayQua), goi_phut: trungBinhNgay(t.goi_phut, ngayQua) };
+  };
+  for (const [nv, t] of goi) gan(nv, t);
+  for (const x of nvKq.data ?? []) if (x.hoat_dong && nhomGoi.has(x.nhom_hh ?? "") && !goi.has(x.id)) gan(x.id, { goi_cuoc: 0, goi_lich: 0, goi_cskh: 0, goi_phut: 0 });
   const canDatNv: Record<string, Record<string, number>> = {};
   for (const x of cdKq.data ?? []) if (MA_CHI_SO.includes(x.chi_so)) (canDatNv[x.nhan_vien_id] ??= {})[x.chi_so] = n(x.gia_tri);
 
@@ -217,7 +228,7 @@ async function tinh(nam: number, thang: number, homNay: string, cnId: string): P
 const id2 = (id: string | null, m: Map<string, number>) => (id ? m.get(id) ?? 98 : 99);
 
 /** Giữ 5 phút dùng chung cho mọi người xem. Lưu mục tiêu thì gọi revalidateTag("kpi-muc-tieu"). */
-export const layKpiThang = unstable_cache(tinh, ["kpi-muc-tieu-v4"], { revalidate: 300, tags: ["kpi-muc-tieu"] });
+export const layKpiThang = unstable_cache(tinh, ["kpi-muc-tieu-v5"], { revalidate: 300, tags: ["kpi-muc-tieu"] });
 
 export type KhachTrongNgay = { hoaDonId: string; ma: string; khach: string; tien: number; dichVu: string[]; nguoi: string[] };
 

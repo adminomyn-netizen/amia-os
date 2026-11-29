@@ -9,8 +9,8 @@ import { luuCanDatNhanVien, saoChepCanDatThangTruoc } from "./actions";
 
 const vn = (x: number, toiDa = 0) => x.toLocaleString("vi-VN", { maximumFractionDigits: toiDa });
 /** Hiện một chỉ số theo kiểu của nó: lượt = số, doanh thu / GTTB = đồng, TLCĐ = %. null = "—" (mẫu số 0 hoặc chưa đặt). */
-export const hienChiSoTrang = (c: ChiSo, x: number | null | undefined) => (x == null ? "—" : c.kieu === "pct" ? `${vn(x, 1)}%` : c.kieu === "tien" ? `${vn(x)}đ` : vn(x));
-const DON_VI = { so: "lượt", tien: "đồng", pct: "%" } as const;
+export const hienChiSoTrang = (c: ChiSo, x: number | null | undefined) => (x == null ? "—" : c.kieu === "pct" ? `${vn(x, 1)}%` : c.kieu === "ngay" ? vn(x, 1) : c.kieu === "tien" ? `${vn(x)}đ` : vn(x));
+const DON_VI = { so: "lượt", tien: "đồng", pct: "%", ngay: "lượt mỗi ngày làm việc" } as const;
 
 /**
  * Khối "KPI từng nhân viên" (mẫu chị Lâm): chọn một người → bảng 3 cột THỰC ĐẠT | % đạt | CẦN ĐẠT cho 4 nhóm chỉ số;
@@ -87,6 +87,7 @@ export function KhoiKpiNhanVien({ b, cn, nam, thang, duocLap, nvChon, lienKet, k
           <li>Số lượt tiếp = số khách khác nhau người đó tiếp trong tháng: khách mua của họ (người chốt) + khách họ phục vụ trên hoá đơn + khách của lịch hẹn họ tạo đã đến. Luôn không nhỏ hơn số lượt mua.</li>
           <li>Số lượt mua mỹ phẩm / dịch vụ = số khách khác nhau có doanh thu loại đó. Lượt CĐ (chuyển đổi) = số khách khác nhau có mua bất kỳ loại nào. TLCĐ = lượt CĐ / lượt tiếp. GTTB = doanh thu / lượt CĐ.</li>
           <li>Tổng lượt tiếp cận = lead được giao cho người đó, phát sinh trong tháng. Lượt đặt lịch = lịch hẹn người đó tạo trong tháng (trừ lịch huỷ và lịch import SalonHero, nên tháng cũ nhập từ SalonHero có thể bằng 0). TLCĐ 1 = lượt đặt lịch / tiếp cận.</li>
+          <li>Gọi data: Thực đạt = tổng từ đầu tháng đến hôm nay chia cho số ngày làm việc đã qua; Cần đạt cũng là số MỖI NGÀY. “Khách liên lạc” đếm khách/lead khác nhau đã ghi kết quả trong Chăm sóc khách và Hộp Lead; “Lịch hẹn mới” là lịch do người đó tạo (không tính huỷ); cộng thêm số NHẬP TAY (cuộc gọi chưa ghi vào phần mềm, nhập ở Checklist hôm nay). Phút đàm thoại phần mềm chưa ghi nhận nên chỉ có số nhập tay. Chưa nhập Cần đạt thì checklist dùng mặc định theo Checklist 2023 (Tư vấn 50 khách + 7 lịch, Trị liệu 30 + 3); Telesales chưa có số.</li>
           <li>Dòng tổng phòng ban cộng theo người (một khách do 2 người cùng tiếp được tính cho cả hai); TLCĐ và GTTB của dòng tổng tính lại từ tổng.</li>
         </ul>
       </details>

@@ -29,6 +29,10 @@ export type VaoGoiNgay = {
   thu: { nv: string; tien: number }[];
   /** Số gọi nhập tay theo người. */
   tay: { nv: string; soLuong: number }[];
+  /** Ghi chú khách người đó viết trong ngày (đã bỏ ghi chú import). */
+  ghiChu: { nv: string; khach: string }[];
+  /** Phiếu tư vấn người đó ghi trong ngày. */
+  tuVan: { nv: string; khach: string }[];
 };
 
 export type DongGoiNgay = {
@@ -36,8 +40,9 @@ export type DongGoiNgay = {
   khachGoi: number; leadLienLac: number; tongGhi: number;
   daLienLac: number; khongNgheMay: number; henGoiLai: number; tuChoi: number; daDatLich: number;
   lichDat: number; khachDen: number; thucThu: number; nhapTay: number;
+  ghiChu: number; tuVan: number; khachCs: number;
 };
-const rong = (nv: string): DongGoiNgay => ({ nv, khachGoi: 0, leadLienLac: 0, tongGhi: 0, daLienLac: 0, khongNgheMay: 0, henGoiLai: 0, tuChoi: 0, daDatLich: 0, lichDat: 0, khachDen: 0, thucThu: 0, nhapTay: 0 });
+const rong = (nv: string): DongGoiNgay => ({ nv, khachGoi: 0, leadLienLac: 0, tongGhi: 0, daLienLac: 0, khongNgheMay: 0, henGoiLai: 0, tuChoi: 0, daDatLich: 0, lichDat: 0, khachDen: 0, thucThu: 0, nhapTay: 0, ghiChu: 0, tuVan: 0, khachCs: 0 });
 
 /** Gom số liệu một ngày theo từng người. `nvIds` = người cần hiện dòng (có hoạt động hay không đều có dòng, số 0). */
 export function gomGoiNgay(v: VaoGoiNgay, nvIds: readonly string[]): DongGoiNgay[] {
@@ -56,6 +61,16 @@ export function gomGoiNgay(v: VaoGoiNgay, nvIds: readonly string[]): DongGoiNgay
   for (const l of v.lead) { const k = `${l.nv}|${l.lead}`; if (!leadKhac.has(k)) { leadKhac.add(k); lay(l.nv).leadLienLac++; } }
 
   for (const l of v.lichTao) lay(l.nv).lichDat++;
+  // Ghi chú / tư vấn: đếm KHÁCH khác nhau; "khách được chăm sóc" = hợp khách khác nhau của gọi, ghi chú, tư vấn, lịch hẹn.
+  const khachCs = new Map<string, Set<string>>();
+  const them = (nv: string, khach: string | null) => { if (!khach) return; let g = khachCs.get(nv); if (!g) { g = new Set(); khachCs.set(nv, g); } g.add(khach); };
+  for (const c of v.cuocGoi) them(c.nv, c.khach);
+  for (const l of v.lichTao) them(l.nv, l.khach);
+  const gcKhac = new Set<string>();
+  for (const g of v.ghiChu) { const k = `${g.nv}|${g.khach}`; if (!gcKhac.has(k)) { gcKhac.add(k); lay(g.nv).ghiChu++; } them(g.nv, g.khach); }
+  const tvKhac = new Set<string>();
+  for (const g of v.tuVan) { const k = `${g.nv}|${g.khach}`; if (!tvKhac.has(k)) { tvKhac.add(k); lay(g.nv).tuVan++; } them(g.nv, g.khach); }
+  for (const [nv, g] of khachCs) lay(nv).khachCs = g.size;
   const denKhac = new Set<string>();
   for (const l of v.lichDen) { const k = `${l.nv}|${l.khach ?? `?${denKhac.size}`}`; if (!denKhac.has(k)) { denKhac.add(k); lay(l.nv).khachDen++; } }
   for (const t of v.thu) lay(t.nv).thucThu += t.tien;
@@ -65,15 +80,15 @@ export function gomGoiNgay(v: VaoGoiNgay, nvIds: readonly string[]): DongGoiNgay
   return [...ra.values()];
 }
 
-const COT_SO = ["khachGoi", "leadLienLac", "tongGhi", "daLienLac", "khongNgheMay", "henGoiLai", "tuChoi", "daDatLich", "lichDat", "khachDen", "thucThu", "nhapTay"] as const;
+const COT_SO = ["khachGoi", "leadLienLac", "tongGhi", "daLienLac", "khongNgheMay", "henGoiLai", "tuChoi", "daDatLich", "lichDat", "khachDen", "thucThu", "nhapTay", "ghiChu", "tuVan", "khachCs"] as const;
 /** Cộng các dòng đang hiện. */
 export function tongGoiNgay(ds: readonly DongGoiNgay[]): Omit<DongGoiNgay, "nv"> {
-  const t = { khachGoi: 0, leadLienLac: 0, tongGhi: 0, daLienLac: 0, khongNgheMay: 0, henGoiLai: 0, tuChoi: 0, daDatLich: 0, lichDat: 0, khachDen: 0, thucThu: 0, nhapTay: 0 };
+  const t = { khachGoi: 0, leadLienLac: 0, tongGhi: 0, daLienLac: 0, khongNgheMay: 0, henGoiLai: 0, tuChoi: 0, daDatLich: 0, lichDat: 0, khachDen: 0, thucThu: 0, nhapTay: 0, ghiChu: 0, tuVan: 0, khachCs: 0 };
   for (const d of ds) for (const k of COT_SO) t[k] += d[k];
   return t;
 }
 
 /** Sắp xếp: nhiều ghi kết quả nhất trước; người chưa ghi gì xuống cuối (để quản lý thấy ngay ai chưa làm). */
 export function sapGoiNgay(ds: DongGoiNgay[]): DongGoiNgay[] {
-  return [...ds].sort((a, b) => (b.tongGhi - a.tongGhi) || (b.lichDat - a.lichDat) || (b.thucThu - a.thucThu));
+  return [...ds].sort((a, b) => (b.khachCs - a.khachCs) || (b.tongGhi - a.tongGhi) || (b.lichDat - a.lichDat) || (b.thucThu - a.thucThu));
 }

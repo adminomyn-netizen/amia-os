@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { gomGoiNgay, sapGoiNgay, tongGoiNgay, type VaoGoiNgay } from "@/lib/bao-cao-goi-ngay-tinh";
 
-const vaoRong: VaoGoiNgay = { cuocGoi: [], lead: [], lichTao: [], lichDen: [], thu: [], tay: [] };
+const vaoRong: VaoGoiNgay = { cuocGoi: [], lead: [], lichTao: [], lichDen: [], thu: [], tay: [], ghiChu: [], tuVan: [] };
 const lay = (ds: ReturnType<typeof gomGoiNgay>, nv: string) => ds.find((d) => d.nv === nv)!;
 
 describe("gomGoiNgay", () => {
@@ -48,5 +48,20 @@ describe("tongGoiNgay và sapGoiNgay", () => {
     const ds = gomGoiNgay({ ...vaoRong, cuocGoi: [{ nv: "b", khach: "k1", trangThai: "da_lien_lac" }, { nv: "b", khach: "k2", trangThai: "da_lien_lac" }], lichTao: [{ nv: "a", khach: "k" }], thu: [{ nv: "a", tien: 100 }, { nv: "b", tien: 50 }] }, ["a", "b", "c"]);
     expect(sapGoiNgay(ds).map((d) => d.nv)).toEqual(["b", "a", "c"]);
     expect(tongGoiNgay(ds)).toMatchObject({ khachGoi: 2, lichDat: 1, thucThu: 150, tongGhi: 2 });
+  });
+});
+
+describe("ghi chú, tư vấn, khách được chăm sóc", () => {
+  it("đếm khách khác nhau và hợp khách của gọi, ghi chú, tư vấn, lịch hẹn", () => {
+    const ds = gomGoiNgay({
+      ...vaoRong,
+      cuocGoi: [{ nv: "a", khach: "k1", trangThai: "da_lien_lac" }],
+      ghiChu: [{ nv: "a", khach: "k1" }, { nv: "a", khach: "k1" }, { nv: "a", khach: "k2" }],
+      tuVan: [{ nv: "a", khach: "k3" }, { nv: "b", khach: "k3" }],
+      lichTao: [{ nv: "a", khach: "k3" }, { nv: "a", khach: null }],
+    }, ["a", "b"]);
+    expect(lay(ds, "a")).toMatchObject({ ghiChu: 2, tuVan: 1, lichDat: 2, khachCs: 3 });
+    expect(lay(ds, "b")).toMatchObject({ ghiChu: 0, tuVan: 1, khachCs: 1 });
+    expect(tongGoiNgay(ds)).toMatchObject({ ghiChu: 2, tuVan: 2, khachCs: 4 });
   });
 });

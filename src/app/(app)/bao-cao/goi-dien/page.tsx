@@ -34,7 +34,7 @@ export default async function TrangGoiDien({ searchParams }: { searchParams: Pro
   const tatCa = sp.tatca === "1";
   const dong = sapGoiNgay(await layBaoCaoGoiNgay(cn, ngay, thay.map((x) => x.id)));
   // Mặc định: người làm gọi/tư vấn (hoặc đã có hoạt động trong ngày); "Hiện tất cả" để thấy cả người không có số.
-  const coSo = (d: DongGoiNgay) => d.tongGhi + d.lichDat + d.khachDen + d.thucThu + d.nhapTay > 0;
+  const coSo = (d: DongGoiNgay) => d.tongGhi + d.ghiChu + d.tuVan + d.lichDat + d.khachDen + d.thucThu + d.nhapTay > 0;
   const hien = dong.filter((d) => hoSo.has(d.nv) && (tatCa || coSo(d) || NHOM_GOI.has(hoSo.get(d.nv)?.nhom_hh ?? "")));
   const t = tongGoiNgay(hien);
 
@@ -45,12 +45,15 @@ export default async function TrangGoiDien({ searchParams }: { searchParams: Pro
   };
   const cot: Cot<DongGoiNgay>[] = [
     { nhan: "Nhân sự", chinh: true, hienThi: (d) => <span><b className="font-medium">{tenGon(hoSo.get(d.nv)?.ho_ten ?? "—")}</b>{hoSo.get(d.nv)?.chuc_danh && <span className="block text-[12px] text-muc-3">{hoSo.get(d.nv)?.chuc_danh}</span>}</span> },
+    { nhan: "Khách được chăm sóc", phai: true, hienThi: (d) => <b className="font-medium">{so(d.khachCs)}</b> },
     { nhan: "Khách gọi / thăm hỏi", phai: true, hienThi: (d) => so(d.khachGoi) },
+    { nhan: "Ghi chú", phai: true, hienThi: (d) => so(d.ghiChu) },
+    { nhan: "Tư vấn", phai: true, hienThi: (d) => so(d.tuVan) },
     { nhan: "Lead liên lạc", phai: true, hienThi: (d) => so(d.leadLienLac) },
     { nhan: "Liên lạc được", phai: true, hienThi: (d) => so(d.daLienLac + d.daDatLich + d.henGoiLai) },
     { nhan: "Không nghe máy", phai: true, hienThi: (d) => so(d.khongNgheMay) },
     { nhan: "Từ chối", phai: true, hienThi: (d) => so(d.tuChoi) },
-    { nhan: "Lịch đặt", phai: true, hienThi: (d) => so(d.lichDat) },
+    { nhan: "Lịch hẹn đặt", phai: true, hienThi: (d) => so(d.lichDat) },
     { nhan: "Khách đến", phai: true, hienThi: (d) => so(d.khachDen) },
     { nhan: "Thực thu", phai: true, hienThi: (d) => (d.thucThu ? tienVN(d.thucThu) : "–") },
     { nhan: "Gọi nhập tay", phai: true, hienThi: (d) => so(d.nhapTay) },
@@ -75,8 +78,10 @@ export default async function TrangGoiDien({ searchParams }: { searchParams: Pro
       </div>
 
       <HangChiSo muc={[
+        { nhan: "Khách được chăm sóc", so: soVN(t.khachCs), ghiChu: "Gọi, ghi chú, tư vấn hoặc đặt lịch (cộng theo người)" },
         { nhan: "Khách gọi / thăm hỏi", so: soVN(t.khachGoi), ghiChu: `Lead liên lạc thêm ${soVN(t.leadLienLac)}` },
-        { nhan: "Lịch đặt trong ngày", so: soVN(t.lichDat), ghiChu: t.khachGoi ? `${Math.round((t.lichDat / t.khachGoi) * 100)}% so với khách gọi` : undefined },
+        { nhan: "Ghi chú · Tư vấn", so: `${soVN(t.ghiChu)} · ${soVN(t.tuVan)}`, ghiChu: "Khách có ghi chú · khách có phiếu tư vấn" },
+        { nhan: "Lịch hẹn đặt trong ngày", so: soVN(t.lichDat), ghiChu: t.khachGoi ? `${Math.round((t.lichDat / t.khachGoi) * 100)}% so với khách gọi` : undefined },
         { nhan: "Khách đến", so: soVN(t.khachDen) },
         { nhan: "Thực thu", so: tienVN(t.thucThu) },
       ]} />
@@ -88,7 +93,8 @@ export default async function TrangGoiDien({ searchParams }: { searchParams: Pro
       </div>
       <ul className="mt-4 list-disc space-y-1 pl-5 text-[12px] text-muc-3">
         <li>Khách gọi / thăm hỏi: số khách khác nhau mà người đó bấm “Ghi kết quả” trong ngày (Chăm sóc khách). Kết quả tính theo lần ghi mới nhất của từng khách. Lead liên lạc: số lead khác nhau người đó ghi liên hệ gọi, Zalo hoặc SMS (Hộp Lead).</li>
-        <li>Lịch đặt: lịch hẹn người đó tạo trong ngày (trừ lịch huỷ và lịch import SalonHero). Khách đến: lịch người đó tạo, giờ hẹn hôm nay, đã hoàn thành.</li>
+        <li>Ghi chú: số khách khác nhau người đó viết ghi chú trong ngày (bỏ ghi chú nạp từ SalonHero). Tư vấn: số khách khác nhau có phiếu tư vấn người đó ghi trong ngày. Khách được chăm sóc: số khách khác nhau mỗi người đã gọi, ghi chú, tư vấn hoặc đặt lịch; dòng tổng cộng theo người nên một khách do hai người cùng chăm sóc được đếm hai lần.</li>
+        <li>Lịch hẹn đặt: lịch hẹn người đó tạo trong ngày (trừ lịch huỷ và lịch import SalonHero). Khách đến: lịch người đó tạo, giờ hẹn hôm nay, đã hoàn thành.</li>
         <li>Thực thu: tiền thu thật trong ngày chia cho người chốt theo luật hoa hồng (cùng nguồn với KPI mục tiêu). Gọi nhập tay: số gọi ngoài phần mềm do nhân viên nhập, chỉ hiện riêng, không cộng vào cột khác.</li>
       </ul>
     </div>

@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { kiemQuyen, KHONG_DU_QUYEN } from "@/lib/auth";
 import { coQuyen } from "@/lib/quyen";
 import { sb, thongBaoLoi } from "@/lib/db";
@@ -69,7 +69,7 @@ export async function luuMucTieuThang(fd: FormData): Promise<KQ> {
   }
   await ghiLichSu(nd.nhanVienId, ls);
   await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "lap_muc_tieu_doanh_so", doi_tuong: "muc_tieu_doanh_so", chi_tiet: { chi_nhanh_id: cn, nam, thang, so_dong: ghi.length, xoa: xoa.length, so_ngay_lam: soNgay } as never });
-  revalidateTag("kpi-muc-tieu", "max"); revalidatePath("/bao-cao/kpi"); revalidatePath("/bao-cao/kpi/theo-doi");
+  updateTag("kpi-muc-tieu"); revalidatePath("/bao-cao/kpi"); revalidatePath("/bao-cao/kpi/theo-doi");
   return { ok: true };
 }
 
@@ -91,7 +91,7 @@ export async function saoChepThangTruoc(fd: FormData): Promise<KQ> {
   if (error) return { loi: thongBaoLoi(error) };
   await ghiLichSu(nd.nhanVienId, nguon.map((x) => ({ cap: x.nhan_vien_id ? "nhan_vien" as const : "chi_nhanh" as const, chi_nhanh_id: cn, nhan_vien_id: x.nhan_vien_id, nam, thang, cu: null, moi: Number(x.muc_tieu), ghi_chu: ghiChu })));
   await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "sao_chep_muc_tieu_doanh_so", doi_tuong: "muc_tieu_doanh_so", chi_tiet: { chi_nhanh_id: cn, nam, thang, tu_nam: tn, tu_thang: tt, so_dong: nguon.length } as never });
-  revalidateTag("kpi-muc-tieu", "max"); revalidatePath("/bao-cao/kpi");
+  updateTag("kpi-muc-tieu"); revalidatePath("/bao-cao/kpi");
   return { ok: true };
 }
 
@@ -118,7 +118,7 @@ export async function luuCanDatNhanVien(fd: FormData): Promise<KQ> {
   if (ghi.length) { const { error } = await db.from("muc_tieu_chi_so_nv").upsert(ghi, { onConflict: "chi_nhanh_id,nam,thang,nhan_vien_id,chi_so" }); if (error) return { loi: thongBaoLoi(error) }; }
   if (xoa.length) { const { error } = await db.from("muc_tieu_chi_so_nv").delete().eq("chi_nhanh_id", cn).eq("nam", nam).eq("thang", thang).eq("nhan_vien_id", nv).in("chi_so", xoa); if (error) return { loi: thongBaoLoi(error) }; }
   await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "lap_can_dat_nhan_vien", doi_tuong: "muc_tieu_chi_so_nv", chi_tiet: { chi_nhanh_id: cn, nam, thang, nhan_vien_id: nv, ghi: ghi.length, xoa: xoa.length } as never });
-  revalidateTag("kpi-muc-tieu", "max"); revalidatePath("/bao-cao/kpi");
+  updateTag("kpi-muc-tieu"); revalidatePath("/bao-cao/kpi");
   return { ok: true };
 }
 
@@ -139,7 +139,7 @@ export async function saoChepCanDatThangTruoc(fd: FormData): Promise<KQ> {
   const { error } = await db.from("muc_tieu_chi_so_nv").insert(nguon.map((x) => ({ chi_nhanh_id: cn, nam, thang, nhan_vien_id: x.nhan_vien_id, chi_so: x.chi_so, gia_tri: x.gia_tri, ghi_chu: ghiChu, sua_boi: nd.nhanVienId, sua_luc: luc })));
   if (error) return { loi: thongBaoLoi(error) };
   await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "sao_chep_can_dat_nhan_vien", doi_tuong: "muc_tieu_chi_so_nv", chi_tiet: { chi_nhanh_id: cn, nam, thang, tu_nam: tn, tu_thang: tt, so_dong: nguon.length } as never });
-  revalidateTag("kpi-muc-tieu", "max"); revalidatePath("/bao-cao/kpi");
+  updateTag("kpi-muc-tieu"); revalidatePath("/bao-cao/kpi");
   return { ok: true };
 }
 
@@ -165,7 +165,7 @@ export async function luuChiTieuNam(fd: FormData): Promise<KQ> {
     if (error) return { loi: thongBaoLoi(error) };
   }
   await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "lap_chi_tieu_nam", doi_tuong: "muc_tieu_nam", chi_tiet: { chi_nhanh_id: cn, nam, so_dong: viec.length } as never });
-  revalidateTag("kpi-muc-tieu", "max"); revalidatePath("/bao-cao/kpi"); revalidatePath("/bao-cao/kpi/theo-doi");
+  updateTag("kpi-muc-tieu"); revalidatePath("/bao-cao/kpi"); revalidatePath("/bao-cao/kpi/theo-doi");
   return { ok: true };
 }
 
@@ -189,6 +189,6 @@ export async function dienNhanhCaNam(fd: FormData): Promise<KQ & { soThang?: num
   if (error) return { loi: thongBaoLoi(error) };
   await ghiLichSu(nd.nhanVienId, trong.map((thang) => ({ cap: "chi_nhanh" as const, chi_nhanh_id: cn, nam, thang, cu: null, moi: so, ghi_chu: GHI_CHU_DIEN_NHANH })));
   await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "dien_nhanh_muc_tieu_ca_nam", doi_tuong: "muc_tieu_doanh_so", chi_tiet: { chi_nhanh_id: cn, nam, muc_tieu: so, thang: trong } as never });
-  revalidateTag("kpi-muc-tieu", "max"); revalidatePath("/bao-cao/kpi"); revalidatePath("/bao-cao/kpi/theo-doi");
+  updateTag("kpi-muc-tieu"); revalidatePath("/bao-cao/kpi"); revalidatePath("/bao-cao/kpi/theo-doi");
   return { ok: true, soThang: trong.length };
 }

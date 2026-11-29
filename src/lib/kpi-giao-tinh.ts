@@ -166,3 +166,15 @@ export function nhanTrangThai(n: Pick<Nut, "trangThai" | "chenhCon">): string {
   if (n.trangThai === "du") return "Đã giao đủ";
   return n.trangThai === "thieu" ? `Còn thiếu ${g(n.chenhCon ?? 0)}` : `Vượt ${g(n.chenhCon ?? 0)}`;
 }
+
+/** % của PHÒNG của một người (chỉ phần trăm, để mọi nhân viên thấy phòng mình đang ở đâu, không lộ số tiền): chỉ tiêu phòng đã giao, chưa giao thì tổng chỉ tiêu người trong phòng. null = phòng chưa có chỉ tiêu nào. */
+export function tomTatPhong(r: RawGiao, cn: string, pb: string): { ten: string; pct: number | null; mau: Muc } | null {
+  const p = r.phong.find((x) => x.id === pb);
+  if (!p) return null;
+  const nguoi = r.nv.filter((n) => n.pbId === pb && (n.cnId === cn || `${cn}|${n.id}` in r.mtNv || `${cn}|${n.id}` in r.thucNv));
+  const tongNguoi = tong(nguoi.map((n) => r.mtNv[`${cn}|${n.id}`] ?? 0));
+  const hl = r.mtPhong[`${cn}|${pb}`] ?? (tongNguoi > 0 ? tongNguoi : null);
+  if (hl == null || !(hl > 0)) return { ten: p.ten, pct: null, mau: "chua" };
+  const thuc = tong(nguoi.map((n) => r.thucNv[`${cn}|${n.id}`] ?? 0));
+  return { ten: p.ten, pct: thuc / hl, mau: mucBaoDong(thuc, hl * tienDoThang(r.nam, r.thang, r.hom, r.frac), hl) };
+}

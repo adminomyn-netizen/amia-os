@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import type { DaiKpi } from "@/lib/kpi-dai";
 import { cauChiNhanh, dauChenh, type MocGon } from "@/lib/kpi-dai-tinh";
@@ -26,6 +27,9 @@ const giaTri = (m: MocGon) => (m.thuc != null && m.chiTieu != null ? `${gonTien(
  */
 export function DaiSoLieuHomNay() {
   const [d, setD] = useState<DaiKpi | null>(null);
+  const duong = usePathname();
+  // Trang có cột dính riêng sát thanh đầu (bán hàng: giỏ hàng, lịch hẹn, khách): dải KHÔNG dính để không đè lên thu ngân / lịch / danh sách.
+  const dinh = !/^\/(ban-hang|lich-hen|khach-hang)(\/|$)/.test(duong ?? "");
   const hoi = useCallback(() => {
     fetch("/api/kpi/hom-nay", { cache: "no-store" }).then((r) => (r.ok ? (r.json() as Promise<DaiKpi>) : null)).then((j) => setD(j && "bat" in j ? j : null)).catch(() => { /* mất mạng: giữ như cũ */ });
   }, []);
@@ -43,7 +47,7 @@ export function DaiSoLieuHomNay() {
   const dongHo = toi ? "" : d.mau === "do" ? " Đang chậm so với tiến độ." : d.mau === "vang" ? " Hơi chậm so với tiến độ." : "";
   const namChip = cn.nam.pct != null ? pc(cn.nam.pct) : "chưa đặt chỉ tiêu năm";
   return (
-    <div role="status" data-kpi-dai className="khong-in bg-giay px-4 pb-1 pt-3 lg:sticky lg:top-[72px] lg:z-20 lg:px-10">
+    <div role="status" data-kpi-dai className={`khong-in bg-giay px-4 pb-1 pt-3 lg:px-10 ${dinh ? "lg:sticky lg:top-[72px] lg:z-20" : ""}`}>
       <div className={`rounded-hop border px-3 py-2 text-[13.5px] ${MAU[d.mau]}`}>
         <div className="flex items-center gap-x-3">
           <Link href={d.href} title={`${cau}${dongHo}`} className="min-w-0 flex-1 truncate font-medium underline-offset-2 hover:underline">{cau}{dongHo}</Link>
@@ -63,6 +67,7 @@ export function DaiSoLieuHomNay() {
             </>
           )}
           <Chip href={d.hrefNam} nhan={`Cả năm ${namInfo.nam}`} mau={namInfo.chuaCoChiTieuNam ? "vang" : cn.nam.mau}>{namChip}{namInfo.soThangChuaDat > 0 ? ` · ${namInfo.soThangChuaDat} tháng chưa có chỉ tiêu` : ""}</Chip>
+          {d.phongToi && <Chip href={d.href} nhan={`Phòng ${d.phongToi.ten}`} mau={d.phongToi.mau}>{d.phongToi.pct != null ? pc(d.phongToi.pct) : "chưa đặt chỉ tiêu"}</Chip>}
           {d.chuaGiao != null && <Chip href={d.hrefGiao} nhan="Chưa giao chỉ tiêu" mau="vang">{d.chuaGiao} nút tháng này</Chip>}
           {d.con.map((c) => <Chip key={c.href} href={c.href} nhan={c.ten} mau={c.mau}>{pc(c.pct)}</Chip>)}
           {cn.ghiChu && <span className="flex shrink-0 items-center whitespace-nowrap px-1 text-[12px] opacity-80">{cn.ghiChu}</span>}

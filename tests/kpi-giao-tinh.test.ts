@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chiuTrachNhiemGiao, duocSuaNut, duocVaoTrangGiao, duocXemNut, dungCay, lamPhang, nhanTrangThai, tienDoThang, type NguoiGiao, type RawGiao } from "@/lib/kpi-giao-tinh";
+import { chiuTrachNhiemGiao, duocSuaNut, duocVaoTrangGiao, duocXemNut, dungCay, lamPhang, nhanTrangThai, tienDoThang, tomTatPhong, type NguoiGiao, type RawGiao } from "@/lib/kpi-giao-tinh";
 
 const A = "cn-a", B = "cn-b", P1 = "pb-1", P2 = "pb-2";
 const nguoi = (o: Partial<NguoiGiao> & Pick<NguoiGiao, "vaiTro">): NguoiGiao => ({ nhanVienId: "x", quyen: [], chiNhanhId: null, nhomHh: null, truongPhongIds: [], ...o });
@@ -127,5 +127,13 @@ describe("cây Công ty → Chi nhánh → Phòng → Người", () => {
   });
   it("tiến độ thời gian của tháng", () => {
     expect(tienDoThang(2026, 10, "2026-11-29", 0)).toBe(1); expect(tienDoThang(2026, 12, "2026-11-29", 0)).toBe(0); expect(tienDoThang(2026, 11, "2026-11-29", 0.5)).toBeCloseTo(28.5 / 30);
+  });
+  it("% phòng của một người: chỉ phần trăm, không bịa khi chưa đặt", () => {
+    const p = tomTatPhong(raw(), A, P1)!;
+    expect(p.ten).toBe("Tư vấn"); expect(p.pct).toBeCloseTo(1_200 / 3_000);
+    expect(JSON.stringify(p)).not.toContain("3000");
+    expect(tomTatPhong(raw(), A, P2)).toEqual({ ten: "Trị liệu", pct: null, mau: "chua" });
+    expect(tomTatPhong(raw({ mtPhong: {} }), A, P1)!.pct).toBeCloseTo(1_200 / 2_500);
+    expect(tomTatPhong(raw(), A, "khong-co")).toBeNull();
   });
 });

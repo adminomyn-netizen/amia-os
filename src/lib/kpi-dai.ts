@@ -5,7 +5,7 @@ import { congNgay, homNayHCM } from "@/lib/dinh-dang";
 import { dsDenHomQuaNho, layChiTieuNho, type DuLieuChiTieu } from "@/lib/kpi-chi-tieu";
 import { BAT_XAC_NHAN_NGAY, mucXauNhat, tinhMoc, type Muc, type MucTieuThang } from "@/lib/kpi-chi-tieu-tinh";
 import { layCayGiao } from "@/lib/kpi-giao";
-import { NHAN_CAP, lamPhang, tienDoThang, type Cap, type Nut } from "@/lib/kpi-giao-tinh";
+import { NHAN_CAP, lamPhang, tienDoThang, tomTatPhong, type Cap, type Nut } from "@/lib/kpi-giao-tinh";
 import { gonMoc, gopMoc, thangChuaDat, tinhCaNam, type MocGon } from "@/lib/kpi-dai-tinh";
 import type { NguoiDung } from "@/lib/auth";
 import { coQuyen } from "@/lib/quyen";
@@ -24,6 +24,8 @@ export type DaiKpi = { bat: false } | {
   /** Nút phạm vi của người này: Công ty (Chủ/Kỹ thuật/Kế toán), Chi nhánh (Giám đốc và mọi người còn lại), Phòng (trưởng phòng). Tên trường giữ là `cn` cho gọn. */
   cn: { ten: string; ghiChu: string | null; nhieuCn: boolean; ngay: MocGon; thang: MocGon; nam: MocGon };
   cap: Cap; capNhan: string;
+  /** % phòng của chính người này (chỉ phần trăm), khi họ thuộc một phòng và dải chưa ở cấp phòng/công ty. */
+  phongToi: { ten: string; pct: number | null; mau: Muc } | null;
   /** Chip bấm xuống cấp dưới (công ty → chi nhánh → phòng → người). */
   con: { ten: string; pct: number | null; mau: Muc; href: string }[];
   /** Số nút chưa giao chỉ tiêu tháng này thuộc trách nhiệm của người này (null = không phải người giao). */
@@ -103,7 +105,7 @@ export async function layDaiKpi(nd: NguoiDung): Promise<DaiKpi> {
     toi,
     cn: { ten: tenPv, ghiChu, nhieuCn: nhieu, ngay: gonMoc(ngay, coTien), thang: gonMoc(thang, coTien), nam: gonMoc(nam, coTien) },
     namInfo: { nam: dsPv[0].nam, thangHienTai: dsPv[0].thang, soThangChuaDat: thangChuaDat(mtThangs).length, chuaCoChiTieuNam: dsPv.every((d) => d.mtNam.cn == null) },
-    cap, capNhan: NHAN_CAP[cap], con, chuaGiao: v && chuaGiaoCuaToi > 0 ? chuaGiaoCuaToi : null, hrefGiao: "/bao-cao/kpi/giao-chi-tieu",
+    cap, capNhan: NHAN_CAP[cap], con, phongToi: raw && cap === "chi_nhanh" ? ((p) => (p ? tomTatPhong(raw, dsPv[0].cn, p) : null))(raw.nv.find((x) => x.id === nd.nhanVienId)?.pbId ?? null) : null, chuaGiao: v && chuaGiaoCuaToi > 0 ? chuaGiaoCuaToi : null, hrefGiao: "/bao-cao/kpi/giao-chi-tieu",
     href: !toi && coQuyen(nd, "baocao.xem") ? "/bao-cao/kpi/theo-doi" : !toi && v && cap !== "chi_nhanh" ? "/bao-cao/kpi/giao-chi-tieu" : "/so-lieu-cua-toi",
     hrefNam: coQuyen(nd, "baocao.xem") ? `/bao-cao/kpi/theo-doi?nam=${dsPv[0].nam}#ca-nam` : "/so-lieu-cua-toi?ky=nam",
   };

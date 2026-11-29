@@ -52,9 +52,10 @@ export async function KhoiKpiLon({ nd, anPhanToi = false }: { nd: NguoiDung; /**
           <The nhan="Tháng này" m={cn.thang} coTien={d.coTien} />
           <Link href={d.hrefNam} className="block min-w-0"><The nhan={namTen} m={cn.nam} coTien={d.coTien} phuThem={namInfo.chuaCoChiTieuNam ? `Chưa đặt chỉ tiêu năm ${namInfo.nam}${namInfo.soThangChuaDat > 0 ? `; ${namInfo.soThangChuaDat}/12 tháng chưa có chỉ tiêu` : ""}` : namInfo.soThangChuaDat > 0 ? `${namInfo.soThangChuaDat}/12 tháng chưa có chỉ tiêu` : undefined} /></Link>
         </div>
-        {(d.con.length > 0 || d.chuaGiao != null) && (
+        {(d.con.length > 0 || d.chuaGiao != null || d.phongToi != null) && (
           <div className="mt-3 flex flex-wrap items-center gap-2" aria-label="Cấp dưới">
             {d.chuaGiao != null && <Link href={d.hrefGiao} className="rounded-nho border border-canh-bao bg-canh-bao-nen px-2.5 py-1 text-[13px] font-medium text-canh-bao">Tháng này còn {d.chuaGiao} nút chưa giao chỉ tiêu</Link>}
+            {d.phongToi && <span className="inline-flex items-baseline gap-1.5 rounded-nho border border-vien bg-giay-sang px-2.5 py-1 text-[13px]"><span className="text-muc-2">Phòng {d.phongToi.ten}</span><span className="font-semibold tabular-nums text-muc">{d.phongToi.pct == null ? "chưa đặt chỉ tiêu" : pct(d.phongToi.pct)}</span>{d.phongToi.pct != null && <NhanMuc mau={d.phongToi.mau} />}</span>}
             {d.con.map((c) => <Link key={c.href} href={c.href} className="inline-flex items-baseline gap-1.5 rounded-nho border border-vien bg-giay-sang px-2.5 py-1 text-[13px] hover:bg-giay-tram"><span className="text-muc-2">{c.ten}</span><span className="font-semibold tabular-nums text-muc">{c.pct == null ? "—" : pct(c.pct)}</span><NhanMuc mau={c.mau} /></Link>)}
           </div>
         )}

@@ -1,7 +1,7 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { layNguoiDungHienTai, kiemQuyen, KHONG_DU_QUYEN, type NguoiDung } from "@/lib/auth";
 import { coQuyen } from "@/lib/quyen";
 import type { TablesUpdate } from "@/lib/supabase/database.types";
@@ -202,6 +202,7 @@ export async function luuPhongBan(fd: FormData): Promise<KQ> {
   const { error } = id ? await sb().from("phong_ban").update(du).eq("id", id) : await sb().from("phong_ban").insert(du);
   if (error) return { loi: thongBaoLoi(error) };
   lamMoi();
+  updateTag("kpi-muc-tieu");   // trưởng phòng đổi thì cây giao chỉ tiêu và dải KPI đọc lại
   revalidatePath("/nhan-su/danh-muc");
   return { ok: true };
 }

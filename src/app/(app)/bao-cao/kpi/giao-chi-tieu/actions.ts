@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { kiemNoiBo, KHONG_DU_QUYEN, type NguoiDung } from "@/lib/auth";
 import { sb, thongBaoLoi } from "@/lib/db";
 import { chuoi } from "@/lib/form";
@@ -21,7 +21,7 @@ async function nguoiGiaoMoi(nd: NguoiDung): Promise<NguoiGiao> {
   ]);
   return { nhanVienId: nd.nhanVienId, vaiTro: nd.vaiTro, quyen: nd.quyen, chiNhanhId: nd.chiNhanhId, nhomHh: me?.nhom_hh ?? null, truongPhongIds: (pbs ?? []).map((p) => p.id) };
 }
-const lamMoi = () => { revalidateTag("kpi-muc-tieu", "max"); revalidatePath("/bao-cao/kpi/giao-chi-tieu"); revalidatePath("/bao-cao/kpi"); revalidatePath("/bao-cao/kpi/theo-doi"); };
+const lamMoi = () => { updateTag("kpi-muc-tieu"); revalidatePath("/bao-cao/kpi/giao-chi-tieu"); revalidatePath("/bao-cao/kpi"); revalidatePath("/bao-cao/kpi/theo-doi"); };
 
 /** Giao / sửa / xoá chỉ tiêu MỘT nút của cây (cấp `cap`). Quyền kiểm ở ĐÂY (server), theo ma trận cấp: cấp trên giao cấp ngay dưới. so_tien trống = xoá (chưa giao). Lưu = xác nhận (xoá ghi chú "chờ xác nhận"). Ghi lịch sử cũ → mới. */
 export async function giaoChiTieu(fd: FormData): Promise<KQ> {

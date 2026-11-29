@@ -74,6 +74,7 @@ export const MODULE: Module[] = [
         { ten: "Hoá đơn trong ngày", moTa: "Hoá đơn dịch vụ và hoá đơn bán hàng theo ngày, kiểm khách đã lên đủ chưa.", duongDan: "/bao-cao?tab=hoa-don-ngay", trangThai: "san_sang", quyen: ["baocao.tien"] },
         { ten: "KPI mục tiêu theo ngày", moTa: "Mục tiêu doanh số tháng và từng ngày của chi nhánh, phòng ban, từng người; xem khách phát sinh doanh thu mỗi ngày.", duongDan: "/bao-cao/kpi", trangThai: "san_sang", quyen: ["baocao.xem"] },
         { ten: "Theo dõi chỉ tiêu năm quý tháng ngày giờ", moTa: "Cả đội theo năm, quý, tháng, ngày, giờ: ai đỏ/vàng, ai chưa xem số liệu hôm nay.", duongDan: "/bao-cao/kpi/theo-doi", trangThai: "san_sang", quyen: ["baocao.xem"] },
+        { ten: "Gọi điện, thăm hỏi và đặt lịch trong ngày", moTa: "Mỗi ngày từng nhân sự gọi và thăm hỏi bao nhiêu khách (đếm Ghi kết quả), đặt bao nhiêu lịch, khách đến, thực thu.", duongDan: "/bao-cao/goi-dien", trangThai: "san_sang" },
       ] },
     ],
   },

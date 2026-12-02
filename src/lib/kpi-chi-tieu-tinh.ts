@@ -143,7 +143,7 @@ export function tinhChiTieu(v: VaoChiTieu): KetQuaChiTieu {
     // Tháng: tiến độ tính cả hôm nay theo phần ngày đã qua giờ
     const thucThang = ds(thang) + thucHom;
     const luyKeThang = mtT != null ? mtT * Math.min(ngayLam, Math.max(0, qua - 1 + frac)) / ngayLam : 0;
-    const mThang = tinhMoc({ chiTieu: mtT, thuc: thucThang, luyKe: luyKeThang, conNgay: Math.max(0, ngayLam - qua) });
+    const mThang = tinhMoc({ chiTieu: mtT, thuc: thucThang, luyKe: luyKeThang, conNgay: Math.max(0, ngayLam - qua), nguongBatDau: NGUONG_DAU_THANG });
     // Quý: tổng 3 tháng
     const mts = thangQuy.map((m) => mt(m));
     const ctQuy = mts.some((x) => x != null) ? mts.reduce<number>((s, x) => s + (x ?? 0), 0) : null;

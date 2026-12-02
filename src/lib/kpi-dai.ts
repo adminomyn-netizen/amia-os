@@ -3,7 +3,7 @@ import { sb } from "@/lib/db";
 import { chiNhanhHoatDong, tatCaChiNhanh } from "@/lib/chi-nhanh";
 import { congNgay, homNayHCM } from "@/lib/dinh-dang";
 import { dsDenHomQuaNho, layChiTieuNho, type DuLieuChiTieu } from "@/lib/kpi-chi-tieu";
-import { BAT_XAC_NHAN_NGAY, mucXauNhat, tinhMoc, type Muc, type MucTieuThang } from "@/lib/kpi-chi-tieu-tinh";
+import { BAT_XAC_NHAN_NGAY, NGUONG_DAU_THANG, mucXauNhat, tinhMoc, type Muc, type MucTieuThang } from "@/lib/kpi-chi-tieu-tinh";
 import { layCayGiao } from "@/lib/kpi-giao";
 import { xacNhanCuaToi, type XacNhanCuaToi } from "@/lib/kpi-xac-nhan";
 import { NHAN_CAP, lamPhang, tienDoThang, tomTatPhong, type Cap, type Nut } from "@/lib/kpi-giao-tinh";
@@ -101,7 +101,7 @@ export async function layDaiKpi(nd: NguoiDung): Promise<DaiKpi> {
     const ct = hl?.hieuLuc ?? null, ctNgay = ct != null ? ct / dl.kq.ngayLam : null;
     ngay = tinhMoc({ chiTieu: ctNgay, thuc: nguoiPb.reduce((s, x) => s + x.ngay.thuc, 0), luyKe: (ctNgay ?? 0) * dl.kq.frac, conNgay: 0, nguongBatDau: 0.1 });
     const thucTh = nguoiPb.reduce((s, x) => s + x.thang.thuc, 0);
-    thang = tinhMoc({ chiTieu: ct, thuc: thucTh, luyKe: (ct ?? 0) * tienDoThang(namHom, thangHom, hom, dl.kq.frac), conNgay: dl.thang === thangHom ? Math.max(0, dl.kq.ngayLam - dl.kq.ngayQua) : 0 });
+    thang = tinhMoc({ chiTieu: ct, thuc: thucTh, luyKe: (ct ?? 0) * tienDoThang(namHom, thangHom, hom, dl.kq.frac), conNgay: dl.thang === thangHom ? Math.max(0, dl.kq.ngayLam - dl.kq.ngayQua) : 0, nguongBatDau: NGUONG_DAU_THANG });
     capGhi = "Cả năm: số của chi nhánh";
   } else {
     nutGoc = nutPhang.find((x) => x.cap === "chi_nhanh" && x.cnId === dsPv[0].cn && !nhieu);

@@ -143,12 +143,12 @@ export async function chotDonBanHang(json: string): Promise<KQ> {
   const idsSp = don.dong.filter((d) => d.loai === "san_pham").map((d) => d.ref);
   const [dv, goi, sp] = await Promise.all([
     idsDv.length ? db.from("dich_vu").select("id, ten, gia, hoat_dong, cho_sua_gia").in("id", idsDv) : Promise.resolve({ data: [] }),
-    idsGoi.length ? db.from("goi_the").select("id, ten, gia, hoat_dong, cho_sua_gia").in("id", idsGoi) : Promise.resolve({ data: [] }),
+    idsGoi.length ? db.from("goi_the").select("id, ten, gia, hoat_dong, cho_sua_gia, loai").in("id", idsGoi) : Promise.resolve({ data: [] }),
     idsSp.length ? db.from("san_pham").select("id, ten, gia_ban, hoat_dong, ban_le, cho_sua_gia").in("id", idsSp) : Promise.resolve({ data: [] }),
   ]);
-  const gia = new Map<string, { ten: string; gia: number; ok: boolean; choSuaGia: boolean }>();
+  const gia = new Map<string, { ten: string; gia: number; ok: boolean; choSuaGia: boolean; theTien?: boolean }>();
   for (const x of dv.data ?? []) gia.set(`dich_vu:${x.id}`, { ten: x.ten, gia: x.gia, ok: x.hoat_dong, choSuaGia: x.cho_sua_gia });
-  for (const x of goi.data ?? []) gia.set(`goi_the:${x.id}`, { ten: x.ten, gia: x.gia, ok: x.hoat_dong, choSuaGia: x.cho_sua_gia });
+  for (const x of goi.data ?? []) gia.set(`goi_the:${x.id}`, { ten: x.ten, gia: x.gia, ok: x.hoat_dong, choSuaGia: x.cho_sua_gia, theTien: x.loai === "tien" });
   for (const x of sp.data ?? []) gia.set(`san_pham:${x.id}`, { ten: x.ten, gia: x.gia_ban, ok: x.hoat_dong && x.ban_le, choSuaGia: x.cho_sua_gia });
   // Đơn giá từng dòng: giá danh mục, hoặc giá thu ngân sửa khi mục bật "Sửa giá khi thanh toán" (kiểm lại cờ ở đây, không tin trình duyệt).
   const donGia: number[] = [];
@@ -169,6 +169,9 @@ export async function chotDonBanHang(json: string): Promise<KQ> {
       if (new Set(ds.map((x) => x.id)).size !== ds.length) return { loi: `"${m.ten}": một người không được xuất hiện hai lần trong cùng một vai.` };
     }
     hang += kg.gia * d.sl - d.giam;
+    // Thẻ tiền / tiền đặt cọc nạp số dư bằng THÀNH TIỀN của dòng (tiền khách thật sự trả). Dòng 0 đ sinh thẻ cọc 0 đ, không trừ được ở đơn sau
+    // (Vân Anh 30/11/2026, HD000104 khách KHAVI23009527: chuyển đổi thẻ cũ sang cọc 5 triệu nhưng thành tiền 0 → TH000192/TH000193 số dư 0).
+    if (m.theTien && kg.gia * d.sl - d.giam <= 0) return { loi: `"${m.ten}" đang 0 đ nên thẻ sẽ không có số dư để trừ. Nhập đúng số tiền khách nộp cọc. Nếu là chuyển đổi thẻ cũ sang đơn mới: thu hồi thẻ cũ rồi dùng "Giảm cả đơn" ở đơn mới, không bán thẻ cọc 0 đ.` };
   }
   for (const v of [don.giamDon, don.phuPhi, don.tip]) if (!Number.isInteger(v) || v < 0) return { loi: "Giảm giá, phụ phí hoặc tip chưa hợp lệ." };
   // Đổi điểm: máy chủ tự tính tiền theo cấu hình, cộng vào giảm giá cả đơn; trừ điểm cùng giao dịch với chốt đơn (chot_hoa_don_doi_diem).

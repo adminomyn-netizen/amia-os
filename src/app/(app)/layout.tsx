@@ -12,7 +12,7 @@ import { DauTrang } from "@/components/layout/DauTrang";
 import { ThanhTabDuoi } from "@/components/layout/ThanhTabDuoi";
 import { CuonVeDau } from "@/components/layout/CuonVeDau";
 import { ThanhTai } from "@/components/layout/ThanhTai";
-import { ChatNoi } from "@/components/chat/ChatNoi";
+// Amia Bot (khung chat nổi) tắt hẳn theo chị Lâm 02/12/2026; bật lại: nhập ChatNoi từ "@/components/chat/ChatNoi" và gắn lại dưới đây.
 import { CanhBaoQuaGio } from "@/components/layout/CanhBaoQuaGio";
 import { phamViQuaGio } from "@/lib/qua-gio";
 import { BatThongBao } from "@/components/trang-chu/BatThongBao";
@@ -60,7 +60,6 @@ export default async function KhungUngDung({ children }: { children: React.React
           <CuonVeDau />
           {muc.length > 0 && <ThanhTabDuoi muc={muc} />}
           {!nd.phaiDoiMatKhau && phamViQuaGio(nd) !== "khong" && <CanhBaoQuaGio />}
-          {!nd.phaiDoiMatKhau && <ChatNoi choPhepSua={nd.vaiTro === "chu" || nd.vaiTro === "ky_thuat"} hoTen={nd.hoTen} />}
         </div>
       </div>
     </div>

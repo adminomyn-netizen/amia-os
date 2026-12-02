@@ -12,7 +12,7 @@ import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
 import { NutHop } from "@/components/ui/BieuMau";
 import { NutBuoi } from "@/components/the/NutBuoi";
 import { NutSuaThe } from "@/components/the/NutSuaThe";
-import { dieuChinhThe, doiTrangThaiThe, giaHanNhieuThe, henBuoiKeTiep, huyBuoi, thucHienBuoi, thuHoiThe } from "../actions";
+import { baoLuuThe, ketThucBaoLuuThe, dieuChinhThe, doiTrangThaiThe, giaHanNhieuThe, henBuoiKeTiep, huyBuoi, thucHienBuoi, thuHoiThe } from "../actions";
 import { NhanTinhTrangThe } from "@/components/the/NhanTinhTrangThe";
 import { lichSuSuaThe } from "@/lib/lich-su-sua-the";
 import { MAU_TRANG_THAI, NHAN_TRANG_THAI } from "@/lib/lich-hen";
@@ -34,6 +34,9 @@ export default async function HoSoThe({ params }: { params: Promise<{ id: string
     db.from("goi_the_dich_vu").select("dich_vu_id").eq("goi_id", t.goi_id ?? ""),
     db.from("the_buoi_ke_tiep").select("id, ngay_hen, noi_dung, nguoi_id, tao_luc").eq("the_id", id).order("ngay_hen", { ascending: false }).limit(10),
   ]);
+  // Bảo lưu liệu trình (0372): mỗi thẻ 1 lần, 90 ngày; thẻ đang bảo lưu bị khoá.
+  const { data: bl } = await db.from("the_bao_luu").select("tu_ngay, het_han, ly_do, ket_thuc_luc").eq("the_id", id).maybeSingle();
+  const dangBaoLuu = !!bl && !bl.ket_thuc_luc;
   // Người làm (nhiều người) + tư vấn của từng buổi (0321). Buổi cũ không có dòng thì hiện người chính như trước.
   const idsBuoi = (buoi ?? []).map((b) => b.id);
   const [{ data: bnv }, { data: ptv }] = idsBuoi.length ? await Promise.all([
@@ -70,11 +73,13 @@ export default async function HoSoThe({ params }: { params: Promise<{ id: string
 
   return (
     <>
-      <TieuDeNoi tieuDe={t.ma ?? ""} phu={<span className="flex flex-wrap items-center gap-2"><span>{g?.ten}</span><NhanTinhTrangThe tt={t.tinh_trang} />{k && <Link href={`/khach-hang/${k.id}`} className="font-medium text-nhan-dam hover:underline">{k.ho_ten} · {k.ma}</Link>}{t.cap_tay && <NhanTrangThai kieu="cho">Cấp tay, không tính doanh thu</NhanTrangThai>}</span>}>
+      <TieuDeNoi tieuDe={t.ma ?? ""} phu={<span className="flex flex-wrap items-center gap-2"><span>{g?.ten}</span><NhanTinhTrangThe tt={t.tinh_trang} />{bl && <NhanTrangThai kieu={dangBaoLuu ? "cho" : "tram"}>{dangBaoLuu ? `Bảo lưu đến ${ngayVN(bl.het_han)}` : "Đã hết bảo lưu"}</NhanTrangThai>}{k && <Link href={`/khach-hang/${k.id}`} className="font-medium text-nhan-dam hover:underline">{k.ho_ten} · {k.ma}</Link>}{t.cap_tay && <NhanTrangThai kieu="cho">Cấp tay, không tính doanh thu</NhanTrangThai>}</span>}>
         {t.loai === "lan" && coQuyen(nd, "the.thuchien") && (t.tinh_trang === "hoat_dong" || t.tinh_trang === "sap_het") && <NutBuoi theId={id} nhanVien={nvLC} bacSi={bsLC} dichVu={dvLC} goiId={t.goi_id} tenThe={g?.ten ?? t.ma ?? ""} buoiCon={Number(t.so_buoi_con ?? 0)} buoiTong={t.so_buoi_tong == null ? null : Number(t.so_buoi_tong)} action={thucHienBuoi} truTrucTiep={duocTruBuoiTrucTiep(nd)} />}
         {t.loai === "lan" && coQuyen(nd, "the.thuchien") && (t.tinh_trang === "hoat_dong" || t.tinh_trang === "sap_het") && <NutHop kieu="phu" nhan="Hẹn buổi kế tiếp" tieuDe="Hẹn buổi kế tiếp" moTa="Ghi ngày + nội dung buổi sau và tạo nhắc ở hồ sơ khách. Không trừ buổi, không đổi tiền." an={{ the_id: id }} truong={[{ ten: "ke_tiep_ngay", nhan: "Ngày hẹn", loai: "ngay", batBuoc: true }, { ten: "ke_tiep_noi_dung", nhan: "Nội dung buổi kế tiếp", loai: "nhieu_dong", goiY: "Vd: làm vùng cổ, kiểm tra sau 2 tuần" }]} action={henBuoiKeTiep} />}
         {dieuChinh && t.trang_thai !== "thu_hoi" && <NutSuaThe kieu="chinh" t={{ id, ma: t.ma ?? "", loai: t.loai ?? "lan", han_dung: t.han_dung, gia_tri_buoi: t.gia_tri_buoi, ghi_chu: t.ghi_chu }} maKhach={k?.ma ?? ""} />}
         {dieuChinh && t.trang_thai !== "thu_hoi" && <NutHop kieu="phu" nhan="Gia hạn thẻ" tieuDe={`Gia hạn thẻ ${t.ma ?? ""}`} moTa="Đặt ngày hết hạn mới cho thẻ. Không đổi số buổi / số dư / tiền. Ghi vào Lịch sử thẻ." an={{ ids: id }} giaTri={{ han_moi: t.han_dung ?? "" }} truong={[{ ten: "han_moi", nhan: "Ngày hết hạn mới", loai: "ngay", batBuoc: true }, { ten: "ly_do", nhan: "Lý do (không bắt buộc)", loai: "chu", rong: true }]} nhanLuu="Gia hạn thẻ" action={giaHanNhieuThe} />}
+        {dieuChinh && t.loai === "lan" && t.trang_thai === "hoat_dong" && !bl && <NutHop kieu="phu" nhan="Bảo lưu liệu trình" tieuDe="Bảo lưu liệu trình" moTa="Điều kiện: còn trên 50% buổi chưa dùng, mỗi thẻ bảo lưu 1 lần, phải có lý do chính đáng và xác nhận (sức khoẻ, công tác dài hạn, bất khả kháng). Tối đa 90 ngày; thẻ sẽ bị khoá trong thời gian bảo lưu. Gửi yêu cầu trước lịch hẹn gần nhất ít nhất 5 ngày." an={{ the_id: id }} truong={[{ ten: "ly_do", nhan: "Lý do + xác nhận", loai: "nhieu_dong", batBuoc: true, goiY: "Vd: mang thai có giấy xác nhận; công tác nước ngoài 2 tháng" }]} nhanLuu="Bảo lưu" action={baoLuuThe} />}
+        {dieuChinh && dangBaoLuu && <NutHop kieu="phu" nhan="Kết thúc bảo lưu" tieuDe="Kết thúc bảo lưu" moTa="Khách quay lại dùng liệu trình: thẻ mở khoá." an={{ the_id: id }} truong={[{ ten: "ly_do", nhan: "Ghi chú", loai: "nhieu_dong" }]} nhanLuu="Mở khoá thẻ" action={ketThucBaoLuuThe} />}
         {dieuChinh && <NutHop kieu="phu" nhan="Điều chỉnh số dư" tieuDe="Điều chỉnh thẻ" moTa="Cộng hoặc trừ (dùng số âm). Mọi điều chỉnh đều ghi lý do vào lịch sử." an={{ the_id: id }} truong={[{ ten: t.loai === "lan" ? "so_buoi" : "so_tien", nhan: t.loai === "lan" ? "Số buổi cộng/trừ (VD 2 hoặc -1)" : "Số tiền cộng/trừ (VD 500000 hoặc -200000)", loai: "chu", batBuoc: true, rong: true }, { ten: "ly_do", nhan: "Lý do", loai: "nhieu_dong", batBuoc: true }]} action={dieuChinhThe} />}
         {dieuChinh && t.trang_thai !== "thu_hoi" && <NutHop kieu="phu" nhan={t.trang_thai === "khoa" ? "Mở khoá thẻ" : "Khoá thẻ"} tieuDe={t.trang_thai === "khoa" ? "Mở khoá thẻ" : "Khoá thẻ"} moTa={t.trang_thai === "khoa" ? "Cho phép dùng thẻ trở lại. Lý do được ghi vào lịch sử thẻ." : "Thẻ khoá không dùng được cho tới khi mở lại. Lý do được ghi vào lịch sử thẻ."} an={{ the_id: id, trang_thai: t.trang_thai === "khoa" ? "hoat_dong" : "khoa" }} truong={[{ ten: "ly_do", nhan: t.trang_thai === "khoa" ? "Lý do mở khoá" : "Lý do khoá", loai: "nhieu_dong", batBuoc: true, goiY: t.trang_thai === "khoa" ? "Vd: khách đã thanh toán đủ, xác nhận lại" : "Vd: khách tranh chấp hoá đơn, chờ chị Dung xác nhận" }]} nhanLuu="Xác nhận" action={doiTrangThaiThe} />}
         {dieuChinh && t.trang_thai !== "thu_hoi" && <NutHop kieu="chu" nguy nhan="Thu hồi thẻ" tieuDe={`Thu hồi thẻ ${t.ma ?? ""}`}

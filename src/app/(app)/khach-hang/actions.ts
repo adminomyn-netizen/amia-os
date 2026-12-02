@@ -437,3 +437,29 @@ export async function luuSucKhoeKhach(fd: FormData): Promise<KQ> {
   revalidatePath(`/khach-hang/${id}`);
   return { ok: true };
 }
+
+/** Phiếu cọc (0371): bảo lưu cọc (tối đa coc.bao_luu_ngay = 30 ngày kể từ hôm nay) hoặc huỷ / mất hiệu lực. Ghi nhật ký. Cần quyền sửa khách. */
+export async function xuLyPhieuCoc(fd: FormData): Promise<KQ> {
+  const nd = await kiemQuyen("khach.sua");
+  if (!nd) return { loi: KHONG_DU_QUYEN };
+  const id = chuoi(fd, "id"), viec = chuoi(fd, "viec"), lyDo = chuoi(fd, "ly_do").slice(0, 300);
+  if (!id || !["bao_luu", "huy"].includes(viec)) return { loi: "Thiếu phiếu cọc hoặc việc cần làm." };
+  if (!lyDo) return { loi: "Ghi lý do (bắt buộc, để đối chiếu khi khách hỏi lại)." };
+  const db = sb();
+  const { data: p } = await db.from("phieu_coc").select("id, khach_id, chi_nhanh_id, huy_luc, so_tien").eq("id", id).maybeSingle();
+  if (!p || (nd.chiNhanhId && p.chi_nhanh_id !== nd.chiNhanhId)) return { loi: "Không tìm thấy phiếu cọc." };
+  if (p.huy_luc) return { loi: "Phiếu cọc này đã huỷ." };
+  if (viec === "bao_luu") {
+    const { data: ch } = await db.from("cau_hinh").select("gia_tri").eq("khoa", "coc.bao_luu_ngay").maybeSingle();
+    const ngay = Number(ch?.gia_tri ?? 30) || 30, den = new Date(Date.parse(`${homNayHCM()}T00:00:00Z`) + ngay * 86400000).toISOString().slice(0, 10);
+    const { error } = await db.from("phieu_coc").update({ bao_luu_den: den, ghi_chu: lyDo }).eq("id", id);
+    if (error) return { loi: thongBaoLoi(error) };
+    await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "bao_luu_coc", doi_tuong: "phieu_coc", doi_tuong_id: id, chi_tiet: { khach_id: p.khach_id, den, ly_do: lyDo } });
+  } else {
+    const { error } = await db.from("phieu_coc").update({ huy_luc: new Date().toISOString(), ly_do_huy: lyDo }).eq("id", id);
+    if (error) return { loi: thongBaoLoi(error) };
+    await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "huy_phieu_coc", doi_tuong: "phieu_coc", doi_tuong_id: id, chi_tiet: { khach_id: p.khach_id, ly_do: lyDo } });
+  }
+  revalidatePath(`/khach-hang/${p.khach_id}`); revalidatePath("/khach-hang/coc");
+  return { ok: true };
+}

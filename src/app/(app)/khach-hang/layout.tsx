@@ -51,6 +51,8 @@ export default async function KhungKhachHang({ children }: { children: React.Rea
     { href: "/khach-hang/tai-kham", nhan: "Nhắc tái khám", mau: "bg-sac-luc-nen text-sac-luc", hien: coQuyen(nd, "the.xem") },
     { href: "/khach-hang/dung-the", nhan: "Khách dùng thẻ", mau: "bg-sac-tim-nen text-sac-tim", hien: coQuyen(nd, "the.xem") },
     { href: "/khach-hang/the-sap-het", nhan: "Thẻ sắp hết", mau: "bg-sac-hong-nen text-sac-hong", hien: coQuyen(nd, "the.xem") },
+    { href: "/khach-hang/coc", nhan: "Phiếu cọc", mau: "bg-sac-cam-nen text-sac-cam", hien: true },
+    { href: "/khach-hang/ngu-dong", nhan: "Khách ngủ đông", mau: "bg-sac-xanh-nen text-sac-xanh", hien: true },
   ].filter((m) => m.hien);
 
   const dau = (

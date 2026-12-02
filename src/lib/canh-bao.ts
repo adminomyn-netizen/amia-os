@@ -5,9 +5,10 @@ import { coQuyen, type CoQuyen } from "@/lib/quyen";
 import { layNhacCong } from "@/lib/nhac-cong";
 import { demGoiYLichDenHan } from "@/lib/goi-y-lich";
 import { themCanhBaoQuyDinh } from "@/lib/canh-bao-quy-dinh";
+import { themCanhBaoCoc } from "@/lib/phieu-coc";
 
 /** `ma` = loại việc (khoá trạng thái đã đọc/đã xoá của từng nhân viên). */
-export type CanhBao = { ma: "lich" | "lichonl" | "phieu" | "phieu-buoi" | "the" | "no" | "kho" | "han" | "chuyen" | "xuatkhan" | "hdv" | "vb" | "hdld" | "ccvao" | "ccra" | "ccquen" | "luong" | "ccnguoi" | "cckhoa" | "ccnghi" | "klduyet" | "klhan" | "tomtat_tuan" | "tomtat_thang" | "tomtat_nam" | "tonam" | "tdyc" | "tduv" | "tdtin" | "knai" | "bchung" | "lead" | "leadnhac" | "buoicho" | "buoidl" | "buoithieu" | "goiy" | "qdno" | "qdtra" | "qdgia" | "qdsk"; nhan: string; href: string };
+export type CanhBao = { ma: "lich" | "lichonl" | "phieu" | "phieu-buoi" | "the" | "no" | "kho" | "han" | "chuyen" | "xuatkhan" | "hdv" | "vb" | "hdld" | "ccvao" | "ccra" | "ccquen" | "luong" | "ccnguoi" | "cckhoa" | "ccnghi" | "klduyet" | "klhan" | "tomtat_tuan" | "tomtat_thang" | "tomtat_nam" | "tonam" | "tdyc" | "tduv" | "tdtin" | "knai" | "bchung" | "lead" | "leadnhac" | "buoicho" | "buoidl" | "buoithieu" | "goiy" | "qdno" | "qdtra" | "qdgia" | "qdsk" | "coc" | "cocqua" | "coclich" | "bluu" | "qdmuon"; nhan: string; href: string };
 
 /** Việc đang chờ người này xử lý (theo quyền và chi nhánh của họ): dùng cho chuông thông báo và Trang chủ. */
 /** Cảnh báo nhân sự (hợp đồng lao động...) đã chuyển sang MSC Group OS: bỏ mọi mục trỏ vào /nhan-su. */
@@ -49,7 +50,7 @@ async function layCanhBaoGoc(nd: CoQuyen & { chiNhanhId: string | null; nhanVien
     // Gợi ý lịch hẹn theo dịch vụ (chị Diệu Thuý 18/11/2026: "hiện thông báo sắp tới lịch"): khách đến hạn hôm nay / quá hạn chưa xử lý, cho người đặt được lịch.
     coQuyen(nd, "lich.sua") ? demGoiYLichDenHan(cn) : Promise.resolve(0),
     // Đặc tả CRM 02/12/2026: nợ nhóm 3–4, đơn trả trước thiếu, bán dưới giá tối thiểu, khách chưa khai sức khoẻ (lỗi thì bỏ qua, không làm hỏng chuông).
-    rieng((a) => themCanhBaoQuyDinh(nd, a, homNay).catch(() => undefined))]);
+    rieng(async (a) => { await Promise.all([themCanhBaoQuyDinh(nd, a, homNay).catch(() => undefined), themCanhBaoCoc(nd, a, homNay).catch(() => undefined)]); })]);
   const the = coQuyen(nd, "the.xem") ? { count: dem?.the_sap_het ?? 0 } : null, kho = coQuyen(nd, "kho.xem") ? { count: dem?.kho_duoi_muc ?? 0 } : null;
   // Lịch online đã có mục riêng "lichonl" → mục này chỉ đếm lịch đặt tại quầy / nhân viên tạo.
   const dsLich = ((lich?.data ?? []) as { bat_dau: string; khach_id: string | null; nguon: string | null }[]).filter((l) => !["ONLINE", "WEB"].includes(l.nguon ?? ""));

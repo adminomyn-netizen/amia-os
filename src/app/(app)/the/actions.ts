@@ -305,3 +305,48 @@ export async function khoaNhieuThe(fd: FormData): Promise<KQ & { soThe?: number 
   revalidatePath("/the"); revalidatePath("/khach-hang/dung-the");
   return { ok: true, soThe };
 }
+
+/** Bảo lưu liệu trình (đặc tả CRM 02/12/2026, mục E): còn trên 50% buổi chưa dùng, mỗi thẻ 1 lần, phải có lý do; tối đa the.bao_luu_ngay (90) ngày.
+ *  Thẻ chuyển "khoá" bằng cơ chế khoá thẻ có sẵn (ghi sổ cái). Không tự huỷ khi quá hạn: chuông nhắc 14 và 7 ngày trước, quản lý quyết định. */
+export async function baoLuuThe(fd: FormData): Promise<KQ> {
+  const nd = await kiemQuyen("the.dieuchinh");
+  if (!nd) return { loi: KHONG_DU_QUYEN };
+  const theId = chuoi(fd, "the_id"), lyDo = chuoi(fd, "ly_do").trim();
+  if (lyDo.length < 5) return { loi: "Ghi lý do chính đáng (sức khoẻ, công tác dài hạn, bất khả kháng…), ít nhất 5 ký tự." };
+  if (lyDo.length > 500) return { loi: "Lý do dài quá (tối đa 500 ký tự)." };
+  const db = sb();
+  const { data: the } = await db.from("the_khach").select("id, loai, trang_thai, chi_nhanh_id, khach_id, so_buoi_tong").eq("id", theId).maybeSingle();
+  if (!the || (nd.chiNhanhId && the.chi_nhanh_id !== nd.chiNhanhId)) return { loi: "Không tìm thấy thẻ." };
+  if (the.loai !== "lan") return { loi: "Chỉ bảo lưu thẻ liệu trình (theo buổi). Cọc bảo lưu ở Phiếu cọc." };
+  if (the.trang_thai !== "hoat_dong") return { loi: "Thẻ đang khoá hoặc đã thu hồi, không bảo lưu được." };
+  const { data: da } = await db.from("the_bao_luu").select("id").eq("the_id", theId).maybeSingle();
+  if (da) return { loi: "Thẻ này đã bảo lưu một lần (mỗi dịch vụ chỉ bảo lưu 1 lần)." };
+  const { data: v } = await db.from("v_the_khach").select("so_buoi_con, so_buoi_tong").eq("id", theId).maybeSingle();
+  const con = Number(v?.so_buoi_con ?? 0), tong = Number(v?.so_buoi_tong ?? the.so_buoi_tong ?? 0);
+  if (tong <= 0 || con * 2 <= tong) return { loi: `Chỉ bảo lưu khi còn trên 50% liệu trình chưa dùng (thẻ còn ${con}/${tong} buổi).` };
+  const { data: ch } = await db.from("cau_hinh").select("gia_tri").eq("khoa", "the.bao_luu_ngay").maybeSingle();
+  const ngay = Number(ch?.gia_tri ?? 90) || 90, tu = homNayHCM(), het = new Date(Date.parse(`${tu}T00:00:00Z`) + ngay * 86400000).toISOString().slice(0, 10);
+  const { error } = await db.from("the_bao_luu").insert({ the_id: theId, khach_id: the.khach_id, chi_nhanh_id: the.chi_nhanh_id, tu_ngay: tu, het_han: het, ly_do: lyDo, buoi_con_luc_bao_luu: con, buoi_tong: tong, nguoi_id: nd.nhanVienId });
+  if (error) return { loi: thongBaoLoi(error) };
+  const { error: e2 } = await db.from("the_khach").update({ trang_thai: "khoa" }).eq("id", theId).eq("trang_thai", "hoat_dong");
+  if (!e2) await db.from("the_so_cai").insert({ the_id: theId, loai: "khoa", so_buoi: 0, so_tien: 0, ghi_chu: `Bảo lưu liệu trình ${ngay} ngày (đến ${het}): ${lyDo}`, nguoi_id: nd.nhanVienId });
+  lamMoi(theId); revalidatePath(`/khach-hang/${the.khach_id}`);
+  return e2 ? { loi: thongBaoLoi(e2) } : { ok: true };
+}
+
+/** Kết thúc bảo lưu (khách quay lại): mở khoá thẻ. */
+export async function ketThucBaoLuuThe(fd: FormData): Promise<KQ> {
+  const nd = await kiemQuyen("the.dieuchinh");
+  if (!nd) return { loi: KHONG_DU_QUYEN };
+  const theId = chuoi(fd, "the_id"), lyDo = chuoi(fd, "ly_do").trim() || "Khách quay lại dùng liệu trình";
+  const db = sb();
+  const { data: bl } = await db.from("the_bao_luu").select("id, chi_nhanh_id, khach_id, ket_thuc_luc").eq("the_id", theId).maybeSingle();
+  if (!bl || (nd.chiNhanhId && bl.chi_nhanh_id !== nd.chiNhanhId)) return { loi: "Thẻ này chưa bảo lưu." };
+  if (bl.ket_thuc_luc) return { loi: "Bảo lưu đã kết thúc rồi." };
+  const { error } = await db.from("the_bao_luu").update({ ket_thuc_luc: new Date().toISOString(), ket_thuc_ly_do: lyDo.slice(0, 300) }).eq("id", bl.id);
+  if (error) return { loi: thongBaoLoi(error) };
+  const { error: e2 } = await db.from("the_khach").update({ trang_thai: "hoat_dong" }).eq("id", theId).eq("trang_thai", "khoa");
+  if (!e2) await db.from("the_so_cai").insert({ the_id: theId, loai: "mo_khoa", so_buoi: 0, so_tien: 0, ghi_chu: `Hết bảo lưu: ${lyDo}`, nguoi_id: nd.nhanVienId });
+  lamMoi(theId); revalidatePath(`/khach-hang/${bl.khach_id}`);
+  return e2 ? { loi: thongBaoLoi(e2) } : { ok: true };
+}

@@ -13,12 +13,23 @@ export async function themCanhBaoQuyDinh(nd: CoQuyen & { chiNhanhId: string | nu
   const xemLich = coQuyen(nd, "lich.xem");
   if (!xemTien && !xemLich) return;
   const qd = await docQuyDinh();
-  const [vp, noRows, lichHomNay] = await Promise.all([
+  const [vp, noRows, lichHomNay, bluu, lichMuon] = await Promise.all([
     xemTien ? Promise.resolve(db.rpc("dem_vi_pham_quy_dinh", { p_cn: cn ?? undefined, p_tu: congNgay(homNay, -14), p_pct: qd.traTruocPct })).then((r) => (r.data ?? {}) as { don_thieu_tra_truoc?: number; don_duoi_gia_toi_thieu?: number }) : null,
     // Chỉ lấy hoá đơn nợ đã quá hạn từ mốc nhóm 3 trở lên (hạn + mốc): ít dòng, đủ để đếm khách nhóm 3–4.
     xemTien ? (() => { let q = db.from("hoa_don").select("khach_id, ngay_hd, con_no").eq("trang_thai", "hoan_thanh").gt("con_no", 0).lte("ngay_hd", congNgay(homNay, -(qd.hanNoNgay + 1))).not("khach_id", "is", null).limit(1000); if (cn) q = q.eq("chi_nhanh_id", cn); return q; })() : null,
     xemLich ? (() => { let q = db.from("lich_hen").select("khach_id").gte("bat_dau", new Date(`${homNay}T00:00:00+07:00`).toISOString()).lt("bat_dau", new Date(`${congNgay(homNay, 1)}T00:00:00+07:00`).toISOString()).is("huy_luc", null).eq("la_lich_su", false).limit(500); if (cn) q = q.eq("chi_nhanh_id", cn); return q; })() : null,
+    // Bảo lưu liệu trình còn mở, hạn trong 14 ngày tới hoặc đã quá hạn (không tự huỷ thẻ: quản lý quyết định).
+    xemLich || xemTien ? (() => { let q = db.from("the_bao_luu").select("the_id, khach_id, het_han").is("ket_thuc_luc", null).lte("het_han", congNgay(homNay, Math.max(...qd.baoLuuNhacNgay, 14))).limit(300); if (cn) q = q.eq("chi_nhanh_id", cn); return q; })() : null,
+    // Giữ lịch: khách chưa check-in quá N phút so với giờ hẹn hôm nay (chỉ cảnh báo, KHÔNG tự huỷ lịch).
+    xemLich ? (() => { let q = db.from("lich_hen").select("id", { count: "exact", head: true }).in("trang_thai", ["chua_xac_nhan", "da_xac_nhan"]).is("checkin_luc", null).is("huy_luc", null).eq("la_lich_su", false)
+      .gte("bat_dau", new Date(`${homNay}T00:00:00+07:00`).toISOString()).lt("bat_dau", new Date(Date.now() - qd.giuLichPhut * 60000).toISOString()); if (cn) q = q.eq("chi_nhanh_id", cn); return q; })() : null,
   ]);
+  if ((lichMuon?.count ?? 0) > 0) ra.push({ ma: "qdmuon", nhan: `${lichMuon!.count} lịch hôm nay khách chưa đến quá ${qd.giuLichPhut} phút (cân nhắc nhả lịch cho khách khác, không tự huỷ)`, href: `/lich-hen?tu=${homNay}&den=${homNay}` });
+  if (bluu?.data?.length) {
+    const quaHan = bluu.data.filter((b) => (b.het_han as string) < homNay).length, sapHet = bluu.data.length - quaHan;
+    if (sapHet > 0) ra.push({ ma: "bluu", nhan: `${sapHet} thẻ bảo lưu sắp hết hạn (trong ${Math.max(...qd.baoLuuNhacNgay)} ngày): gọi khách quay lại`, href: "/the" });
+    if (quaHan > 0) ra.push({ ma: "bluu", nhan: `${quaHan} thẻ bảo lưu đã QUÁ hạn ${qd.baoLuuNgay} ngày: quản lý quyết định huỷ thẻ (không hoàn tiền) hoặc cho khách quay lại`, href: "/the" });
+  }
   if (noRows?.data?.length) {
     const theoKhach = new Map<string, { ngayHd: string; conNo: number }[]>();
     for (const r of noRows.data) theoKhach.set(r.khach_id as string, [...(theoKhach.get(r.khach_id as string) ?? []), { ngayHd: r.ngay_hd as string, conNo: Number(r.con_no) }]);

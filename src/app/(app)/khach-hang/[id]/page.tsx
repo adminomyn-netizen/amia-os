@@ -41,11 +41,12 @@ import { luuPhieuTuVan } from "../tu-van/actions";
 import { luuDanhGiaSauDieuTri } from "../../hoa-don/sau-dieu-tri-actions";
 import { KET_QUA_DG, LY_DO_KHONG_HAI_LONG, truongSauDieuTri } from "@/lib/sau-dieu-tri";
 import { nhanHang, nhanTrangThaiGoi } from "@/lib/cham-soc-hang-doi";
-import { danhDauMat, luuGhiChu, suaGhiChu, suaGhiChuChung, luuSucKhoeKhach, luuKhach, luuNguoiThan, suaDiemKhach, xoaKhach, xoaNguoiThan } from "../actions";
+import { danhDauMat, luuGhiChu, suaGhiChu, suaGhiChuChung, luuSucKhoeKhach, xuLyPhieuCoc, luuKhach, luuNguoiThan, suaDiemKhach, xoaKhach, xoaNguoiThan } from "../actions";
 import { luaChonNhanVien, tenGonNv } from "@/lib/lua-chon-nhan-vien";
 import { moTaLapNhac } from "@/lib/nhac-cham-soc";
 import { docQuyDinh } from "@/lib/quy-dinh";
-import { nhomNoKhach, VIEC_NHOM_NO } from "@/lib/quy-dinh-tinh";
+import { nhomNoKhach, TEN_TT_COC, VIEC_NHOM_NO } from "@/lib/quy-dinh-tinh";
+import { layPhieuCocKhach } from "@/lib/phieu-coc";
 import { dichVuChoNhac } from "@/lib/nhac-cham-soc-may-chu";
 import { HopTaoNhac } from "@/components/khach/HopTaoNhac";
 import { NutTrangThaiNhac } from "@/components/khach/NutTrangThaiNhac";
@@ -117,6 +118,7 @@ export default async function HoSoKhach({ params, searchParams }: { params: Prom
   const tongNo = (no ?? []).reduce((s, r) => s + Number(r.con_no), 0);
   // Nhóm nợ 1–4 (BẢN CHỐT 02/12/2026): nhóm 2 trở lên hiện đỏ trên đầu hồ sơ; nhóm 3+ khoá đặt lịch mới khi công tắc bật.
   const qdNo = await docQuyDinh();
+  const phieuCoc = await layPhieuCocKhach(id, homNayHCM());
   const noNhom = nhomNoKhach((no ?? []).map((r) => ({ ngayHd: r.ngay_hd as string, conNo: Number(r.con_no) })), qdNo.hanNoNgay, homNayHCM(), qdNo.mocNo);
   const tt = TRANG_THAI_KHACH[k.trang_thai ?? "lead"];
   const sua = coQuyen(nd, "khach.sua");
@@ -606,6 +608,21 @@ export default async function HoSoKhach({ params, searchParams }: { params: Prom
           </div>
           <p className="mt-0.5 whitespace-pre-line text-muc-2 [overflow-wrap:anywhere]">{k.ghi_chu || <span className="text-muc-3">Chưa có ghi chú.</span>}</p>
         </div>
+        {phieuCoc.length > 0 && (
+          <div className="mt-3 rounded-nho border border-vien px-3 py-2 text-[13px]" aria-label="Phiếu cọc">
+            <span className="font-medium text-muc">Phiếu cọc <span className="font-normal text-muc-3">· tất toán tối đa {qdNo.cocTatToanNgay} ngày kể từ ngày cọc</span></span>
+            <ul className="mt-1 space-y-1">
+              {phieuCoc.map((c) => (
+                <li key={c.id} className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-muc-2">{tienVN(c.soTien)} · cọc {ngayVN(c.ngayCoc)} · hạn {ngayVN(c.hanTatToan)}{c.tt === "dang_giu" ? ` (còn ${Math.max(0, c.conNgay)} ngày)` : ""} · {c.lichBatDau ? `lịch ${ngayVN(c.lichBatDau.slice(0, 10))}` : "chưa có lịch hẹn"}</span>
+                  <span className="flex items-center gap-2"><NhanTrangThai kieu={c.tt === "da_tat_toan" ? "tot" : c.tt === "cho_xu_ly" ? "loi" : c.tt === "dang_giu" ? "cho" : "tram"}>{TEN_TT_COC[c.tt]}</NhanTrangThai>
+                    {sua && (c.tt === "dang_giu" || c.tt === "cho_xu_ly") && <NutHop kieu="chu" nhan="Bảo lưu" tieuDe="Bảo lưu cọc" moTa={`Khách chưa dùng nhưng muốn đổi lịch (có xác nhận): bảo lưu tối đa ${qdNo.cocBaoLuuNgay} ngày, quá hạn thì cọc mất hiệu lực.`} truong={[{ ten: "ly_do", nhan: "Lý do / xác nhận của khách", loai: "nhieu_dong", rong: true, batBuoc: true }]} an={{ id: c.id, viec: "bao_luu" }} nhanLuu="Bảo lưu" action={xuLyPhieuCoc} />}
+                    {sua && c.tt !== "da_tat_toan" && c.tt !== "het_hieu_luc" && <NutHop kieu="chu" nhan="Huỷ cọc" tieuDe="Huỷ phiếu cọc" moTa="Chỉ ghi nhận phiếu theo dõi. Hoàn hay giữ tiền cọc làm theo quy định PL11 (trừ ở thẻ tiền)." truong={[{ ten: "ly_do", nhan: "Lý do", loai: "nhieu_dong", rong: true, batBuoc: true }]} an={{ id: c.id, viec: "huy" }} nhanLuu="Huỷ phiếu" action={xuLyPhieuCoc} />}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {(xemSucKhoe || sua) && (
           <div className="mt-3 rounded-nho border border-vien px-3 py-2 text-[13px]" aria-label="Hồ sơ sức khỏe">
             <div className="flex items-center justify-between gap-3">

@@ -12,6 +12,7 @@ import { cauHinhDiem } from "@/lib/diem-thuong";
 import { guiChoNhanVien } from "@/lib/push";
 import { tenGonNv } from "@/lib/ten-nv";
 import { docQuyDinh, duocBoQuaChan } from "@/lib/quy-dinh";
+import { lichSapToiCuaKhach, taoPhieuCocSauChot } from "@/lib/phieu-coc";
 import { duoiGiaToiThieu, kiemTraTraTruoc } from "@/lib/quy-dinh-tinh";
 import { chuanMaVoucher, dsVoucherThuNgan, giamTheoDong, timVoucher, type VoucherTim } from "@/lib/voucher";
 
@@ -145,12 +146,12 @@ export async function chotDonBanHang(json: string): Promise<KQ> {
   const idsSp = don.dong.filter((d) => d.loai === "san_pham").map((d) => d.ref);
   const [dv, goi, sp] = await Promise.all([
     idsDv.length ? db.from("dich_vu").select("id, ten, gia, hoat_dong, cho_sua_gia, gia_toi_thieu, chong_chi_dinh_thai").in("id", idsDv) : Promise.resolve({ data: [] }),
-    idsGoi.length ? db.from("goi_the").select("id, ten, gia, hoat_dong, cho_sua_gia, loai, gia_toi_thieu").in("id", idsGoi) : Promise.resolve({ data: [] }),
+    idsGoi.length ? db.from("goi_the").select("id, ten, gia, hoat_dong, cho_sua_gia, loai, gia_toi_thieu, la_coc").in("id", idsGoi) : Promise.resolve({ data: [] }),
     idsSp.length ? db.from("san_pham").select("id, ten, gia_ban, hoat_dong, ban_le, cho_sua_gia").in("id", idsSp) : Promise.resolve({ data: [] }),
   ]);
-  const gia = new Map<string, { ten: string; gia: number; ok: boolean; choSuaGia: boolean; theTien?: boolean; min?: number | null; thai?: boolean }>();
+  const gia = new Map<string, { ten: string; gia: number; ok: boolean; choSuaGia: boolean; theTien?: boolean; min?: number | null; thai?: boolean; coc?: boolean }>();
   for (const x of dv.data ?? []) gia.set(`dich_vu:${x.id}`, { ten: x.ten, gia: x.gia, ok: x.hoat_dong, choSuaGia: x.cho_sua_gia, min: x.gia_toi_thieu, thai: x.chong_chi_dinh_thai });
-  for (const x of goi.data ?? []) gia.set(`goi_the:${x.id}`, { ten: x.ten, gia: x.gia, ok: x.hoat_dong, choSuaGia: x.cho_sua_gia, theTien: x.loai === "tien", min: x.gia_toi_thieu });
+  for (const x of goi.data ?? []) gia.set(`goi_the:${x.id}`, { ten: x.ten, gia: x.gia, ok: x.hoat_dong, choSuaGia: x.cho_sua_gia, theTien: x.loai === "tien", min: x.gia_toi_thieu, coc: x.la_coc });
   for (const x of sp.data ?? []) gia.set(`san_pham:${x.id}`, { ten: x.ten, gia: x.gia_ban, ok: x.hoat_dong && x.ban_le, choSuaGia: x.cho_sua_gia });
   // Đơn giá từng dòng: giá danh mục, hoặc giá thu ngân sửa khi mục bật "Sửa giá khi thanh toán" (kiểm lại cờ ở đây, không tin trình duyệt).
   const donGia: number[] = [];
@@ -269,6 +270,10 @@ export async function chotDonBanHang(json: string): Promise<KQ> {
     if (qd.chanDuoiGiaToiThieu) {
       const thap = don.dong.map((d, i) => ({ d, m: gia.get(`${d.loai}:${d.ref}`)!, g: donGia[i] })).filter((x) => duoiGiaToiThieu({ donGia: x.g, soLuong: x.d.sl, giam: x.d.giam, giaToiThieu: x.m.min })).map((x) => x.m.ten);
       if (thap.length) return { loi: `Bán dưới giá tối thiểu: ${[...new Set(thap)].join(", ")}. Muốn bán dưới thì xin giá ngoại lệ (trưởng phòng / quản lý duyệt).` };
+    }
+    // Cọc (PL11): chỉ nhận cọc khi khách đã có lịch hẹn cụ thể. Công tắc coc.chan_khi_khong_lich (mặc định 0 = vẫn bán, phiếu cọc báo "chưa có lịch" cho tư vấn viên).
+    if (qd.chanCocKhongLich && don.khachId && don.dong.some((d) => gia.get(`${d.loai}:${d.ref}`)?.coc)) {
+      if (!(await lichSapToiCuaKhach(don.khachId))) return { loi: "Chỉ nhận cọc khi khách đã có lịch hẹn cụ thể. Đặt lịch cho khách (Lịch hẹn) rồi bán lại phiếu cọc." };
     }
     // Hồ sơ sức khoẻ (bước 3): chưa khai thì không chốt dịch vụ / gói; khách mang thai thì không chốt dịch vụ có chống chỉ định.
     const coDichVu = don.dong.some((d) => d.loai === "dich_vu" || d.loai === "goi_the");
@@ -403,6 +408,11 @@ export async function chotDonBanHang(json: string): Promise<KQ> {
   if (!lui.lui && don.khachId && don.dong.some((d) => d.loai === "goi_the")) {
     const { data: tm } = await db.from("the_khach").select("id").in("hoa_don_dong_id", idDong);
     if (tm?.length) theMoi = { khachId: don.khachId, ids: tm.map((t) => t.id) };
+  }
+  // Phiếu cọc theo dõi hạn tất toán (0371): chỉ cho đơn mới bán hôm nay; lỗi không ảnh hưởng đơn đã chốt.
+  if (!lui.lui && !suaCu && don.khachId) {
+    const dongCoc = don.dong.map((d, i) => ({ d, i })).filter(({ d }) => gia.get(`${d.loai}:${d.ref}`)?.coc).map(({ d, i }) => ({ dongId: idDong[i], soTien: donGia[i] * d.sl - d.giam, tuVanId: d.nv?.tu_van?.[0]?.id ?? null }));
+    if (dongCoc.length) await taoPhieuCocSauChot({ hoaDonId: h.id, khachId: don.khachId, chiNhanhId: don.chiNhanhId, nguoiId: nd.nhanVienId, ngay: ngayDon, dong: dongCoc, qd: await docQuyDinh() }).catch(() => undefined);
   }
   return { ok: true, id: h.id, ma, ...(guiCv ? { guiCv } : {}), ...(theMoi ? { theMoi } : {}) };
 }

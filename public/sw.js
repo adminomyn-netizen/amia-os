@@ -4,7 +4,7 @@
  *   Bật navigationPreload: trình duyệt gửi yêu cầu trang NGAY, song song với lúc khởi động service worker (trước đây phải chờ worker
  *   dậy rồi mới fetch → chậm thêm ~0,2–1 s mỗi lần mở trang).
  * - API, hành động máy chủ, mọi yêu cầu không phải GET: không đụng tới. */
-const BO_NHO = "amia-os-v3";
+const BO_NHO = "amia-os-v4";
 const DU_PHONG = "/offline.html";
 
 self.addEventListener("install", (e) => {
@@ -23,8 +23,12 @@ self.addEventListener("fetch", (e) => {
   if (u.origin !== location.origin || u.pathname.startsWith("/api/")) return;
   if (r.mode === "navigate") {
     e.respondWith((async () => {
-      try { return (await e.preloadResponse) || (await fetch(r)); }
-      catch { return (await caches.match(DU_PHONG)) || Response.error(); }
+      // Mạng chớp hoặc máy chủ đang khởi động lại lúc cập nhật bản mới (vài giây): thử lại 2 lần trước khi hiện trang "Mất kết nối".
+      for (let i = 0; i < 3; i++) {
+        try { return (i === 0 && (await e.preloadResponse)) || (await fetch(r)); }
+        catch { if (i < 2) await new Promise((x) => setTimeout(x, 1500)); }
+      }
+      return (await caches.match(DU_PHONG)) || Response.error();
     })());
     return;
   }

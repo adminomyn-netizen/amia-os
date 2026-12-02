@@ -17,7 +17,7 @@ export async function GET(req: Request) {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet("Doanh số theo ngày");
   ws.columns = [
-    { header: "Ngày", key: "ngay", width: 12 }, { header: "Đơn mới", key: "so_don", width: 10 }, { header: "Doanh thu", key: "doanh_thu", width: 16 }, { header: "Thu đơn mới", key: "thu_don_moi", width: 16 },
+    { header: "Ngày", key: "ngay", width: 12 }, { header: "Đơn mới", key: "so_don", width: 10 }, { header: "Doanh số", key: "doanh_thu", width: 16 }, { header: "Thu đơn mới", key: "thu_don_moi", width: 16 },
     { header: "Thu nợ cũ", key: "thu_no_cu", width: 16 }, { header: "Thực thu", key: "thuc_thu", width: 16 }, { header: "Tiền mặt", key: "tien_mat", width: 16 }, { header: "Chuyển khoản", key: "chuyen_khoan", width: 16 },
     { header: "Quẹt thẻ", key: "quet_the", width: 16 },
     { header: "Momo", key: "momo", width: 14 }, { header: "VNPay", key: "vnpay", width: 14 }, { header: "Shopee Pay", key: "shopee", width: 14 }, { header: "GrabPay", key: "grab", width: 14 }, { header: "Ví điện tử khác", key: "vi_khac", width: 16 },

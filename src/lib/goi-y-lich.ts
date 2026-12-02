@@ -22,6 +22,19 @@ export async function docGoiYLich(l: LocGoiY): Promise<DongGoiYLich[]> {
   return (data ?? []) as unknown as DongGoiYLich[];
 }
 
+/** Khách có thẻ liệu trình còn buổi + còn hạn mà đã quá `ngay` ngày chưa tới, chưa có lịch sắp tới (migration 0373): MỖI KHÁCH MỘT DÒNG. */
+export type DongTheConBuoi = {
+  tong: number; khach_id: string; ma: string; ho_ten: string; dien_thoai: string; chi_nhanh_id: string | null; so_the: number; ma_the: string; ten_goi: string; so_buoi_con: number;
+  han_dung: string | null; lan_cuoi: string; so_ngay_chua_qua: number; trang_thai: string | null; ghi_chu: string | null; nhac_id: string | null;
+};
+export async function docKhachTheConBuoi(p: { cn?: string | null; ngay?: number; tre?: number; tt?: string }): Promise<DongTheConBuoi[]> {
+  const { data, error } = await sb().rpc("ds_khach_the_con_buoi", {
+    ...(p.cn ? { p_cn: p.cn } : {}), p_ngay: p.ngay ?? 7, p_tre: p.tre ?? 60, p_tt: p.tt ?? "can", p_gioi_han: 2000,
+  });
+  if (error) { console.error("[ds_khach_the_con_buoi]", error.message); throw new Error("Không đọc được danh sách khách còn buổi thẻ, thử lại."); }
+  return (data ?? []) as unknown as DongTheConBuoi[];
+}
+
 /** Số khách đến hạn hôm nay hoặc đã quá hạn mà chưa xử lý (cho cảnh báo / nút ở trang Lịch hẹn). Lỗi thì trả 0, không làm vỡ trang. */
 export async function demGoiYLichDenHan(cn: string | null): Promise<number> {
   try { return Number((await docGoiYLich({ cn, baoTruoc: 0, gioiHan: 1 }))[0]?.tong ?? 0); } catch { return 0; }

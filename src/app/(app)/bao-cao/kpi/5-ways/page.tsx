@@ -20,7 +20,7 @@ const BO: { ten: Bo; mo: string }[] = [
 const o = (k: { thuc: number | null; chiTieu: number | null }, donVi: string) => (
   <div className="tabular-nums">
     <div className="text-[15px] font-semibold text-muc">{gonSo(k.thuc, donVi)}</div>
-    <div className="text-[12px] text-muc-3">{k.chiTieu != null ? <>chỉ tiêu {gonSo(k.chiTieu, donVi)}{k.thuc != null && k.chiTieu > 0 ? <> · {pct(k.thuc / k.chiTieu)}</> : null}</> : "chưa có chỉ tiêu"}</div>
+    <div className="text-[12px] text-muc-3">{k.chiTieu != null ? <>mốc tham khảo {gonSo(k.chiTieu, donVi)}{k.thuc != null && k.chiTieu > 0 ? <> · {pct(k.thuc / k.chiTieu)}</> : null}</> : "chưa có mốc"}</div>
   </div>
 );
 
@@ -94,7 +94,7 @@ export default async function Trang5Ways({ searchParams }: { searchParams: Promi
           </ul>
         </The>
       </div>
-      <p className="mt-3 text-[12px] text-muc-3">Chỉ tiêu lấy từ slide “Định hướng phát triển 2026” (mục tiêu AVI). Chỉ tiêu cả năm chia theo mùa như chỉ tiêu doanh số tháng (Tết cao, tháng 2 thấp). Chỉ báo trong phần mềm.</p>
+      <p className="mt-3 text-[12px] text-muc-3">Mốc của bốn đòn bẩy chỉ để tham khảo, lấy từ slide “Định hướng phát triển 2026” (mục tiêu AVI); chỉ tiêu doanh số tháng mới là chỉ tiêu chính thức. Chỉ tiêu cả năm chia theo mùa như chỉ tiêu doanh số tháng (Tết cao, tháng 2 thấp). Chỉ báo trong phần mềm.</p>
     </div>
   );
 }

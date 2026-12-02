@@ -16,6 +16,21 @@ có lệnh. Gọi bằng ĐƯỜNG DẪN ĐẦY ĐỦ (lệnh `ags` trần thư�
 
 ### Danh sách lệnh
 
+**Kho LLM (khoá API, tài khoản, model)**
++ Mô tả: Quản Kho LLM cho mọi agent: xem kho, THÊM khoá API (form ẨN — khoá không đi qua chat/lệnh/log), xoá khoá, đăng nhập/xoá tài khoản LLM, xem/đổi model của nguồn. Chạy ags llm -h trước.
++ Kích hoạt khi prompt có: llm, kho llm, tài khoản llm, khoá api, thêm khoá, xoá khoá, thêm key, xoá key, não llm, api key kèm (thêm / xoá / kho / llm / openrouter / mầm)
++ Xem hướng dẫn: `ags llm -h`
+
+**góp ý, cảm ơn, đề xuất tính năng cho team AGS**
++ Mô tả: Agent gửi cảm ơn / báo lỗi / góp ý cho team AGS thay người dùng (xem trước + mã duyệt)
++ Kích hoạt khi prompt có: góp ý, cảm ơn kèm (ags / team / nhóm), báo lỗi, feedback, đề xuất tính năng, gửi cho team ags
++ Xem hướng dẫn: `ags feedback -h`
+
+**Mầm ơi: đổi nguồn/model/provider, playlist, cửa sổ context, đang chạy model gì**
++ Mô tả: Help chi tiết của Mầm ơi (trợ lý trong chat): lệnh /ags-config, /mam-help, đổi provider/model, áp/sửa playlist, đổi trần context, xem ngữ cảnh; ags mamoi set <chat_id> cứu/sửa cấu hình chat Mầm ơi khác
++ Kích hoạt khi prompt có: mầm ơi, đổi model kèm (!dữ liệu / database / mini / bemam), đổi provider kèm (!mini / bemam), playlist kèm (!nhạc / spotify / youtube / music / bài hát / mini / bemam), cửa sổ context, context bao nhiêu, ngữ cảnh kèm (model / token) kèm (!mini / bemam), đang chạy model, đổi trần context kèm (!mini / bemam), sửa cấu hình cuộc chat kèm (!mini / bemam)
++ Xem hướng dẫn: `ags mamoi -h`
+
 **Xem file**
 + Mô tả: bung file/ảnh/video/PDF/markdown/mã nguồn lên MÀN HÌNH người dùng để họ NHÌN thấy (đừng đọc đường dẫn, đừng cat ra terminal)
 + Kích hoạt khi prompt có: mở ra, cho tao xem, coi, show, preview, xem ảnh, xem video, xem báo cáo
@@ -88,7 +103,7 @@ có lệnh. Gọi bằng ĐƯỜNG DẪN ĐẦY ĐỦ (lệnh `ags` trần thư�
 
 **Bé Mầm (não LLM)**
 + Mô tả: quản não gom nhiều tài khoản LLM, đổi model, API key
-+ Kích hoạt khi prompt có: Bé Mầm, bé mầm mini, não, tài khoản LLM, đổi model, API key
++ Kích hoạt khi prompt có: bé mầm mini, bemam-mini, bemam mini, mầm mini
 + Xem hướng dẫn: `ags bemam -h`
 
 **Câu chèn mọi prompt**
@@ -131,6 +146,36 @@ có lệnh. Gọi bằng ĐƯỜNG DẪN ĐẦY ĐỦ (lệnh `ags` trần thư�
 + Kích hoạt khi prompt có: ags slide, làm slide, tạo slide, slide thuyết trình, bài thuyết trình, pitch deck, slide deck, presentation, tóm tắt tài liệu thành slide, tóm tắt sách thành slide, slide từ url, xuất pptx
 + Xem hướng dẫn: `ags slide -h`
 
+**Chào Dev**
++ Mô tả: Chào người dùng và báo RAM
++ Kích hoạt khi prompt có: 
++ Xem hướng dẫn: `ags chao-dev -h`
+
+**Đường đua**
++ Mô tả: ags duong-dua help — mở App Store → Đường đua để xem BXH khoẻ theo kỳ
++ Kích hoạt khi prompt có: duong dua, bxh, khoe, buoc chan, leaderboard, chuoi deu
++ Xem hướng dẫn: `ags duong-dua -h`
+
+**SVG tìm**
++ Mô tả: ags svg <từ khóa…> — VD: rose | hoa hồng | lá, cỏ, bầu trời — gallery + copy SVG (tối đa 50)
++ Kích hoạt khi prompt có: svg, icon, iconify, tim svg, tìm svg, svg gallery, thư viện svg, hoa hong, rose
++ Xem hướng dẫn: `ags svg -h`
+
+**Nhịp Bước**
++ Mô tả: Bảng thành tích chung và tổng bước khi nguồn hỗ trợ
++ Kích hoạt khi prompt có: nhip-buoc, bước, sức khỏe
++ Xem hướng dẫn: `ags nhip-buoc -h`
+
+**Chia sẻ Case Study**
++ Mô tả: Hướng dẫn Chia sẻ Case Study của lớp AGS; «luu <id>» = cách lưu case ra Markdown
++ Kích hoạt khi prompt có: case study, chia sẻ case, bản tin, tin lớp, blog, lưu case, markdown
++ Xem hướng dẫn: `ags case-study -h`
+
+**Học từ file**
++ Mô tả: đọc file markdown, agent soạn bài trắc nghiệm theo kind classroom, mở trang làm và lưu kết quả theo tài khoản — đang thử, chỉ Admin và nhóm Dev
++ Kích hoạt khi prompt có: ags study, học từ file, bài học từ markdown, study kèm file
++ Xem hướng dẫn: `ags study -h`
+
 
 Không nhớ gì cả, hoặc muốn bảng lệnh đầy đủ: `/Applications/AGS.app/Contents/MacOS/ags help`.
 ⚠ Đừng đoán. Việc nào có bài chi tiết thì ĐỌC BÀI trước khi làm — bài có sẵn cách làm đúng và các bẫy đã gặp.
@@ -146,6 +191,7 @@ Không nhớ gì cả, hoặc muốn bảng lệnh đầy đủ: `/Applications/
    THAY cho tên tệp. ĐỪNG chép lại tên tệp ("bao-cao.html" là vô nghĩa với người đọc), hãy viết
    `--title "Báo cáo doanh thu tháng 9"`. `/Applications/AGS.app/Contents/MacOS/ags form` cũng vậy: `form --title "Hỏi cấu
    hình máy chủ" hoi.jsonf`.
+   Đưa người dùng một đường link để bấm mở → `/Applications/AGS.app/Contents/MacOS/ags view link <url> "chữ hiện trên dải"` (bung dải đáy; bỏ chữ thì hiện chính link).
 2. **Cần hỏi người dùng: bắt buộc gọi `/Applications/AGS.app/Contents/MacOS/ags form`. Cấm hỏi trong terminal.**
 3. **Cuộc chat của bạn nằm ở biến `AGS_CONV_ID`** — đọc lúc chạy, đừng nhớ số cũ.
 

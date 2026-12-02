@@ -22,7 +22,7 @@ for (const n of nv) {
     continue;
   }
   const email = (n.email ?? "").trim().toLowerCase();
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || /@gmai\.com$/.test(email)) { kq.thieuEmail.push(`${n.ho_ten} (${n.vai_tro})${email ? ` email sai: ${email}` : ""}`); continue; }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { kq.thieuEmail.push(`${n.ho_ten} (${n.vai_tro})${email ? ` email sai: ${email}` : ""}`); continue; }
   if (emailDaCo.has(email)) { kq.trungEmail.push(`${n.ho_ten} <${email}>`); continue; }
   kq.tao.push(`${n.ho_ten} <${email}> ${n.vai_tro}`);
   if (THAT) {

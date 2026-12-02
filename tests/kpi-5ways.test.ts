@@ -69,4 +69,8 @@ describe("5 ways: dựng kết quả", () => {
     expect(r.dsThang.moi).toBe(40);
     expect(r.dsThang.moi + r.dsThang.cu).toBe(160);
   });
+  it("khách đến/ngày: tháng đang chạy mới vài ngày thì không báo đỏ", () => {
+    const r = dung5Ways({ dong: dong.map((x) => (x.thang === 12 ? d(12, { khach_den: 10 }) : x)), mtDs: mt, nam: 2026, thang: 12, hom, coChiTieu: true });
+    expect(r.cach.find((c) => c.ma === "khach_den_ngay")!.thang.mau).toBe("vang");
+  });
 });

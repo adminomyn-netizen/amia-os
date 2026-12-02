@@ -93,13 +93,17 @@ export function dung5Ways(o: { dong: DongSql[]; mtDs: Record<number, number>; na
   const ngayNam = tong(Array.from({ length: thang }, (_, i) => (i + 1 === thang ? nq : soNgayThang(nam, i + 1))));
   const tbNam = ngayNam > 0 ? tong(cuoi.map((d) => d.khach_den)) / ngayNam : null;
   const c4 = o.coChiTieu ? ct.khachDenNgay.giaTri : null;
-  const den = (x: number | null) => ({ thuc: x, chiTieu: c4, mau: (x == null || c4 == null ? "chua" : mucBaoDong(x, c4, c4)) as Muc });
+  // Trung bình mỗi ngày dao động mạnh khi mới có vài ngày: tháng đang chạy và chưa đủ 5 ngày thì không báo đỏ (tối đa vàng).
+  const den = (x: number | null, dauThang = false) => {
+    const m: Muc = x == null || c4 == null ? "chua" : mucBaoDong(x, c4, c4);
+    return { thuc: x, chiTieu: c4, mau: dauThang && m === "do" ? ("vang" as Muc) : m };
+  };
 
   const cach: Cach[] = [
     { ma: "khach_moi", stt: 1, bo: "Tiếp thị", ten: "Khách mới", donVi: "khách", thang: cMoi, nam: cMoiNam, nguon: ct.khachMoi.nguon, cach: "Khách có lần đến hoặc mua ĐẦU TIÊN trong đời rơi vào kỳ này. Chỉ tiêu năm chia theo mùa như chỉ tiêu doanh số." },
     { ma: "gia_tri_don", stt: 3, bo: "Tư vấn bán", ten: "Giá trị đơn khách mới", donVi: "đ/khách", thang: gThang, nam: gNam, nguon: ct.giaTriDonMoi.nguon, cach: `Doanh số của khách mới trong tháng đầu chia cho số khách mới có mua. Cần từ ${MAU_TOI_THIEU_DON} khách mới có mua trở lên mới tính, ít hơn thì chưa đủ mẫu.` },
     { ma: "khach_cu_ve", stt: 4, bo: "CSKH", ten: "Khách cũ quay lại", donVi: "khách", thang: cCu, nam: cCuNam, nguon: ct.khachCuVe.nguon, cach: `Khách vắng từ ${NGAY_VANG_KHACH_CU} ngày trở lên (không check-in, không hoá đơn) rồi quay lại trong kỳ.` },
-    { ma: "khach_den_ngay", stt: 5, bo: "CSKH", ten: "Khách đến mỗi ngày", donVi: "khách/ngày", thang: den(tbThang), nam: den(tbNam), nguon: ct.khachDenNgay.nguon, cach: "Mỗi khách mỗi ngày có check-in hoặc hoá đơn tính 1 lượt, chia cho số ngày đã qua." },
+    { ma: "khach_den_ngay", stt: 5, bo: "CSKH", ten: "Khách đến mỗi ngày", donVi: "khách/ngày", thang: den(tbThang, tien < 1 && nq < 5), nam: den(tbNam, tien < 1 && nq < 5), nguon: ct.khachDenNgay.nguon, cach: "Mỗi khách mỗi ngày có check-in hoặc hoá đơn tính 1 lượt, chia cho số ngày đã qua." },
   ];
   const dsChi = mtDs[thang] ?? null;
   // Doanh số tháng lấy đúng số của thanh đầu trang / Chỉ tiêu theo cấp (dsKpi) để các màn không lệch nhau; phần khách mới/cũ chia theo tỷ lệ hoá đơn.

@@ -194,8 +194,19 @@ Excel dự phòng: 81 tệp trong `amia-os/du-phong-salonhero-15-11/excel/` (99M
 | Tồn kho từng SP × cơ sở | 782 cặp | 782 | 0 | 647 khớp; 135 theo luật đã chốt (67 SP đã xoá trên SH, 67 tồn âm trên SH không ghi, 1 quy đổi đơn vị) |
 | Cài đặt hoa hồng | 7 tuỳ chọn | 7 | 0 | khớp từng cái; SH không có hoa hồng riêng theo NV/SP |
 | Cài đặt in hoá đơn + lịch hẹn | 36 ô | 36 | 0 | mặc định AMIA = ô tích SH (A5 / 80mm) |
-| Sổ quỹ (dòng thu chi tay, gộp mã) | 3.228 | 3.227 | 1 | thiếu 1 dòng (mã SH 616168, tiền mặt Vinh) → đang lấy chi tiết để chép |
-| Ảnh đại diện khách | 3.486 | 3.485 tải về máy | 1 | ảnh nằm trên S3 của SalonHero, sắp mất quyền → đã tải về `du-phong-salonhero-15-11/anh-khach/` (264MB); 1 ảnh lỗi |
-| Ảnh liệu trình (album khách) | ? | 259.990 (tới 11/08/2026) | đang soát | đã có ở máy + Lark; đang kiểm ảnh SH chụp sau 11/08 |
+| Sổ quỹ (dòng thu chi tay, gộp mã) | 3.228 | 3.227 | 0 tiền | **xong 09:58**: dòng 616168 (CHI2309191045, 19/09/2023, chi cho phiếu nhập PN1695120303345, tiền mặt Vinh) là **0 đồng** — sổ AMIA không nhận dòng 0đ (luật 0207), số dư quỹ không lệch |
+| Ảnh đại diện khách | 3.484 khách có ảnh | 3.480 trên ổ hosting | 4 | **xong 10:40**: ảnh hiện ở hồ sơ + danh sách (b0c07c1b), ảnh SH kéo về ổ hosting nên SH hết hạn vẫn còn; 4 ảnh SH chết (không tải được); bản dự phòng `du-phong-salonhero-15-11/anh-khach/` |
+| Ảnh liệu trình (album khách) | 304.511 ảnh đã quét | 260.392 trong anh.json | 0 với khách đã quét | **xong 14:28**: thêm 402 ảnh mới (sau 11/08) tải đủ, 0 lỗi → bản gốc `du-phong-salonhero-15-11/anh-lieu-trinh/`, bản 1200px `~/amia-anh-tam/`. Đã quét đủ 824 khách có lịch/hoá đơn từ 01/08 + ~2.200 khách khác; khách không đến từ 01/08 không có ảnh mới (ảnh cũ đã có tới 11/08) |
 | Thẻ: số buổi còn / số dư tiền từng thẻ | 12.788 thẻ | 12.788 | 0 | **xong**: 10.358 thẻ buổi + 2.430 thẻ tiền khớp từng thẻ (thay cho lịch sử trừ buổi, API SH 35s/thẻ) |
 | Đặt lịch online (cài đặt) | 26 | 26 | 3 | 23 khớp. Khác 3: đặt trước SH 30 phút / AMIA 120; số ngày cho đặt SH 8 / AMIA 60; SH đang MỞ web đặt lịch, AMIA đang KHOÁ. Không tự đổi vì là trang công khai → **chờ chị chốt** |
+
+
+### Drive dự phòng Excel (10:00)
+https://drive.google.com/drive/folders/1aX2pE8N1WS1IO5iElwOVVztG7-wJs-J_ (ai có link xem được): DOI-CHIEU-DOT-1.xlsx + đủ 81 Excel — 6 zip `excel-nho-*` (file nhỏ), file lớn chia phần: hd-2022/2023/2024/2025-phan1,2 · nhac-cham-soc-phan1,2 · lh-2023, lh-2024 (giới hạn tải 10MB/tệp).
+
+### ĐỢT 3 (13:45)
+- In hoá đơn A4/A5: lề trái 14mm để máy in quầy không cắt chữ mép trái (chị Thuý báo, d1aea3b7 đã đẩy lên).
+- Ảnh liệu trình: lượt quét cả 13.686 khách chậm (SH ~0,2 khách/giây, treo ở khách 860) → đổi sang quét trước 824 khách có lịch/hoá đơn từ 01/08 (535 khách chưa quét), dự kiến xong ~14:30, rồi tải ảnh mới về máy + ổ ảnh.
+- 14:28 ảnh liệu trình xong (402 ảnh mới, 0 lỗi). Quét lại 24 khách quá giờ: đủ.
+- 14:30 đóng hẳn Đà Lạt (chị Lâm): 3.102 khách + 13 nhân viên + nhắc còn chờ → Vinh; hoá đơn/lịch/thẻ cũ giữ Đà Lạt; DB chặn gắn mới vào chi nhánh ngừng hoạt động (0335). Sao lưu `sao-luu/db-20261115-1429-…`, `…-1430-…`.
+- 14:00 đã đẩy 4 việc lịch hẹn/hoá đơn (số khách, EXION, hoá đơn DV gửi chuyên viên xác nhận, trừ nhiều buổi một thẻ) + lề in trái 14mm.

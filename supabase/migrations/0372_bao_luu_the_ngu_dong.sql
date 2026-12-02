@@ -22,7 +22,8 @@ alter table public.the_bao_luu enable row level security;
 
 -- Khách NGỦ ĐÔNG: đã đủ p_ngay ngày kể từ hoạt động cuối (đơn, lịch hẹn đã qua, hoặc buổi trị liệu cuối), không có lịch hẹn sắp tới, chưa đánh dấu "mất".
 -- Khác mốc 180 ngày "mất khách" của báo cáo KPI (migration 0347): khách ngủ đông vẫn còn trong chăm sóc, chỉ là "nên đánh thức".
-create or replace function public.ds_khach_ngu_dong(p_cn uuid, p_ngay integer default 90, p_gioi_han integer default 500)
+drop function if exists public.ds_khach_ngu_dong(uuid, integer, integer);
+create or replace function public.ds_khach_ngu_dong(p_cn uuid default null, p_ngay integer default 90, p_gioi_han integer default 500)
 returns table (khach_id uuid, ma text, ho_ten text, nguoi_phu_trach_id uuid, cuoi date, so_ngay integer)
 language sql stable set search_path = public, pg_temp as $$
   select k.id, k.ma, k.ho_ten, k.nguoi_phu_trach_id, m.cuoi, (public.hom_nay() - m.cuoi)::integer

@@ -6,6 +6,7 @@ import { coQuyen, duocKetThucBuoi } from "@/lib/quyen";
 import { sb, thongBaoLoi, tuyChon } from "@/lib/db";
 import { bat, chuoi } from "@/lib/form";
 import { homNayHCM } from "@/lib/dinh-dang";
+import { docQuyDinh } from "@/lib/quy-dinh";
 import { docBuoiCho, docQuyTrinh, type BuoiCho, type QuyTrinhKhach } from "@/lib/buoi-cho-lam";
 import { docHenKeTiep, docNguoiBuoi, docThamSo, ghiHenKeTiep, taoPhieuBuoi, theTrongPhamVi, type PhieuBuoi } from "@/lib/buoi-thuc-hien";
 import { guiChoNhanVien } from "@/lib/push";
@@ -369,6 +370,17 @@ async function xongBuoiChoLoi(fd: FormData): Promise<KQXong> {
   const hen = docHenKeTiep(fd, homNayHCM());
   if ("loi" in hen) return { loi: hen.loi };
   const db = sb();
+  // Đặc tả CRM 02/12/2026 (bước 7): check-out phải có ảnh buổi hôm nay và lịch buổi kế. Công tắc buoi.chan_ket_thuc_thieu_anh_lich (mặc định 0 = không chặn).
+  // Khi bật: thiếu một trong hai thì phải ghi lý do trong ô Ghi chú (từ 10 ký tự); lý do được lưu cùng buổi để quản lý xem lại.
+  if ((await docQuyDinh()).chanKetThucThieuAnhLich && chuoi(fd, "ghi_chu").trim().length < 10) {
+    const hom = homNayHCM();
+    const [{ count: soAnh }, { count: soLich }] = await Promise.all([
+      db.from("khach_anh").select("id", { count: "exact", head: true }).eq("khach_id", l.khach_id).eq("ngay_chup", hom),
+      hen.co ? Promise.resolve({ count: 1 }) : db.from("lich_hen").select("id", { count: "exact", head: true }).eq("khach_id", l.khach_id).gte("bat_dau", new Date().toISOString()).is("huy_luc", null).eq("la_lich_su", false),
+    ]);
+    const thieuGi = [(soAnh ?? 0) === 0 ? "ảnh buổi hôm nay" : "", (soLich ?? 0) === 0 ? "lịch hẹn buổi kế tiếp" : ""].filter(Boolean);
+    if (thieuGi.length) return { loi: `Khách chưa có ${thieuGi.join(" và ")}. Bổ sung rồi bấm Kết thúc lại; nếu thật sự chưa có thì ghi lý do vào ô Ghi chú (từ 10 ký tự).` };
+  }
   // Tiến độ bước đọc TRƯỚC khi đóng lượt (sau đó lượt không còn mở) — chỉ khi cần báo thu ngân.
   // Tiến độ bước luôn đọc (trước đây chỉ khi báo thu ngân): ghi lại để quản lý kiểm ai Kết thúc mà chưa tích đủ bước/vật tư (0339).
   const td = await tienDoKhach(l.chi_nhanh_id, l.khach_id);

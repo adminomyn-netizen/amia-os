@@ -9,6 +9,8 @@ import { Bang } from "@/components/ui/Table";
 import { HangChiSo } from "@/components/ui/HangChiSo";
 import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
 import { NutHop, type Truong } from "@/components/ui/BieuMau";
+import { docQuyDinh } from "@/lib/quy-dinh";
+import { nhomNoTheoQuaHan, TEN_NHOM_NO, VIEC_NHOM_NO, type NhomNo } from "@/lib/quy-dinh-tinh";
 import { capNhatXuLyNo } from "./actions";
 
 /** 6 nhóm tuổi nợ và người phụ trách theo quy trình thu nợ (tuổi nợ tính từ ngày kế tiếp ngày đến hạn). */
@@ -24,8 +26,8 @@ export default async function TrangCongNoKhach() {
   const db = sb(), hom = homNayHCM();
   let q = db.from("hoa_don").select("id, ma, khach_id, chi_nhanh_id, ngay_hd, con_no, tong_phai_thu").eq("trang_thai", "hoan_thanh").gt("con_no", 0).order("ngay_hd").limit(1000);
   if (nd.chiNhanhId) q = q.eq("chi_nhanh_id", nd.chiNhanhId);
-  const [{ data: hd }, { data: xl }, { data: ch }, { data: nv }] = await Promise.all([q, db.from("cong_no_khach_xu_ly").select("*"), db.from("cau_hinh").select("gia_tri").eq("khoa", "no_khach.han_ngay").maybeSingle(), db.from("nhan_vien").select("id, ho_ten, hoat_dong").order("ho_ten")]);
-  const han = Number(ch?.gia_tri ?? 20);
+  const [{ data: hd }, { data: xl }, qd, { data: nv }] = await Promise.all([q, db.from("cong_no_khach_xu_ly").select("*"), docQuyDinh(), db.from("nhan_vien").select("id, ho_ten, hoat_dong").order("ho_ten")]);
+  const han = qd.hanNoNgay;
   const ids = [...new Set((hd ?? []).map((h) => h.khach_id).filter(Boolean))] as string[];
   const { data: khach } = ids.length ? await db.from("khach_hang").select("id, ma, ho_ten").in("id", ids) : { data: [] as { id: string; ma: string; ho_ten: string }[] };
   const tenKhach = new Map((khach ?? []).map((k) => [k.id, k])), xuLy = new Map((xl ?? []).map((x) => [x.hoa_don_id, x])), tenNv = new Map((nv ?? []).map((n) => [n.id, n.ho_ten]));
@@ -34,9 +36,15 @@ export default async function TrangCongNoKhach() {
   const dong = (hd ?? []).map((h) => {
     const denHan = congNgay(h.ngay_hd, han), tuoi = hom > denHan ? Math.round((new Date(`${hom}T00:00:00Z`).getTime() - new Date(`${denHan}T00:00:00Z`).getTime()) / 86400000) : 0;
     const nhom = tuoi === 0 ? NHOM[0] : NHOM.find((n, i) => i > 0 && tuoi <= n.den) ?? NHOM[5];
-    return { ...h, denHan, tuoi, nhom, xl: xuLy.get(h.id) };
+    return { ...h, denHan, tuoi, nhom, nhom4: nhomNoTheoQuaHan(tuoi, qd.mocNo), xl: xuLy.get(h.id) };
   }).sort((a, b) => b.tuoi - a.tuoi);
   const tongTheo = (ma: string) => dong.filter((d) => d.nhom.ma === ma && d.xl?.trang_thai !== "tranh_chap").reduce((s, d) => s + Number(d.con_no), 0);
+  // Nhóm nợ 1–4 theo BẢN CHỐT 02/12/2026 (mục H): không phạt, không lãi; nhóm 3 khoá đặt lịch mới (khi công tắc bật), nhóm 4 chờ xử lý theo hợp đồng công nợ.
+  const tongNhom = (n: NhomNo) => dong.filter((d) => d.nhom4 === n && d.xl?.trang_thai !== "tranh_chap").reduce((s, d) => s + Number(d.con_no), 0);
+  const nhomCuaKhach = new Map<string, NhomNo>();
+  for (const d of dong) if (d.khach_id) nhomCuaKhach.set(d.khach_id, Math.max(nhomCuaKhach.get(d.khach_id) ?? 1, d.nhom4) as NhomNo);
+  const demKhach = (n: NhomNo) => [...nhomCuaKhach.values()].filter((x) => x === n).length;
+  const biKhoa = demKhach(3) + demKhach(4);
   const tranhChap = dong.filter((d) => d.xl?.trang_thai === "tranh_chap");
   const truong: Truong[] = [
     { ten: "trang_thai", nhan: "Trạng thái", loai: "chon", batBuoc: true, luaChon: Object.entries(TT).map(([gia_tri, v]) => ({ gia_tri, nhan: v.ten })) },
@@ -48,6 +56,10 @@ export default async function TrangCongNoKhach() {
       <TieuDeNoi quayLai={{ href: "/tai-chinh", nhan: "Tài chính" }} tieuDe="Công nợ khách hàng" phu={<>Hạn tất toán {han} ngày kể từ ngày hoá đơn (đang chờ xác nhận). Tuổi nợ tính từ ngày kế tiếp ngày đến hạn. Khách khiếu nại thì chuyển “tranh chấp”, không tự xoá hay giảm nợ.</>}>
         <NutXuatExcel loai="cong-no-khach" ten="công nợ khách hàng" />
       </TieuDeNoi>
+      <p className="mb-2 text-[13.5px] font-semibold text-muc-1">Nhóm nợ theo quy định (1–4)</p>
+      <HangChiSo muc={([1, 2, 3, 4] as NhomNo[]).map((n) => ({ nhan: TEN_NHOM_NO[n], so: tienVN(tongNhom(n)), ghiChu: `${demKhach(n)} khách · ${VIEC_NHOM_NO[n]}` }))} />
+      <p className="mt-2 text-[13px] text-muc-3">Nhóm theo hoá đơn nặng nhất của khách. Mốc (ngày quá hạn) sửa ở bảng cấu hình: nhóm 2 từ {qd.mocNo.nhom2} ngày, nhóm 3 từ {qd.mocNo.nhom3} ngày, nhóm 4 từ {qd.mocNo.nhom4} ngày. {biKhoa} khách đang ở nhóm 3–4: khoá đặt lịch mới đang {qd.khoaLichNhom3 ? <b>BẬT</b> : "TẮT (chỉ cảnh báo trên hồ sơ khách)"}.</p>
+      <p className="mb-2 mt-5 text-[13.5px] font-semibold text-muc-1">Tuổi nợ chi tiết</p>
       <HangChiSo muc={NHOM.map((n) => ({ nhan: n.ten, so: tienVN(tongTheo(n.ma)), ghiChu: n.chu }))} />
       {tranhChap.length > 0 && <p className="mt-3 text-[13.5px] text-canh-bao">{tranhChap.length} hoá đơn đang tranh chấp, tổng {tienVN(tranhChap.reduce((s, d) => s + Number(d.con_no), 0))} (không tính vào các nhóm trên).</p>}
       <div className="mt-6" />
@@ -56,7 +68,7 @@ export default async function TrangCongNoKhach() {
           { nhan: "Hoá đơn", chinh: true, hienThi: (r) => <div><Link href={`/hoa-don/${r.id}`} className="text-nhan-dam hover:underline">{r.ma}</Link><div className="text-[12.5px] text-muc-3">{ngayVN(r.ngay_hd)}</div></div> },
           { nhan: "Khách", hienThi: (r) => (r.khach_id ? <Link href={`/khach-hang/${r.khach_id}`} className="text-nhan-dam hover:underline">{tenKhach.get(r.khach_id)?.ho_ten}</Link> : "Khách lẻ") },
           { nhan: "Còn nợ", phai: true, hienThi: (r) => tienVN(r.con_no) },
-          { nhan: "Đến hạn / tuổi nợ", hienThi: (r) => <div>{ngayVN(r.denHan)}<div className={`text-[12.5px] ${r.tuoi > 30 ? "text-canh-bao" : "text-muc-3"}`}>{r.tuoi === 0 ? "Chưa đến hạn" : `Quá ${r.tuoi} ngày · ${r.nhom.ten}`}</div></div> },
+          { nhan: "Đến hạn / tuổi nợ", hienThi: (r) => <div>{ngayVN(r.denHan)}<div className={`text-[12.5px] ${r.tuoi > 30 ? "text-canh-bao" : "text-muc-3"}`}>{r.tuoi === 0 ? "Chưa đến hạn" : `Quá ${r.tuoi} ngày · ${r.nhom.ten}`} · nhóm {r.nhom4}</div></div> },
           { nhan: "Xử lý", hienThi: (r) => (r.xl ? <div><NhanTrangThai kieu={TT[r.xl.trang_thai].kieu}>{TT[r.xl.trang_thai].ten}</NhanTrangThai><div className="mt-1 text-[12.5px] text-muc-3">{r.xl.nguoi_phu_trach_id && `${tenNv.get(r.xl.nguoi_phu_trach_id)} · `}{r.xl.hen_tra && `hẹn ${ngayVN(r.xl.hen_tra)}`}</div>{r.xl.ghi_chu && <div className="text-[12.5px] text-muc-3">{r.xl.ghi_chu}</div>}</div> : <span className="text-[12.5px] text-muc-3">{r.nhom.chu}</span>) },
           { nhan: "", hienThi: (r) => (sua ? <NutHop kieu="chu" nhan="Cập nhật xử lý" tieuDe={`Xử lý nợ ${r.ma}`} truong={truong.map((t) => (t.ten === "nguoi_phu_trach_id" ? { ...t, luaChon: lcNv(r.xl?.nguoi_phu_trach_id) } : t))} action={capNhatXuLyNo} an={{ hoa_don_id: r.id }} giaTri={{ trang_thai: r.xl?.trang_thai ?? "dang_nhac", nguoi_phu_trach_id: r.xl?.nguoi_phu_trach_id ?? "", hen_tra: r.xl?.hen_tra ?? "", ghi_chu: r.xl?.ghi_chu ?? "" }} /> : null) },
         ]} />

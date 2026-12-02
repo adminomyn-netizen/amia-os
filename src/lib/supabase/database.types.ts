@@ -4674,6 +4674,7 @@ export type Database = {
           anh: string | null
           doi_tuong: string
           cho_sua_gia: boolean
+          chong_chi_dinh_thai: boolean
           in_gio_phuc_vu: boolean
           khoang_cach_ngay: number | null
           tai_kham_sau_ngay: number | null
@@ -4702,6 +4703,7 @@ export type Database = {
           anh?: string | null
           doi_tuong?: string
           cho_sua_gia?: boolean
+          chong_chi_dinh_thai?: boolean
           in_gio_phuc_vu?: boolean
           khoang_cach_ngay?: number | null
           tai_kham_sau_ngay?: number | null
@@ -4730,6 +4732,7 @@ export type Database = {
           anh?: string | null
           doi_tuong?: string
           cho_sua_gia?: boolean
+          chong_chi_dinh_thai?: boolean
           in_gio_phuc_vu?: boolean
           khoang_cach_ngay?: number | null
           tai_kham_sau_ngay?: number | null
@@ -15128,6 +15131,7 @@ export type Database = {
         Returns: number
       }
       dem_canh_bao_nhanh: { Args: { p_cn?: string }; Returns: Json }
+      dem_vi_pham_quy_dinh: { Args: { p_cn?: string; p_tu: string; p_pct?: number }; Returns: Json }
       tinh_lai_quy_tt_ngay: { Args: never; Returns: number }
       dem_cham_soc: {
         Args: { p_cn?: string; p_sau_dt?: number }

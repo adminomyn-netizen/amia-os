@@ -10,6 +10,7 @@ import { gioBaThu } from "@/lib/gio-lam-viec";
 import { laKieuLap, ngayLap, thuCuaNgay, TOI_DA_BUOI_LAP, TRANG_THAI_DAT } from "@/lib/lich-hen";
 import { docKhachDiCung, dongKhachDiCung } from "@/lib/lich-hen-nhom";
 import { layWebDatLich } from "@/lib/web-dat-lich";
+import { docQuyDinh, duocBoQuaChan, nhomNoCuaKhach } from "@/lib/quy-dinh";
 import { dongDoiDanhSach, khoaSuaLich, laLoaiLich, laQuanLyLich, quyenSuaLich } from "@/lib/lich-hen-sua";
 
 type KQ = { ok?: true; loi?: string };
@@ -62,6 +63,22 @@ export async function luuLichHen(fd: FormData): Promise<KQ> {
   if (nd.chiNhanhId && !(cu && khoa.khach)) {
     const { data: k } = await db.from("khach_hang").select("chi_nhanh_id").eq("id", khachId).maybeSingle();
     if (!k || k.chi_nhanh_id !== nd.chiNhanhId) return { loi: KHONG_DU_QUYEN };
+  }
+  // Quy định đặc tả CRM 02/12/2026: đặt lịch MỚI cho khách nợ nhóm 3+ (quá hạn từ 8 ngày), hoặc khách đang mang thai với dịch vụ chống chỉ định → chặn khi công tắc bật (mặc định tắt = chỉ cảnh báo trên hồ sơ khách).
+  // Trưởng phòng / quản lý / Chủ vẫn đặt được ("trừ khi trưởng phòng duyệt").
+  if (!id && !duocBoQuaChan(nd)) {
+    const qd = await docQuyDinh();
+    if (qd.khoaLichNhom3) {
+      const no = await nhomNoCuaKhach(khachId, qd);
+      if (no && no.nhom >= 3) return { loi: `Khách đang nợ nhóm ${no.nhom} (quá hạn ${no.quaHanMax} ngày, còn nợ ${no.tongNo.toLocaleString("vi-VN")} đ). Khách thanh toán nợ hoặc trưởng phòng duyệt thì mới đặt lịch mới được.` };
+    }
+    if (qd.chanThaiKy && dv.length) {
+      const { data: sk } = await db.from("khach_suc_khoe").select("thai_ky").eq("khach_id", khachId).maybeSingle();
+      if (sk?.thai_ky && sk.thai_ky !== "khong") {
+        const { data: cc } = await db.from("dich_vu").select("ten").in("id", dv).eq("chong_chi_dinh_thai", true);
+        if ((cc ?? []).length) return { loi: `Khách đang ${sk.thai_ky === "mang_thai" ? "mang thai" : "cho con bú"}, dịch vụ chống chỉ định: ${(cc ?? []).map((x) => x.ten).join(", ")}. Hỏi bác sĩ / quản lý.` };
+      }
+    }
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(ngay) || !/^\d{2}:\d{2}$/.test(gio)) return { loi: "Chọn ngày và giờ hẹn." };
   // Lễ tân 24/11/2026: không bắt buộc chọn dịch vụ khi đặt lịch (đã có ô Ghi chú); lịch không dịch vụ vẫn lưu bình thường.

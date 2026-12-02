@@ -11,6 +11,8 @@ import type { TablesInsert } from "@/lib/supabase/database.types";
 import { cauHinhDiem } from "@/lib/diem-thuong";
 import { guiChoNhanVien } from "@/lib/push";
 import { tenGonNv } from "@/lib/ten-nv";
+import { docQuyDinh, duocBoQuaChan } from "@/lib/quy-dinh";
+import { duoiGiaToiThieu, kiemTraTraTruoc } from "@/lib/quy-dinh-tinh";
 import { chuanMaVoucher, dsVoucherThuNgan, giamTheoDong, timVoucher, type VoucherTim } from "@/lib/voucher";
 
 export async function timKhach(q: string) {
@@ -142,13 +144,13 @@ export async function chotDonBanHang(json: string): Promise<KQ> {
   const idsGoi = don.dong.filter((d) => d.loai === "goi_the").map((d) => d.ref);
   const idsSp = don.dong.filter((d) => d.loai === "san_pham").map((d) => d.ref);
   const [dv, goi, sp] = await Promise.all([
-    idsDv.length ? db.from("dich_vu").select("id, ten, gia, hoat_dong, cho_sua_gia").in("id", idsDv) : Promise.resolve({ data: [] }),
-    idsGoi.length ? db.from("goi_the").select("id, ten, gia, hoat_dong, cho_sua_gia, loai").in("id", idsGoi) : Promise.resolve({ data: [] }),
+    idsDv.length ? db.from("dich_vu").select("id, ten, gia, hoat_dong, cho_sua_gia, gia_toi_thieu, chong_chi_dinh_thai").in("id", idsDv) : Promise.resolve({ data: [] }),
+    idsGoi.length ? db.from("goi_the").select("id, ten, gia, hoat_dong, cho_sua_gia, loai, gia_toi_thieu").in("id", idsGoi) : Promise.resolve({ data: [] }),
     idsSp.length ? db.from("san_pham").select("id, ten, gia_ban, hoat_dong, ban_le, cho_sua_gia").in("id", idsSp) : Promise.resolve({ data: [] }),
   ]);
-  const gia = new Map<string, { ten: string; gia: number; ok: boolean; choSuaGia: boolean; theTien?: boolean }>();
-  for (const x of dv.data ?? []) gia.set(`dich_vu:${x.id}`, { ten: x.ten, gia: x.gia, ok: x.hoat_dong, choSuaGia: x.cho_sua_gia });
-  for (const x of goi.data ?? []) gia.set(`goi_the:${x.id}`, { ten: x.ten, gia: x.gia, ok: x.hoat_dong, choSuaGia: x.cho_sua_gia, theTien: x.loai === "tien" });
+  const gia = new Map<string, { ten: string; gia: number; ok: boolean; choSuaGia: boolean; theTien?: boolean; min?: number | null; thai?: boolean }>();
+  for (const x of dv.data ?? []) gia.set(`dich_vu:${x.id}`, { ten: x.ten, gia: x.gia, ok: x.hoat_dong, choSuaGia: x.cho_sua_gia, min: x.gia_toi_thieu, thai: x.chong_chi_dinh_thai });
+  for (const x of goi.data ?? []) gia.set(`goi_the:${x.id}`, { ten: x.ten, gia: x.gia, ok: x.hoat_dong, choSuaGia: x.cho_sua_gia, theTien: x.loai === "tien", min: x.gia_toi_thieu });
   for (const x of sp.data ?? []) gia.set(`san_pham:${x.id}`, { ten: x.ten, gia: x.gia_ban, ok: x.hoat_dong && x.ban_le, choSuaGia: x.cho_sua_gia });
   // Đơn giá từng dòng: giá danh mục, hoặc giá thu ngân sửa khi mục bật "Sửa giá khi thanh toán" (kiểm lại cờ ở đây, không tin trình duyệt).
   const donGia: number[] = [];
@@ -252,6 +254,35 @@ export async function chotDonBanHang(json: string): Promise<KQ> {
   if (!lui.lui && !suaCu && don.khachId) {
     const thieuNguoi = don.dong.filter((d) => d.loai === "dich_vu" && !(d.nv?.phuc_vu ?? []).some((x) => x.id)).map((d) => gia.get(`dich_vu:${d.ref}`)?.ten ?? "Dịch vụ");
     if (thieuNguoi.length) return { loi: `Dịch vụ chưa chọn người Phục vụ: ${[...new Set(thieuNguoi)].join(", ")}. Chọn người làm ở dòng đó (vai Phục vụ) rồi chốt lại, để dịch vụ về Hoá đơn dịch vụ của chuyên viên.` };
+  }
+  // Quy định đặc tả CRM 02/12/2026 (chị Lâm). Mỗi quy định có công tắc trong cau_hinh: 0 = chỉ cảnh báo trên chuông (mặc định), 1 = chặn chốt đơn.
+  // Trưởng phòng / giám đốc chi nhánh (quản lý) và Chủ vẫn chốt được ("trừ khi trưởng phòng duyệt"). Đơn lùi ngày / sửa lại đơn cũ không kiểm.
+  if (!lui.lui && !suaCu && !duocBoQuaChan(nd)) {
+    const qd = await docQuyDinh();
+    // PL11: đơn có nợ phải trả trước tối thiểu 30%; khách mua lần đầu nợ tối đa 50%.
+    if (qd.chanThieuTraTruoc && don.khachId && phai > tongThu) {
+      const { count: daMua } = await db.from("hoa_don").select("id", { count: "exact", head: true }).eq("khach_id", don.khachId).eq("trang_thai", "hoan_thanh");
+      const l = kiemTraTraTruoc({ phai, thu: tongThu, khachMuaLanDau: (daMua ?? 0) === 0, pctToiThieu: qd.traTruocPct, pctNoToiDaLanDau: qd.noKhachDauPct });
+      if (l) return { loi: `${l} Cần trưởng phòng / quản lý duyệt mới chốt được.` };
+    }
+    // Bảng giá: không bán dưới giá tối thiểu (dịch vụ / gói để trống giá tối thiểu thì không kiểm).
+    if (qd.chanDuoiGiaToiThieu) {
+      const thap = don.dong.map((d, i) => ({ d, m: gia.get(`${d.loai}:${d.ref}`)!, g: donGia[i] })).filter((x) => duoiGiaToiThieu({ donGia: x.g, soLuong: x.d.sl, giam: x.d.giam, giaToiThieu: x.m.min })).map((x) => x.m.ten);
+      if (thap.length) return { loi: `Bán dưới giá tối thiểu: ${[...new Set(thap)].join(", ")}. Muốn bán dưới thì xin giá ngoại lệ (trưởng phòng / quản lý duyệt).` };
+    }
+    // Hồ sơ sức khoẻ (bước 3): chưa khai thì không chốt dịch vụ / gói; khách mang thai thì không chốt dịch vụ có chống chỉ định.
+    const coDichVu = don.dong.some((d) => d.loai === "dich_vu" || d.loai === "goi_the");
+    if (don.khachId && coDichVu && (qd.chanChotThieuSucKhoe || qd.chanThaiKy)) {
+      const { data: sk } = await db.from("khach_suc_khoe").select("thai_ky").eq("khach_id", don.khachId).maybeSingle();
+      if (qd.chanChotThieuSucKhoe && !sk) return { loi: "Khách chưa khai hồ sơ sức khoẻ (dị ứng, thuốc đang dùng, thai kỳ, từng điều trị). Vào hồ sơ khách → Sức khoẻ để khai trước khi chốt dịch vụ / gói." };
+      if (qd.chanThaiKy && sk && sk.thai_ky && sk.thai_ky !== "khong") {
+        const dvTrongDon = new Set(don.dong.filter((d) => d.loai === "dich_vu").map((d) => d.ref));
+        const goiIds = don.dong.filter((d) => d.loai === "goi_the").map((d) => d.ref);
+        if (goiIds.length) { const { data: lk } = await db.from("goi_the_dich_vu").select("dich_vu_id").in("goi_id", goiIds); for (const l of lk ?? []) dvTrongDon.add(l.dich_vu_id as string); }
+        const { data: cc } = dvTrongDon.size ? await db.from("dich_vu").select("ten").in("id", [...dvTrongDon]).eq("chong_chi_dinh_thai", true) : { data: [] as { ten: string }[] };
+        if ((cc ?? []).length) return { loi: `Khách đang ${sk.thai_ky === "mang_thai" ? "mang thai" : "cho con bú"}, dịch vụ chống chỉ định: ${(cc ?? []).map((x) => x.ten).join(", ")}. Hỏi bác sĩ / quản lý.` };
+      }
+    }
   }
   if (lui.lui) {
     const { data: ky } = await db.from("ky_ke_toan").select("trang_thai").eq("thang", lui.lui.ngay.slice(0, 7)).maybeSingle();

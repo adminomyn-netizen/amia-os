@@ -44,6 +44,8 @@ import { nhanHang, nhanTrangThaiGoi } from "@/lib/cham-soc-hang-doi";
 import { danhDauMat, luuGhiChu, suaGhiChu, suaGhiChuChung, luuSucKhoeKhach, luuKhach, luuNguoiThan, suaDiemKhach, xoaKhach, xoaNguoiThan } from "../actions";
 import { luaChonNhanVien, tenGonNv } from "@/lib/lua-chon-nhan-vien";
 import { moTaLapNhac } from "@/lib/nhac-cham-soc";
+import { docQuyDinh } from "@/lib/quy-dinh";
+import { nhomNoKhach, VIEC_NHOM_NO } from "@/lib/quy-dinh-tinh";
 import { dichVuChoNhac } from "@/lib/nhac-cham-soc-may-chu";
 import { HopTaoNhac } from "@/components/khach/HopTaoNhac";
 import { NutTrangThaiNhac } from "@/components/khach/NutTrangThaiNhac";
@@ -113,6 +115,9 @@ export default async function HoSoKhach({ params, searchParams }: { params: Prom
   const truong = truongKhach({ dichVu: (dv ?? []).map((d) => ({ gia_tri: d.id, nhan: `${d.ma} · ${d.ten}` })), nhanVien: nvLC, chiNhanh: (cn ?? []).map((c) => ({ gia_tri: c.id, nhan: c.ten })) });
   const truongSua = truong.map((t) => (t.loai === "anh" ? { ...t, anhHienTai: srcAnhKhach(id, kx?.anh_dai_dien_url) } : t));
   const tongNo = (no ?? []).reduce((s, r) => s + Number(r.con_no), 0);
+  // Nhóm nợ 1–4 (BẢN CHỐT 02/12/2026): nhóm 2 trở lên hiện đỏ trên đầu hồ sơ; nhóm 3+ khoá đặt lịch mới khi công tắc bật.
+  const qdNo = await docQuyDinh();
+  const noNhom = nhomNoKhach((no ?? []).map((r) => ({ ngayHd: r.ngay_hd as string, conNo: Number(r.con_no) })), qdNo.hanNoNgay, homNayHCM(), qdNo.mocNo);
   const tt = TRANG_THAI_KHACH[k.trang_thai ?? "lead"];
   const sua = coQuyen(nd, "khach.sua");
   const giaTriSua = { tinh_thanh: kx?.tinh_thanh ?? "", quan_huyen: kx?.quan_huyen ?? "", quoc_gia: kx?.quoc_gia ?? "", sdt_phu: kx?.sdt_phu ?? "", facebook: kx?.facebook ?? "", website: kx?.website ?? "",
@@ -568,6 +573,7 @@ export default async function HoSoKhach({ params, searchParams }: { params: Prom
             <h1 className="chu-tieu-de text-[20px] font-bold uppercase leading-tight text-muc [overflow-wrap:anywhere]">{kx?.an_sh_xoa ? "Khách đã xoá bên SalonHero" : k.ho_ten}</h1>
             <div className="mt-1.5 flex flex-wrap items-center gap-2 text-muc-3"><span className="tabular-nums">{k.ma}</span><NhanTrangThai kieu={tt.kieu}>{tt.nhan}</NhanTrangThai><NhanTrangThai kieu="tram">Hạng {k.hang}</NhanTrangThai>
               {theSapHet.length > 0 && <Link href="/khach-hang/the-sap-het" title={theSapHet.map((t) => t.ten_goi).join(", ")}><NhanTrangThai kieu="cho">Thẻ sắp hết{theSapHet.length > 1 ? ` (${theSapHet.length})` : ""}</NhanTrangThai></Link>}
+              {noNhom && noNhom.nhom >= 2 && <Link href="#con-no" title={VIEC_NHOM_NO[noNhom.nhom]}><NhanTrangThai kieu="loi">Nợ nhóm {noNhom.nhom} · quá hạn {noNhom.quaHanMax} ngày{noNhom.nhom >= 3 && qdNo.khoaLichNhom3 ? " · khoá đặt lịch" : ""}</NhanTrangThai></Link>}
               {sk?.thai_ky && sk.thai_ky !== "khong" && <NhanTrangThai kieu="loi">{sk.thai_ky === "mang_thai" ? "Đang mang thai" : "Đang cho con bú"}</NhanTrangThai>}
               {sk?.di_ung && !/^(không|ko|k|chưa|no)\b/i.test(sk.di_ung.trim()) && <NhanTrangThai kieu="loi">Dị ứng</NhanTrangThai>}
               {!sk && (xemSucKhoe || sua) && <NhanTrangThai kieu="cho">Chưa khai sức khỏe</NhanTrangThai>}

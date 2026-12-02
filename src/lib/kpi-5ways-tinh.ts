@@ -16,6 +16,8 @@ export const CHI_TIEU_NAM_VINH = {
   khachDenNgay: { giaTri: 25, nguon: "Slide 44: tối thiểu 25 khách/ngày" },
 } as const;
 /** Khách vắng từ bao nhiêu ngày thì tính là "khách cũ lâu không đến" (slide 44 chia 1–3, 3–6, 6–12 tháng; lấy mốc 3 tháng). Phải khớp hàm SQL bc_5_ways (0367). */
+/** Số khách mới có mua tối thiểu để tính giá trị đơn trung bình. */
+export const MAU_TOI_THIEU_DON = 3;
 export const NGAY_VANG_KHACH_CU = 90;
 
 export type DongSql = { thang: number; ds_tong: number; ds_moi: number; khach_moi: number; moi_mua: number; cu_ve: number; khach_den: number };
@@ -57,7 +59,7 @@ export function ngayDaQua(nam: number, thang: number, hom: string): number {
 }
 
 /** Dựng kết quả 5 ways cho một tháng. `dong` = 12 dòng của bc_5_ways; `mtDs` = chỉ tiêu doanh số chi nhánh theo tháng (1..12); `coChiTieu` = chi nhánh có bộ chỉ tiêu slide (hiện chỉ Vinh). */
-export function dung5Ways(o: { dong: DongSql[]; mtDs: Record<number, number>; nam: number; thang: number; hom: string; frac?: number; coChiTieu: boolean }): Ket5W {
+export function dung5Ways(o: { dong: DongSql[]; mtDs: Record<number, number>; nam: number; thang: number; hom: string; frac?: number; coChiTieu: boolean; dsKpi?: number | null }): Ket5W {
   const { dong, mtDs, nam, thang, hom } = o;
   const w = trongSoThang(mtDs);
   const tien = tienDo(nam, thang, hom, o.frac ?? 0);
@@ -76,8 +78,8 @@ export function dung5Ways(o: { dong: DongSql[]; mtDs: Record<number, number>; na
   const cCu = dem(ht.cu_ve, kN(ct.khachCuVe.giaTri * wThang), tien);
   const cCuNam = dem(tong(cuoi.map((d) => d.cu_ve)), kN(ct.khachCuVe.giaTri * tong(w.slice(0, thang))), wLuyKe / Math.max(1e-9, tong(w.slice(0, thang))));
 
-  // Giá trị đơn khách mới: so thẳng với chỉ tiêu (không theo tiến độ), cần ít nhất 1 khách mới có mua.
-  const gt = (ds: number, n: number) => (n > 0 ? ds / n : null);
+  // Giá trị đơn khách mới: so thẳng với chỉ tiêu (không theo tiến độ). Dưới MAU_TOI_THIEU_DON khách mới có mua thì chưa tính (1 khách mua 76 triệu không phải "giá trị đơn trung bình").
+  const gt = (ds: number, n: number) => (n >= MAU_TOI_THIEU_DON ? ds / n : null);
   const so = (thuc: number | null): { thuc: number | null; chiTieu: number | null; mau: Muc } => {
     const c = o.coChiTieu ? ct.giaTriDonMoi.giaTri : null;
     return { thuc, chiTieu: c, mau: thuc == null || c == null ? "chua" : mucBaoDong(thuc, c, c) };
@@ -95,13 +97,16 @@ export function dung5Ways(o: { dong: DongSql[]; mtDs: Record<number, number>; na
 
   const cach: Cach[] = [
     { ma: "khach_moi", stt: 1, bo: "Tiếp thị", ten: "Khách mới", donVi: "khách", thang: cMoi, nam: cMoiNam, nguon: ct.khachMoi.nguon, cach: "Khách có lần đến hoặc mua ĐẦU TIÊN trong đời rơi vào kỳ này. Chỉ tiêu năm chia theo mùa như chỉ tiêu doanh số." },
-    { ma: "gia_tri_don", stt: 3, bo: "Tư vấn bán", ten: "Giá trị đơn khách mới", donVi: "đ/khách", thang: gThang, nam: gNam, nguon: ct.giaTriDonMoi.nguon, cach: "Doanh số của khách mới trong tháng đầu chia cho số khách mới có mua." },
+    { ma: "gia_tri_don", stt: 3, bo: "Tư vấn bán", ten: "Giá trị đơn khách mới", donVi: "đ/khách", thang: gThang, nam: gNam, nguon: ct.giaTriDonMoi.nguon, cach: `Doanh số của khách mới trong tháng đầu chia cho số khách mới có mua. Cần từ ${MAU_TOI_THIEU_DON} khách mới có mua trở lên mới tính, ít hơn thì chưa đủ mẫu.` },
     { ma: "khach_cu_ve", stt: 4, bo: "CSKH", ten: "Khách cũ quay lại", donVi: "khách", thang: cCu, nam: cCuNam, nguon: ct.khachCuVe.nguon, cach: `Khách vắng từ ${NGAY_VANG_KHACH_CU} ngày trở lên (không check-in, không hoá đơn) rồi quay lại trong kỳ.` },
     { ma: "khach_den_ngay", stt: 5, bo: "CSKH", ten: "Khách đến mỗi ngày", donVi: "khách/ngày", thang: den(tbThang), nam: den(tbNam), nguon: ct.khachDenNgay.nguon, cach: "Mỗi khách mỗi ngày có check-in hoặc hoá đơn tính 1 lượt, chia cho số ngày đã qua." },
   ];
   const dsChi = mtDs[thang] ?? null;
-  const dsMau: Muc = dsChi == null || dsChi <= 0 ? "chua" : mucBaoDong(ht.ds_tong, dsChi * tien, dsChi, NGUONG_DAU_THANG);
-  return { thang, nam, dsThang: { thuc: ht.ds_tong, chiTieu: dsChi && dsChi > 0 ? dsChi : null, moi: ht.ds_moi, cu: ht.ds_tong - ht.ds_moi, mau: dsMau }, cach, mau: mucXauNhat(dsMau, ...cach.map((c) => c.thang.mau)) };
+  // Doanh số tháng lấy đúng số của thanh đầu trang / Chỉ tiêu theo cấp (dsKpi) để các màn không lệch nhau; phần khách mới/cũ chia theo tỷ lệ hoá đơn.
+  const dsThuc = o.dsKpi != null ? Math.round(o.dsKpi) : ht.ds_tong;
+  const dsMoi = o.dsKpi != null ? (ht.ds_tong > 0 ? Math.round(dsThuc * Math.min(1, ht.ds_moi / ht.ds_tong)) : 0) : ht.ds_moi;
+  const dsMau: Muc = dsChi == null || dsChi <= 0 ? "chua" : mucBaoDong(dsThuc, dsChi * tien, dsChi, NGUONG_DAU_THANG);
+  return { thang, nam, dsThang: { thuc: dsThuc, chiTieu: dsChi && dsChi > 0 ? dsChi : null, moi: dsMoi, cu: dsThuc - dsMoi, mau: dsMau }, cach, mau: mucXauNhat(dsMau, ...cach.map((c) => c.thang.mau)) };
 }
 
 /** Định dạng nhanh cho giao diện. */

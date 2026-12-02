@@ -57,4 +57,16 @@ describe("5 ways: dựng kết quả", () => {
     const r = dung5Ways({ dong: dong.map((x) => (x.thang === 11 ? d(11, { ds_tong: 1500, ds_moi: 400 }) : x)), mtDs: mt, nam: 2026, thang: 11, hom, coChiTieu: true });
     expect(r.dsThang.cu).toBe(1100);
   });
+  it("giá trị đơn khách mới chưa tính khi dưới 3 khách mới có mua; đủ mẫu thì chia bình thường", () => {
+    const it1 = dung5Ways({ dong: dong.map((x) => (x.thang === 12 ? d(12, { ds_tong: 226, ds_moi: 76, moi_mua: 1 }) : x)), mtDs: mt, nam: 2026, thang: 12, hom, coChiTieu: true });
+    expect(it1.cach.find((c) => c.ma === "gia_tri_don")!.thang.thuc).toBeNull();
+    const it3 = dung5Ways({ dong: dong.map((x) => (x.thang === 12 ? d(12, { ds_tong: 226, ds_moi: 90, moi_mua: 3 }) : x)), mtDs: mt, nam: 2026, thang: 12, hom, coChiTieu: true });
+    expect(it3.cach.find((c) => c.ma === "gia_tri_don")!.thang.thuc).toBe(30);
+  });
+  it("doanh số tháng lấy số của KPI (dsKpi), khách mới chia theo tỷ lệ hoá đơn, mới + cũ = tổng", () => {
+    const r = dung5Ways({ dong: dong.map((x) => (x.thang === 12 ? d(12, { ds_tong: 200, ds_moi: 50 }) : x)), mtDs: mt, nam: 2026, thang: 12, hom, coChiTieu: true, dsKpi: 160 });
+    expect(r.dsThang.thuc).toBe(160);
+    expect(r.dsThang.moi).toBe(40);
+    expect(r.dsThang.moi + r.dsThang.cu).toBe(160);
+  });
 });

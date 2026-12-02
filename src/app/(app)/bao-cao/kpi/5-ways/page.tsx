@@ -4,6 +4,7 @@ import { yeuCauNoiBo } from "@/lib/auth";
 import { homNayHCM } from "@/lib/dinh-dang";
 import { chonThangKpi } from "@/lib/kpi-muc-tieu-tinh";
 import { layCayGiao } from "@/lib/kpi-giao";
+import { layNgayThang } from "@/lib/kpi-dai";
 import { duocVaoTrangGiao } from "@/lib/kpi-giao-tinh";
 import { CN_VINH, layKhuyetSo, layNam5Ways } from "@/lib/kpi-5ways";
 import { dung5Ways, gonSo, type Bo, type Cach } from "@/lib/kpi-5ways-tinh";
@@ -31,8 +32,9 @@ export default async function Trang5Ways({ searchParams }: { searchParams: Promi
   if (!duocVaoTrangGiao(v)) return <p className="text-[14px] text-muc-3">Bạn không có quyền xem đo lường 5 ways. Số liệu của bạn nằm ở “Số liệu của tôi”.</p>;
   const cn = v.chiNhanhId ?? CN_VINH;
   const tenCn = raw.chiNhanh.find((c) => c.id === cn)?.ten ?? "Chi nhánh";
-  const [{ dong, mtDs }, khuyet] = await Promise.all([layNam5Ways(nam, cn), layKhuyetSo(nam, cn)]);
-  const kq = dung5Ways({ dong, mtDs, nam, thang, hom, frac: raw.frac, coChiTieu: cn === CN_VINH });
+  const [{ dong, mtDs }, khuyet, ngayThang] = await Promise.all([layNam5Ways(nam, cn), layKhuyetSo(nam, cn), layNgayThang(cn, nam, thang).catch(() => null)]);
+  const dsKpi = ngayThang?.thangCoDuLieu ? Object.values(ngayThang.thuTheoNgay).reduce((s, x) => s + x, 0) : null;
+  const kq = dung5Ways({ dong, mtDs, nam, thang, hom, frac: raw.frac, coChiTieu: cn === CN_VINH, dsKpi });
   const tr = thang === 1 ? `${nam - 1}-12` : `${nam}-${String(thang - 1).padStart(2, "0")}`, sau = thang === 12 ? `${nam + 1}-01` : `${nam}-${String(thang + 1).padStart(2, "0")}`;
   const ds = kq.dsThang;
 
@@ -48,7 +50,7 @@ export default async function Trang5Ways({ searchParams }: { searchParams: Promi
         </div>
       </TieuDeNoi>
 
-      <The icon={Layers} mau="xanh" tieuDe="Doanh số tháng" moTa="Kết quả cuối cùng của bốn đòn bẩy bên dưới. Cùng nguồn với báo cáo doanh số.">
+      <The icon={Layers} mau="xanh" tieuDe="Doanh số tháng" moTa="Kết quả cuối cùng của bốn đòn bẩy bên dưới. Cùng số với thanh đầu trang và Chỉ tiêu theo cấp; phần khách mới/cũ chia theo tỷ lệ hoá đơn.">
         <div className="grid gap-4 sm:grid-cols-4">
           <div><div className="nhan-muc">Thực đạt</div><div className="text-[20px] font-semibold tabular-nums">{gonSo(ds.thuc, "đ")}</div></div>
           <div><div className="nhan-muc">Chỉ tiêu</div><div className="text-[20px] font-semibold tabular-nums">{ds.chiTieu != null ? gonSo(ds.chiTieu, "đ") : "—"}</div><div className="text-[12px] text-muc-3">{ds.chiTieu ? pct(ds.thuc / ds.chiTieu, 1) : ""}</div></div>

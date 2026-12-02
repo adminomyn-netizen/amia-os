@@ -56,7 +56,7 @@ export default async function TrangTheoDoi({ searchParams }: { searchParams: Pro
   const them = [...new Set((nvThem ?? []).map((x) => x.nhan_vien_id))].filter((id) => !daCo.has(id));
   const { data: nvKhac } = them.length ? await db.from("nhan_vien").select("id, ho_ten, vai_tro").eq("hoat_dong", true).neq("vai_tro", "nha_dau_tu").in("id", them) : { data: [] as { id: string; ho_ten: string; vai_tro: string }[] };
   const boMsc = (t: string) => t.replace(/^MSC[.\-A-Z0-9]*\.\s*/, "");
-  const nhanSu = [...(nvChinh ?? []), ...(nvKhac ?? [])].map((x) => ({ id: x.id, ten: boMsc(x.ho_ten), vai: NHAN_VAI_TRO[x.vai_tro as VaiTro] ?? x.vai_tro }));
+  const nhanSu = [...(nvChinh ?? []), ...(nvKhac ?? [])].filter((x) => !/^\s*\[TH[ỬU]\]/i.test(x.ho_ten)).map((x) => ({ id: x.id, ten: boMsc(x.ho_ten), vai: NHAN_VAI_TRO[x.vai_tro as VaiTro] ?? x.vai_tro }));
   const ids = [...new Set([...dl.kq.nguoi.map((x) => x.id), ...nhanSu.map((x) => x.id)])];
   const { data: xn } = ids.length ? await db.from("kpi_xac_nhan_ngay").select("nhan_vien_id, ngay, luc_xac_nhan").in("nhan_vien_id", ids).gte("ngay", congNgay(hom, -60)).limit(5000) : { data: [] as { nhan_vien_id: string; ngay: string; luc_xac_nhan: string }[] };
   const theoNguoi = new Map<string, string[]>(), homNay = new Map<string, string>();
@@ -111,7 +111,14 @@ export default async function TrangTheoDoi({ searchParams }: { searchParams: Pro
       {tatCa && chuaXem.length > 0 && (
         <div className="mb-4">
           <The icon={AlertTriangle} mau="cam" tieuDe="Cần kiểm soát" moTa="Hệ thống không nhắn tin cho ai; việc nhắc nhân viên do quản lý.">
-            <ul className="space-y-2 text-[13.5px]"><li className="flex items-start gap-2.5"><NhanTrangThai kieu="cho">Chưa xem</NhanTrangThai><span className="text-muc-2">{chuaXem.length}/{phaiXem.length} người chưa bấm “Đã xem” số liệu hôm nay: {chuaXem.map((x) => `${x.ten} (${x.vai})`).join(", ")}.</span></li></ul>
+            <div className="space-y-2 text-[13.5px]">
+              <div className="flex items-start gap-2.5"><NhanTrangThai kieu="cho">Chưa xem</NhanTrangThai><span className="text-muc-2">{chuaXem.length}/{phaiXem.length} người chưa bấm “Đã xem” số liệu hôm nay.</span></div>
+              <div className="space-y-1.5 pl-1">
+                {Object.entries(chuaXem.reduce<Record<string, string[]>>((o, x) => { (o[x.vai] ??= []).push(x.ten); return o; }, {})).sort((a, b) => b[1].length - a[1].length).map(([vai, ds]) => (
+                  <p key={vai} className="text-muc-2"><span className="font-medium text-muc">{vai} ({ds.length}):</span> {ds.join(", ")}</p>
+                ))}
+              </div>
+            </div>
           </The>
         </div>
       )}

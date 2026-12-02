@@ -410,3 +410,30 @@ export async function nhapKhachExcel(fd: FormData): Promise<KetQuaNhap> {
   revalidatePath("/khach-hang");
   return { ...kq, daNhap: nhap, daGhiDe: ghiDe ? daGhiDe : undefined, nhom: nhomTen || undefined };
 }
+
+const THAI_KY = ["khong", "mang_thai", "cho_con_bu"] as const;
+
+/** Khai/sửa bốn mục sức khỏe của khách (đặc tả CRM bước 3). Ai sửa được khách thì khai được (lễ tân hỏi lúc lập hồ sơ); chỉ ghi mục đã nhập, mục để trống giữ nguyên. Mỗi lần đổi ghi nhật ký giá trị cũ → mới. */
+export async function luuSucKhoeKhach(fd: FormData): Promise<KQ> {
+  const nd = await kiemQuyen("khach.sua");
+  if (!nd) return { loi: KHONG_DU_QUYEN };
+  const id = chuoi(fd, "id");
+  if (!id) return { loi: "Không tìm thấy khách." };
+  const thai = chuoi(fd, "thai_ky");
+  if (thai && !(THAI_KY as readonly string[]).includes(thai)) return { loi: "Mục mang thai / cho con bú không hợp lệ." };
+  const moi = { di_ung: chuoi(fd, "di_ung").slice(0, 500), thuoc_dang_dung: chuoi(fd, "thuoc_dang_dung").slice(0, 500), thai_ky: thai, tung_dieu_tri: chuoi(fd, "tung_dieu_tri").slice(0, 500) };
+  if (!moi.di_ung && !moi.thuoc_dang_dung && !moi.thai_ky && !moi.tung_dieu_tri) return { loi: "Nhập ít nhất một mục. Khách không dị ứng thì ghi “Không”." };
+  const db = sb();
+  const { data: k } = await db.from("khach_hang").select("id, chi_nhanh_id").eq("id", id).maybeSingle();
+  if (!k || (nd.chiNhanhId && k.chi_nhanh_id !== nd.chiNhanhId)) return { loi: "Không tìm thấy khách." };
+  const { data: cu } = await db.from("khach_suc_khoe").select("di_ung, thuoc_dang_dung, thai_ky, tung_dieu_tri").eq("khach_id", id).maybeSingle();
+  const gop = { di_ung: moi.di_ung || cu?.di_ung || null, thuoc_dang_dung: moi.thuoc_dang_dung || cu?.thuoc_dang_dung || null, thai_ky: moi.thai_ky || cu?.thai_ky || null, tung_dieu_tri: moi.tung_dieu_tri || cu?.tung_dieu_tri || null };
+  const bay = new Date().toISOString();
+  const { error } = await db.from("khach_suc_khoe").upsert({ khach_id: id, ...gop, sua_luc: bay, sua_boi: nd.nhanVienId, ...(cu ? {} : { khai_luc: bay, khai_boi: nd.nhanVienId }) }, { onConflict: "khach_id" });
+  if (error) return { loi: thongBaoLoi(error) };
+  const doi: Record<string, [string | null, string | null]> = {};
+  for (const c of ["di_ung", "thuoc_dang_dung", "thai_ky", "tung_dieu_tri"] as const) if ((cu?.[c] ?? null) !== gop[c]) doi[c] = [cu?.[c] ?? null, gop[c]];
+  if (Object.keys(doi).length) await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "sua_suc_khoe_khach", doi_tuong: "khach_suc_khoe", doi_tuong_id: id, chi_tiet: { doi } });
+  revalidatePath(`/khach-hang/${id}`);
+  return { ok: true };
+}

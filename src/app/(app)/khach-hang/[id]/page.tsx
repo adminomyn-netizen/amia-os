@@ -41,7 +41,7 @@ import { luuPhieuTuVan } from "../tu-van/actions";
 import { luuDanhGiaSauDieuTri } from "../../hoa-don/sau-dieu-tri-actions";
 import { KET_QUA_DG, LY_DO_KHONG_HAI_LONG, truongSauDieuTri } from "@/lib/sau-dieu-tri";
 import { nhanHang, nhanTrangThaiGoi } from "@/lib/cham-soc-hang-doi";
-import { danhDauMat, luuGhiChu, suaGhiChu, suaGhiChuChung, luuKhach, luuNguoiThan, suaDiemKhach, xoaKhach, xoaNguoiThan } from "../actions";
+import { danhDauMat, luuGhiChu, suaGhiChu, suaGhiChuChung, luuSucKhoeKhach, luuKhach, luuNguoiThan, suaDiemKhach, xoaKhach, xoaNguoiThan } from "../actions";
 import { luaChonNhanVien, tenGonNv } from "@/lib/lua-chon-nhan-vien";
 import { moTaLapNhac } from "@/lib/nhac-cham-soc";
 import { dichVuChoNhac } from "@/lib/nhac-cham-soc-may-chu";
@@ -78,8 +78,9 @@ export default async function HoSoKhach({ params, searchParams }: { params: Prom
   if (!k || (nd.chiNhanhId && k.chi_nhanh_id !== nd.chiNhanhId)) notFound();  // luật 29/10: chỉ khách của chi nhánh được gán
   const xemAnh = coQuyen(nd, "anh.xem");
   const sua0 = coQuyen(nd, "khach.sua");
-  const [{ data: nv }, { data: cn }, { data: dv }, { data: qt }, { data: no }, { data: the }, { data: nguoiGt }, soAnhTab, { data: kx }, { data: nhomKh }, taiKham, theSapHet, { data: moiNhom }] = await Promise.all([
+  const [{ data: nv }, { data: sk }, { data: cn }, { data: dv }, { data: qt }, { data: no }, { data: the }, { data: nguoiGt }, soAnhTab, { data: kx }, { data: nhomKh }, taiKham, theSapHet, { data: moiNhom }] = await Promise.all([
     db.from("nhan_vien").select("id, ho_ten, vai_tro").eq("hoat_dong", true).order("ho_ten"),
+    db.from("khach_suc_khoe").select("di_ung, thuoc_dang_dung, thai_ky, tung_dieu_tri").eq("khach_id", id).maybeSingle(),
     dsChiNhanhRutGon(),
     db.from("dich_vu").select("id, ma, ten").eq("hoat_dong", true).order("ma"),
     db.from("khach_quan_tam").select("dich_vu_id").eq("khach_id", id),
@@ -567,6 +568,9 @@ export default async function HoSoKhach({ params, searchParams }: { params: Prom
             <h1 className="chu-tieu-de text-[20px] font-bold uppercase leading-tight text-muc [overflow-wrap:anywhere]">{kx?.an_sh_xoa ? "Khách đã xoá bên SalonHero" : k.ho_ten}</h1>
             <div className="mt-1.5 flex flex-wrap items-center gap-2 text-muc-3"><span className="tabular-nums">{k.ma}</span><NhanTrangThai kieu={tt.kieu}>{tt.nhan}</NhanTrangThai><NhanTrangThai kieu="tram">Hạng {k.hang}</NhanTrangThai>
               {theSapHet.length > 0 && <Link href="/khach-hang/the-sap-het" title={theSapHet.map((t) => t.ten_goi).join(", ")}><NhanTrangThai kieu="cho">Thẻ sắp hết{theSapHet.length > 1 ? ` (${theSapHet.length})` : ""}</NhanTrangThai></Link>}
+              {sk?.thai_ky && sk.thai_ky !== "khong" && <NhanTrangThai kieu="loi">{sk.thai_ky === "mang_thai" ? "Đang mang thai" : "Đang cho con bú"}</NhanTrangThai>}
+              {sk?.di_ung && !/^(không|ko|k|chưa|no)\b/i.test(sk.di_ung.trim()) && <NhanTrangThai kieu="loi">Dị ứng</NhanTrangThai>}
+              {!sk && (xemSucKhoe || sua) && <NhanTrangThai kieu="cho">Chưa khai sức khỏe</NhanTrangThai>}
               {taiKham.length > 0 && <Link href="/khach-hang/tai-kham" title={`Hẹn tái khám ${ngayVN(taiKham[0].den_han)}`}><NhanTrangThai kieu="cho">{taiKham[0].so_ngay_tre > 0 ? `Quá hẹn tái khám ${taiKham[0].so_ngay_tre} ngày` : "Đến hẹn tái khám"}</NhanTrangThai></Link>}</div>
             {(nhom.length > 0 || sua) && (
               <div className="mt-1.5 flex flex-wrap items-center gap-1" aria-label="Nhóm khách">
@@ -596,6 +600,28 @@ export default async function HoSoKhach({ params, searchParams }: { params: Prom
           </div>
           <p className="mt-0.5 whitespace-pre-line text-muc-2 [overflow-wrap:anywhere]">{k.ghi_chu || <span className="text-muc-3">Chưa có ghi chú.</span>}</p>
         </div>
+        {(xemSucKhoe || sua) && (
+          <div className="mt-3 rounded-nho border border-vien px-3 py-2 text-[13px]" aria-label="Hồ sơ sức khỏe">
+            <div className="flex items-center justify-between gap-3">
+              <span className="font-medium text-muc">Sức khỏe <span className="font-normal text-muc-3">· bốn mục hỏi khi lập hồ sơ</span></span>
+              {sua && <NutHop kieu="chu" nhan={sk ? "Sửa" : "Khai sức khỏe"} tieuDe={`Sức khỏe: ${k.ho_ten}`} moTa="Hỏi khách bốn mục này trước khi tư vấn. Khách không có thì ghi “Không”, đừng để trống. Mục để trống giữ nguyên giá trị cũ."
+                truong={[
+                  { ten: "di_ung", nhan: "Tiền sử dị ứng", loai: "nhieu_dong", rong: true, goiY: "Thuốc, mỹ phẩm, thực phẩm... hoặc “Không”" },
+                  { ten: "thuoc_dang_dung", nhan: "Thuốc đang dùng", loai: "nhieu_dong", rong: true, goiY: "Tên thuốc hoặc “Không”" },
+                  { ten: "thai_ky", nhan: "Mang thai / cho con bú", loai: "chon", luaChon: [{ gia_tri: "", nhan: "— giữ nguyên —" }, { gia_tri: "khong", nhan: "Không" }, { gia_tri: "mang_thai", nhan: "Đang mang thai" }, { gia_tri: "cho_con_bu", nhan: "Đang cho con bú" }] },
+                  { ten: "tung_dieu_tri", nhan: "Từng điều trị da ở nơi khác", loai: "nhieu_dong", rong: true, goiY: "Nơi nào, khi nào, hoặc “Chưa”" },
+                ]}
+                an={{ id }} giaTri={{ di_ung: "", thuoc_dang_dung: "", thai_ky: "", tung_dieu_tri: "" }} nhanLuu="Lưu" action={luuSucKhoeKhach} />}
+            </div>
+            {!sk ? <p className="mt-0.5 text-muc-3">Chưa khai. Hỏi khách và ghi trước khi tư vấn.</p> : xemSucKhoe ? (
+              <dl className="mt-1 grid gap-x-6 gap-y-1 sm:grid-cols-2">
+                {([["Tiền sử dị ứng", sk.di_ung], ["Thuốc đang dùng", sk.thuoc_dang_dung], ["Mang thai / cho con bú", sk.thai_ky === "mang_thai" ? "Đang mang thai" : sk.thai_ky === "cho_con_bu" ? "Đang cho con bú" : sk.thai_ky === "khong" ? "Không" : null], ["Từng điều trị da nơi khác", sk.tung_dieu_tri]] as const).map(([n, v]) => (
+                  <div key={n}><dt className="text-muc-3">{n}</dt><dd className={`whitespace-pre-line [overflow-wrap:anywhere] ${v ? "text-muc-2" : "text-canh-bao"}`}>{v || "Chưa hỏi"}</dd></div>
+                ))}
+              </dl>
+            ) : <p className="mt-0.5 text-muc-3">Đã khai. Chi tiết chỉ bác sĩ và người có quyền hồ sơ xem được.</p>}
+          </div>
+        )}
         {theDangDung.length > 0 && (
           <div className="mt-3 text-[13px]" aria-label="Thẻ, dịch vụ khách đang dùng">
             <span className="font-medium text-muc">Thẻ đang dùng: </span>

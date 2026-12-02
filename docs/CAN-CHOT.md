@@ -20,3 +20,4 @@ Mỗi mục là điều em tự đặt để chạy được; chưa có chữ ch
 | 14 | Bán/cấp hàng đã HẾT HẠN bị chặn (phần còn hạn không đủ); chặn bán khi hết tồn mặc định TẮT vì kho mới có 65 dòng sổ cái | cấu hình `kho.chan_ban_khi_het_ton` (0/1) | bật 1 khi kho đã nhập đủ tồn đầu |
 | 15 | Nhập kho/nhận hàng bắt buộc hạn dùng cho mọi sản phẩm trừ Quà tặng | cột `san_pham.bat_buoc_han_dung` | tắt từng sản phẩm trong form |
 
+| 16 | Hồ sơ sức khỏe khách (đặc tả CRM 2/12): bảng `khach_suc_khoe` bốn mục dị ứng, thuốc, thai kỳ, từng điều trị nơi khác. HIỆN CHỈ HIỂN THỊ + dải cảnh báo, CHƯA chặn đặt lịch/tư vấn khi thiếu hay khi mang thai (chặn thật cần chị gật vì đổi cách làm hằng ngày) | `/khach-hang/[id]` mục "Sức khỏe" | chị bảo thì thêm cờ cấu hình chặn |

@@ -1787,6 +1787,42 @@ export type Database = {
         }
         Relationships: []
       }
+      khach_suc_khoe: {
+        Row: {
+          di_ung: string | null
+          khach_id: string
+          khai_boi: string | null
+          khai_luc: string
+          sua_boi: string | null
+          sua_luc: string
+          thai_ky: string | null
+          thuoc_dang_dung: string | null
+          tung_dieu_tri: string | null
+        }
+        Insert: {
+          di_ung?: string | null
+          khach_id: string
+          khai_boi?: string | null
+          khai_luc?: string
+          sua_boi?: string | null
+          sua_luc?: string
+          thai_ky?: string | null
+          thuoc_dang_dung?: string | null
+          tung_dieu_tri?: string | null
+        }
+        Update: {
+          di_ung?: string | null
+          khach_id?: string
+          khai_boi?: string | null
+          khai_luc?: string
+          sua_boi?: string | null
+          sua_luc?: string
+          thai_ky?: string | null
+          thuoc_dang_dung?: string | null
+          tung_dieu_tri?: string | null
+        }
+        Relationships: []
+      }
       kpi_xac_nhan_chi_tieu: {
         Row: {
           chi_nhanh_id: string

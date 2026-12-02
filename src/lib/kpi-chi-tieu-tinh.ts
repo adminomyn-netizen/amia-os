@@ -11,6 +11,8 @@ import { tinhNgayQua, type CanhBao } from "@/lib/kpi-muc-tieu-tinh";
 export const NGUONG_BAO_DONG = { vang: 0.9, do: 0.7 } as const;
 /** Phần của chỉ tiêu ngày chưa tới mức này (đầu giờ làm việc) thì chưa báo động, tránh đỏ lúc 8h sáng khi chưa ai kịp thu tiền. */
 export const NGUONG_BAT_DAU_NGAY = 0.1;
+/** Cấp THÁNG: lũy kế tiến độ chưa tới mức này của chỉ tiêu (khoảng 4–5 ngày đầu tháng) thì chưa báo động, vì doanh số thường dồn về sau; không thì ngày mùng 2 cả đội đỏ (chị Lâm 2/12/2026: "nhìn khó nhìn"). */
+export const NGUONG_DAU_THANG = 0.15;
 /** Công tắc bắt buộc "Đã xem số liệu hôm nay" mỗi ngày (chỉ áp cho người có chỉ tiêu tháng > 0). Đặt false là tắt cả dải lẫn bắt buộc xác nhận. */
 export const BAT_XAC_NHAN_NGAY = true;
 /** Dưới số hoá đơn này trong 3 tháng gần nhất thì không đủ để chia theo giờ thật: chia đều theo giờ mở cửa. */

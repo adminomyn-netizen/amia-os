@@ -20,10 +20,11 @@ const KIEU = { chua: "cho", "da-giao": "tot", du: "tot", thieu: "cho", vuot: "tr
 const gio = (iso: string) => new Date(iso).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
 /** Giao chỉ tiêu theo cấp: cây Công ty → Chi nhánh → Phòng → Người của một tháng. Cấp trên giao cấp ngay dưới; mỗi người chỉ thấy và sửa phần mình được phân quyền (kiểm ở máy chủ). Chỉ báo trong phần mềm. */
-export default async function TrangGiaoChiTieu({ searchParams }: { searchParams: Promise<{ thang?: string }> }) {
+export default async function TrangGiaoChiTieu({ searchParams }: { searchParams: Promise<{ thang?: string; sua?: string }> }) {
   const [nd, sp] = await Promise.all([yeuCauNoiBo(), searchParams]);
   const hom = homNayHCM(), { nam, thang, khoa } = chonThangKpi(sp.thang, hom);
   const { raw, v, goc, chuaGiaoCuaToi } = await layCayGiao(nd, nam, thang);
+  const thangUrl = sp.thang ?? "";
   if (!duocVaoTrangGiao(v)) return <p className="text-[14px] text-muc-3">Bạn không có quyền xem cây chỉ tiêu. Số liệu của bạn nằm ở “Số liệu của tôi”.</p>;
   const tr = thang === 1 ? `${nam - 1}-12` : `${nam}-${String(thang - 1).padStart(2, "0")}`, sau = thang === 12 ? `${nam + 1}-01` : `${nam}-${String(thang + 1).padStart(2, "0")}`;
   const hang: { n: Nut; sau: number }[] = [];
@@ -32,6 +33,8 @@ export default async function TrangGiaoChiTieu({ searchParams }: { searchParams:
   const phang = lamPhang(goc);
   const lech = phang.filter((n) => n.trangThai === "thieu" || n.trangThai === "vuot");
   const tenTruong = (pb: string | null) => { const p = raw.phong.find((x) => x.id === pb); return p?.truongId ? raw.nv.find((x) => x.id === p.truongId)?.ten ?? null : null; };
+  const coTheGiao = phang.some((n) => n.sua);
+  const sua = sp.sua === "1" && coTheGiao;
   const duocDatTruong = v.vaiTro === "chu" || v.vaiTro === "ky_thuat";
   const bangXn = (await layBangXacNhan(nam, thang)).filter((x) => hienNguoi(v, x.cnId, { id: x.nvId, pbId: x.pbId, pb: x.pb, coSo: true }));
 
@@ -43,17 +46,18 @@ export default async function TrangGiaoChiTieu({ searchParams }: { searchParams:
 
   return (
     <div>
-      <TieuDeNoi tieuDe="Giao chỉ tiêu theo cấp" icon={Network} quayLai={{ href: "/bao-cao/kpi", nhan: "KPI mục tiêu" }}
-        phu={`Tháng ${thang}/${nam}. Chỉ tiêu đi từ trên xuống: Công ty → Chi nhánh → Phòng ban → Nhân viên. Cấp trên giao cho cấp ngay dưới và xem được toàn bộ cấp dưới; tổng cấp con lệch cấp cha vẫn lưu được và hiện rõ lệch bao nhiêu. Chỉ báo trong phần mềm.`}>
+      <TieuDeNoi tieuDe="Chỉ tiêu theo cấp" icon={Network} quayLai={{ href: "/bao-cao/kpi", nhan: "KPI mục tiêu" }}
+        phu={`Tháng ${thang}/${nam}. Chi nhánh → Phòng → Người, mỗi người một dòng. Muốn xem doanh số đến từ đâu thì mở Đo lường 5 ways.`}>
         <div className="flex flex-wrap items-center gap-2">
-          <Link href={`?thang=${tr}`} className="inline-flex h-9 w-9 items-center justify-center rounded-nho border border-vien hover:bg-giay-tram" aria-label="Tháng trước"><ChevronLeft className="h-4 w-4" aria-hidden /></Link>
+          <Link href="/bao-cao/kpi/5-ways" className="mr-1 rounded-nho border border-nhan px-3 py-1.5 text-[13.5px] font-semibold text-nhan-dam hover:bg-nhan-nhat">Đo lường 5 ways</Link>
+          <Link href={`?thang=${tr}${sua ? "&sua=1" : ""}`} className="inline-flex h-9 w-9 items-center justify-center rounded-nho border border-vien hover:bg-giay-tram" aria-label="Tháng trước"><ChevronLeft className="h-4 w-4" aria-hidden /></Link>
           <span className="rounded-nho border border-nhan bg-nhan-nhat px-3 py-1.5 text-[14px] font-semibold text-nhan-dam">{String(thang).padStart(2, "0")}/{nam}</span>
-          <Link href={`?thang=${sau}`} className="inline-flex h-9 w-9 items-center justify-center rounded-nho border border-vien hover:bg-giay-tram" aria-label="Tháng sau"><ChevronRight className="h-4 w-4" aria-hidden /></Link>
+          <Link href={`?thang=${sau}${sua ? "&sua=1" : ""}`} className="inline-flex h-9 w-9 items-center justify-center rounded-nho border border-vien hover:bg-giay-tram" aria-label="Tháng sau"><ChevronRight className="h-4 w-4" aria-hidden /></Link>
           {khoa !== hom.slice(0, 7) && <Link href="?" className="text-[13px] text-nhan-dam underline">Về tháng này</Link>}
         </div>
       </TieuDeNoi>
 
-      {(chuaGiaoCuaToi > 0 || lech.length > 0) && (
+      {sua && (chuaGiaoCuaToi > 0 || lech.length > 0) && (
         <div className="mb-4">
           <The icon={AlertTriangle} mau="cam" tieuDe="Cần kiểm soát" moTa="Hệ thống không nhắn tin cho ai; việc nhắc người phụ trách do cấp trên.">
             <ul className="space-y-2 text-[13.5px]">
@@ -65,43 +69,58 @@ export default async function TrangGiaoChiTieu({ searchParams }: { searchParams:
         </div>
       )}
 
-      <The icon={Network} mau="xanh" tieuDe={`Cây chỉ tiêu tháng ${thang}/${nam}`} moTa="Chỉ tiêu đã giao là số nhập ở nút; nút chưa giao lấy tổng cấp con làm số tạm để tính %. Thực đạt tự chạy từ hoá đơn, chia cho người chốt như tính hoa hồng. Màu: xanh kịp tiến độ, vàng dưới 90%, đỏ dưới 70% tiến độ.">
+      <The icon={Network} mau="xanh" tieuDe={sua ? `Giao chỉ tiêu tháng ${thang}/${nam}` : `Chỉ tiêu tháng ${thang}/${nam}`}
+        moTa={sua ? "Nhập chỉ tiêu ngay ở ô của từng dòng, để trống rồi lưu là xoá. Tổng của cấp dưới có thể lệch cấp trên, lệch bao nhiêu hiện rõ ở cột bên cạnh." : "Thực đạt tự chạy từ hoá đơn, chia cho người chốt như tính hoa hồng. Xanh: kịp tiến độ, vàng: dưới 90% tiến độ, đỏ: dưới 70%. Mấy ngày đầu tháng chưa báo động."}
+        phai={coTheGiao ? <Link href={sua ? "?" + (thangUrl ? `thang=${thangUrl}` : "") : `?sua=1${thangUrl ? `&thang=${thangUrl}` : ""}`} className="rounded-nho border border-nhan px-3 py-1.5 text-[13.5px] font-semibold text-nhan-dam hover:bg-nhan-nhat">{sua ? "Xem kết quả" : "Giao chỉ tiêu"}</Link> : undefined}>
         {hang.length === 0 ? <p className="text-[14px] text-muc-3">Chưa có nút nào trong phạm vi bạn được xem.</p> : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1040px] text-[13.5px]">
+            <table className={`w-full text-[13.5px] ${sua ? "min-w-[860px]" : "min-w-[640px]"}`}>
               <thead><tr className="nhan-muc border-b border-vien text-left">
-                <th className="py-2.5 pr-3 font-medium">Nút</th><th className="py-2.5 pr-3 text-right font-medium">Chỉ tiêu đã giao</th><th className="py-2.5 pr-3 text-right font-medium">Tổng cấp con</th><th className="py-2.5 pr-3 text-right font-medium">Chưa giao / lệch</th>
-                <th className="py-2.5 pr-3 text-right font-medium">Thực đạt</th><th className="py-2.5 pr-3 text-right font-medium">% đạt</th><th className="py-2.5 pr-3 font-medium">Mức</th><th className="py-2.5 pr-3 font-medium">Trạng thái giao</th><th className="py-2.5 font-medium">Sao chép tháng trước</th>
+                {sua ? (<>
+                  <th className="py-2.5 pr-3 font-medium">Nút</th><th className="py-2.5 pr-3 text-right font-medium">Chỉ tiêu đã giao</th><th className="py-2.5 pr-3 text-right font-medium">Tổng cấp dưới</th><th className="py-2.5 pr-3 font-medium">Trạng thái</th><th className="py-2.5 font-medium">Sao chép tháng trước</th>
+                </>) : (<>
+                  <th className="py-2.5 pr-3 font-medium">Nút</th><th className="py-2.5 pr-3 text-right font-medium">Chỉ tiêu</th><th className="py-2.5 pr-3 text-right font-medium">Thực đạt</th><th className="py-2.5 pr-3 text-right font-medium">% đạt</th><th className="py-2.5 font-medium">Mức</th>
+                </>)}
               </tr></thead>
               <tbody className="divide-y divide-vien">
                 {hang.map(({ n, sau: d }) => {
                   const suaPhong = n.cap === "chi_nhanh" && duocSuaNut(v, "phong", { cnId: n.cnId });
                   const suaNguoi = n.cap === "phong" && n.pbId != null && duocSuaNut(v, "nhan_vien", { cnId: n.cnId, pbId: n.pbId });
                   const thieuGiao = n.canGiao && n.chiTieu == null && n.chiuTrachNhiem;
+                  const laTruong = n.cap === "nhan_vien" && !!n.nvId && raw.phong.some((p) => p.id === n.pbId && p.truongId === n.nvId);
+                  const chuaTruong = n.cap === "phong" && n.pbId != null && !tenTruong(n.pbId);
+                  const to = n.cap === "chi_nhanh" || n.cap === "phong" || n.cap === "cong_ty";
                   return (
-                    <tr key={n.khoa} id={`nut-${n.khoa.replace(/:/g, "-")}`} className={`align-top ${thieuGiao ? "bg-canh-bao-nen/50" : ""} ${n.cap === "cong_ty" ? "bg-giay-sang font-semibold" : ""}`}>
-                      <td className="py-2 pr-3" style={{ paddingLeft: `${d * 18 + 4}px` }}>
-                        <span className="text-muc">{n.ten}</span><span className="ml-2 text-[11.5px] font-normal text-muc-3">{NHAN_CAP[n.cap]}</span>
-                        {n.cap === "phong" && n.pbId && <span className="block text-[11.5px] font-normal text-muc-3">{tenTruong(n.pbId) ? `Trưởng phòng: ${tenTruong(n.pbId)}` : <>Chưa chỉ định trưởng phòng{duocDatTruong && <> · <Link href="/nhan-su/danh-muc" className="text-nhan-dam underline">chỉ định</Link></>}</>}</span>}
+                    <tr key={n.khoa} id={`nut-${n.khoa.replace(/:/g, "-")}`} className={`align-top ${sua && thieuGiao ? "bg-canh-bao-nen/50" : ""} ${n.cap === "chi_nhanh" || n.cap === "cong_ty" ? "bg-giay-sang" : ""}`}>
+                      <td className="py-2 pr-3" style={{ paddingLeft: `${d * 20 + 4}px` }}>
+                        <span className={to ? "font-semibold text-muc" : "text-muc"}>{n.ten}</span>
+                        {laTruong && <span className="ml-2 rounded-nho bg-nhan-nhat px-1.5 py-0.5 text-[11px] font-medium text-nhan-dam">Trưởng phòng</span>}
+                        {sua && chuaTruong && <span className="block text-[11.5px] font-normal text-muc-3">Chưa chỉ định trưởng phòng{duocDatTruong && <> · <Link href="/nhan-su/danh-muc" className="text-nhan-dam underline">chỉ định</Link></>}</span>}
                       </td>
-                      <td className="py-2 pr-3 text-right tabular-nums">
-                        {n.sua ? <OGiaoNut cap={n.cap} nam={nam} thang={thang} cn={n.cnId} pb={n.pbId} nv={n.nvId} gia={n.chiTieu} /> : n.chiTieu != null ? dong(n.chiTieu) : <span className="text-muc-3">Chưa giao</span>}
-                        {n.choXacNhan && <span className="block text-[11.5px] font-normal text-canh-bao">chờ xác nhận</span>}
-                      </td>
-                      <td className="py-2 pr-3 text-right tabular-nums text-muc-2">{n.con.length ? dong(n.tongCon) : "—"}</td>
-                      <td className={`py-2 pr-3 text-right tabular-nums ${n.trangThai === "vuot" ? "text-loi" : n.trangThai === "thieu" ? "text-canh-bao" : "text-muc-2"}`}>{n.chenhCon == null ? "—" : n.chenhCon === 0 ? "0đ" : `${n.chenhCon > 0 ? "còn thiếu " : "vượt "}${dong(Math.abs(n.chenhCon))}`}</td>
-                      <td className="py-2 pr-3 text-right tabular-nums">{dong(n.thuc)}</td>
-                      <td className="py-2 pr-3 text-right tabular-nums">{pct(n.pct, 1)}</td>
-                      <td className="py-2 pr-3"><NhanMuc mau={n.mau} /></td>
-                      <td className="py-2 pr-3"><NhanTrangThai kieu={KIEU[n.trangThai]}>{nhanTrangThai(n)}</NhanTrangThai>{n.chuaGiaoCon > 0 && <span className="block text-[11.5px] text-canh-bao">{n.chuaGiaoCon} nút con chưa giao</span>}</td>
-                      <td className="py-2">
-                        <div className="flex flex-wrap gap-1.5">
-                          {n.cap === "cong_ty" && n.sua && <NutSaoChepGiao cap="cong_ty" nam={nam} thang={thang} nhan="Công ty" />}
-                          {n.cap === "cong_ty" && n.sua && <NutSaoChepGiao cap="chi_nhanh" nam={nam} thang={thang} nhan="Các chi nhánh" />}
-                          {suaPhong && <NutSaoChepGiao cap="phong" nam={nam} thang={thang} cn={n.cnId} nhan="Các phòng" />}
-                          {suaNguoi && <NutSaoChepGiao cap="nhan_vien" nam={nam} thang={thang} cn={n.cnId} pb={n.pbId} nhan="Người trong phòng" />}
-                        </div>
-                      </td>
+                      {sua ? (<>
+                        <td className="py-2 pr-3 text-right tabular-nums">
+                          {n.sua ? <OGiaoNut cap={n.cap} nam={nam} thang={thang} cn={n.cnId} pb={n.pbId} nv={n.nvId} gia={n.chiTieu} /> : n.chiTieu != null ? dong(n.chiTieu) : <span className="text-muc-3">Chưa giao</span>}
+                          {n.choXacNhan && <span className="block text-[11.5px] font-normal text-canh-bao">chờ xác nhận</span>}
+                        </td>
+                        <td className="py-2 pr-3 text-right tabular-nums text-muc-2">{n.con.length ? <>{dong(n.tongCon)}{n.chenhCon != null && n.chenhCon !== 0 && <span className={`block text-[11.5px] ${n.trangThai === "vuot" ? "text-muc-3" : "text-canh-bao"}`}>{n.chenhCon > 0 ? "còn thiếu " : "vượt "}{dong(Math.abs(n.chenhCon))}</span>}</> : "—"}</td>
+                        <td className="py-2 pr-3"><NhanTrangThai kieu={KIEU[n.trangThai]}>{nhanTrangThai(n)}</NhanTrangThai>{n.chuaGiaoCon > 0 && <span className="block text-[11.5px] text-canh-bao">{n.chuaGiaoCon} nút con chưa giao</span>}</td>
+                        <td className="py-2">
+                          <div className="flex flex-wrap gap-1.5">
+                            {n.cap === "cong_ty" && n.sua && <NutSaoChepGiao cap="cong_ty" nam={nam} thang={thang} nhan="Công ty" />}
+                            {n.cap === "cong_ty" && n.sua && <NutSaoChepGiao cap="chi_nhanh" nam={nam} thang={thang} nhan="Các chi nhánh" />}
+                            {suaPhong && <NutSaoChepGiao cap="phong" nam={nam} thang={thang} cn={n.cnId} nhan="Các phòng" />}
+                            {suaNguoi && <NutSaoChepGiao cap="nhan_vien" nam={nam} thang={thang} cn={n.cnId} pb={n.pbId} nhan="Người trong phòng" />}
+                          </div>
+                        </td>
+                      </>) : (<>
+                        <td className="py-2 pr-3 text-right tabular-nums">
+                          {n.hieuLuc != null ? <span className={to ? "font-semibold" : ""}>{dong(n.hieuLuc)}</span> : <span className="text-muc-3">—</span>}
+                          {n.chiTieu == null && n.hieuLuc != null && <span className="block text-[11.5px] font-normal text-muc-3">cộng từ cấp dưới</span>}
+                        </td>
+                        <td className="py-2 pr-3 text-right tabular-nums">{dong(n.thuc)}</td>
+                        <td className="py-2 pr-3 text-right tabular-nums">{pct(n.pct, 1)}</td>
+                        <td className="py-2"><NhanMuc mau={n.mau} /></td>
+                      </>)}
                     </tr>
                   );
                 })}
@@ -109,7 +128,7 @@ export default async function TrangGiaoChiTieu({ searchParams }: { searchParams:
             </table>
           </div>
         )}
-        <p className="mt-3 text-[12px] text-muc-3">Quyền giao: Chủ / Kỹ thuật giao công ty và chi nhánh; Giám đốc chi nhánh giao phòng và nhân viên của chi nhánh mình; trưởng phòng (được chỉ định ở Nhân sự &gt; Danh mục phòng ban) giao nhân viên trong phòng; Kế toán xem mọi chi nhánh, không sửa. Nút có ô nhập là nút bạn được giao. Doanh số tính theo người chốt đơn nên chỉ tiêu cá nhân có thể chồng nhau; tổng chi nhánh không cộng chồng. {GHI_CHU_PHONG_KHAC}</p>
+        {sua && <p className="mt-3 text-[12px] text-muc-3">Quyền giao: Chủ / Kỹ thuật giao chi nhánh; Giám đốc chi nhánh giao phòng và nhân viên của chi nhánh mình; trưởng phòng giao nhân viên trong phòng. Kế toán xem, không sửa. Doanh số tính theo người chốt đơn nên chỉ tiêu cá nhân có thể chồng nhau; tổng chi nhánh không cộng chồng. {GHI_CHU_PHONG_KHAC}</p>}
       </The>
 
       <div className="mt-4"><BangXacNhanChiTieu ds={bangXn} nam={nam} thang={thang} hom={hom} /></div>

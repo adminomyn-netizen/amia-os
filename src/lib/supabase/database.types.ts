@@ -14505,6 +14505,18 @@ export type Database = {
           tt: number
         }[]
       }
+      bc_5_ways: {
+        Args: { p_cn?: string; p_nam: number }
+        Returns: {
+          cu_ve: number
+          ds_moi: number
+          ds_tong: number
+          khach_den: number
+          khach_moi: number
+          moi_mua: number
+          thang: number
+        }[]
+      }
       bc_phi_tl_ca: {
         Args: { p_cn?: string; p_den: string; p_tu: string }
         Returns: {

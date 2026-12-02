@@ -89,6 +89,7 @@ export default async function TrangTheoDoi({ searchParams }: { searchParams: Pro
         phu={`${tenCn} · hôm nay ${hom.split("-").reverse().join("/")}, ${String(dl.gioVN).padStart(2, "0")}:${String(dl.phutVN).padStart(2, "0")} giờ Việt Nam. Báo động xanh/vàng/đỏ chỉ hiện trong phần mềm (không gửi tin ra ngoài): vàng = dưới 90% tiến độ, đỏ = dưới 70% tiến độ.`}>
         <div className="flex flex-wrap items-center gap-2">
           <Link href="/bao-cao/kpi/giao-chi-tieu" className="rounded-nho border border-nhan px-3 py-1.5 text-[13.5px] font-semibold text-nhan-dam hover:bg-nhan-nhat">Giao chỉ tiêu theo cấp</Link>
+          <Link href="/bao-cao/kpi/5-ways" className="rounded-nho border border-nhan px-3 py-1.5 text-[13.5px] font-semibold text-nhan-dam hover:bg-nhan-nhat">Đo lường 5 ways</Link>
           {!nd.chiNhanhId && (dsCn?.length ?? 0) > 1 && (dsCn ?? []).map((c) => <Link key={c.id} href={`?ky=${ky}&cn=${c.id}`} className={`rounded-nho border px-2.5 py-1 text-[13px] ${c.id === cn ? "border-nhan bg-nhan-nhat font-medium text-nhan-dam" : "border-vien text-muc-2 hover:bg-giay-tram"}`}>{c.ten}</Link>)}
           {duocLap && (
             <NutHop nhan={`Đặt chỉ tiêu năm ${dl.nam}`} kieu="chinh" tieuDe={`Chỉ tiêu doanh số năm ${dl.nam}`} moTa="Để trống ô nào thì không có chỉ tiêu năm. Quý không cần nhập: quý = tổng chỉ tiêu 3 tháng đã lập ở trang KPI mục tiêu."

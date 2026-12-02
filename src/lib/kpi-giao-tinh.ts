@@ -1,4 +1,4 @@
-import { mucBaoDong, mucXauNhat, type Muc } from "@/lib/kpi-chi-tieu-tinh";
+import { NGUONG_DAU_THANG, mucBaoDong, mucXauNhat, type Muc } from "@/lib/kpi-chi-tieu-tinh";
 import type { Quyen, VaiTro } from "@/lib/quyen";
 
 /**
@@ -162,7 +162,7 @@ export function dungCay(r: RawGiao, v: NguoiGiao): { goc: Nut[]; chuaGiaoCuaToi:
       khoa, cap: o.cap, ten: o.ten, cnId: o.cn ?? null, pbId: o.pb ?? null, nvId: o.nv ?? null,
       chiTieu: o.chiTieu, hieuLuc, tongCon, chenhCon, thuc: o.thuc,
       pct: hieuLuc != null && hieuLuc > 0 ? o.thuc / hieuLuc : null,
-      mau: hieuLuc != null && hieuLuc > 0 ? mucBaoDong(o.thuc, hieuLuc * tien, hieuLuc) : "chua",
+      mau: hieuLuc != null && hieuLuc > 0 ? mucBaoDong(o.thuc, hieuLuc * tien, hieuLuc, NGUONG_DAU_THANG) : "chua",
       trangThai, sua, canGiao: o.canGiao, chiuTrachNhiem: chiu, choXacNhan: cho.has(khoa),
       chuaGiaoCon: o.con.filter((c) => c.canGiao && c.chiTieu == null).length, con: o.con,
     };
@@ -185,14 +185,17 @@ export function dungCay(r: RawGiao, v: NguoiGiao): { goc: Nut[]; chuaGiaoCuaToi:
     }).sort((a, b) => (a.pbId == null ? 1 : 0) - (b.pbId == null ? 1 : 0) || a.ten.localeCompare(b.ten, "vi"));
     return taoNut({ cap: "chi_nhanh", ten: c.ten, cn: c.id, chiTieu: r.mtCn[c.id] ?? null, thuc: r.thucCn[c.id] ?? 0, con: phong, canGiao: c.hoatDong });
   });
-  const congTy = taoNut({ cap: "cong_ty", ten: "Toàn công ty", chiTieu: r.mtCongTy, thuc: tong(nutChiNhanh.map((c) => c.thuc)), con: nutChiNhanh, canGiao: true });
+  const nhieuCn = r.chiNhanh.filter((c) => c.hoatDong).length > 1;
+  const congTy = taoNut({ cap: "cong_ty", ten: "Toàn công ty", chiTieu: r.mtCongTy, thuc: tong(nutChiNhanh.map((c) => c.thuc)), con: nutChiNhanh, canGiao: nhieuCn });
 
   // Cắt theo quyền xem: nút không xem được bị bỏ, con xem được của nó được nâng lên.
   const loc = (n: Nut): Nut[] => {
     const con = n.con.flatMap(loc);
     return duocXemNut(v, n.cap, { cnId: n.cnId, pbId: n.pbId }) ? [{ ...n, con }] : con;
   };
-  return { goc: loc(congTy), chuaGiaoCuaToi };
+  // Chỉ có một chi nhánh hoạt động: nút "Toàn công ty" trùng hệt chi nhánh nên bỏ, chỉ hiện chi nhánh (chị Lâm 2/12/2026: số thừa).
+  const g = loc(congTy);
+  return { goc: !nhieuCn && g.length === 1 && g[0].cap === "cong_ty" && !g[0].chiTieu ? g[0].con : g, chuaGiaoCuaToi };
 }
 
 /** Duyệt phẳng mọi nút của cây (gốc trước). */
@@ -217,5 +220,5 @@ export function tomTatPhong(r: RawGiao, cn: string, pb: string): { ten: string; 
   const hl = r.mtPhong[`${cn}|${pb}`] ?? (tongNguoi > 0 ? tongNguoi : null);
   if (hl == null || !(hl > 0)) return { ten: p.ten, pct: null, mau: "chua" };
   const thuc = tong(nguoi.map((n) => r.thucNv[`${cn}|${n.id}`] ?? 0));
-  return { ten: p.ten, pct: thuc / hl, mau: mucBaoDong(thuc, hl * tienDoThang(r.nam, r.thang, r.hom, r.frac), hl) };
+  return { ten: p.ten, pct: thuc / hl, mau: mucBaoDong(thuc, hl * tienDoThang(r.nam, r.thang, r.hom, r.frac), hl, NGUONG_DAU_THANG) };
 }

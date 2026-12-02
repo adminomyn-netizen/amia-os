@@ -83,6 +83,11 @@ export const QUYEN_DOC: readonly Quyen[] = ["tongquan.xem", "khach.xem", "khach.
 
 /** Chị Lâm 29/10: quyền các vai có bản SalonHero lấy THEO ma trận SalonHero (quyen-salonhero.ts); vai riêng của AMIA giữ mặc định. */
 export const QUYEN_THEO_VAI_TRO = Object.fromEntries((Object.keys(MAC_DINH_CU) as VaiTro[]).map((v) => [v, ganSalonHero(v, MAC_DINH_CU[v])])) as Record<VaiTro, Quyen[]>;
+// BẢN CHỐT 02/12/2026 (chị Lâm): "Lễ tân kiêm thu ngân" — lễ tân nhận tiền, lập phiếu thu, đối soát. Lễ tân có thêm toàn bộ quyền của Thu ngân (thêm, không bớt quyền cũ).
+// Vai "Thu ngân" GIỮ NGUYÊN để tài khoản đang dùng không hỏng; chị muốn bỏ hẳn thì chuyển người sang Lễ tân rồi ẩn vai.
+// Trừ quyền lương / hệ thống và hai quyền BẢN CHỐT mục I giữ cho quản trị / giám đốc chi nhánh / kế toán trưởng: xuất danh sách khách và sửa danh mục (kể cả khi thu ngân đang có theo ma trận SalonHero).
+const KHONG_CHO_LE_TAN: readonly Quyen[] = ["khach.xuat", "danhmuc.sua"];
+QUYEN_THEO_VAI_TRO.le_tan = [...new Set([...QUYEN_THEO_VAI_TRO.le_tan, ...QUYEN_THEO_VAI_TRO.thu_ngan.filter((q) => !KHONG_CHO_LE_TAN.includes(q) && !q.startsWith("luong.") && !q.startsWith("hethong."))])];
 
 export const QUYEN_MAC_DINH = (vt: VaiTro): Quyen[] => QUYEN_THEO_VAI_TRO[vt];
 

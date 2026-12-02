@@ -2,6 +2,7 @@ import ExcelJS from "exceljs";
 import { kiemQuyen } from "@/lib/auth";
 import { coQuyen } from "@/lib/quyen";
 import { sb } from "@/lib/db";
+import { docQuyDinh } from "@/lib/quy-dinh";
 import { homNayHCM, ngayVN } from "@/lib/dinh-dang";
 import { ngaySinhVN } from "@/lib/ngay-sinh";
 import { docThamSo, khoaCnKhach, locKhach } from "@/lib/khach-danh-sach";
@@ -16,6 +17,8 @@ const TOI_DA = 30_000;
 export async function GET(req: Request) {
   const nd = await kiemQuyen("khach.xuat");
   if (!nd) return new Response("Không đủ quyền", { status: 403 });
+  // BẢN CHỐT 02/12/2026 mục I: khi công tắc xuat.chi_quan_tri = 1, chỉ Chủ / Kỹ thuật, giám đốc chi nhánh (Quản lý, chỉ chi nhánh mình) và Kế toán xuất được danh sách khách có số điện thoại.
+  if ((await docQuyDinh()).xuatChiQuanTri && !["chu", "ky_thuat", "quan_ly", "ke_toan"].includes(nd.vaiTro)) return new Response("Hiện chỉ quản trị, giám đốc chi nhánh và kế toán trưởng được xuất danh sách khách.", { status: 403 });
   const u = new URL(req.url).searchParams;
   const tham = khoaCnKhach(docThamSo(u), nd);
   const db = sb();

@@ -31,7 +31,7 @@ export default async function TongQuan({ searchParams }: { searchParams: Promise
   const cn = nd.chiNhanhId;
   const TAB = [
     { ma: "hom-nay", ten: "Tổng quan", co: true },
-    { ma: "doanh-thu", ten: "Doanh thu", co: coQuyen(nd, "baocao.tien") },
+    { ma: "doanh-thu", ten: "Doanh số", co: coQuyen(nd, "baocao.tien") },
     { ma: "khach", ten: "Khách hàng", co: coQuyen(nd, "khach.xem") },
     { ma: "the-no", ten: "Thẻ & công nợ", co: coQuyen(nd, "the.xem") },
     { ma: "kho", ten: "Kho & vật tư", co: coQuyen(nd, "kho.xem") },
@@ -138,7 +138,7 @@ async function ChiSoKy({ pNgay, ky, homNay, coTien }: { pNgay: Promise<DongNgay[
   const tong = (k: "doanh_thu" | "thuc_thu" | "tien_mat" | "so_don" | "so_buoi" | "doanh_thu_buoi" | "thu_don_moi" | "thu_no_cu" | "no_moi") => trong.reduce((s, n) => s + Number(n[k] ?? 0), 0);
   const ten = ky === "hom-nay" ? "hôm nay" : nhan;
   return <HangChiSo muc={coTien
-    ? [{ nhan: `Doanh thu ${ten}`, so: tienVN(tong("doanh_thu")), ghiChu: `giá trị đơn chốt, chưa thu đủ ${tienVN(tong("no_moi"))}` }, { nhan: `Thực thu ${ten}`, so: tienVN(tong("thuc_thu")), ghiChu: `đơn mới ${tienVN(tong("thu_don_moi"))} + thu nợ cũ ${tienVN(tong("thu_no_cu"))} · tiền mặt ${tienVN(tong("tien_mat"))}` }, { nhan: "Đơn mới", so: soVN(tong("so_don")) }, { nhan: "Buổi đã làm", so: soVN(tong("so_buoi")), ghiChu: `doanh thu buổi ${tienVN(tong("doanh_thu_buoi"))}` }]
+    ? [{ nhan: `Doanh số ${ten}`, so: tienVN(tong("doanh_thu")), ghiChu: `tổng đơn bán gồm cả công nợ · chưa thu ${tienVN(tong("no_moi"))}` }, { nhan: `Thực thu ${ten}`, so: tienVN(tong("thuc_thu")), ghiChu: `đơn mới ${tienVN(tong("thu_don_moi"))} + thu nợ cũ ${tienVN(tong("thu_no_cu"))} · tiền mặt ${tienVN(tong("tien_mat"))}` }, { nhan: "Đơn mới", so: soVN(tong("so_don")) }, { nhan: "Buổi đã làm", so: soVN(tong("so_buoi")), ghiChu: `doanh thu buổi ${tienVN(tong("doanh_thu_buoi"))}` }]
     : [{ nhan: `Đơn mới ${ten}`, so: soVN(tong("so_don")) }, { nhan: `Buổi đã làm ${ten}`, so: soVN(tong("so_buoi")) }]} />;
 }
 
@@ -152,7 +152,7 @@ async function BieuDo14Ngay({ pNgay, homNay }: { pNgay: Promise<DongNgay[]>; hom
     return { ngay: d, doanhThu: Number(n?.doanh_thu ?? 0), thucThu: Number(n?.thuc_thu ?? 0), soDon: Number(n?.so_don ?? 0), soBuoi: Number(n?.so_buoi ?? 0) };
   });
   return (
-    <MucTrang noi tieuDe="Doanh thu 14 ngày gần nhất" phai={<Link href="/bao-cao" className="font-medium text-nhan-dam hover:underline">Xem báo cáo</Link>}>
+    <MucTrang noi tieuDe="Doanh số 14 ngày gần nhất" phai={<Link href="/bao-cao" className="font-medium text-nhan-dam hover:underline">Xem báo cáo</Link>}>
       <CotDoanhThuNgay du={cot14} homNay={homNay} />
     </MucTrang>
   );

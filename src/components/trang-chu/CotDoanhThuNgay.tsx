@@ -41,7 +41,7 @@ export function CotDoanhThuNgay({ du, homNay }: { du: CotNgay[]; homNay: string 
   return (
     <div ref={khung} className="relative" onPointerLeave={(e) => { if (e.pointerType === "mouse") setChon(null); }}>
       <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="block max-w-full touch-manipulation select-none" role="img"
-        aria-label={`Doanh thu ${du.length} ngày gần nhất, tổng ${tienVN(tongKy)}: ${du.map((x) => `${ddmm(x.ngay)} ${tienVN(x.doanhThu)}`).join(", ")}`}>
+        aria-label={`Doanh số ${du.length} ngày gần nhất, tổng ${tienVN(tongKy)}: ${du.map((x) => `${ddmm(x.ngay)} ${tienVN(x.doanhThu)}`).join(", ")}`}>
         {moc.map((m) => (
           <g key={m}>
             <line x1={L} x2={W - R} y1={y(m)} y2={y(m)} stroke="var(--vien)" strokeDasharray={m === 0 ? "" : "3 4"} />
@@ -71,7 +71,7 @@ export function CotDoanhThuNgay({ du, homNay }: { du: CotNgay[]; homNay: string 
           style={{ position: "absolute", left: `clamp(0px, calc(${((L + (chon! + 0.5) * rong) / W) * 100}% - 95px), calc(100% - 190px))` }}>
           <p className="text-[13px] font-semibold text-muc">{thuCua(d.ngay)}, {ddmm(d.ngay)}{d.ngay === homNay ? " · hôm nay" : ""}</p>
           <dl className="mt-1 space-y-0.5 text-[12.5px]">
-            <div className="flex justify-between gap-3"><dt className="text-muc-3">Doanh thu</dt><dd className="font-semibold tabular-nums text-muc">{tienVN(d.doanhThu)}</dd></div>
+            <div className="flex justify-between gap-3"><dt className="text-muc-3">Doanh số</dt><dd className="font-semibold tabular-nums text-muc">{tienVN(d.doanhThu)}</dd></div>
             <div className="flex justify-between gap-3"><dt className="text-muc-3">Thực thu</dt><dd className="tabular-nums text-muc">{tienVN(d.thucThu)}</dd></div>
             <div className="flex justify-between gap-3"><dt className="text-muc-3">Hoá đơn</dt><dd className="tabular-nums text-muc">{d.soDon}</dd></div>
             <div className="flex justify-between gap-3"><dt className="text-muc-3">Buổi thẻ đã làm</dt><dd className="tabular-nums text-muc">{d.soBuoi}</dd></div>

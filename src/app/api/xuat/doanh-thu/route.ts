@@ -15,7 +15,7 @@ export async function GET(req: Request) {
   const viNgay = new Map((dataVi ?? []).map((r) => [r.ngay, r]));
   const coCod = (dataVi ?? []).some((r) => Number(r.ship_cod) !== 0);
   const wb = new ExcelJS.Workbook();
-  const ws = wb.addWorksheet("Doanh thu theo ngày");
+  const ws = wb.addWorksheet("Doanh số theo ngày");
   ws.columns = [
     { header: "Ngày", key: "ngay", width: 12 }, { header: "Đơn mới", key: "so_don", width: 10 }, { header: "Doanh thu", key: "doanh_thu", width: 16 }, { header: "Thu đơn mới", key: "thu_don_moi", width: 16 },
     { header: "Thu nợ cũ", key: "thu_no_cu", width: 16 }, { header: "Thực thu", key: "thuc_thu", width: 16 }, { header: "Tiền mặt", key: "tien_mat", width: 16 }, { header: "Chuyển khoản", key: "chuyen_khoan", width: 16 },

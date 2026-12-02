@@ -93,26 +93,26 @@ export async function BangDoanhThu({ cn, ky, khoang, homNay }: { cn: string | nu
     ? [...ngayBd.reduce((m, r) => { const k = r.ngay.slice(0, 7), c = m.get(k) ?? { tu: r.ngay, den: r.ngay, dt: 0, tt: 0 }; c.den = r.ngay; c.dt += Number(r.doanh_thu); c.tt += Number(r.thuc_thu); return m.set(k, c); }, new Map<string, { tu: string; den: string; dt: number; tt: number }>())]
         .map(([k, c]) => ({ nhan: `${k.slice(5)}/${k.slice(0, 4)}`, tu: c.tu, den: c.den, dt: c.dt, tt: c.tt }))
     : ngayBd.map((r) => ({ nhan: ngayNganVN(r.ngay), tu: r.ngay, den: r.ngay, dt: Number(r.doanh_thu), tt: Number(r.thuc_thu) }));
-  const tieuDeBd = motNgay ? `Doanh thu 14 ngày đến ${ngayNganVN(den)}` : `Doanh thu ${theoThang ? "theo tháng" : "theo ngày"} ${khoangChu}`;
+  const tieuDeBd = motNgay ? `Doanh số 14 ngày đến ${ngayNganVN(den)}` : `Doanh số ${theoThang ? "theo tháng" : "theo ngày"} ${khoangChu}`;
   return (
     <div className="space-y-6">
       {khoang.catBot && <p role="status" className="text-[12px] text-muc-3">Khoảng tùy chỉnh dài quá 366 ngày nên chỉ tính 366 ngày cuối ({ngayVN(tu)} – {ngayVN(den)}).</p>}
       <p className="text-[13px] text-muc-3">Kỳ đang xem: <span className="font-medium text-muc">{khoangChu}</span>{den === homNay && !motNgay ? " (đến hôm nay)" : ""} · so với {nhanTruoc}</p>
       <HangChiSo muc={[
-        { nhan: `Doanh thu ${nhan}`, so: tienVN(t("doanh_thu")), ghiChu: `${soVN(t("so_don"))} đơn · ${soSanh(t("doanh_thu"), tt("doanh_thu"), tr)}` },
+        { nhan: `Doanh số ${nhan}`, so: tienVN(t("doanh_thu")), ghiChu: `${soVN(t("so_don"))} đơn · ${soSanh(t("doanh_thu"), tt("doanh_thu"), tr)}` },
         { nhan: `Thực thu ${nhan}`, so: tienVN(t("thuc_thu")), ghiChu: soSanh(t("thuc_thu"), tt("thuc_thu"), tr) },
         { nhan: `Công nợ mới ${nhan}`, so: tienVN(t("no_moi")), ghiChu: soSanh(t("no_moi"), tt("no_moi"), tr) },
         { nhan: `Buổi đã làm ${nhan}`, so: soVN(t("so_buoi")), ghiChu: `doanh thu buổi ${tienVN(t("doanh_thu_buoi"))} · kỳ trước ${soVN(tt("so_buoi"))}` },
       ]} />
       <MucTrang noi tieuDe={tieuDeBd} phai={<Link href={bc("doanh-thu")} className="font-medium text-nhan-dam hover:underline">Báo cáo chi tiết</Link>}>
         <DuongMien ten={tieuDeBd} nhan={diem.map((d) => d.nhan)} lienKet={diem.map((d) => `/hoa-don?tu=${d.tu}&den=${d.den}&tt=hoan_thanh`)} dinhDang={tienVN} dinhDangTruc={tienGon}
-          chuoi={[{ ten: "Doanh thu", gia_tri: diem.map((d) => d.dt), mau: "var(--sac-luc-mau)" }, { ten: "Thực thu", gia_tri: diem.map((d) => d.tt), mau: "var(--dat)" }]} />
+          chuoi={[{ ten: "Doanh số", gia_tri: diem.map((d) => d.dt), mau: "var(--sac-luc-mau)" }, { ten: "Thực thu", gia_tri: diem.map((d) => d.tt), mau: "var(--dat)" }]} />
       </MucTrang>
       <div className={luoi}>
         <MucTrang noi tieuDe={`Thực thu theo hình thức ${kyChu}`}><BieuDoTron ten="Thực thu theo hình thức" kieu="vong" nhanTam="đồng" dinhDang={tienVN} dinhDangGon={tr} dinhDangTam={tienGon} duLieu={[{ nhan: "Tiền mặt", gia_tri: t("tien_mat"), href: bc("thu-ngan") }, { nhan: "Chuyển khoản", gia_tri: t("chuyen_khoan"), href: bc("thu-ngan") }, { nhan: "Quẹt thẻ", gia_tri: t("quet_the"), href: bc("thu-ngan") }, ...(tVi ? [{ nhan: "Ví điện tử", gia_tri: tVi }] : []), ...(tCod ? [{ nhan: "Ship COD", gia_tri: tCod }] : []), { nhan: "Trừ thẻ tiền", gia_tri: t("tru_the_tien"), href: bc("thu-ngan") }]} /></MucTrang>
         <MucTrang noi tieuDe={`Cơ cấu doanh số ${kyChu}`}>
           <BieuDoTron ten="Cơ cấu doanh số" kieu="banh" dinhDang={tienVN} dinhDangGon={tr} duLieu={[...theoLoai].filter(([, v]) => v !== 0).map(([k, v]) => ({ nhan: NHAN_LOAI_BAN[k as keyof typeof NHAN_LOAI_BAN] ?? k, gia_tri: v, href: bc("dich-vu") }))} />
-          {t("tru_the_tien") > 0 && <p className="mt-2 text-[12px] text-muc-3">Doanh số tính cả phần khách trả bằng thẻ tiền ({tr(t("tru_the_tien"))}); ô Doanh thu đã trừ phần này.</p>}
+          {t("tru_the_tien") > 0 && <p className="mt-2 text-[12px] text-muc-3">Cơ cấu tính cả phần khách trả bằng thẻ tiền ({tr(t("tru_the_tien"))}); ô Doanh số đã trừ phần này.</p>}
         </MucTrang>
         <MucTrang noi tieuDe={`Top dịch vụ / sản phẩm bán chạy ${kyChu}`}><CotNgang dinhDang={tr} duLieu={mucBan.slice(0, 8).map((r) => ({ nhan: r.ten, gia_tri: Number(r.doanh_so), href: bc("dich-vu") }))} trong="Kỳ này chưa có đơn nào." /></MucTrang>
         <MucTrang noi tieuDe={`Doanh số theo nhân viên ${kyChu}`}><CotNgang mau="var(--sac-xanh-mau)" dinhDang={tr} duLieu={DAY([...theoNv].map(([id, v]) => ({ nhan: tenNv.get(id) ?? "Không rõ", gia_tri: v, href: bc("nhan-vien") }))).slice(0, 8)} trong="Kỳ này chưa có doanh số theo nhân viên." /></MucTrang>

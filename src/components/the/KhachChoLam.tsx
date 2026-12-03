@@ -10,6 +10,7 @@ import { BaoPhieuBuoi, truongBuoi, type KetQuaBuoi } from "@/components/the/NutB
 import { batDauLam, huyLuotCho, suaLuotCho, traLaiThuNgan, xongBuoiCho } from "@/app/(app)/the/cho-lam/actions";
 import type { BuoiCho, QuyTrinhKhach } from "@/lib/buoi-cho-lam";
 import { BuocQuyTrinh } from "@/components/the/BuocQuyTrinh";
+import { ngayVN } from "@/lib/dinh-dang";
 
 const NHAN: Record<string, { chu: string; kieu: "tot" | "cho" | "loi" | "tram" }> = {
   cho_lam: { chu: "Chờ làm", kieu: "cho" }, dang_lam: { chu: "Đang làm", kieu: "tot" }, xong: { chu: "Đã làm xong", kieu: "tram" },
@@ -34,6 +35,8 @@ function TheKhach({ r, nhanVien, bacSi, thaoTac, ketThuc, coLienKetThe, qt, hien
   /** Dịch vụ đổi được của thẻ: có thì hiện nút "Sửa dịch vụ / người làm". */ dvCuaThe?: (theId: string) => LuaChon[]; onDoi?: () => Promise<void> | void; /** Ẩn tên khách (đã biết khách, vd Hoá đơn dịch vụ). */ anKhach?: boolean; /** Các lượt của khách để in chung một phiếu (chỉ lượt đại diện, khách có từ 2 dịch vụ). */ inChung?: string[] }) {
   const [kq, setKq] = useState<KetQuaBuoi | null>(null);
   const mo = r.trangThai === "cho_lam" || r.trangThai === "dang_lam";
+  // Gửi từ hôm trước mà giờ mới Kết thúc: hiện ô Ngày làm, điền sẵn ngày gửi (0379). Lượt hoá đơn không tạo buổi nên không có ngày.
+  const chonNgay = !!r.theId && r.quaNgay;
   const nhanGoc = NHAN[r.trangThai] ?? { chu: r.trangThai, kieu: "tram" as const };
   // Thu ngân nhìn trạng thái sống: "Đang làm · bước 2/5" (chị Lâm 11/11/2026).
   const thieuBuoc = r.trangThai === "xong" && r.buocTong != null && r.buocXong != null && r.buocXong < r.buocTong;
@@ -76,9 +79,9 @@ function TheKhach({ r, nhanVien, bacSi, thaoTac, ketThuc, coLienKetThe, qt, hien
         <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
           {r.trangThai === "cho_lam" && <NutBatDau id={r.id} qt={qt} onDoi={onDoi} />}
           {ketThuc ? <NutHop kieu={r.trangThai === "dang_lam" ? "chinh" : "phu"} nhan="Kết thúc (trả khách)" tieuDe={`Kết thúc · ${r.khachTen}`} rong nhanLuu={r.theId ? `Kết thúc, trừ ${r.soLuong} buổi` : "Kết thúc, xác nhận đã làm"}
-            moTa={`${r.theId ? `${r.dichVuTen} · thẻ ${r.theMa}. Bấm khi đã làm xong và trả khách: trừ ${r.soLuong} buổi của thẻ${r.soLuong > 1 ? ` (${r.soLuong} lần / người cùng làm)` : ""}, ghi doanh thu của buổi và ra phiếu vật tư theo định mức (tính là đã xác nhận, không phải bấm lại; dùng khác định mức thì mở phiếu sửa).` : `${r.dichVuTen}${r.hoaDonMa ? ` · hoá đơn ${r.hoaDonMa}` : ""}. Bấm khi đã làm xong và trả khách để xác nhận đã làm dịch vụ của hoá đơn. Không trừ thẻ, không đổi tiền.`}${qt && qt.buoc.some((b) => !b.daTich) ? ` Còn ${qt.buoc.filter((b) => !b.daTich).length} bước quy trình chưa tích.` : ""}`}
-            an={{ id: r.id }} truong={truongBuoi({ nhanVien, bacSi })}
-            giaTri={{ nv_ids: r.nvIds, bac_si_id: r.bacSiId ?? "", tu_van_ids: r.tuVanIds, tu_van_tinh_trang: r.tuVanTinhTrang ?? "", tu_van_de_xuat: r.tuVanDeXuat ?? "", vung: r.vung, shot: r.shot, line: r.line,
+            moTa={`${chonNgay ? `Khách được gửi ngày ${ngayVN(r.ngayGui)} nên Ngày làm điền sẵn ngày đó; nếu hôm khác mới làm thì chọn lại ngày. ` : ""}${r.theId ? `${r.dichVuTen} · thẻ ${r.theMa}. Bấm khi đã làm xong và trả khách: trừ ${r.soLuong} buổi của thẻ${r.soLuong > 1 ? ` (${r.soLuong} lần / người cùng làm)` : ""}, ghi doanh thu của buổi và ra phiếu vật tư theo định mức (tính là đã xác nhận, không phải bấm lại; dùng khác định mức thì mở phiếu sửa).` : `${r.dichVuTen}${r.hoaDonMa ? ` · hoá đơn ${r.hoaDonMa}` : ""}. Bấm khi đã làm xong và trả khách để xác nhận đã làm dịch vụ của hoá đơn. Không trừ thẻ, không đổi tiền.`}${qt && qt.buoc.some((b) => !b.daTich) ? ` Còn ${qt.buoc.filter((b) => !b.daTich).length} bước quy trình chưa tích.` : ""}`}
+            an={{ id: r.id }} truong={truongBuoi({ nhanVien, bacSi, coNgay: chonNgay })}
+            giaTri={{ ...(chonNgay ? { ngay: r.ngayGui } : {}), nv_ids: r.nvIds, bac_si_id: r.bacSiId ?? "", tu_van_ids: r.tuVanIds, tu_van_tinh_trang: r.tuVanTinhTrang ?? "", tu_van_de_xuat: r.tuVanDeXuat ?? "", vung: r.vung, shot: r.shot, line: r.line,
               ghi_chu: r.ghiChu ?? "", ke_tiep_ngay: r.keTiepNgay ?? "", ke_tiep_noi_dung: r.keTiepNoiDung ?? "" }}
             action={async (fd) => { const k = await xongBuoiCho(fd); if (k.ok) { setKq(k); try { await onDoi?.(); } catch { /* buổi đã trừ xong; chỉ tải lại danh sách lỗi thì router.refresh lo */ } } return k; }} />
             : <span className="text-[13px] text-muc-3">Chuyên viên trị liệu bấm Kết thúc khi trả khách.</span>}

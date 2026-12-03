@@ -405,9 +405,12 @@ async function xongBuoiChoLoi(fd: FormData): Promise<KQXong> {
     const { data: shTru } = await db.from("the_so_cai").select("tao_luc").eq("the_id", l.the_id).eq("loai", "dieu_chinh").lt("so_buoi", 0).like("nhap_dot", "SH-DB-%").gt("tao_luc", l.chuyen_luc).limit(1);
     if (shTru?.length) return { loi: "Buổi này đã trừ trên SalonHero (đồng bộ sang app) sau lúc thu ngân chuyển, nên không trừ thêm lần nữa. Bấm \"Trả lại thu ngân\" để đóng lượt." };
   }
+  // Ngày làm chỉ gửi lên khi lượt gửi từ hôm trước (ô Ngày làm); bỏ trống = ngày gửi khách. Hàm trong CSDL chặn ngày ngoài khoảng gửi → hôm nay (0379).
+  const ngayLam = chuoi(fd, "ngay");
   const { data: buoiId, error } = await db.rpc("xong_buoi_cho", {
     p_id: l.id, p_nv: nguoi.nv, p_bac_si: tuyChon(chuoi(fd, "bac_si_id")), p_tham_so: docThamSo(fd), p_ghi_chu: tuyChon(chuoi(fd, "ghi_chu").slice(0, 1000)),
     p_tu_van: nguoi.tuVan, p_tinh_trang: tuyChon(nguoi.tinhTrang), p_de_xuat: tuyChon(nguoi.deXuat), p_nguoi: nd.nhanVienId,
+    ...(/^\d{4}-\d{2}-\d{2}$/.test(ngayLam) ? { p_ngay: ngayLam } : {}),
   });
   lamMoi(l.the_id); revalidatePath("/lich-hen");
   if (error) return { loi: thongBaoLoi(error) };

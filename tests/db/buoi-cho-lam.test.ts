@@ -84,6 +84,27 @@ describe("buoi_cho_lam: chuyển / bắt đầu / trả lại / huỷ không đ�
     await expect(q(`update buoi_nhan_vien set ti_le = 10 where buoi_id=$1`, [buoi])).rejects.toThrow(/chỉ được thêm dòng/);
   });
 
+  it("0379: Kết thúc muộn ghi ngày gửi khách; chọn được ngày trong khoảng gửi → hôm nay; ngoài khoảng thì không trừ buổi", async () => {
+    const the = (await q<{ id: string }>(`insert into the_khach (ma, khach_id, goi_id, chi_nhanh_id, loai, so_buoi_tong, ngay_cap, cap_tay)
+      select 'T379', khach_id, goi_id, chi_nhanh_id, loai, 9, ngay_cap, cap_tay from the_khach where id=$1 returning id`, [THE]))[0].id;
+    await q(`insert into the_so_cai (the_id, loai, so_buoi) values ($1,'cap',9)`, [the]);
+    const guiHomQua = async () => (await q<{ id: string }>(
+      `insert into buoi_cho_lam (the_id, khach_id, chi_nhanh_id, dich_vu_id, nv_ids, ngay) values ($1,$2,$3,$4, array[$5::uuid], hom_nay() - 1) returning id`,
+      [the, KH, CN, DV, NV]))[0].id;
+    const lech = async (buoi: string) => (await q<{ n: number }>(`select (hom_nay() - ngay_lam)::int n from buoi_thuc_hien where id=$1`, [buoi]))[0].n;
+    const xong9 = async (id: string) => (await q<{ b: string }>(`select xong_buoi_cho($1, null, null, null, null, null, null, null, $2) b`, [id, NV]))[0].b;
+    const xong10 = async (id: string, lui: number) => (await q<{ b: string }>(`select xong_buoi_cho($1, null, null, null, null, null, null, null, $2, hom_nay() - $3::int) b`, [id, NV, lui]))[0].b;
+
+    expect(await lech(await xong9(await guiHomQua()))).toBe(1);
+    expect(await lech(await xong10(await guiHomQua(), 0))).toBe(0);
+    expect(await lech(await xong10(await guiHomQua(), 1))).toBe(1);
+    const id = await guiHomQua();
+    await expect(xong10(id, 2)).rejects.toThrow(/Ngày làm phải từ ngày gửi/);
+    await expect(xong10(id, -1)).rejects.toThrow(/Ngày làm phải từ ngày gửi/);
+    expect(Number((await q<{ s: string }>(`select sum(so_buoi) s from the_so_cai where the_id=$1`, [the]))[0].s)).toBe(6);
+    expect(Number((await q<{ n: string }>(`select count(*) n from pg_proc where proname='xong_buoi_cho'`))[0].n)).toBe(1);
+  });
+
   it("người đăng nhập không đọc/ghi thẳng bảng mới được", async () => {
     await expect(chayVoiTu(db, { sub: NV }, `insert into buoi_cho_lam (the_id, khach_id, chi_nhanh_id, dich_vu_id, nv_ids) values ('${THE}','${KH}','${CN}','${DV}', array['${NV}'::uuid])`)).rejects.toThrow();
     const r = await chayVoiTu(db, { sub: NV }, `select count(*)::int n from buoi_cho_lam`).catch(() => ({ rows: [{ n: -1 }] }));

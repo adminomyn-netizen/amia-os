@@ -15848,7 +15848,7 @@ export type Database = {
         Returns: { goi_id: string; so_khach: number; so_lan: number; ten: string; tien: number }[]
       }
       xong_buoi_cho: {
-        Args: { p_bac_si: string; p_de_xuat: string; p_ghi_chu: string; p_id: string; p_nguoi: string; p_nv: string[]; p_tham_so: Json; p_tinh_trang: string; p_tu_van: string[] }
+        Args: { p_bac_si: string; p_de_xuat: string; p_ghi_chu: string; p_id: string; p_ngay?: string; p_nguoi: string; p_nv: string[]; p_tham_so: Json; p_tinh_trang: string; p_tu_van: string[] }
         Returns: string
       }
       xu_ly_lech_chuyen_kho: {

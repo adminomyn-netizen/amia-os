@@ -1,5 +1,6 @@
 import "server-only";
 import { sb } from "@/lib/db";
+import { homNayHCM } from "@/lib/dinh-dang";
 import { tenGonNv } from "@/lib/lua-chon-nhan-vien";
 import { gopBuoc, type BuocGop } from "@/lib/quy-trinh-buoc";
 
@@ -16,6 +17,7 @@ export type BuoiCho = {
   hoaDonId: string | null; hoaDonMa: string; goiTen: string; conBuoi: number | null; tongBuoi: number | null;
   dichVuId: string; dichVuTen: string; nvIds: string[]; nvTen: string[]; bacSiId: string | null; tuVanIds: string[]; tuVanTen: string[]; tuVanTinhTrang: string | null; tuVanDeXuat: string | null;
   ghiChu: string | null; vung: string; shot: string; line: string; keTiepNgay: string | null; keTiepNoiDung: string | null;
+  /** Ngày gửi khách cho chuyên viên; quaNgay = gửi từ hôm trước (Kết thúc muộn: ngày làm mặc định là ngày gửi, 0379). */ ngayGui: string; quaNgay: boolean;
   chuyenLuc: string; chuyenBoiTen: string; batDauLuc: string | null; xongLuc: string | null; /** Bước quy trình đã tích / tổng lúc Kết thúc (0339); null = không có quy trình. */ buocXong: number | null; buocTong: number | null; lyDo: string | null; lichHenId: string | null; chuyenBoi: string | null;
 };
 
@@ -48,6 +50,7 @@ export async function docBuoiCho(o: { chiNhanhId: string | null; ngay: string; n
   const mH = new Map((hd ?? []).map((h) => [h.id, h.ma]));
   const mK = new Map((kh ?? []).map((k) => [k.id, k])), mT = new Map((the ?? []).map((t) => [t.id, t])), mD = new Map((dv ?? []).map((d) => [d.id, d.ten]));
   const mN = new Map((nv ?? []).map((n) => [n.id, tenGonNv(n.ho_ten)])), mG = new Map((goi ?? []).map((g) => [g.id, g.ten]));
+  const homNay = homNayHCM();
   return ds.map((r) => {
     const t = r.the_id ? mT.get(r.the_id) : undefined, ts = (r.tham_so ?? {}) as Record<string, unknown>;
     return {
@@ -56,7 +59,7 @@ export async function docBuoiCho(o: { chiNhanhId: string | null; ngay: string; n
       dichVuId: r.dich_vu_id, dichVuTen: mD.get(r.dich_vu_id) ?? "", nvIds: r.nv_ids, nvTen: r.nv_ids.map((x) => mN.get(x) ?? "?"), bacSiId: r.bac_si_id,
       tuVanIds: r.tu_van_ids, tuVanTen: r.tu_van_ids.map((x) => mN.get(x) ?? "?"), tuVanTinhTrang: r.tu_van_tinh_trang, tuVanDeXuat: r.tu_van_de_xuat,
       ghiChu: r.ghi_chu, vung: ts.vung == null ? "" : String(ts.vung), shot: ts.shot == null ? "" : String(ts.shot), line: ts.line == null ? "" : String(ts.line),
-      keTiepNgay: r.ke_tiep_ngay, keTiepNoiDung: r.ke_tiep_noi_dung, chuyenLuc: r.chuyen_luc, chuyenBoiTen: (r.chuyen_boi && mN.get(r.chuyen_boi)) || "", chuyenBoi: r.chuyen_boi,
+      keTiepNgay: r.ke_tiep_ngay, keTiepNoiDung: r.ke_tiep_noi_dung, ngayGui: r.ngay, quaNgay: r.ngay < homNay, chuyenLuc: r.chuyen_luc, chuyenBoiTen: (r.chuyen_boi && mN.get(r.chuyen_boi)) || "", chuyenBoi: r.chuyen_boi,
       batDauLuc: r.bat_dau_luc, xongLuc: r.xong_luc, buocXong: r.buoc_xong ?? null, buocTong: r.buoc_tong ?? null, lyDo: r.ly_do, lichHenId: r.lich_hen_id,
     };
   });

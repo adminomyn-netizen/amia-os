@@ -243,3 +243,6 @@ export function dongThamKhao(ds: number, gd: GiaDinhThamKhao, cfg: CauHinhHh) {
 /** Tháng đầu dùng phần mềm tính hoa hồng: các khoản tính theo từng dòng (bán, trị liệu, telesale, phí trị liệu) chỉ trả từ ngày mốc, trước đó kế toán đã tính tay.
  *  Mốc chỉ lọc tiền phải trả; mọi số làm căn cứ tính bậc (doanh số chi nhánh, trần phí trị liệu, thưởng theo tháng) vẫn lấy cả tháng. */
 export const MOC_HH_PHAN_MEM: Record<string, string> = { "2026-11": "2026-11-17" };
+
+/** Nhóm được trả hoa hồng bán hàng (PL05 mục A). */
+export const NHOM_HH_BAN: readonly string[] = ["tu_van", "tri_lieu"];

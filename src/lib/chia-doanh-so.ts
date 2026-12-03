@@ -1,5 +1,5 @@
 import type { sb } from "@/lib/db";
-import { nguoiChot } from "@/lib/cs-hoa-hong";
+import { MOC_HH_PHAN_MEM, NHOM_HH_BAN, nguoiChot } from "@/lib/cs-hoa-hong";
 import { docHet, ngayXuat, type BangXuat } from "@/lib/xuat-excel";
 
 /** Chia doanh số bán theo từng người (chị Dung kế toán 3/12/2026): dịch vụ gì, ngày nào, ai bán, chia cho ai, mỗi người bao nhiêu. */
@@ -26,15 +26,26 @@ export function phanChia(d: DongBan): PhanChia[] {
   return d.nguoi.map((p) => ({ ...p, doanhSo: (d.doanhSo * p.tl) / 100, thucThu: (d.thucThu * p.tl) / 100, huongHh: chot.has(`${p.vai}|${p.nv}`) }));
 }
 
-export type TongNguoi = { id: string; ten: string; the: number; dvLe: number; sanPham: number; dsBan: number; ttBan: number; dsTuVan: number; ttHh: number };
-const rong = (id: string, ten: string): TongNguoi => ({ id, ten, the: 0, dvLe: 0, sanPham: 0, dsBan: 0, ttBan: 0, dsTuVan: 0, ttHh: 0 });
+export type TongNguoi = { id: string; ten: string; the: number; dvLe: number; sanPham: number; dsBan: number; ttBan: number; dsTuVan: number; ttHh: number; /** phần của ttHh thuộc hoá đơn lập từ ngày mốc (phần phần mềm trả) */ ttHhMoc: number };
+export type CotSo = keyof Omit<TongNguoi, "id" | "ten">;
+
+/** Ngày mốc áp dụng cho khoảng đang xem: chỉ khi khoảng nằm trong một tháng có mốc và bắt đầu trước mốc. */
+export const mocTrongKy = (tu: string, den: string) => { const m = MOC_HH_PHAN_MEM[tu.slice(0, 7)]; return m && tu.slice(0, 7) === den.slice(0, 7) && tu < m && den >= m ? m : undefined; };
+/** Chỉ nhóm tư vấn và trị liệu viên được trả hoa hồng bán (PL05 A), đúng như Bảng tính hoa hồng tháng. */
+export const trongDienHhBan = (nhom: string | null | undefined) => !!nhom && NHOM_HH_BAN.includes(nhom);
+export async function layNhomNv(db: ReturnType<typeof sb>) {
+  const { data, error } = await db.from("nhan_vien").select("id, nhom_hh");
+  if (error) throw new Error(error.message);
+  return new Map((data ?? []).map((x) => [x.id, x.nhom_hh as string | null]));
+}
+const rong = (id: string, ten: string): TongNguoi => ({ id, ten, the: 0, dvLe: 0, sanPham: 0, dsBan: 0, ttBan: 0, dsTuVan: 0, ttHh: 0, ttHhMoc: 0 });
 const congBan = (t: TongNguoi, loai: string, ds: number, tt: number) => {
   if (loai === "goi_the") t.the += ds; else if (loai === "san_pham") t.sanPham += ds; else t.dvLe += ds;
   t.dsBan += ds; t.ttBan += tt;
 };
-const tron = (t: TongNguoi): TongNguoi => ({ ...t, the: Math.round(t.the), dvLe: Math.round(t.dvLe), sanPham: Math.round(t.sanPham), dsBan: Math.round(t.dsBan), ttBan: Math.round(t.ttBan), dsTuVan: Math.round(t.dsTuVan), ttHh: Math.round(t.ttHh) });
+const tron = (t: TongNguoi): TongNguoi => ({ ...t, the: Math.round(t.the), dvLe: Math.round(t.dvLe), sanPham: Math.round(t.sanPham), dsBan: Math.round(t.dsBan), ttBan: Math.round(t.ttBan), dsTuVan: Math.round(t.dsTuVan), ttHh: Math.round(t.ttHh), ttHhMoc: Math.round(t.ttHhMoc) });
 
-export function gomBanChia(ds: DongBan[]) {
+export function gomBanChia(ds: DongBan[], moc?: string) {
   const m = new Map<string, TongNguoi>();
   const chuaGhi = rong(CHUA_GHI, "Chưa ghi người bán");
   const truThe = new Map<string, number>();
@@ -48,12 +59,12 @@ export function gomBanChia(ds: DongBan[]) {
     if (con > 0.05) {
       congBan(chuaGhi, d.loai, (d.doanhSo * con) / 100, (d.thucThu * con) / 100);
       // Dòng chỉ ghi tư vấn: hoa hồng theo chính sách tính cho tư vấn (đã cộng ở dưới); không ghi ai cả thì nằm ở đây.
-      if (!phan.length) chuaGhi.ttHh += d.thucThu;
+      if (!phan.length) { chuaGhi.ttHh += d.thucThu; if (moc && d.ngay >= moc) chuaGhi.ttHhMoc += d.thucThu; }
     }
     for (const p of phan) {
       const t = m.get(p.nv) ?? rong(p.nv, p.ten);
       if (p.vai === "ban") congBan(t, d.loai, p.doanhSo, p.thucThu); else t.dsTuVan += p.doanhSo;
-      if (p.huongHh) t.ttHh += p.thucThu;
+      if (p.huongHh) { t.ttHh += p.thucThu; if (moc && d.ngay >= moc) t.ttHhMoc += p.thucThu; }
       m.set(p.nv, t);
     }
   }
@@ -75,15 +86,17 @@ export function locBan(ds: DongBan[], l: { nv?: string; q?: string }) {
 export const moTaChia = (d: DongBan, vai: "ban" | "tu_van") => phanChia(d).filter((p) => p.vai === vai).map((p) => `${p.ten} ${p.tl.toLocaleString("vi-VN", { maximumFractionDigits: 2 })}%: ${Math.round(p.doanhSo).toLocaleString("vi-VN")}`);
 
 /** Các trang Excel: tổng theo người, chia theo người (một dòng cho mỗi người trên mỗi dòng bán), và từng dòng bán. */
-export function bangBanChia(ds: DongBan[], l: { nv?: string; q?: string }): BangXuat[] {
-  const g = gomBanChia(ds), loc = locBan(ds, l);
+export function bangBanChia(ds: DongBan[], l: { nv?: string; q?: string }, o: { moc?: string; nhom?: Map<string, string | null> } = {}): BangXuat[] {
+  const g = gomBanChia(ds, o.moc), loc = locBan(ds, l);
+  const dien = (id: string) => (!o.nhom || id === CHUA_GHI ? "" : trongDienHhBan(o.nhom.get(id)) ? "Trong diện" : "Ngoài diện");
   const nvLoc = l.nv && l.nv !== CHUA_GHI ? l.nv : undefined;
   const tong = [...g.nguoi, g.chuaGhi];
-  const cong = (k: keyof Omit<TongNguoi, "id" | "ten">) => tong.reduce((s, r) => s + r[k], 0);
+  const cong = (k: CotSo) => tong.reduce((s, r) => s + r[k], 0);
+  const ngayMoc = o.moc ? `${o.moc.slice(8)}/${o.moc.slice(5, 7)}` : "";
   return [
-    { ten: "Tổng theo người", dong: [...tong, { ten: "CỘNG", the: cong("the"), dvLe: cong("dvLe"), sanPham: cong("sanPham"), dsBan: cong("dsBan"), ttBan: cong("ttBan"), dsTuVan: cong("dsTuVan"), ttHh: cong("ttHh") }], cot: [
-      { nhan: "Nhân viên", khoa: "ten", rong: 34 }, { nhan: "Bán thẻ / liệu trình", khoa: "the", tien: true }, { nhan: "Dịch vụ lẻ", khoa: "dvLe", tien: true }, { nhan: "Sản phẩm", khoa: "sanPham", tien: true },
-      { nhan: "Doanh số bán được chia", khoa: "dsBan", tien: true, rong: 24 }, { nhan: "Thực thu phần bán", khoa: "ttBan", tien: true, rong: 20 }, { nhan: "Doanh số tư vấn", khoa: "dsTuVan", tien: true }, { nhan: "Thực thu tính hoa hồng", khoa: "ttHh", tien: true, rong: 24 }] },
+    { ten: "Tổng theo người", dong: [...tong.map((r) => ({ ...r, dien: dien(r.id) })), { ten: "CỘNG", dien: "", the: cong("the"), dvLe: cong("dvLe"), sanPham: cong("sanPham"), dsBan: cong("dsBan"), ttBan: cong("ttBan"), dsTuVan: cong("dsTuVan"), ttHh: cong("ttHh"), ttHhMoc: cong("ttHhMoc") }], cot: [
+      { nhan: "Nhân viên", khoa: "ten", rong: 34 }, ...(o.nhom ? [{ nhan: "Diện hoa hồng bán", khoa: "dien", rong: 20 }] : []), { nhan: "Bán thẻ / liệu trình", khoa: "the", tien: true }, { nhan: "Dịch vụ lẻ", khoa: "dvLe", tien: true }, { nhan: "Sản phẩm", khoa: "sanPham", tien: true },
+      { nhan: "Doanh số bán được chia", khoa: "dsBan", tien: true, rong: 24 }, { nhan: "Thực thu phần bán", khoa: "ttBan", tien: true, rong: 20 }, { nhan: "Doanh số tư vấn", khoa: "dsTuVan", tien: true }, { nhan: "Thực thu tính hoa hồng", khoa: "ttHh", tien: true, rong: 24 }, ...(o.moc ? [{ nhan: `Trong đó hoá đơn lập từ ${ngayMoc} (phần mềm trả)`, khoa: "ttHhMoc", tien: true, rong: 44 }] : [])] },
     { ten: "Chia theo người", dong: loc.flatMap((d) => {
       const phan = phanChia(d);
       const dong = (p: PhanChia | null) => ({

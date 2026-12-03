@@ -1,5 +1,5 @@
 import "server-only";
-import { MOC_HH_PHAN_MEM } from "@/lib/cs-hoa-hong";
+import { MOC_HH_PHAN_MEM, NHOM_HH_BAN } from "@/lib/cs-hoa-hong";
 import { unstable_cache } from "next/cache";
 import { sb } from "@/lib/db";
 import { congNgay } from "@/lib/dinh-dang";
@@ -117,7 +117,7 @@ async function tinh(nam: number, thang: number, den: string): Promise<BangThang>
   const khongThuocDien: BangThang["khongThuocDien"] = [];
   for (const [id, r] of banCaThang) {
     const nh = nhomNv(id);
-    if (nh !== "tu_van" && nh !== "tri_lieu") { khongThuocDien.push({ id, ten: tenNv(id), chucDanh: nv.get(id)?.chuc_danh ?? "", ds: Math.round(r.ds) }); continue; }
+    if (!nh || !NHOM_HH_BAN.includes(nh)) { khongThuocDien.push({ id, ten: tenNv(id), chucDanh: nv.get(id)?.chuc_danh ?? "", ds: Math.round(r.ds) }); continue; }
     const x = lay(id); x.dsBan = r.ds;
     for (const [k, v] of Object.entries(ban.get(id)?.theoKhoan ?? {}) as [KhoanBan, { ds: number; hh: number }][])
       if (v.ds) them(id, { ma: `ban.${k}`, nhan: NHAN_KHOAN_BAN[k], ds: v.ds, tl: tiLeKhoanBan(k, cfg), tien: v.hh, ghiChu: ghiMoc });

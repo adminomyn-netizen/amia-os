@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bangBanChia, CHUA_GHI, gomBanChia, locBan, phanChia, type DongBan } from "../src/lib/chia-doanh-so";
+import { bangBanChia, CHUA_GHI, gomBanChia, mocTrongKy, trongDienHhBan, locBan, phanChia, type DongBan } from "../src/lib/chia-doanh-so";
 import { gomCa, gomNguoiLam } from "../src/lib/ca-tri-lieu";
 import { docCauHinh, type CaDichVu, type DongDonGia } from "../src/lib/cs-hoa-hong";
 
@@ -16,6 +16,12 @@ describe("chia doanh số bán", () => {
   it("Excel chia từng người: cộng vai Bán luôn ra đúng tiền hàng, kể cả dòng chỉ ghi tư vấn", () => {
     const [, chia] = bangBanChia([dong({ nguoi: [ban("A", 100)] }), dong({ dongId: "d2", nguoi: [tv("T", 100)] }), dong({ dongId: "d3" })], {});
     expect(chia.dong.filter((r) => r.vai === "Bán").reduce((s, r) => s + Number(r.ds), 0)).toBe(30_000_000);
+  });
+  it("mốc 17/11 cắt theo ngày hoá đơn, không theo ngày thu; chỉ tư vấn và trị liệu viên trong diện", () => {
+    const g = gomBanChia([dong({ ngay: "2026-11-05", nguoi: [ban("A", 100)] }), dong({ dongId: "d2", ngay: "2026-11-20", nguoi: [ban("A", 100)] })], mocTrongKy("2026-11-01", "2026-11-30"));
+    expect([g.nguoi[0].ttHh, g.nguoi[0].ttHhMoc]).toEqual([12_000_000, 6_000_000]);
+    expect(mocTrongKy("2026-11-17", "2026-11-30")).toBeUndefined();
+    expect(["tu_van", "tri_lieu", "bac_si", null].map(trongDienHhBan)).toEqual([true, true, false, false]);
   });
   it("dòng có tư vấn thì hoa hồng tính cho tư vấn, doanh số bán vẫn của người bán", () => {
     const p = phanChia(dong({ nguoi: [ban("B", 100), tv("T", 100)] }));

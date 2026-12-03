@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { sb } from "@/lib/db";
 import { ngayVN } from "@/lib/dinh-dang";
+import { idNguoiLam } from "@/lib/nguoi-lam";
+import { docNguoiLam } from "@/lib/doc-nguoi-lam";
 import { Bang } from "@/components/ui/Table";
 
 type Dong = { khoa: string; ngay: string; dv: string; nguoi: string; ghiChu: string; nguon: "buoi" | "lich"; the?: string | null };
@@ -17,7 +19,8 @@ export async function LichSuLamDichVu({ khachId, tatCa }: { khachId: string; tat
   const lichRieng = (lich ?? []).filter((l) => !lichCoBuoi.has(l.id));
   const idLich = lichRieng.map((l) => l.id);
   const idDv = [...new Set((buoi ?? []).map((b) => b.dich_vu_id))];
-  const idNv = [...new Set([...(buoi ?? []).flatMap((b) => [b.nv_thuc_hien_id, b.bac_si_id]), ...lichRieng.map((l) => l.nhan_vien_id)].filter((x): x is string => !!x))];
+  const dongLam = await docNguoiLam((buoi ?? []).map((b) => b.id));
+  const idNv = [...new Set([...(buoi ?? []).flatMap((b) => [...idNguoiLam(b, dongLam), b.bac_si_id]), ...lichRieng.map((l) => l.nhan_vien_id)].filter((x): x is string => !!x))];
   const idThe = [...new Set((buoi ?? []).map((b) => b.the_id).filter((x): x is string => !!x))];
   const [{ data: dvs }, { data: nvs }, { data: ldv }, { data: the }] = await Promise.all([
     idDv.length ? db.from("dich_vu").select("id, ten").in("id", idDv) : Promise.resolve({ data: [] as { id: string; ten: string }[] }),
@@ -35,7 +38,7 @@ export async function LichSuLamDichVu({ khachId, tatCa }: { khachId: string; tat
   const tatCaDong: Dong[] = [
     ...(buoi ?? []).map((b): Dong => ({
       khoa: `b${b.id}`, ngay: b.ngay_lam, dv: tenDv.get(b.dich_vu_id) ?? "", nguon: "buoi", the: b.the_id ? maThe.get(b.the_id) ?? null : null,
-      nguoi: [...new Set([tenNv.get(b.nv_thuc_hien_id ?? ""), tenNv.get(b.bac_si_id ?? "")].filter(Boolean))].join(", "), ghiChu: b.ghi_chu ?? "",
+      nguoi: [...new Set([...idNguoiLam(b, dongLam), b.bac_si_id ?? ""].map((id) => tenNv.get(id)).filter(Boolean))].join(", "), ghiChu: b.ghi_chu ?? "",
     })),
     ...lichRieng.map((l): Dong => ({
       khoa: `l${l.id}`, ngay: homNay(l.bat_dau), nguon: "lich",

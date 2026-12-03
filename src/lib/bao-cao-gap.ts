@@ -107,12 +107,35 @@ export async function layTongKhoanChi(db: Db, tu: string, den: string, cn?: stri
 }
 
 export async function layNhanVienSh(db: Db, tu: string, den: string, cn?: string) {
-  const { data, error } = await db.rpc("bc_nhan_vien_sh", { p_tu: tu, p_den: den, p_cn: tuyChon(cn) });
+  const { data, error } = await db.rpc("bc_nhan_vien_ghi_cong", { p_tu: tu, p_den: den, p_cn: tuyChon(cn) });
   if (error) throw new Error(error.message);
   return (data ?? []).map((r) => {
     const x = { id: r.nhan_vien_id, ten: r.ho_ten, soPhucVu: Number(r.so_phuc_vu), dsDichVu: Number(r.ds_dich_vu), soSanPham: Number(r.so_san_pham), dsSanPham: Number(r.ds_san_pham), soThe: Number(r.so_the), dsThe: Number(r.ds_the), soTuVan: Number(r.so_tu_van), dsTuVan: Number(r.ds_tu_van) };
     return { ...x, tong: x.dsDichVu + x.dsSanPham + x.dsThe + x.dsTuVan };
   }).sort((a, b) => b.tong - a.tong);
+}
+
+/** Doanh số hoá đơn và thực thu của cả kỳ (cùng nguồn với tab Doanh số theo ngày). */
+export async function layDoanhSoKy(db: Db, tu: string, den: string, cn?: string) {
+  const { data, error } = await db.rpc("bc_doanh_thu_ngay", { p_tu: tu, p_den: den, p_cn: cn as string });
+  if (error) throw new Error(error.message);
+  return (data ?? []).reduce((t, r) => ({ doanhSo: t.doanhSo + Number(r.doanh_thu), thucThu: t.thucThu + Number(r.thuc_thu) }), { doanhSo: 0, thucThu: 0 });
+}
+
+export const LOAI_CA: Record<string, string> = { dung_the: "Dùng thẻ (ca làm)", dich_vu: "Dịch vụ lẻ", goi_the: "Bán thẻ / liệu trình", san_pham: "Sản phẩm" };
+/** Chi tiết từng dòng hoá đơn và từng buổi đã làm: ai bán, ai tư vấn, ai trị liệu. Lọc theo nhân viên thì `ghiCong` cộng lại bằng "Tổng ghi công" ở báo cáo Theo nhân viên. */
+export async function layChiTietCa(db: Db, l: { tu: string; den: string; cn?: string; nv?: string; loai?: string; q?: string; trang?: number; so?: number }, tatCa = false) {
+  const so = tatCa ? 1000 : (l.so ?? 50);
+  const lay = async (boQua: number) => {
+    const { data, error } = await db.rpc("bc_chi_tiet_ca", { p_tu: l.tu, p_den: l.den, p_cn: tuyChon(l.cn), p_nv: tuyChon(l.nv), p_loai: tuyChon(l.loai), p_tim: tuyChon(l.q?.trim().slice(0, 80)), p_so: so, p_tu_dong: boQua });
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  };
+  const data = await lay(tatCa ? 0 : ((l.trang ?? 1) - 1) * so);
+  // Xuất Excel: đọc hết, mỗi lượt 1.000 dòng.
+  if (tatCa) for (let boQua = 1000; data.length === boQua && boQua < 100000; boQua += 1000) data.push(...(await lay(boQua)));
+  const rows = data.map((r) => ({ khoa: `${r.nguon}-${r.dong_id}`, nguon: r.nguon, hoaDonId: r.hoa_don_id, maHd: r.ma_hd, ngay: r.ngay, khachId: r.khach_id, khach: r.khach ?? "Khách lẻ", ten: r.ten, loai: r.loai, tenLoai: LOAI_CA[r.loai] ?? r.loai, maThe: r.ma_the, soLuong: Number(r.so_luong), tienHd: r.tien_hd === null ? null : Number(r.tien_hd), giaTriCa: r.gia_tri_ca === null ? null : Number(r.gia_tri_ca), nguoiBan: r.nguoi_ban, nguoiBanThe: r.nguoi_ban_the, tuVan: r.tu_van, triLieu: r.tri_lieu, bacSi: r.bac_si, vaiNv: r.vai_nv, ghiCong: r.ghi_cong === null ? null : Number(r.ghi_cong) }));
+  return { rows, tong: Number(data[0]?.tong ?? 0), tongGhiCong: data[0]?.tong_ghi_cong === null || data[0] === undefined ? null : Number(data[0].tong_ghi_cong) };
 }
 
 export const LOAI_MUC = { dich_vu: "Dịch vụ", san_pham: "Sản phẩm", ban_the: "Bán thẻ", dung_the: "Dùng thẻ" } as const;

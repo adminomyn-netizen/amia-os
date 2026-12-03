@@ -14883,6 +14883,48 @@ export type Database = {
           vai: string
         }[]
       }
+      bc_chi_tiet_ca: {
+        Args: { p_cn?: string; p_den?: string; p_loai?: string; p_nv?: string; p_so?: number; p_tim?: string; p_tu?: string; p_tu_dong?: number }
+        Returns: {
+          bac_si: string | null
+          dong_id: string
+          ghi_cong: number | null
+          gia_tri_ca: number | null
+          hoa_don_id: string | null
+          khach: string | null
+          khach_id: string | null
+          loai: string
+          ma_hd: string | null
+          ma_the: string | null
+          ngay: string
+          nguoi_ban: string | null
+          nguoi_ban_the: string | null
+          nguon: string
+          so_luong: number
+          ten: string
+          tien_hd: number | null
+          tong: number
+          tong_ghi_cong: number | null
+          tri_lieu: string | null
+          tu_van: string | null
+          vai_nv: string | null
+        }[]
+      }
+      bc_nhan_vien_ghi_cong: {
+        Args: { p_cn?: string; p_den?: string; p_tu?: string }
+        Returns: {
+          ds_dich_vu: number
+          ds_san_pham: number
+          ds_the: number
+          ds_tu_van: number
+          ho_ten: string
+          nhan_vien_id: string
+          so_phuc_vu: number
+          so_san_pham: number
+          so_the: number
+          so_tu_van: number
+        }[]
+      }
       bc_nhan_vien_sh: {
         Args: { p_cn?: string; p_den: string; p_tu: string }
         Returns: {

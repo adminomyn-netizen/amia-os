@@ -7,7 +7,7 @@ import { homNayHCM } from "@/lib/dinh-dang";
 
 // Bảng xếp hạng + sinh nhật của Dashboard (chị Lâm 10/11/2026). Mọi số TÍNH TRONG CSDL bằng đúng các hàm báo cáo đã có
 // (cùng số với Báo cáo › Theo nhân viên / Theo sản phẩm, dịch vụ / Theo khách hàng — cách SalonHero), không tự chế công thức:
-//   bc_nhan_vien_sh (0117: phục vụ / bán SP / bán thẻ / tư vấn, dịch vụ làm bằng thẻ lấy giá một buổi của thẻ, chia theo tỉ lệ người hưởng)
+//   bc_nhan_vien_ghi_cong (0117 + 0374: phục vụ / bán SP / bán thẻ / tư vấn, cộng buổi làm trên AMIA OS, dịch vụ làm bằng thẻ lấy giá một buổi của thẻ, chia theo tỉ lệ người hưởng)
 //   bc_san_pham_dich_vu (0118) · bc_theo_khach_hang · bc_cham_diem_nv · xh_the_gia_han (0326, mua lại đúng gói thẻ đã có).
 // Giữ đệm dùng chung cho mọi người xem cùng chi nhánh/kỳ. Lỗi thì ném ra để KHÔNG bị lưu đệm.
 
@@ -35,7 +35,7 @@ const boMa = (ten: string) => ten.replace(/^MSC[^.]*\.[^.]*\./, "").trim();
 async function tinhXepHang(tu: string, den: string, cn: string | null): Promise<XepHang> {
   const db = sb(), c = (cn ?? undefined) as string;
   const [nv, spdv, kh, gh, dg] = await Promise.all([
-    db.rpc("bc_nhan_vien_sh", { p_tu: tu, p_den: den, p_cn: c }),
+    db.rpc("bc_nhan_vien_ghi_cong", { p_tu: tu, p_den: den, p_cn: c }),
     db.rpc("bc_san_pham_dich_vu", { p_tu: tu, p_den: den, p_cn: c }),
     db.rpc("bc_theo_khach_hang", { p_tu: tu, p_den: den, p_cn: c, p_so: 10, p_tu_dong: 0 }),
     db.rpc("xh_the_gia_han", { p_tu: tu, p_den: den, p_cn: c, p_so: 10 }),

@@ -9,7 +9,7 @@ import { layTiLeChot, phanTram } from "@/lib/tu-van";
 import { layBaoCaoVoucher } from "@/lib/bao-cao-voucher";
 import { chuSao, layDanhGia, tongTheoNhanVien } from "@/lib/bao-cao-danh-gia";
 import { dongDoiChieu, layHoaHongGioiThieu, layHoaHongThucThu, NHAN_VAI_HH, NHOM_HH } from "@/lib/bao-cao-hoa-hong";
-import { gomTheoKy, kieuGom, layLichSuDungThe, layCacLanTraNo, layThongKeDungDichVu, layNhanVienSh, laySanPhamDichVu, LOC_LOAI, layTheoChiNhanh, layTheoKhachHang } from "@/lib/bao-cao-gap";
+import { gomTheoKy, kieuGom, layLichSuDungThe, layCacLanTraNo, layThongKeDungDichVu, layChiTietCa, layDoanhSoKy, layNhanVienSh, laySanPhamDichVu, LOC_LOAI, layTheoChiNhanh, layTheoKhachHang } from "@/lib/bao-cao-gap";
 import { layBanSanPham, layChiPhiDichVu, layNhapKho, layNhapXuatKho, layTonTheoLo, layXuatKho } from "@/lib/bao-cao-kho";
 import { khoangHoaDonNgay, layHoaDonTrongNgay, tongHoaDonNgay } from "@/lib/bao-cao-hoa-don-ngay";
 import { chonNhom, layDatLich, layDungDichVu, layThuNgan, tenKy, tenNguon, TRANG_THAI_LICH } from "@/lib/bao-cao-du-lieu";
@@ -124,7 +124,21 @@ export async function GET(req: Request) {
     bangs.push({ ten: "Theo nhân viên", dong: ds, cot: [
       { nhan: "Nhân viên", khoa: "ten", rong: 40 }, { nhan: "Số lần phục vụ", khoa: "soPhucVu", so: true }, { nhan: "Doanh số dịch vụ", khoa: "dsDichVu", tien: true }, { nhan: "Số sản phẩm đã bán", khoa: "soSanPham", so: true },
       { nhan: "Doanh số sản phẩm", khoa: "dsSanPham", tien: true }, { nhan: "Tổng số thẻ đã bán", khoa: "soThe", so: true }, { nhan: "Doanh số bán thẻ", khoa: "dsThe", tien: true },
-      { nhan: "Số lần tư vấn", khoa: "soTuVan", so: true }, { nhan: "Doanh số tư vấn", khoa: "dsTuVan", tien: true }, { nhan: "Tổng doanh số", khoa: "tong", tien: true }] });
+      { nhan: "Số lần tư vấn", khoa: "soTuVan", so: true }, { nhan: "Doanh số tư vấn", khoa: "dsTuVan", tien: true }, { nhan: "Tổng ghi công", khoa: "tong", tien: true }] });
+    const ky = await layDoanhSoKy(db, tu, den, cn);
+    const cong = (k: "dsDichVu" | "dsSanPham" | "dsThe" | "dsTuVan" | "tong") => ds.reduce((t, r) => t + r[k], 0);
+    bangs.push({ ten: "Đối chiếu", cot: [{ nhan: "Khoản", khoa: "khoan", rong: 44 }, { nhan: "Số tiền", khoa: "so", tien: true }, { nhan: "Giải thích", khoa: "ghiChu", rong: 70 }], dong: [
+      { khoan: "Doanh số hoá đơn trong kỳ", so: ky.doanhSo, ghiChu: "Doanh thu chi nhánh" }, { khoan: "Thực thu trong kỳ", so: ky.thucThu, ghiChu: "Tiền thực vào" },
+      { khoan: "Ghi công bán thẻ", so: cong("dsThe"), ghiChu: "Theo người bán" }, { khoan: "Ghi công bán sản phẩm", so: cong("dsSanPham"), ghiChu: "Theo người bán" },
+      { khoan: "Giá trị ca đã làm", so: cong("dsDichVu"), ghiChu: "Theo người trị liệu; ca dùng thẻ đã thu tiền lúc bán thẻ" }, { khoan: "Ghi công tư vấn", so: cong("dsTuVan"), ghiChu: "Trùng với phần bán hoặc ca đã tính" },
+      { khoan: "Tổng ghi công của nhân viên", so: cong("tong"), ghiChu: "Không phải doanh thu: một khoản tiền được ghi cho nhiều người" }] });
+  } else if (tab === "chi-tiet-ca") {
+    const nv = u.searchParams.get("nv") || undefined;
+    const { rows } = await layChiTietCa(db, { tu, den, cn, nv, loai: u.searchParams.get("loai") || undefined, q: u.searchParams.get("q") || undefined }, true);
+    bangs.push({ ten: "Chi tiết từng ca", dong: rows.map((r) => ({ ...r, ngay: ngay(r.ngay) })), cot: [
+      { nhan: "Ngày", khoa: "ngay", rong: 12 }, { nhan: "Mã hóa đơn", khoa: "maHd", rong: 14 }, { nhan: "Mã thẻ", khoa: "maThe", rong: 12 }, { nhan: "Khách hàng", khoa: "khach", rong: 28 }, { nhan: "Dịch vụ / sản phẩm / thẻ", khoa: "ten", rong: 48 }, { nhan: "Loại", khoa: "tenLoai", rong: 22 }, { nhan: "Số lượng", khoa: "soLuong", so: true },
+      { nhan: "Tiền hoá đơn", khoa: "tienHd", tien: true }, { nhan: "Giá trị ca", khoa: "giaTriCa", tien: true }, { nhan: "Người bán", khoa: "nguoiBan", rong: 28 }, { nhan: "Người bán thẻ (ca dùng thẻ)", khoa: "nguoiBanThe", rong: 28 }, { nhan: "Tư vấn", khoa: "tuVan", rong: 28 }, { nhan: "Trị liệu", khoa: "triLieu", rong: 28 }, { nhan: "Bác sĩ", khoa: "bacSi", rong: 24 },
+      ...(nv ? [{ nhan: "Vai của nhân viên đang lọc", khoa: "vaiNv", rong: 24 }, { nhan: "Ghi công cho nhân viên đang lọc", khoa: "ghiCong", tien: true }] : [])] });
   } else if (tab === "dich-vu") {
     const loc1 = LOC_LOAI.find((l) => l.ma === (u.searchParams.get("loai") ?? "")) ?? LOC_LOAI[0];
     const lm = u.searchParams.get("lm");

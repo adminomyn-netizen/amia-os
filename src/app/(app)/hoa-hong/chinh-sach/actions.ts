@@ -5,7 +5,7 @@ import { kiemQuyen, KHONG_DU_QUYEN } from "@/lib/auth";
 import { sb, thongBaoLoi } from "@/lib/db";
 import { bat, chuoi, chuoiHoacNull, mang, so, soHoacNull } from "@/lib/form";
 import { homNayHCM } from "@/lib/dinh-dang";
-import { docCauHinh, khoaTen } from "@/lib/cs-hoa-hong";
+import { buoiMoiDonVi, docCauHinh, khoaTen } from "@/lib/cs-hoa-hong";
 import { layBangThang, NHOM_HH } from "@/lib/cs-hoa-hong-tai";
 
 type KQ = { ok?: true; loi?: string };
@@ -49,6 +49,42 @@ export async function datCaKhongTinh(fd: FormData): Promise<KQ> {
   const { error } = lyDo ? await db.from("phi_tl_loai_tru").upsert({ dong_id: dong, ly_do: lyDo, nguoi_id: nd.nhanVienId }) : await db.from("phi_tl_loai_tru").delete().eq("dong_id", dong);
   if (error) return { loi: thongBaoLoi(error) };
   await nhatKy(nd.nhanVienId, lyDo ? "ca_khong_tinh_phi" : "bo_ca_khong_tinh_phi", { dong_id: dong, ly_do: lyDo }); xong();
+  return { ok: true };
+}
+
+/** Kế toán nhập giá cả gói và số buổi cả gói của một dòng bán (gói có phần đã trả ở hoá đơn khác). Chỉ đổi mức hoa hồng được xét. */
+export async function luuGiaCaGoi(fd: FormData): Promise<KQ> {
+  const nd = await kiemQuyen("luong.sua");
+  if (!nd) return { loi: KHONG_DU_QUYEN };
+  const dongId = chuoi(fd, "dong_id");
+  if (!dongId) return { loi: "Thiếu dòng hoá đơn." };
+  const db = sb();
+  if (chuoi(fd, "bo") === "1") {
+    const { error } = await db.from("cs_hh_gia_goi").delete().eq("dong_id", dongId);
+    if (error) return { loi: thongBaoLoi(error) };
+    await nhatKy(nd.nhanVienId, "bo_gia_ca_goi", { dong_id: dongId }); xong();
+    return { ok: true };
+  }
+  const gia = soHoacNull(fd, "gia_ca_goi"), soBuoi = soHoacNull(fd, "so_buoi");
+  const { data: d, error: e1 } = await db.from("hoa_don_dong").select("loai, so_luong, goi:goi_id(loai, so_buoi, ban_theo_buoi)").eq("id", dongId).maybeSingle();
+  if (e1) return { loi: thongBaoLoi(e1) };
+  const { data: v, error: e2 } = await db.from("v_doanh_so_dong").select("doanh_so").eq("dong_id", dongId).maybeSingle();
+  if (e2) return { loi: thongBaoLoi(e2) };
+  if (!d || !v) return { loi: "Không có dòng hoá đơn này." };
+  const giaHd = Math.round(Number(v.doanh_so ?? 0));
+  if (!gia || gia < giaHd) return { loi: `Giá cả gói phải từ ${giaHd.toLocaleString("vi-VN")}đ (tiền trên hoá đơn này) trở lên.` };
+  const goi = (Array.isArray(d.goi) ? d.goi[0] : d.goi) as { loai: string; so_buoi: number | null; ban_theo_buoi: boolean } | null;
+  const donVi = buoiMoiDonVi(d.loai, goi);
+  if (donVi != null) {
+    const { data: the, error: e3 } = await db.from("the_khach").select("so_buoi_tong").eq("hoa_don_dong_id", dongId).neq("trang_thai", "thu_hoi");
+    if (e3) return { loi: thongBaoLoi(e3) };
+    const buoiDong = the?.length ? the.reduce((s, t) => s + Number(t.so_buoi_tong ?? 0), 0) : Number(d.so_luong) * donVi;
+    if (!soBuoi || soBuoi < buoiDong) return { loi: `Số buổi cả gói phải từ ${buoiDong} (số buổi trên hoá đơn này) trở lên.` };
+  }
+  const dong = { dong_id: dongId, gia_ca_goi: gia, so_buoi: donVi == null ? null : soBuoi, ghi_chu: chuoiHoacNull(fd, "ghi_chu"), nguoi_id: nd.nhanVienId, sua_luc: new Date().toISOString() };
+  const { error } = await db.from("cs_hh_gia_goi").upsert(dong);
+  if (error) return { loi: thongBaoLoi(error) };
+  await nhatKy(nd.nhanVienId, "sua_gia_ca_goi", dong); xong();
   return { ok: true };
 }
 

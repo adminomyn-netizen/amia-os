@@ -4,6 +4,9 @@ import { yeuCauNoiBo } from "@/lib/auth";
 import { coQuyen } from "@/lib/quyen";
 import { homNayHCM } from "@/lib/dinh-dang";
 import { chonThang, layBangThang, NHOM_HH } from "@/lib/cs-hoa-hong-tai";
+import { layDongGoi } from "@/lib/cs-gia-goi";
+import { sb } from "@/lib/db";
+import { BangGiaGoi } from "@/components/hoa-hong/cs/BangGiaGoi";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { Tab } from "@/components/ui/Tab";
 import { NutHop } from "@/components/ui/BieuMau";
@@ -13,11 +16,11 @@ import { DaiLienKet, OSo, phanTram, The, tien } from "@/components/hoa-hong/cs/K
 import { lienKetCs } from "@/components/hoa-hong/cs/lien-ket";
 import { boChotThang, chotThang, datCaKhongTinh, luuSoChiNhanh, luuSoNhanVien } from "../chinh-sach/actions";
 
-const TAB = [{ ma: "nguoi", ten: "Theo người" }, { ma: "phi", ten: "Phí trị liệu" }, { ma: "dau-vao", ten: "Số liệu đầu vào" }, { ma: "canh-bao", ten: "Cần rà soát" }];
+const TAB = [{ ma: "nguoi", ten: "Theo người" }, { ma: "phi", ten: "Phí trị liệu" }, { ma: "goi", ten: "Giá cả gói" }, { ma: "dau-vao", ten: "Số liệu đầu vào" }, { ma: "canh-bao", ten: "Cần rà soát" }];
 const LY_DO = ["Ca bảo hành", "Ca làm lại (lỗi kỹ thuật, thao tác)", "Ca tặng / dịch vụ đi kèm tặng", "Ca dùng thử", "Không có phiếu dịch vụ hoặc chữ ký khách", "Phục vụ Marketing (KOL, KOC, quay chụp)"].map((x) => ({ gia_tri: x, nhan: x }));
 
 /** Bảng tính hoa hồng + phí trị liệu theo tháng (chính sách từ 11/2026): tính thử từng người, nhập số Kế toán chốt, đánh dấu ca không tính phí, rồi Chốt để đổ vào bảng lương. */
-export default async function TrangHoaHongThang({ searchParams }: { searchParams: Promise<{ thang?: string; tab?: string }> }) {
+export default async function TrangHoaHongThang({ searchParams }: { searchParams: Promise<{ thang?: string; tab?: string; q?: string; loc?: string }> }) {
   const [nd, sp] = await Promise.all([yeuCauNoiBo(), searchParams]);
   if (!coQuyen(nd, "luong.xem")) return <p className="text-[14px] text-muc-3">Bạn không có quyền xem bảng tính hoa hồng tháng.</p>;
   const sua = coQuyen(nd, "luong.sua");
@@ -114,6 +117,8 @@ export default async function TrangHoaHongThang({ searchParams }: { searchParams
           )}
         </The>
       )}
+
+      {tab === "goi" && <BangGiaGoi dong={await layDongGoi(sb(), b.goi)} khoa={khoa} sua={sua} tim={sp.q} tatCa={sp.loc === "tat-ca"} />}
 
       {tab === "dau-vao" && (
         <>

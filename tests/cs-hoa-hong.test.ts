@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  CAU_HINH_MAC_DINH as C, doanhSoTelesale, doanhThuGiaSan, heSoTran, hoaHongGiamDoc, hoaHongMarketing, luyTien, phanLoaiDong, thuongGianTiep,
+  buoiMoiDonVi, CAU_HINH_MAC_DINH as C, doanhSoTelesale, giaXetTuGoi, doanhThuGiaSan, heSoTran, hoaHongGiamDoc, hoaHongMarketing, luyTien, phanLoaiDong, thuongGianTiep,
   thuongVuotChiTieu, tiLeThang, tinhHoaHongBan, tinhPhiTriLieu, type DongDoanhSo, type DongDonGia, type NguCanhGia,
 } from "@/lib/cs-hoa-hong";
 
@@ -134,5 +134,37 @@ describe("Bảng tham khảo (khớp sheet PL05/PL06)", async () => {
     const a = dongThamKhao(2 * ty, gd, C), b = dongThamKhao(4 * ty, gd, C);
     expect(Math.round(a.telesale)).toBe(3_180_000); expect(Math.round(a.giamDoc)).toBe(16_400_000); expect(Math.round(a.marketing)).toBe(5_500_000);
     expect(Math.round(b.tuVan)).toBe(18_000_000); expect(Math.round(b.telesale)).toBe(8_700_000); expect(Math.round(b.giamDoc)).toBe(64_400_000); expect(Math.round(b.marketing)).toBe(18_500_000);
+  });
+});
+
+describe("mức hoa hồng xét theo giá cả gói và số buổi, tỉ lệ trên tiền thu trong kỳ (chị Lâm chốt 3/12/2026)", () => {
+  const g: NguCanhGia = { dichVu: new Map(), goi: new Map([["lt", { km: 1.5 * tr, toiThieu: 1.2 * tr }], ["exion", { km: 9 * tr, toiThieu: 6 * tr }]]), danhMuc: [] };
+  // Gói 15 triệu / 10 buổi, trả trước 5 triệu ở hoá đơn khác nên hoá đơn này chỉ ghi 10 triệu.
+  const dong: DongDoanhSo = { dongId: "d", cn: "c", khachId: "k", khachNguon: null, khachMoi: false, loai: "goi_the", dvId: null, goiId: "lt", giaRong: 1 * tr, tt: 10 * tr, nguoi: [{ nv: "a", vai: "ban", tl: 100 }] };
+  it("không nhập thì xét theo tiền trên hoá đơn: dưới giá tối thiểu", () => {
+    expect(phanLoaiDong(dong, g).khoan).toBe("dv_duoi_tt");
+    expect(tinhHoaHongBan([dong], g, C).get("a")!.hh).toBe(0);
+  });
+  it("nhập giá cả gói 15 triệu, 10 buổi: đạt giá khuyến mại; 1,5% tính trên 10 triệu thu trong kỳ", () => {
+    const d = { ...dong, giaXet: giaXetTuGoi({ giaCaGoi: 15 * tr, soBuoi: 10, buoiDonVi: 1, soLuong: 10 }) };
+    expect(phanLoaiDong(d, g).khoan).toBe("dv_km");
+    const r = tinhHoaHongBan([d], g, C).get("a")!;
+    expect(r.ds).toBeCloseTo(10 * tr); expect(r.hh).toBeCloseTo(150_000);
+  });
+  it("số buổi là căn cứ: cùng giá cả gói mà nhiều buổi hơn thì giá một buổi thấp xuống", () => {
+    expect(phanLoaiDong({ ...dong, giaXet: giaXetTuGoi({ giaCaGoi: 15 * tr, soBuoi: 12, buoiDonVi: 1, soLuong: 10 }) }, g).khoan).toBe("dv_san");
+  });
+  it("gói theo lần quy về đúng số buổi của gói trong danh mục; thẻ tiền chia theo số lượng", () => {
+    expect(buoiMoiDonVi("goi_the", { loai: "lan", so_buoi: 30, ban_theo_buoi: false })).toBe(30);
+    expect(buoiMoiDonVi("goi_the", { loai: "lan", so_buoi: 2, ban_theo_buoi: true })).toBe(1);
+    expect(buoiMoiDonVi("goi_the", { loai: "tien", so_buoi: null, ban_theo_buoi: false })).toBeNull();
+    expect(buoiMoiDonVi("goi_the", { loai: "lan", so_buoi: 999999, ban_theo_buoi: false })).toBeNull();
+    expect(buoiMoiDonVi("dich_vu")).toBe(1);
+    expect(giaXetTuGoi({ giaCaGoi: 19.8 * tr, soBuoi: 60, buoiDonVi: 30, soLuong: 2 })).toBeCloseTo(9.9 * tr);
+    expect(giaXetTuGoi({ giaCaGoi: 100 * tr, soBuoi: null, buoiDonVi: null, soLuong: 1 })).toBe(100 * tr);
+  });
+  it("EXION bán theo buổi: 51 triệu / 16 buổi vẫn so theo từng buổi như hiện tại (đơn vị giá 9 triệu còn chờ xác nhận)", () => {
+    const d: DongDoanhSo = { ...dong, goiId: "exion", giaRong: 31 * tr / 12, tt: 31 * tr, giaXet: giaXetTuGoi({ giaCaGoi: 51 * tr, soBuoi: 16, buoiDonVi: 1, soLuong: 12 }) };
+    expect(d.giaXet).toBeCloseTo(3.1875 * tr); expect(phanLoaiDong(d, g).khoan).toBe("dv_duoi_tt");
   });
 });

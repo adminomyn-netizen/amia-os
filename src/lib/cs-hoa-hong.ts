@@ -63,6 +63,8 @@ export type NguoiDong = { nv: string; vai: string; tl: number };
 export type DongDoanhSo = {
   dongId: string; cn: string; khachId: string | null; khachNguon: string | null; khachMoi: boolean;
   loai: string; dvId: string | null; goiId: string | null; giaRong: number | null; tt: number; nguoi: NguoiDong[];
+  /** Giá một đơn vị để XÉT MỨC khi Kế toán đã nhập giá cả gói (0378). Trống = xét theo tiền trên hoá đơn. Không đổi doanh số, thực thu. */
+  giaXet?: number | null;
 };
 export type GiaMuc = { km: number | null; toiThieu: number | null };
 export type DanhMucGoi = { id: string; ten: string; km: number; goiId: string | null; dvId: string | null };
@@ -76,11 +78,25 @@ export const NHAN_KHOAN_BAN: Record<KhoanBan, string> = {
 };
 const LECH = 1; // sai số làm tròn khi so giá (đồng)
 
+/** Số buổi ứng với một đơn vị giá trong danh mục. Gói theo lần: số buổi khai trên gói; dịch vụ lẻ và gói bán theo buổi (số lượng = số buổi): 1.
+ *  Thẻ tiền, thẻ không giới hạn buổi: không xét theo buổi (null). */
+export function buoiMoiDonVi(loaiDong: string, goi?: { loai: string; so_buoi: number | null; ban_theo_buoi: boolean } | null): number | null {
+  if (loaiDong === "dich_vu") return 1;
+  if (!goi || goi.loai !== "lan") return null;
+  if (goi.ban_theo_buoi) return 1;
+  return goi.so_buoi && goi.so_buoi > 0 && goi.so_buoi < 999999 ? goi.so_buoi : null;
+}
+
+/** Giá một đơn vị danh mục suy từ giá cả gói và số buổi cả gói. Không xét theo buổi được thì chia theo số lượng trên dòng. */
+export function giaXetTuGoi(x: { giaCaGoi: number; soBuoi: number | null; buoiDonVi: number | null; soLuong: number }) {
+  return x.soBuoi && x.buoiDonVi ? (x.giaCaGoi * x.buoiDonVi) / x.soBuoi : x.giaCaGoi / (x.soLuong || 1);
+}
+
 /** Phân loại một dòng theo giá bán (chưa xét khách mới tự khai thác). */
 export function phanLoaiDong(d: DongDoanhSo, g: NguCanhGia): { khoan: Exclude<KhoanBan, "khach_moi_tkt">; danhMuc?: string } {
   if (d.loai === "san_pham") return { khoan: "my_pham" };
   const dm = g.danhMuc.find((x) => (d.goiId && x.goiId === d.goiId) || (d.dvId && x.dvId === d.dvId));
-  const gia = d.giaRong ?? 0;
+  const gia = d.giaXet ?? d.giaRong ?? 0;
   if (dm) {
     const toiThieu = d.goiId ? g.goi.get(d.goiId)?.toiThieu ?? null : d.dvId ? g.dichVu.get(d.dvId)?.toiThieu ?? null : null;
     if (toiThieu != null && gia < toiThieu - LECH) return { khoan: "dv_duoi_tt", danhMuc: dm.ten };

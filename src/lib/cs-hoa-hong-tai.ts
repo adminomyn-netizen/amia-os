@@ -3,8 +3,9 @@ import { MOC_HH_PHAN_MEM, NHOM_HH_BAN } from "@/lib/cs-hoa-hong";
 import { unstable_cache } from "next/cache";
 import { sb } from "@/lib/db";
 import { congNgay } from "@/lib/dinh-dang";
+import { docHet } from "@/lib/xuat-excel";
 import {
-  docCauHinh, doanhSoTelesale, doanhThuGiaSan, heSoTran, hoaHongGiamDoc, hoaHongMarketing, khoaTen, NHAN_KHOAN_BAN, phanLoaiDong, thuongGianTiep,
+  buoiMoiDonVi, docCauHinh, doanhSoTelesale, giaXetTuGoi, nguoiChot, doanhThuGiaSan, heSoTran, hoaHongGiamDoc, hoaHongMarketing, khoaTen, NHAN_KHOAN_BAN, phanLoaiDong, thuongGianTiep,
   thuongVuotChiTieu, tiLeKhoanBan, tiLeThang, tinhHoaHongBan, tinhPhiTriLieu,
   type CaDichVu, type CauHinhHh, type DongDoanhSo, type DongDonGia, type KhoanBan, type NguCanhGia,
 } from "@/lib/cs-hoa-hong";
@@ -22,6 +23,14 @@ export type Khoan = { ma: string; nhan: string; ds?: number; tl?: number; tien: 
 export type DongNv = { id: string; ten: string; chucDanh: string; nhom: NhomHh | null; cn: string | null; khoan: Khoan[]; tong: number; dsBan: number; chiTieu: number | null; datDk: boolean };
 export type CaPhi = { dongId: string; ngay: string; maHd: string; khach: string; ten: string; soDv: number; nv: string; tenNv: string; doiTuong: "bac_si" | "tri_lieu"; laPhuBs: boolean; dongGia: string; donGia: number; tien: number };
 export type SoCn = { id: string; ten: string; ds: number; dsPm: number; dsDv: number; dsDvPm: number; dsGiaSan: number; dsMkt: number; chiPhiQc: number; ghiDe: { ds: number | null; dsDv: number | null; qc: number | null } };
+/** Một dòng bán gói / dịch vụ có tiền thu trong kỳ, để Kế toán nhập giá cả gói và xem mức đang xét (0378). */
+export type DongGoiTho = {
+  dongId: string; cn: string; ngay: string; loai: string; soLuong: number; giaHd: number; thu: number;
+  khoan: KhoanBan; tl: number; nguoi: { ten: string; trongDien: boolean }[];
+  /** số buổi ứng với một đơn vị giá danh mục; null = thẻ tiền / không giới hạn (không xét theo buổi) */
+  buoiDonVi: number | null;
+  nhap: { giaCaGoi: number; soBuoi: number | null; ghiChu: string } | null;
+};
 export type BangThang = {
   nam: number; thang: number; tu: string; den: string; tamTinh: boolean; cauHinh: CauHinhHh; tenCs: string;
   cn: SoCn[]; tong: SoCn;
@@ -33,6 +42,7 @@ export type BangThang = {
   canhBao: { dongChuaGia: number; dsChuaGia: number; nguoiDatChuaKhop: [string, number][] };
   chot: { luc: string; soNguoi: number; tong: number } | null;
   mocPhanMem: string | null;
+  goi: DongGoiTho[];
 };
 
 export { MOC_HH_PHAN_MEM };
@@ -48,7 +58,7 @@ async function tinh(nam: number, thang: number, den: string, caThang = false): P
   const moc = caThang ? null : MOC_HH_PHAN_MEM[tu.slice(0, 7)] ?? null;
   const tuTra = moc && moc > tu ? moc : tu;
   const ghiMoc = moc && moc > tu ? `Tính từ ${moc.slice(8)}/${moc.slice(5, 7)}; trước đó đã tính tay` : undefined;
-  const [cs, dongKq, caKq, dmKq, nvKq, cnKq, tcnKq, tnvKq, qcKq, dgKq, chotKq] = await Promise.all([
+  const [cs, dongKq, caKq, dmKq, nvKq, cnKq, tcnKq, tnvKq, qcKq, dgKq, chotKq, giaGoi] = await Promise.all([
     db.from("cs_hoa_hong").select("ten, cau_hinh").lte("hieu_luc_tu", tu).order("hieu_luc_tu", { ascending: false }).limit(1).maybeSingle(),
     db.rpc("bc_cs_hh_dong_hh", { p_tu: tu, p_den: toi }), // tiền đặt cọc chỉ tính khi khách dùng (0377)
     db.rpc("bc_phi_tl_ca", { p_tu: tu, p_den: toi }),
@@ -60,6 +70,7 @@ async function tinh(nam: number, thang: number, den: string, caThang = false): P
     db.from("chi_phi_qc_ngay").select("chi_phi").gte("ngay", tu).lte("ngay", toi),
     db.from("phi_tl_don_gia").select("id, doi_tuong, stt, ten, dvt, don_gia, dich_vu_ids, ten_ghep"),
     db.from("cs_hh_chot").select("so_tien, chot_luc, nhan_vien_id").eq("nam", nam).eq("thang", thang),
+    docHet((a, b) => db.from("cs_hh_gia_goi").select("dong_id, gia_ca_goi, so_buoi, ghi_chu").order("dong_id").range(a, b)),
   ]);
   for (const r of [dongKq, caKq]) if (r.error) throw new Error(r.error.message);
   const cfg = docCauHinh(cs.data?.cau_hinh);
@@ -75,13 +86,31 @@ async function tinh(nam: number, thang: number, den: string, caThang = false): P
   const dvIds = [...new Set(dong.map((d) => d.dvId).filter((x): x is string => !!x))], goiIds = [...new Set(dong.map((d) => d.goiId).filter((x): x is string => !!x))];
   const [dvGia, goiGia] = await Promise.all([
     dvIds.length ? db.from("dich_vu").select("id, gia_khuyen_mai, gia_toi_thieu").in("id", dvIds) : Promise.resolve({ data: [] as { id: string; gia_khuyen_mai: number | null; gia_toi_thieu: number | null }[] }),
-    goiIds.length ? db.from("goi_the").select("id, gia_khuyen_mai, gia_toi_thieu").in("id", goiIds) : Promise.resolve({ data: [] as { id: string; gia_khuyen_mai: number | null; gia_toi_thieu: number | null }[] }),
+    goiIds.length ? db.from("goi_the").select("id, gia_khuyen_mai, gia_toi_thieu, loai, so_buoi, ban_theo_buoi, la_coc").in("id", goiIds) : Promise.resolve({ data: [] as { id: string; gia_khuyen_mai: number | null; gia_toi_thieu: number | null; loai: string; so_buoi: number | null; ban_theo_buoi: boolean; la_coc: boolean }[] }),
   ]);
   const muc = (x: { gia_khuyen_mai: number | null; gia_toi_thieu: number | null }) => ({ km: x.gia_khuyen_mai == null ? null : n(x.gia_khuyen_mai), toiThieu: x.gia_toi_thieu == null ? null : n(x.gia_toi_thieu) });
   const g: NguCanhGia = {
     dichVu: new Map((dvGia.data ?? []).map((x) => [x.id, muc(x)])), goi: new Map((goiGia.data ?? []).map((x) => [x.id, muc(x)])),
     danhMuc: (dmKq.data ?? []).map((x) => ({ id: x.id, ten: x.ten, km: n(x.gia_khuyen_mai), goiId: x.goi_id, dvId: x.dich_vu_id })),
   };
+
+  // Giá cả gói Kế toán nhập (0378): chỉ đổi giá dùng để xét mức, không đổi doanh số hay thực thu.
+  const goiTheo = new Map((goiGia.data ?? []).map((x) => [x.id, x]));
+  const nhapGoi = new Map(giaGoi.map((x) => [x.dong_id, { giaCaGoi: n(x.gia_ca_goi), soBuoi: x.so_buoi == null ? null : n(x.so_buoi), ghiChu: x.ghi_chu ?? "" }]));
+  const dongTho = new Map((dongKq.data ?? []).map((r) => [r.dong_id, { sl: n(r.so_luong) || 1, ngay: r.ngay_hd }]));
+  const buoiDv = (d: DongDoanhSo) => buoiMoiDonVi(d.loai, d.goiId ? goiTheo.get(d.goiId) : null);
+  for (const d of dong) {
+    const x = nhapGoi.get(d.dongId);
+    if (x) d.giaXet = giaXetTuGoi({ giaCaGoi: x.giaCaGoi, soBuoi: x.soBuoi, buoiDonVi: buoiDv(d), soLuong: dongTho.get(d.dongId)!.sl });
+  }
+  const goi: DongGoiTho[] = dong.filter((d) => d.loai !== "san_pham" && !(d.goiId && goiTheo.get(d.goiId)?.la_coc)).map((d) => {
+    const khoan: KhoanBan = d.khachMoi && d.khachNguon === "tu_van" ? "khach_moi_tkt" : phanLoaiDong(d, g).khoan, { sl, ngay } = dongTho.get(d.dongId)!;
+    return {
+      dongId: d.dongId, cn: d.cn, ngay, loai: d.loai, soLuong: sl, giaHd: Math.round((d.giaRong ?? 0) * sl), thu: Math.round(d.tt),
+      khoan, tl: tiLeKhoanBan(khoan, cfg), nguoi: nguoiChot(d.nguoi).map((p) => ({ ten: tenNv(p.nv), trongDien: NHOM_HH_BAN.includes(nhomNv(p.nv) ?? "") })),
+      buoiDonVi: buoiDv(d), nhap: nhapGoi.get(d.dongId) ?? null,
+    };
+  });
 
   // Số chi nhánh: phần mềm tính, kế toán ghi đè được bằng số chốt
   const ghiDe = new Map((tcnKq.data ?? []).map((x) => [x.chi_nhanh_id, x]));
@@ -190,11 +219,12 @@ async function tinh(nam: number, thang: number, den: string, caThang = false): P
     },
     canhBao: { dongChuaGia: chuaGia.length, dsChuaGia: chuaGia.reduce((s, d) => s + d.tt, 0), nguoiDatChuaKhop },
     chot, mocPhanMem: moc && moc > tu ? moc : null,
+    goi,
   };
 }
 
 /** Giữ 5 phút dùng chung cho mọi người xem (trang cá nhân của từng nhân viên chỉ lọc lại, không tính lại). Lưu / chốt thì gọi revalidateTag. */
-const tinhNho = unstable_cache(tinh, ["cs-hh-thang-v2"], { revalidate: 300, tags: ["cs-hh-thang"] });
+const tinhNho = unstable_cache(tinh, ["cs-hh-thang-v3"], { revalidate: 300, tags: ["cs-hh-thang"] });
 
 /** `caThang`: tính đủ cả tháng, bỏ mốc phần mềm bắt đầu trả. Chỉ để xem trong file tháng; bảng tính và Chốt vẫn theo mốc. */
 export async function layBangThang(nam: number, thang: number, homNay: string, moi = false, caThang = false) {

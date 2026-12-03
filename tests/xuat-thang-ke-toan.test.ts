@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("next/cache", () => ({ unstable_cache: (f: unknown) => f, revalidateTag: () => {}, revalidatePath: () => {} }));
 vi.mock("server-only", () => ({}));
 import { dungFileThang, type DuLieuThang } from "../src/lib/xuat-thang-ke-toan";
+import { ghepDongGoi } from "../src/lib/cs-gia-goi";
 
 const duLieu = (o: Partial<DuLieuThang>): DuLieuThang => ({
   nam: 2026, thang: 11, den: "2026-11-30", tenCn: "tất cả chi nhánh", layLuc: "lúc 10:00", nhom: new Map([["a", "tu_van"]]), ca: [], chot: null,
@@ -36,5 +37,12 @@ describe("file tháng cho kế toán", () => {
     const chot = { ...t12, chot: { luc: "01/01", dong: [{ nv: "a", ten: "A", chucDanh: "", ma: "ban.the", nhan: "Hoa hồng", ds: 5_000_000, tien: 75_000, ghiChu: "" }] } };
     expect(trang(chot, "Tổng hợp").dong[0]).toMatchObject({ hhBan: 75_000, tong: 75_000 });
     expect(ghiChu(chot)).toContain("ĐÃ CHỐT");
+  });
+  it("trang gói: giá cả gói, số buổi, phần trả ở hoá đơn khác, thu trong kỳ, còn nợ, mức", () => {
+    const tho = { dongId: "d1", cn: "c", ngay: "2026-11-30", loai: "goi_the", soLuong: 10, giaHd: 10_000_000, thu: 10_000_000, khoan: "dv_km" as const, tl: 0.015, nguoi: [{ ten: "A", trongDien: true }], buoiDonVi: 1, nhap: { giaCaGoi: 15_000_000, soBuoi: 10, ghiChu: "trả trước 5tr" } };
+    const them = { maHd: "HD1", khach: "K", ten: "Gói", conNo: 0, buoiThe: 10 };
+    const t = trang(duLieu({ goi: [ghepDongGoi(tho, them), ghepDongGoi({ ...tho, dongId: "d2", nhap: null }, them)] }), "Gói và mức");
+    expect(t.dong[0]).toMatchObject({ giaGoi: 15_000_000, soBuoi: 10, giaBuoi: 1_500_000, giaHd: 10_000_000, traTruoc: 5_000_000, thu: 10_000_000, tl: 1.5 });
+    expect(t.dong[1]).toMatchObject({ giaGoi: 10_000_000, soBuoi: 10, traTruoc: "", nhap: "" });
   });
 });

@@ -5,6 +5,7 @@ import { layBangThang, type BangThang } from "@/lib/cs-hoa-hong-tai";
 import { MOC_HH_PHAN_MEM } from "@/lib/cs-hoa-hong";
 import { layTheTheoDong, layTheTheoMa, type ThongTinThe } from "@/lib/the-cua-dong";
 import { docHet, ngayXuat, type BangXuat } from "@/lib/xuat-excel";
+import { layDongGoi, type DongGoi } from "@/lib/cs-gia-goi";
 
 /** File tháng cho Kế toán (chị Lâm / chị Dung 3/12/2026): gọn, cả tháng một khối. Trang đầu là tổng từng người, các trang sau để dò. */
 export type DongChot = { nv: string; ten: string; chucDanh: string; ma: string; nhan: string; ds: number | null; tien: number; ghiChu: string };
@@ -13,6 +14,8 @@ export type DuLieuThang = {
   ban: DongBan[]; nhom: Map<string, string | null>; ca: CaTriLieu[];
   /** số buổi, giá trị thẻ theo dòng bán và theo mã thẻ */
   theDong?: Map<string, ThongTinThe>; theMa?: Map<string, ThongTinThe>;
+  /** gói / dịch vụ có tiền thu trong tháng: giá cả gói, số buổi, mức hoa hồng */
+  goi?: DongGoi[];
   /** tính đủ cả tháng */
   bang: Pick<BangThang, "nhanVien" | "phi" | "tamTinh">; chot: { luc: string; dong: DongChot[] } | null;
 };
@@ -111,6 +114,7 @@ function trangGhiChu(d: DuLieuThang): BangXuat {
     ["Tiền hàng trên hoá đơn", "Mỗi dòng bán chỉ tính một lần: dòng có ghi tư vấn thì tính cho tư vấn, không thì tính cho người bán"],
     ["Thực thu tính hoa hồng", "Tiền khách đã trả; dòng có ghi tư vấn thì tính cho tư vấn, không thì tính cho người bán. Chỉ người “Trong diện” được hoa hồng bán"],
     ["Tiền đặt cọc", "Cọc bán từ 17/11 không tính hoa hồng lúc thu. Khi khách trả hoá đơn bằng thẻ cọc đó thì số tiền trừ cọc được tính vào hoá đơn dùng (PL05)"],
+    ["Mức hoa hồng của gói", "Xét theo giá cả gói và số buổi cả gói, tỉ lệ tính trên tiền thu trong kỳ. Phần khách đã trả ở hoá đơn khác chỉ được cộng khi Kế toán nhập ở Hoa hồng tháng › Giá cả gói (xem trang Gói và mức hoa hồng)"],
     ["Số buổi, giá trị thẻ", "Giá trị thẻ là tiền trên hoá đơn bán thẻ đó, không gồm tiền khách đã trả ở hoá đơn khác. Ô trống: phần mềm không có hoặc không nối được thẻ"],
     ["Tiền được hưởng", moc ? `Tính theo chính sách cho cả tháng ${d.thang}. LƯU Ý: phần trước ${moc.slice(8)}/${moc.slice(5, 7)} đã tính tay thì Kế toán trừ ra khi chi, tránh trả hai lần. Bảng tính tháng và Chốt tháng trên phần mềm vẫn chỉ tính từ ${moc.slice(8)}/${moc.slice(5, 7)}.${heSo}`
       : d.chot ? `Số ĐÃ CHỐT lúc ${d.chot.luc}.${heSo}` : d.bang.tamTinh ? `TẠM TÍNH đến ${ngayXuat(d.den)}, chưa chốt.${heSo}` : `Tính đủ tháng, CHƯA CHỐT.${heSo}`],
@@ -132,6 +136,24 @@ function trangTriLieu(d: DuLieuThang): BangXuat {
   };
 }
 
+/** Gói trong tháng (chị Dung 3/12): giá bán gói, phần trả trước, số buổi, thu trong kỳ, còn nợ — căn cứ xét mức hoa hồng. */
+function trangGoi(goi: DongGoi[]): BangXuat {
+  return {
+    ten: "Gói và mức hoa hồng",
+    dong: goi.map((x) => ({
+      ngay: ngayXuat(x.ngay), maHd: x.maHd, khach: x.khach, ten: x.ten, giaGoi: x.giaXetCaGoi, soBuoi: x.soBuoiXet ?? "", giaBuoi: x.giaBuoi ?? "", giaHd: x.giaHd, traTruoc: x.traTruoc ?? "", thu: x.thu, conNo: x.conNo,
+      muc: x.muc, tl: Math.round(x.tl * 1000) / 10, nv: x.nguoi.map((p) => `${p.ten}${p.trongDien ? "" : " (ngoài diện)"}`).join(", "), nhap: x.nhap ? `Kế toán đã nhập${x.nhap.ghiChu ? `: ${x.nhap.ghiChu}` : ""}` : "",
+    })),
+    cot: [
+      { nhan: "Ngày", khoa: "ngay", rong: 12 }, { nhan: "Mã hoá đơn", khoa: "maHd", rong: 14 }, { nhan: "Khách hàng", khoa: "khach", rong: 26 }, { nhan: "Gói / dịch vụ", khoa: "ten", rong: 46 },
+      { nhan: "Giá cả gói (xét mức)", khoa: "giaGoi", tien: true, rong: 22 }, { nhan: "Số buổi", khoa: "soBuoi", so: true, boTrong: true, rong: 10 }, { nhan: "Giá 1 buổi", khoa: "giaBuoi", tien: true, boTrong: true, rong: 14 },
+      { nhan: "Giá trên hoá đơn này", khoa: "giaHd", tien: true, rong: 22 }, { nhan: "Trả ở hoá đơn khác", khoa: "traTruoc", tien: true, boTrong: true, rong: 20 },
+      { nhan: "Thu trong kỳ", khoa: "thu", tien: true, rong: 16 }, { nhan: "Còn nợ (cả hoá đơn)", khoa: "conNo", tien: true, rong: 20 },
+      { nhan: "Mức hoa hồng", khoa: "muc", rong: 36 }, { nhan: "Tỉ lệ %", khoa: "tl", tp: true }, { nhan: "Người bán / tư vấn", khoa: "nv", rong: 40 }, { nhan: "Ghi chú", khoa: "nhap", rong: 40 },
+    ],
+  };
+}
+
 export function dungFileThang(d: DuLieuThang): BangXuat[] {
   return [
     trangTongHop(d),
@@ -139,6 +161,7 @@ export function dungFileThang(d: DuLieuThang): BangXuat[] {
     trangTriLieu(d),
     trangCachTinh(d),
     trangGhiChu(d),
+    ...(d.goi?.length ? [trangGoi(d.goi)] : []),
   ];
 }
 
@@ -154,6 +177,7 @@ export async function layDuLieuThang(db: ReturnType<typeof sb>, l: { nam: number
   ]);
   for (const r of [nv, cn]) if (r.error) throw new Error(r.error.message);
   const [theDong, theMa] = await Promise.all([layTheTheoDong(db, ban), layTheTheoMa(db, ca.filter((c) => c.maHd.startsWith("Thẻ ")).map((c) => c.maHd.slice(4)))]);
+  const goi = await layDongGoi(db, bang.goi.filter((x) => !l.cn || x.cn === l.cn));
   const nguoi = new Map((nv.data ?? []).map((x) => [x.id, x]));
   // Người gắn chi nhánh chỉ xuất được người của chi nhánh mình.
   const thuoc = (id: string) => !l.cn || nguoi.get(id)?.chi_nhanh_id === l.cn;
@@ -165,7 +189,7 @@ export async function layDuLieuThang(db: ReturnType<typeof sb>, l: { nam: number
   const luc = chot.map((x) => x.chot_luc).sort().at(-1);
   return {
     nam: l.nam, thang: l.thang, den, layLuc: l.layLuc, tenCn: l.cn ? `chi nhánh ${(cn.data ?? []).find((x) => x.id === l.cn)?.ten ?? ""}` : "tất cả chi nhánh",
-    ban, nhom, ca, theDong, theMa,
+    ban, nhom, ca, theDong, theMa, goi,
     bang: { ...bang, nhanVien: bang.nhanVien.filter((r) => r.khoan.length && thuoc(r.id)) },
     chot: luc ? { luc: new Date(luc).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }), dong: dongChot } : null,
   };

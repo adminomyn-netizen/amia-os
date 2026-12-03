@@ -3597,6 +3597,33 @@ export type Database = {
         }
         Relationships: []
       }
+      cs_hh_gia_goi: {
+        Row: {
+          dong_id: string
+          ghi_chu: string | null
+          gia_ca_goi: number
+          nguoi_id: string | null
+          so_buoi: number | null
+          sua_luc: string
+        }
+        Insert: {
+          dong_id: string
+          ghi_chu?: string | null
+          gia_ca_goi: number
+          nguoi_id?: string | null
+          so_buoi?: number | null
+          sua_luc?: string
+        }
+        Update: {
+          dong_id?: string
+          ghi_chu?: string | null
+          gia_ca_goi?: number
+          nguoi_id?: string | null
+          so_buoi?: number | null
+          sua_luc?: string
+        }
+        Relationships: []
+      }
       phi_tl_loai_tru: {
         Row: {
           dong_id: string

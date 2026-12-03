@@ -14609,6 +14609,26 @@ export type Database = {
           tt: number
         }[]
       }
+      bc_cs_hh_dong_hh: {
+        Args: { p_cn?: string; p_den: string; p_tu: string }
+        Returns: {
+          chi_nhanh_id: string
+          dich_vu_id: string | null
+          dong_id: string
+          gia_rong: number | null
+          goi_id: string | null
+          hoa_don_id: string
+          khach_id: string | null
+          khach_moi: boolean
+          khach_nguon: string | null
+          loai: string
+          ngay_hd: string
+          nguoi: Json
+          san_pham_id: string | null
+          so_luong: number
+          tt: number
+        }[]
+      }
       bc_5_ways: {
         Args: { p_cn?: string; p_nam: number }
         Returns: {

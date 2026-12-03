@@ -50,7 +50,7 @@ async function tinh(nam: number, thang: number, den: string, caThang = false): P
   const ghiMoc = moc && moc > tu ? `Tính từ ${moc.slice(8)}/${moc.slice(5, 7)}; trước đó đã tính tay` : undefined;
   const [cs, dongKq, caKq, dmKq, nvKq, cnKq, tcnKq, tnvKq, qcKq, dgKq, chotKq] = await Promise.all([
     db.from("cs_hoa_hong").select("ten, cau_hinh").lte("hieu_luc_tu", tu).order("hieu_luc_tu", { ascending: false }).limit(1).maybeSingle(),
-    db.rpc("bc_cs_hh_dong", { p_tu: tu, p_den: toi }),
+    db.rpc("bc_cs_hh_dong_hh", { p_tu: tu, p_den: toi }), // tiền đặt cọc chỉ tính khi khách dùng (0377)
     db.rpc("bc_phi_tl_ca", { p_tu: tu, p_den: toi }),
     db.from("cs_hh_danh_muc").select("id, ten, gia_khuyen_mai, goi_id, dich_vu_id").order("thu_tu"),
     db.from("nhan_vien").select("id, ho_ten, chuc_danh, nhom_hh, chi_nhanh_id, hoat_dong"),

@@ -110,6 +110,7 @@ function trangGhiChu(d: DuLieuThang): BangXuat {
     ["Cách dò", "Mỗi số bán hàng ở trang Tổng hợp bằng đúng tổng các dòng của người đó ở trang Chi tiết bán hàng (lọc theo tên). Số ca và phí dò ở trang Chi tiết trị liệu; từng khoản tiền ở trang Cách tính tiền"],
     ["Tiền hàng trên hoá đơn", "Mỗi dòng bán chỉ tính một lần: dòng có ghi tư vấn thì tính cho tư vấn, không thì tính cho người bán"],
     ["Thực thu tính hoa hồng", "Tiền khách đã trả; dòng có ghi tư vấn thì tính cho tư vấn, không thì tính cho người bán. Chỉ người “Trong diện” được hoa hồng bán"],
+    ["Tiền đặt cọc", "Cọc bán từ 17/11 không tính hoa hồng lúc thu. Khi khách trả hoá đơn bằng thẻ cọc đó thì số tiền trừ cọc được tính vào hoá đơn dùng (PL05)"],
     ["Số buổi, giá trị thẻ", "Giá trị thẻ là tiền trên hoá đơn bán thẻ đó, không gồm tiền khách đã trả ở hoá đơn khác. Ô trống: phần mềm không có hoặc không nối được thẻ"],
     ["Tiền được hưởng", moc ? `Tính theo chính sách cho cả tháng ${d.thang}. LƯU Ý: phần trước ${moc.slice(8)}/${moc.slice(5, 7)} đã tính tay thì Kế toán trừ ra khi chi, tránh trả hai lần. Bảng tính tháng và Chốt tháng trên phần mềm vẫn chỉ tính từ ${moc.slice(8)}/${moc.slice(5, 7)}.${heSo}`
       : d.chot ? `Số ĐÃ CHỐT lúc ${d.chot.luc}.${heSo}` : d.bang.tamTinh ? `TẠM TÍNH đến ${ngayXuat(d.den)}, chưa chốt.${heSo}` : `Tính đủ tháng, CHƯA CHỐT.${heSo}`],

@@ -239,3 +239,7 @@ export function dongThamKhao(ds: number, gd: GiaDinhThamKhao, cfg: CauHinhHh) {
     giamDoc: hoaHongGiamDoc(ds, ds * gd.giaSan, cfg).hh, marketing: hoaHongMarketing(ds, ds * gd.mkt, ds * gd.qc, cfg).hh,
   };
 }
+
+/** Tháng đầu dùng phần mềm tính hoa hồng: các khoản tính theo từng dòng (bán, trị liệu, telesale, phí trị liệu) chỉ trả từ ngày mốc, trước đó kế toán đã tính tay.
+ *  Mốc chỉ lọc tiền phải trả; mọi số làm căn cứ tính bậc (doanh số chi nhánh, trần phí trị liệu, thưởng theo tháng) vẫn lấy cả tháng. */
+export const MOC_HH_PHAN_MEM: Record<string, string> = { "2026-11": "2026-11-17" };

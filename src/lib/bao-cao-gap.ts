@@ -106,21 +106,7 @@ export async function layTongKhoanChi(db: Db, tu: string, den: string, cn?: stri
   return { tong: Number(r?.tong ?? 0), tienMat: Number(r?.tien_mat ?? 0), nganHang: Number(r?.ngan_hang ?? 0) };
 }
 
-export async function layNhanVienSh(db: Db, tu: string, den: string, cn?: string) {
-  const { data, error } = await db.rpc("bc_nhan_vien_ghi_cong", { p_tu: tu, p_den: den, p_cn: tuyChon(cn) });
-  if (error) throw new Error(error.message);
-  return (data ?? []).map((r) => {
-    const x = { id: r.nhan_vien_id, ten: r.ho_ten, soPhucVu: Number(r.so_phuc_vu), dsDichVu: Number(r.ds_dich_vu), soSanPham: Number(r.so_san_pham), dsSanPham: Number(r.ds_san_pham), soThe: Number(r.so_the), dsThe: Number(r.ds_the), soTuVan: Number(r.so_tu_van), dsTuVan: Number(r.ds_tu_van) };
-    return { ...x, tong: x.dsDichVu + x.dsSanPham + x.dsThe + x.dsTuVan };
-  }).sort((a, b) => b.tong - a.tong);
-}
 
-/** Doanh số hoá đơn và thực thu của cả kỳ (cùng nguồn với tab Doanh số theo ngày). */
-export async function layDoanhSoKy(db: Db, tu: string, den: string, cn?: string) {
-  const { data, error } = await db.rpc("bc_doanh_thu_ngay", { p_tu: tu, p_den: den, p_cn: cn as string });
-  if (error) throw new Error(error.message);
-  return (data ?? []).reduce((t, r) => ({ doanhSo: t.doanhSo + Number(r.doanh_thu), thucThu: t.thucThu + Number(r.thuc_thu) }), { doanhSo: 0, thucThu: 0 });
-}
 
 export const LOAI_CA: Record<string, string> = { dung_the: "Dùng thẻ (ca làm)", dich_vu: "Dịch vụ lẻ", goi_the: "Bán thẻ / liệu trình", san_pham: "Sản phẩm" };
 /** Chi tiết từng dòng hoá đơn và từng buổi đã làm: ai bán, ai tư vấn, ai trị liệu. Lọc theo nhân viên thì `ghiCong` cộng lại bằng "Tổng ghi công" ở báo cáo Theo nhân viên. */

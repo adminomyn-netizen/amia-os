@@ -32,10 +32,11 @@ import { ThanhTrang } from "@/components/ui/ThanhTrang";
 import { BangNoKhach } from "@/components/bao-cao/BangNoKhach";
 import { LocKhachThe } from "@/components/bao-cao/LocKhachThe";
 import { LocNo } from "@/components/bao-cao/LocNo";
+import { BaoCaoNhanVien } from "@/components/bao-cao/BaoCaoNhanVien";
 import { BaoCaoChiTietCa } from "@/components/bao-cao/BaoCaoChiTietCa";
 import { XemKhachMuc } from "@/components/bao-cao/XemKhachMuc";
 import { layDanhSachNo } from "@/lib/bao-cao-no";
-import { gomTheoKy, HANG_KHACH, KIEU_GOM, khoaKy, kieuGom, layDoanhThuChiSo, layCacLanTraNo, layThongKeDungDichVu, layDoanhSoKy, layNhanVienSh, layTongKhoanChi, laySanPhamDichVu, LOAI_MUC, LOC_LOAI, type LoaiMuc, soDongTrang, soTrang } from "@/lib/bao-cao-gap";
+import { gomTheoKy, HANG_KHACH, KIEU_GOM, khoaKy, kieuGom, layDoanhThuChiSo, layCacLanTraNo, layThongKeDungDichVu, layTongKhoanChi, laySanPhamDichVu, LOAI_MUC, LOC_LOAI, type LoaiMuc, soDongTrang, soTrang } from "@/lib/bao-cao-gap";
 
 const TAB = [{ ma: "doanh-thu", ten: "Doanh số theo ngày" }, { ma: "hoa-don-ngay", ten: "Hoá đơn trong ngày" }, { ma: "chi-nhanh", ten: "Theo chi nhánh" }, { ma: "khach-hang", ten: "Theo khách hàng" }, { ma: "thu-ngan", ten: "Theo thu ngân" }, { ma: "nhan-vien", ten: "Theo nhân viên" }, { ma: "chi-tiet-ca", ten: "Chi tiết từng ca" }, { ma: "dich-vu", ten: "Theo dịch vụ, sản phẩm" }, { ma: "dung-dich-vu", ten: "Dùng dịch vụ" }, { ma: "dung-the-ma", ten: "Thống kê sử dụng d.vụ" }, { ma: "voucher", ten: "Hiệu quả voucher" }, { ma: "lich-su-the", ten: "Lịch sử dùng thẻ" }, { ma: "dat-lich", ten: "Đặt lịch" }, { ma: "thoi-gian-dv", ten: "Thời gian dịch vụ" }, { ma: "no", ten: "Khách còn nợ" }, { ma: "the", ten: "Thẻ còn dư" }, { ma: "hh-thuc-thu", ten: "Hoa hồng thực thu" }, { ma: "hh-gioi-thieu", ten: "Hoa hồng giới thiệu" }, { ma: "danh-gia", ten: "Đánh giá nhân viên" }, { ma: "ti-le-chot", ten: "Tỉ lệ chốt tư vấn" }, { ma: "nhap-xuat-kho", ten: "Nhập xuất kho hàng" }, { ma: "nhap-kho", ten: "Báo cáo nhập kho" }, { ma: "xuat-kho", ten: "Xuất kho bởi nhân viên" }, { ma: "ban-san-pham", ten: "Sản phẩm đã bán" }, { ma: "ton-lo", ten: "Báo cáo tồn theo lô hàng" }, { ma: "chi-phi-dv", ten: "Báo cáo chi phí dịch vụ" }];
 /** Tab không có số tiền: chỉ cần quyền xem báo cáo. Các tab còn lại cần thêm quyền xem số tiền. */
@@ -50,7 +51,7 @@ const ChipNo = ({ nt, them }: { nt: "ds" | "tra"; them: string }) => (
 );
 const TieuDeMuc = ({ children }: { children: React.ReactNode }) => <h2 className="mb-3 mt-6 text-[15px] font-medium text-muc">{children}</h2>;
 
-export default async function TrangBaoCao({ searchParams }: { searchParams: Promise<{ tab?: string; qg?: string; tu?: string; den?: string; cn?: string; nhom?: string; dc?: string; sao?: string; q?: string; trang?: string; vai?: string; the?: string; nk?: string; gom?: string; loai?: string; lm?: string; nt?: string; hang?: string; tt?: string; lt?: string; so?: string; nhom_sp?: string; nguon?: string; ncc?: string; v?: string; dv?: string; nv?: string; ct?: string; han?: string }> }) {
+export default async function TrangBaoCao({ searchParams }: { searchParams: Promise<{ tab?: string; kieu?: string; qg?: string; tu?: string; den?: string; cn?: string; nhom?: string; dc?: string; sao?: string; q?: string; trang?: string; vai?: string; the?: string; nk?: string; gom?: string; loai?: string; lm?: string; nt?: string; hang?: string; tt?: string; lt?: string; so?: string; nhom_sp?: string; nguon?: string; ncc?: string; v?: string; dv?: string; nv?: string; ct?: string; han?: string }> }) {
   const nd = await yeuCauQuyen("baocao.xem");
   const sp = await searchParams;
   const tien = coQuyen(nd, "baocao.tien");
@@ -72,7 +73,7 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
   const them = `${sp.tu ? `&tu=${sp.tu}` : ""}${sp.den ? `&den=${sp.den}` : ""}${sp.cn ? `&cn=${sp.cn}` : ""}`;
   const loc = { tu, den, cn, nhom, doiTuNgay };
   const coChiNhanh = !cn && (dsCn ?? []).length > 1;
-  const xuat = `/api/xuat/bao-cao?tab=${tab}&tu=${tu}&den=${den}${sp.cn ? `&cn=${sp.cn}` : ""}${coNhom ? `&nhom=${nhom}` : ""}${tab === "hh-thuc-thu" ? `${sp.vai ? `&vai=${sp.vai}` : ""}${sp.the === "1" ? "&the=1" : ""}${sp.q ? `&q=${encodeURIComponent(sp.q)}` : ""}` : ""}${tab === "hh-gioi-thieu" && sp.q ? `&q=${encodeURIComponent(sp.q)}` : ""}${tab === "dung-the-ma" && sp.q ? `&q=${encodeURIComponent(sp.q)}` : ""}${tab === "no" && sp.nt === "tra" ? `&nt=tra${sp.q ? `&q=${encodeURIComponent(sp.q)}` : ""}` : ""}${tab === "no" && sp.nt !== "tra" ? `${sp.tu ? `&ntu=${sp.tu}` : ""}${sp.den ? `&nden=${sp.den}` : ""}${sp.q ? `&q=${encodeURIComponent(sp.q)}` : ""}` : ""}${["nhap-xuat-kho", "nhap-kho", "xuat-kho", "ban-san-pham", "ton-lo", "chi-phi-dv"].includes(tab) ? (["nhom_sp", "nguon", "ncc", "loai", "v", "dv", "nv", "tt", "han", "q"] as const).map((k) => (sp[k] ? `&${k}=${encodeURIComponent(sp[k]!)}` : "")).join("") : ""}${tab === "hoa-don-ngay" && sp.loai === "ban" ? "&loai=ban" : ""}${tab === "dich-vu" ? `${sp.loai ? `&loai=${sp.loai}` : ""}${sp.lm ? `&lm=${sp.lm}` : ""}` : ""}${tab === "chi-tiet-ca" ? (["nv", "loai", "q"] as const).map((k) => (sp[k] ? `&${k}=${encodeURIComponent(sp[k]!)}` : "")).join("") : ""}${tab === "doanh-thu" && sp.gom ? `&gom=${sp.gom}` : ""}${tab === "khach-hang" ? `${sp.nk ? `&nk=${sp.nk}` : ""}${sp.hang ? `&hang=${encodeURIComponent(sp.hang)}` : ""}${sp.q ? `&q=${encodeURIComponent(sp.q)}` : ""}` : ""}${tab === "lich-su-the" ? `${sp.tt ? `&tt=${encodeURIComponent(sp.tt)}` : ""}${sp.lt ? `&lt=${sp.lt}` : ""}${sp.q ? `&q=${encodeURIComponent(sp.q)}` : ""}` : ""}`;
+  const xuat = `/api/xuat/bao-cao?tab=${tab}&tu=${tu}&den=${den}${sp.cn ? `&cn=${sp.cn}` : ""}${coNhom ? `&nhom=${nhom}` : ""}${tab === "hh-thuc-thu" ? `${sp.vai ? `&vai=${sp.vai}` : ""}${sp.the === "1" ? "&the=1" : ""}${sp.q ? `&q=${encodeURIComponent(sp.q)}` : ""}` : ""}${tab === "hh-gioi-thieu" && sp.q ? `&q=${encodeURIComponent(sp.q)}` : ""}${tab === "dung-the-ma" && sp.q ? `&q=${encodeURIComponent(sp.q)}` : ""}${tab === "no" && sp.nt === "tra" ? `&nt=tra${sp.q ? `&q=${encodeURIComponent(sp.q)}` : ""}` : ""}${tab === "no" && sp.nt !== "tra" ? `${sp.tu ? `&ntu=${sp.tu}` : ""}${sp.den ? `&nden=${sp.den}` : ""}${sp.q ? `&q=${encodeURIComponent(sp.q)}` : ""}` : ""}${["nhap-xuat-kho", "nhap-kho", "xuat-kho", "ban-san-pham", "ton-lo", "chi-phi-dv"].includes(tab) ? (["nhom_sp", "nguon", "ncc", "loai", "v", "dv", "nv", "tt", "han", "q"] as const).map((k) => (sp[k] ? `&${k}=${encodeURIComponent(sp[k]!)}` : "")).join("") : ""}${tab === "hoa-don-ngay" && sp.loai === "ban" ? "&loai=ban" : ""}${tab === "dich-vu" ? `${sp.loai ? `&loai=${sp.loai}` : ""}${sp.lm ? `&lm=${sp.lm}` : ""}` : ""}${tab === "chi-tiet-ca" ? (["nv", "loai", "q"] as const).map((k) => (sp[k] ? `&${k}=${encodeURIComponent(sp[k]!)}` : "")).join("") : ""}${tab === "nhan-vien" ? (["kieu", "nv", "q"] as const).map((k) => (sp[k] ? `&${k}=${encodeURIComponent(sp[k]!)}` : "")).join("") : ""}${tab === "doanh-thu" && sp.gom ? `&gom=${sp.gom}` : ""}${tab === "khach-hang" ? `${sp.nk ? `&nk=${sp.nk}` : ""}${sp.hang ? `&hang=${encodeURIComponent(sp.hang)}` : ""}${sp.q ? `&q=${encodeURIComponent(sp.q)}` : ""}` : ""}${tab === "lich-su-the" ? `${sp.tt ? `&tt=${encodeURIComponent(sp.tt)}` : ""}${sp.lt ? `&lt=${sp.lt}` : ""}${sp.q ? `&q=${encodeURIComponent(sp.q)}` : ""}` : ""}`;
   let noiDung: React.ReactNode;
 
   const dsChiNhanh = nd.chiNhanhId ? undefined : (dsCn ?? []).map((c) => ({ gia_tri: c.id, nhan: c.ten }));
@@ -227,34 +228,7 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
       </>
     );
   } else if (tab === "nhan-vien") {
-    const [ds, ky] = await Promise.all([layNhanVienSh(db, tu, den, cn), layDoanhSoKy(db, tu, den, cn)]);
-    const cong = (k: "dsDichVu" | "dsSanPham" | "dsThe" | "dsTuVan" | "tong") => ds.reduce((t, r) => t + r[k], 0);
-    const linkCa = (id: string) => `/bao-cao?tab=chi-tiet-ca&tu=${tu}&den=${den}${sp.cn ? `&cn=${sp.cn}` : ""}&nv=${id}`;
-    noiDung = (
-      <>
-        {lc}
-        <HangChiSo muc={[
-          { nhan: "Doanh số hoá đơn trong kỳ", so: tienVN(ky.doanhSo), ghiChu: `Thực thu ${tienVN(ky.thucThu)} · đây mới là doanh thu chi nhánh` },
-          { nhan: "Ghi công bán thẻ + sản phẩm", so: tienVN(cong("dsThe") + cong("dsSanPham")), ghiChu: "Theo người bán" },
-          { nhan: "Giá trị ca đã làm", so: tienVN(cong("dsDichVu")), ghiChu: "Theo người trị liệu; ca dùng thẻ đã thu tiền lúc bán thẻ" },
-          { nhan: "Ghi công tư vấn", so: tienVN(cong("dsTuVan")), ghiChu: "Trùng với phần bán hoặc ca đã tính" },
-        ]} />
-        <p role="note" className="mt-3 rounded-nho border border-vien-dam bg-giay-tram px-3 py-2 text-[13px] text-muc-2">“Tổng ghi công” của các nhân viên cộng lại là {tienVN(cong("tong"))}, <b>không phải doanh thu</b>: cùng một khoản tiền được ghi cho người bán, người tư vấn và người làm ca.</p>
-        <TieuDeMuc>Biểu đồ tổng ghi công từng nhân viên</TieuDeMuc>
-        <CotNgang duLieu={ds.slice(0, 15).map((r) => ({ nhan: r.ten, gia_tri: r.tong, href: linkCa(r.id) }))} dinhDang={(n) => tienVN(n)} trong="Chưa có đơn hay ca nào có gán người trong khoảng này." />
-        <TieuDeMuc>Bảng số liệu chi tiết (bấm tên để xem từng ca)</TieuDeMuc>
-        <Bang noi duLieu={ds} khoa={(r) => r.id} trong="Chưa có đơn hay ca nào có gán người trong khoảng này."
-          cot={[
-            { nhan: "Nhân viên", chinh: true, hienThi: (r) => <Link href={linkCa(r.id)} className="text-nhan-dam underline-offset-4 hover:underline">{r.ten}</Link> },
-            { nhan: "Số lần phục vụ", hienThi: (r) => soVN(r.soPhucVu), phai: true }, { nhan: "Doanh số dịch vụ", hienThi: (r) => tienVN(r.dsDichVu), phai: true },
-            { nhan: "Số sản phẩm đã bán", hienThi: (r) => soVN(r.soSanPham), phai: true }, { nhan: "Doanh số sản phẩm", hienThi: (r) => tienVN(r.dsSanPham), phai: true },
-            { nhan: "Tổng số thẻ đã bán", hienThi: (r) => soVN(r.soThe), phai: true }, { nhan: "Doanh số bán thẻ", hienThi: (r) => tienVN(r.dsThe), phai: true },
-            { nhan: "Số lần tư vấn", hienThi: (r) => soVN(r.soTuVan), phai: true }, { nhan: "Doanh số tư vấn", hienThi: (r) => tienVN(r.dsTuVan), phai: true },
-            { nhan: "Tổng ghi công", hienThi: (r) => <span className="font-medium text-muc">{tienVN(r.tong)}</span>, phai: true },
-          ]} />
-        <p className="mt-3 text-[12px] leading-relaxed text-muc-3">Doanh số mỗi dòng = thành tiền × tỉ lệ chia của người đó, đã chia lại phần giảm giá cả đơn. Phục vụ: người trị liệu của ca (ca làm trên AMIA OS tính theo doanh thu buổi; dòng dùng thẻ SalonHero trước 17/11 tính theo giá một buổi của thẻ). Bán hàng / bán thẻ: vai Bán hàng ở dòng sản phẩm / thẻ. Tư vấn: vai Tư vấn ở mọi dòng và mọi ca. Hoa hồng xem ở mục <Link href="/hoa-hong" className="text-nhan-dam hover:underline">Hoa hồng</Link>.</p>
-      </>
-    );
+    noiDung = <>{lc}<BaoCaoNhanVien loc={{ tu, den, cn, kieu: sp.kieu === "tri-lieu" ? "tri-lieu" : "ban", nv: sp.nv || undefined, q: sp.q || undefined, trang: soTrang(sp.trang), so: soDongTrang(sp.so) }} cnUrl={sp.cn} xemPhi={coQuyen(nd, "luong.xem")} /></>;
   } else if (tab === "chi-tiet-ca") {
     noiDung = <>{lc}<BaoCaoChiTietCa loc={{ tu, den, cn, nv: sp.nv || undefined, loai: sp.loai || undefined, q: sp.q || undefined, trang: soTrang(sp.trang), so: soDongTrang(sp.so) }} cnUrl={sp.cn} /></>;
   } else if (tab === "dich-vu") {

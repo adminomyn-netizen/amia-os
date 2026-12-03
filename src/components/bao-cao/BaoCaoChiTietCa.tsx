@@ -10,6 +10,8 @@ import { ChonSoDong } from "@/components/bao-cao/ChonSoDong";
 import { NUT_PHU, O_NHAP } from "@/components/ui/dinh-dang";
 
 const Trong = () => <span className="text-muc-3">—</span>;
+/** "Tên 50%: 5.000.000; Tên 50%: 5.000.000" → mỗi người một dòng. */
+const DanhSach = ({ chuoi }: { chuoi: string }) => <span className="block">{chuoi.split("; ").map((x) => <span key={x} className="block">{x}</span>)}</span>;
 
 /** Mỗi dòng = một dòng hoá đơn hoặc một ca đã làm: ngày nào, khách nào, dịch vụ gì, ai bán, ai tư vấn, ai trị liệu (chị Dung 3/12/2026). */
 export async function BaoCaoChiTietCa({ loc, cnUrl }: { loc: { tu: string; den: string; cn?: string; nv?: string; loai?: string; q?: string; trang: number; so: number }; cnUrl?: string }) {
@@ -38,7 +40,6 @@ export async function BaoCaoChiTietCa({ loc, cnUrl }: { loc: { tu: string; den: 
       </form>
       <HangChiSo muc={[
         { nhan: "Số dòng", so: soVN(kq.tong), ghiChu: "dòng hoá đơn và ca đã làm theo bộ lọc" },
-        ...(nvId ? [{ nhan: `Tổng ghi công · ${tenNv ?? "nhân viên"}`, so: tienVN(kq.tongGhiCong ?? 0), ghiChu: loai || loc.q ? "chỉ trong các dòng đang lọc" : "khớp báo cáo Theo nhân viên (lệch vài đồng do làm tròn)" }] : []),
       ]} />
       <div className="mb-3 mt-5 flex justify-end"><ChonSoDong so={loc.so} /></div>
       <Bang noi duLieu={kq.rows} khoa={(r) => r.khoa} trong="Không có dòng nào theo bộ lọc này."
@@ -50,15 +51,15 @@ export async function BaoCaoChiTietCa({ loc, cnUrl }: { loc: { tu: string; den: 
               <span className="block text-[13px] text-muc-2">{r.ten}{r.soLuong > 1 ? ` × ${soVN(r.soLuong)}` : ""}</span>
               <span className="block text-[12px] text-muc-3">{r.tenLoai}{r.maThe ? ` · thẻ ${r.maThe}` : ""}{r.hoaDonId ? <> · <Link href={`/hoa-don/${r.hoaDonId}`} className="text-nhan-dam hover:underline">{r.maHd}</Link></> : null}</span>
             </span>) },
-          { nhan: "Ai bán", hienThi: (r) => r.nguoiBan ?? (r.nguoiBanThe ? <span>{r.nguoiBanThe}<span className="block text-[12px] text-muc-3">bán thẻ</span></span> : <Trong />) },
-          { nhan: "Tư vấn", hienThi: (r) => r.tuVan ?? <Trong /> },
-          { nhan: "Trị liệu", hienThi: (r) => (r.triLieu || r.bacSi ? <span>{r.triLieu ?? "—"}{r.bacSi && <span className="block text-[12px] text-muc-3">Bác sĩ: {r.bacSi}</span>}</span> : <Trong />) },
+          { nhan: "Ai bán", hienThi: (r) => (r.nguoiBan ? <DanhSach chuoi={r.nguoiBan} /> : null) ?? (r.nguoiBanThe ? <span>{r.nguoiBanThe}<span className="block text-[12px] text-muc-3">bán thẻ</span></span> : <Trong />) },
+          { nhan: "Tư vấn", hienThi: (r) => (r.tuVan ? <DanhSach chuoi={r.tuVan} /> : <Trong />) },
+          { nhan: "Trị liệu", hienThi: (r) => (r.triLieu || r.bacSi ? <span>{r.triLieu ? <DanhSach chuoi={r.triLieu} /> : "—"}{r.bacSi && <span className="block text-[12px] text-muc-3">Bác sĩ: {r.bacSi}</span>}</span> : <Trong />) },
           { nhan: "Tiền hoá đơn", hienThi: (r) => (r.tienHd === null ? <Trong /> : <span className="whitespace-nowrap">{tienVN(r.tienHd)}</span>), phai: true },
           { nhan: "Giá trị ca", hienThi: (r) => (r.giaTriCa === null ? <Trong /> : <span className="whitespace-nowrap">{tienVN(r.giaTriCa)}</span>), phai: true },
-          ...(nvId ? [{ nhan: "Ghi công", hienThi: (r: (typeof kq.rows)[number]) => <span className="block"><span className="whitespace-nowrap font-medium text-muc">{tienVN(r.ghiCong ?? 0)}</span><span className="block text-[12px] text-muc-3">{r.vaiNv ?? "Bác sĩ"}</span></span>, phai: true }] : []),
+          ...(nvId ? [{ nhan: "Vai của người đang lọc", hienThi: (r: (typeof kq.rows)[number]) => r.vaiNv ?? "Bác sĩ" }] : []),
         ]} />
       <ThanhTrang trang={trang} tong={kq.tong} moi={loc.so} don="dòng" gan={(t) => `/bao-cao?${new URLSearchParams(Object.entries({ ...goc, trang: t ? String(t) : undefined }).filter((e): e is [string, string] => !!e[1])).toString()}`} />
-      <p className="mt-3 text-[12px] leading-relaxed text-muc-3">Từ 17/11, ca dùng thẻ ghi trực tiếp trên AMIA OS; trước đó là dòng dùng thẻ chuyển từ SalonHero. “Ai bán” ở ca dùng thẻ là người bán chiếc thẻ đó; thẻ không nối được với đơn bán trong app thì để trống. Bác sĩ của ca chỉ ghi để tra cứu, không tính vào tổng ghi công. Nút Xuất Excel tải đủ mọi dòng theo bộ lọc.</p>
+      <p className="mt-3 text-[12px] leading-relaxed text-muc-3">Từ 17/11, ca dùng thẻ ghi trực tiếp trên AMIA OS; trước đó là dòng dùng thẻ chuyển từ SalonHero. “Ai bán” ở ca dùng thẻ là người bán chiếc thẻ đó; thẻ không nối được với đơn bán trong app thì để trống. Số sau tên là tỉ lệ và doanh số được chia. Muốn tổng theo người để tính lương thì xem tab Theo nhân viên. Nút Xuất Excel tải đủ mọi dòng theo bộ lọc.</p>
     </>
   );
 }

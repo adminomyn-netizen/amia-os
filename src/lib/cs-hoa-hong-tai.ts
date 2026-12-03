@@ -1,4 +1,5 @@
 import "server-only";
+import { MOC_HH_PHAN_MEM } from "@/lib/cs-hoa-hong";
 import { unstable_cache } from "next/cache";
 import { sb } from "@/lib/db";
 import { congNgay } from "@/lib/dinh-dang";
@@ -34,9 +35,7 @@ export type BangThang = {
   mocPhanMem: string | null;
 };
 
-/** Tháng đầu dùng phần mềm tính hoa hồng: các khoản tính theo từng dòng (bán, trị liệu, telesale, phí trị liệu) chỉ trả từ ngày mốc, trước đó kế toán đã tính tay.
- *  Mốc chỉ lọc tiền phải trả; mọi số làm căn cứ tính bậc (doanh số chi nhánh, trần phí trị liệu, thưởng theo tháng) vẫn lấy cả tháng. */
-export const MOC_HH_PHAN_MEM: Record<string, string> = { "2026-11": "2026-11-17" };
+export { MOC_HH_PHAN_MEM };
 
 const n = (v: unknown) => Number(v ?? 0);
 const ngayVn = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3600_000).toISOString().slice(0, 10);

@@ -14883,6 +14883,23 @@ export type Database = {
           vai: string
         }[]
       }
+      bc_ban_chia: {
+        Args: { p_cn?: string; p_den?: string; p_tu?: string }
+        Returns: {
+          doanh_so: number
+          dong_id: string
+          hoa_don_id: string
+          khach: string | null
+          loai: string
+          ma_hd: string
+          ngay: string
+          nguoi: Json
+          so_luong: number
+          ten: string
+          thuc_thu: number
+          tru_the_hd: number
+        }[]
+      }
       bc_chi_tiet_ca: {
         Args: { p_cn?: string; p_den?: string; p_loai?: string; p_nv?: string; p_so?: number; p_tim?: string; p_tu?: string; p_tu_dong?: number }
         Returns: {

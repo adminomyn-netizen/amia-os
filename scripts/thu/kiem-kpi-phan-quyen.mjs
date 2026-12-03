@@ -64,7 +64,7 @@ try {
   const thu = await taoTk("thu_ngan", { cn, nhan: "thu ngân" });
   const mkt = await taoTk("marketing", { cn, nhan: "marketing" });
   const NGOAI = ["Tiếp thị", "Hành chính - Nhân sự", "Tài chính - Kế toán - Cung ứng", "Ban Giám đốc"];
-  const NGUOI = ["Hoài Thương", "Thị Bích", "Hôngg Mây", "Diệu Thuý"];
+  const NGUOI = ["Hoài Thương", "Thị Bích", "Hồng Mây", "Diệu Thuý"];
 
   console.log("== Trang giao chỉ tiêu (cây)");
   for (const tk of [chu, gd]) {

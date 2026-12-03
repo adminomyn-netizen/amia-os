@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import { yeuCauQuyen } from "@/lib/auth";
 import { coQuyen, duocThemGhiChu, duocTruBuoiTrucTiep } from "@/lib/quyen";
 import { sb } from "@/lib/db";
-import { homNayHCM, ngayGioVN, ngayVN, soVN, tienVN, buoiConLai } from "@/lib/dinh-dang";
+import { homNayHCM, ngayGioVN, ngayVN, soVN, tienVN, buoiConLai, giaTriThe } from "@/lib/dinh-dang";
 import { ngaySinhVN } from "@/lib/ngay-sinh";
 import { NHAN_NGUON, TRANG_THAI_KHACH, truongKhach } from "@/lib/khach";
 import { Bang } from "@/components/ui/Table";
@@ -256,7 +256,7 @@ export default async function HoSoKhach({ params, searchParams }: { params: Prom
           <LuoiThe>
             {hien.map((x) => (
               <KhoiThe key={x.id} an={{ khach: true }} t={{ id: x.id ?? "", ma: x.ma ?? "", ten: tenThe(x), loai: x.loai ?? "lan", tinhTrang: x.tinh_trang,
-                buoiCon: Number(x.so_buoi_con ?? 0), buoiTong: x.so_buoi_tong == null ? null : Number(x.so_buoi_tong), soDu: Number(x.so_du_tien ?? 0), tongTien: x.tong_tien == null ? null : Number(x.tong_tien),
+                buoiCon: Number(x.so_buoi_con ?? 0), buoiTong: x.so_buoi_tong == null ? null : Number(x.so_buoi_tong), soDu: Number(x.so_du_tien ?? 0), tongTien: x.tong_tien == null ? null : Number(x.tong_tien), giaTri: giaTriThe(x),
                 ngayCap: x.ngay_cap, han: x.han_dung, lanGan: bsThe.lanGan(x.id ?? ""), lichToi: bsThe.lichToi(x.khach_id), phuTrach: bsThe.phuTrach(x.khach_id) }}
                 nut={<>{dungBuoi && x.loai === "lan" && (x.tinh_trang === "hoat_dong" || x.tinh_trang === "sap_het") ? <NutBuoi theId={x.id ?? ""} nhanVien={nvBuoi} bacSi={bsBuoi} dichVu={dvCuaGoi(x.goi_id)} goiId={x.goi_id} tenThe={tenThe(x)} buoiCon={Number(x.so_buoi_con ?? 0)} buoiTong={x.so_buoi_tong == null ? null : Number(x.so_buoi_tong)} action={thucHienBuoi} truTrucTiep={duocTruBuoiTrucTiep(nd)} /> : null}
                 {suaThe && x.trang_thai !== "thu_hoi" && <NutHop kieu="chu" nhan="Gia hạn" tieuDe={`Gia hạn thẻ ${x.ma ?? ""}`} moTa="Đặt ngày hết hạn mới cho thẻ. Không đổi số buổi / số dư / tiền. Ghi vào Lịch sử thẻ." an={{ ids: x.id ?? "" }} giaTri={{ han_moi: x.han_dung ?? "" }} truong={[{ ten: "han_moi", nhan: "Ngày hết hạn mới", loai: "ngay", batBuoc: true }, { ten: "ly_do", nhan: "Lý do (không bắt buộc)", loai: "chu", rong: true }]} nhanLuu="Gia hạn thẻ" action={giaHanNhieuThe} />}
@@ -647,11 +647,21 @@ export default async function HoSoKhach({ params, searchParams }: { params: Prom
         )}
         {theDangDung.length > 0 && (
           <div className="mt-3 text-[13px]" aria-label="Thẻ, dịch vụ khách đang dùng">
-            <span className="font-medium text-muc">Thẻ đang dùng: </span>
-            {theDangDung.map((x, i) => (
-              <span key={x.id}>{i > 0 && <span className="text-muc-3"> · </span>}<Link href={`/the/${x.id}`} className="text-nhan-dam hover:underline [overflow-wrap:anywhere]">{tenThe(x)}</Link>
-                <span className="tabular-nums text-muc-3"> ({x.loai === "lan" ? `còn ${buoiConLai(x.so_buoi_con, x.so_buoi_tong)}` : tienVN(x.so_du_tien)})</span></span>
-            ))}
+            <p className="font-medium text-muc">Thẻ đang dùng ({soVN(theDangDung.length)})</p>
+            <ul className="mt-1 divide-y divide-vien rounded-nho border border-vien">
+              {theDangDung.map((x) => {
+                const gt = giaTriThe(x);
+                return (
+                  <li key={x.id} className="px-3 py-2">
+                    <p><Link href={`/the/${x.id}`} className="font-medium text-nhan-dam hover:underline [overflow-wrap:anywhere]">{tenThe(x)}</Link> <span className="text-[12px] text-muc-3">{x.ma}</span></p>
+                    <p className="mt-0.5 flex flex-wrap gap-x-4 tabular-nums text-muc-3">
+                      <span>{x.loai === "lan" ? "Còn" : "Số dư"} <span className="font-medium text-muc">{x.loai === "lan" ? buoiConLai(x.so_buoi_con, x.so_buoi_tong) : tienVN(x.so_du_tien)}</span></span>
+                      <span>Giá trị thẻ <span className="font-medium text-muc">{gt == null ? "chưa ghi" : gt === 0 ? "0 đ (không ghi giá bán)" : tienVN(gt)}</span></span>
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         )}
         <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-vien pt-3 sm:grid-cols-5 lg:grid-cols-3 xl:grid-cols-5">

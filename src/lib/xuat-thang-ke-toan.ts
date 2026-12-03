@@ -1,8 +1,9 @@
 import type { sb } from "@/lib/db";
-import { CHUA_GHI, chiaTungNguoi, gomBanChia, layBanChia, layNhomNv, trongDienHhBan, type DongBan } from "@/lib/chia-doanh-so";
+import { CHUA_GHI, chiaTungNguoi, gomBanChia, layBanChia, layNhomNv, trongDienHhBan, type DongBan, type DongNguoi } from "@/lib/chia-doanh-so";
 import { bangCaTriLieu, gomNguoiLam, layCaTriLieu, NGOAI_NHOM, type CaTriLieu } from "@/lib/ca-tri-lieu";
 import { layBangThang, type BangThang } from "@/lib/cs-hoa-hong-tai";
 import { MOC_HH_PHAN_MEM } from "@/lib/cs-hoa-hong";
+import { layTheTheoDong, layTheTheoMa, type ThongTinThe } from "@/lib/the-cua-dong";
 import { docHet, ngayXuat, type BangXuat } from "@/lib/xuat-excel";
 
 /** File tháng cho Kế toán (chị Lâm / chị Dung 3/12/2026): gọn, cả tháng một khối. Trang đầu là tổng từng người, các trang sau để dò. */
@@ -10,6 +11,8 @@ export type DongChot = { nv: string; ten: string; chucDanh: string; ma: string; 
 export type DuLieuThang = {
   nam: number; thang: number; den: string; tenCn: string; layLuc: string;
   ban: DongBan[]; nhom: Map<string, string | null>; ca: CaTriLieu[];
+  /** số buổi, giá trị thẻ theo dòng bán và theo mã thẻ */
+  theDong?: Map<string, ThongTinThe>; theMa?: Map<string, ThongTinThe>;
   /** tính đủ cả tháng */
   bang: Pick<BangThang, "nhanVien" | "phi" | "tamTinh">; chot: { luc: string; dong: DongChot[] } | null;
 };
@@ -23,20 +26,27 @@ function dongTien(d: DuLieuThang): DongChot[] {
   return d.bang.nhanVien.flatMap((r) => r.khoan.map((k) => ({ nv: r.id, ten: r.ten, chucDanh: r.chucDanh, ma: k.ma, nhan: k.nhan, ds: k.ds == null ? null : Math.round(k.ds), tien: k.tien, ghiChu: k.ghiChu ?? "" })));
 }
 
-type Tong = { id: string; ten: string; dien: string; dsBan: number; ttBan: number; dsTv: number; ttHh: number; soCa: number; hhBan: number; phi: number; khac: number; tong: number };
-const SO = ["dsBan", "ttBan", "dsTv", "ttHh", "hhBan", "phi", "khac", "tong"] as const;
+type Tong = { id: string; ten: string; dien: string; ds: number; ttHh: number; soCa: number; hhBan: number; phi: number; khac: number; tong: number };
+const SO = ["ds", "ttHh", "hhBan", "phi", "khac", "tong"] as const;
+
+/** Một cột tiền hàng duy nhất (chị Dung 3/12): mỗi dòng bán chỉ tính một lần, có tư vấn thì tính cho tư vấn, không thì cho người bán.
+ *  Người bán trên dòng đã có tư vấn vẫn hiện tên nhưng ô tiền để trống; hàng "Chưa ghi người bán" rỗng của dòng đó thì bỏ. */
+export function nguoiTrenDong(nguoi: DongNguoi[]) {
+  const coTv = nguoi.some((p) => p.vai === "tu_van");
+  return nguoi.filter((p) => !(coTv && p.vai === "ban" && !p.nv)).map((p) => ({ ...p, ds: coTv ? (p.vai === "tu_van" ? p.dsTv : "") : p.dsBan }));
+}
 
 function trangTongHop(d: DuLieuThang): BangXuat {
   const m = new Map<string, Tong>();
   const nguoi = (id: string, ten: string) => {
     let t = m.get(id);
-    if (!t) { t = { id, ten, dien: id === CHUA_GHI ? "" : trongDienHhBan(d.nhom.get(id)) ? "Trong diện" : "Ngoài diện", dsBan: 0, ttBan: 0, dsTv: 0, ttHh: 0, soCa: 0, hhBan: 0, phi: 0, khac: 0, tong: 0 }; m.set(id, t); }
+    if (!t) { t = { id, ten, dien: id === CHUA_GHI ? "" : trongDienHhBan(d.nhom.get(id)) ? "Trong diện" : "Ngoài diện", ds: 0, ttHh: 0, soCa: 0, hhBan: 0, phi: 0, khac: 0, tong: 0 }; m.set(id, t); }
     return t;
   };
   // Cộng thẳng từ các dòng của trang chi tiết, nên lọc tên ở đó ra đúng số ở đây.
-  for (const c of chiaTungNguoi(d.ban).values()) for (const p of c.nguoi) {
+  for (const c of chiaTungNguoi(d.ban).values()) for (const p of nguoiTrenDong(c.nguoi)) {
     const t = nguoi(p.nv ?? CHUA_GHI, p.ten);
-    t.dsBan += Number(p.dsBan); t.ttBan += Number(p.ttBan); t.dsTv += Number(p.dsTv); t.ttHh += Number(p.ttHh);
+    t.ds += Number(p.ds); t.ttHh += Number(p.ttHh);
   }
   for (const c of gomNguoiLam(d.ca)) nguoi(c.id, c.ten).soCa += c.soCa;
   for (const k of dongTien(d)) {
@@ -45,7 +55,7 @@ function trangTongHop(d: DuLieuThang): BangXuat {
     t.tong += k.tien;
   }
   // Người không có số nào trong tháng thì không liệt kê.
-  const ds = [...m.values()].filter((r) => r.soCa || SO.some((k) => r[k])).sort((a, b) => Number(a.id === CHUA_GHI) - Number(b.id === CHUA_GHI) || b.tong - a.tong || b.dsBan - a.dsBan || a.ten.localeCompare(b.ten, "vi"));
+  const ds = [...m.values()].filter((r) => r.soCa || SO.some((k) => r[k])).sort((a, b) => Number(a.id === CHUA_GHI) - Number(b.id === CHUA_GHI) || b.tong - a.tong || b.ds - a.ds || a.ten.localeCompare(b.ten, "vi"));
   const cong = Object.fromEntries(SO.map((k) => [k, ds.reduce((s, r) => s + r[k], 0)]));
   const duTinh = MOC_HH_PHAN_MEM[khoaThang(d)] ? " (chưa trừ phần đã trả tay)" : "";
   return {
@@ -53,7 +63,7 @@ function trangTongHop(d: DuLieuThang): BangXuat {
     dong: [...ds.map((r) => ({ ...r, soCa: r.soCa || "" })), { ten: "CỘNG", dien: "", soCa: "", ...cong }],
     cot: [
       { nhan: "Nhân viên", khoa: "ten", rong: 30 }, { nhan: "Diện hoa hồng bán", khoa: "dien", rong: 18 },
-      { nhan: "Doanh số bán", khoa: "dsBan", tien: true }, { nhan: "Thực thu phần bán", khoa: "ttBan", tien: true, rong: 20 }, { nhan: "Doanh số tư vấn", khoa: "dsTv", tien: true }, { nhan: "Thực thu tính hoa hồng", khoa: "ttHh", tien: true, rong: 24 },
+      { nhan: "Tiền hàng trên hoá đơn (sau giảm giá)", khoa: "ds", tien: true, rong: 38 }, { nhan: "Thực thu tính hoa hồng", khoa: "ttHh", tien: true, rong: 24 },
       { nhan: "Số ca trị liệu", khoa: "soCa", so: true, boTrong: true, rong: 14 },
       { nhan: "Hoa hồng bán hàng", khoa: "hhBan", tien: true, rong: 20 }, { nhan: "Phí trị liệu", khoa: "phi", tien: true }, { nhan: "Thưởng và khoản khác", khoa: "khac", tien: true, rong: 22 },
       { nhan: `TỔNG được hưởng${duTinh}`, khoa: "tong", tien: true, rong: duTinh ? 42 : 20 },
@@ -67,11 +77,12 @@ function trangBan(d: DuLieuThang): BangXuat {
   const chia = chiaTungNguoi(d.ban);
   return {
     ten: "Chi tiết bán hàng",
-    dong: d.ban.flatMap((x) => chia.get(x.dongId)!.nguoi.map((p) => ({ ngay: ngayXuat(x.ngay), maHd: x.maHd, khach: x.khach, ten: x.ten, nv: p.ten, vai: p.vai === "ban" ? "Bán" : "Tư vấn", tl: p.tl, dsBan: p.dsBan, ttBan: p.ttBan, dsTv: p.dsTv, ttHh: p.ttHh }))),
+    dong: d.ban.flatMap((x) => nguoiTrenDong(chia.get(x.dongId)!.nguoi).map((p) => ({ ngay: ngayXuat(x.ngay), maHd: x.maHd, khach: x.khach, ten: x.ten, soBuoi: d.theDong?.get(x.dongId)?.soBuoi ?? "", giaThe: d.theDong?.get(x.dongId)?.giaTri ?? "", nv: p.ten, vai: p.vai === "ban" ? "Bán" : "Tư vấn", tl: p.tl, ds: p.ds, ttHh: p.ttHh }))),
     cot: [
       { nhan: "Ngày", khoa: "ngay", rong: 12 }, { nhan: "Mã hoá đơn", khoa: "maHd", rong: 14 }, { nhan: "Khách hàng", khoa: "khach", rong: 26 }, { nhan: "Dịch vụ / thẻ / sản phẩm", khoa: "ten", rong: 46 },
+      { nhan: "Số buổi (cả dòng)", khoa: "soBuoi", rong: 18 }, { nhan: "Giá trị thẻ (cả dòng, không chia)", khoa: "giaThe", tien: true, boTrong: true, rong: 32 },
       { nhan: "Nhân viên", khoa: "nv", rong: 28 }, { nhan: "Vai", khoa: "vai", rong: 9 }, { nhan: "Tỉ lệ %", khoa: "tl", tp: true },
-      { nhan: "Doanh số bán", khoa: "dsBan", tien: true, boTrong: true }, { nhan: "Thực thu phần bán", khoa: "ttBan", tien: true, boTrong: true, rong: 20 }, { nhan: "Doanh số tư vấn", khoa: "dsTv", tien: true, boTrong: true }, { nhan: "Thực thu tính hoa hồng", khoa: "ttHh", tien: true, boTrong: true, rong: 24 },
+      { nhan: "Tiền hàng trên hoá đơn này (sau giảm giá)", khoa: "ds", tien: true, boTrong: true, rong: 40 }, { nhan: "Thực thu tính hoa hồng", khoa: "ttHh", tien: true, boTrong: true, rong: 24 },
     ],
   };
 }
@@ -97,7 +108,9 @@ function trangGhiChu(d: DuLieuThang): BangXuat {
     ["Kỳ số liệu", `${ngayXuat(`${khoa}-01`)} – ${ngayXuat(d.den)}, ${d.tenCn}, lấy từ AMIA OS ${d.layLuc}`],
     ["Tiền hàng trên các hoá đơn", tienChu(g.tienDong)], ["Trả bằng thẻ / cọc (trừ ra)", tienChu(g.truThe)], ["Doanh số hoá đơn", tienChu(g.doanhSo)], ["Thực thu", tienChu(g.thucThu)],
     ["Cách dò", "Mỗi số bán hàng ở trang Tổng hợp bằng đúng tổng các dòng của người đó ở trang Chi tiết bán hàng (lọc theo tên). Số ca và phí dò ở trang Chi tiết trị liệu; từng khoản tiền ở trang Cách tính tiền"],
+    ["Tiền hàng trên hoá đơn", "Mỗi dòng bán chỉ tính một lần: dòng có ghi tư vấn thì tính cho tư vấn, không thì tính cho người bán"],
     ["Thực thu tính hoa hồng", "Tiền khách đã trả; dòng có ghi tư vấn thì tính cho tư vấn, không thì tính cho người bán. Chỉ người “Trong diện” được hoa hồng bán"],
+    ["Số buổi, giá trị thẻ", "Giá trị thẻ là tiền trên hoá đơn bán thẻ đó, không gồm tiền khách đã trả ở hoá đơn khác. Ô trống: phần mềm không có hoặc không nối được thẻ"],
     ["Tiền được hưởng", moc ? `Tính theo chính sách cho cả tháng ${d.thang}. LƯU Ý: phần trước ${moc.slice(8)}/${moc.slice(5, 7)} đã tính tay thì Kế toán trừ ra khi chi, tránh trả hai lần. Bảng tính tháng và Chốt tháng trên phần mềm vẫn chỉ tính từ ${moc.slice(8)}/${moc.slice(5, 7)}.${heSo}`
       : d.chot ? `Số ĐÃ CHỐT lúc ${d.chot.luc}.${heSo}` : d.bang.tamTinh ? `TẠM TÍNH đến ${ngayXuat(d.den)}, chưa chốt.${heSo}` : `Tính đủ tháng, CHƯA CHỐT.${heSo}`],
     ["Cần bổ sung trên phần mềm", `${dem("Chưa có đơn giá phí")} ca chưa có đơn giá phí, ${dem("Chưa ghi người làm")} ca chưa ghi người làm, ${dem("Người làm không thuộc nhóm bác sĩ / trị liệu viên")} ca người làm không thuộc nhóm bác sĩ / trị liệu viên (chưa được tính phí)`],
@@ -107,12 +120,22 @@ function trangGhiChu(d: DuLieuThang): BangXuat {
   return { ten: "Ghi chú", dong: muc.map(([m, n]) => ({ m, n })), cot: [{ nhan: "Mục", khoa: "m", rong: 36 }, { nhan: "Nội dung", khoa: "n", rong: 130 }] };
 }
 
+/** Trang trị liệu: ca trừ thẻ ghi thêm số buổi và giá trị của thẻ đó. */
+function trangTriLieu(d: DuLieuThang): BangXuat {
+  const b = chiCot(bangCaTriLieu(d.ca, {}, true)[1], ["ngay", "maHd", "khach", "ten", "sl", "bs", "phiBs", "tlv", "phiTlv", "ghiChu"]);
+  const the = (maHd: unknown) => d.theMa?.get(String(maHd).replace(/^Thẻ /, ""));
+  return {
+    ten: "Chi tiết trị liệu",
+    dong: b.dong.map((r) => ({ ...r, soBuoi: the(r.maHd)?.soBuoi ?? "", giaThe: the(r.maHd)?.giaTri ?? "", giaBuoi: the(r.maHd)?.giaBuoi ?? "" })),
+    cot: [...b.cot, { nhan: "Số buổi trên thẻ", khoa: "soBuoi", rong: 18 }, { nhan: "Giá trị thẻ (tiền trên hoá đơn bán thẻ)", khoa: "giaThe", tien: true, boTrong: true, rong: 38 }, { nhan: "Giá trị 1 buổi", khoa: "giaBuoi", tien: true, boTrong: true, rong: 16 }],
+  };
+}
+
 export function dungFileThang(d: DuLieuThang): BangXuat[] {
-  const ca = bangCaTriLieu(d.ca, {}, true)[1];
   return [
     trangTongHop(d),
     trangBan(d),
-    { ...chiCot(ca, ["ngay", "maHd", "khach", "ten", "sl", "bs", "phiBs", "tlv", "phiTlv", "ghiChu"]), ten: "Chi tiết trị liệu" },
+    trangTriLieu(d),
     trangCachTinh(d),
     trangGhiChu(d),
   ];
@@ -129,6 +152,7 @@ export async function layDuLieuThang(db: ReturnType<typeof sb>, l: { nam: number
     db.from("chi_nhanh").select("id, ten"),
   ]);
   for (const r of [nv, cn]) if (r.error) throw new Error(r.error.message);
+  const [theDong, theMa] = await Promise.all([layTheTheoDong(db, ban), layTheTheoMa(db, ca.filter((c) => c.maHd.startsWith("Thẻ ")).map((c) => c.maHd.slice(4)))]);
   const nguoi = new Map((nv.data ?? []).map((x) => [x.id, x]));
   // Người gắn chi nhánh chỉ xuất được người của chi nhánh mình.
   const thuoc = (id: string) => !l.cn || nguoi.get(id)?.chi_nhanh_id === l.cn;
@@ -140,7 +164,7 @@ export async function layDuLieuThang(db: ReturnType<typeof sb>, l: { nam: number
   const luc = chot.map((x) => x.chot_luc).sort().at(-1);
   return {
     nam: l.nam, thang: l.thang, den, layLuc: l.layLuc, tenCn: l.cn ? `chi nhánh ${(cn.data ?? []).find((x) => x.id === l.cn)?.ten ?? ""}` : "tất cả chi nhánh",
-    ban, nhom, ca,
+    ban, nhom, ca, theDong, theMa,
     bang: { ...bang, nhanVien: bang.nhanVien.filter((r) => r.khoan.length && thuoc(r.id)) },
     chot: luc ? { luc: new Date(luc).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }), dong: dongChot } : null,
   };

@@ -34,3 +34,11 @@ export function buoiConLai(con: number | null | undefined, tong: number | null |
   if ((tong ?? 0) >= 999999) return "Không giới hạn";
   return `${con ?? 0}/${tong ?? 0} buổi`;
 }
+
+/** Giá trị một thẻ khách = tiền trên hoá đơn bán thẻ (không gồm tiền khách đã trả ở hoá đơn khác). Thẻ tiền và thẻ cũ có sẵn tổng tiền thì lấy tổng tiền;
+ *  thẻ liệu trình bán trên AMIA OS chỉ lưu giá một buổi → nhân số buổi, làm tròn trăm đồng (giá buổi đã làm tròn). null = phần mềm chưa ghi. */
+export function giaTriThe(t: { loai?: string | null; tong_tien?: number | null; gia_tri_buoi?: number | null; so_buoi_tong?: number | null }): number | null {
+  if (t.tong_tien != null) return Number(t.tong_tien);
+  if (t.loai === "tien" || t.gia_tri_buoi == null || t.so_buoi_tong == null || t.so_buoi_tong >= 999999) return null;
+  return Math.round((Number(t.gia_tri_buoi) * t.so_buoi_tong) / 100) * 100;
+}

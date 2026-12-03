@@ -16,9 +16,15 @@ describe("file tháng cho kế toán", () => {
   it("năm trang, trang đầu là tổng từng người cả tháng, không tách theo mốc", () => {
     const ds = dungFileThang(duLieu({}));
     expect(ds.map((b) => b.ten)).toEqual(["Tổng hợp T11", "Chi tiết bán hàng", "Chi tiết trị liệu", "Cách tính tiền", "Ghi chú"]);
-    expect(ds[0].dong[0]).toMatchObject({ ten: "A", dsBan: 10_000_000, ttHh: 6_000_000, hhBan: 90_000, phi: 15_000, khac: 5_000, tong: 110_000 });
-    expect(ds[0].dong.at(-1)).toMatchObject({ ten: "CỘNG", dsBan: 10_000_000, tong: 110_000 });
+    expect(ds[0].dong[0]).toMatchObject({ ten: "A", ds: 10_000_000, ttHh: 6_000_000, hhBan: 90_000, phi: 15_000, khac: 5_000, tong: 110_000 });
+    expect(ds[0].dong.at(-1)).toMatchObject({ ten: "CỘNG", ds: 10_000_000, tong: 110_000 });
     expect(ds[0].cot.map((c) => c.nhan).join()).not.toContain("17/11");
+  });
+  it("một cột tiền hàng: dòng có tư vấn chỉ tính cho tư vấn, không cộng hai lần", () => {
+    const goc = duLieu({}).ban[0];
+    const d = duLieu({ ban: [{ ...goc, nguoi: [{ nv: "a", ten: "A", vai: "ban", tl: 100 }, { nv: "b", ten: "B", vai: "tu_van", tl: 100 }] }, { ...goc, dongId: "d2", hoaDonId: "h2", nguoi: [{ nv: "b", ten: "B", vai: "tu_van", tl: 100 }] }] });
+    expect(trang(d, "Tổng hợp").dong.at(-1)).toMatchObject({ ten: "CỘNG", ds: 20_000_000 });
+    expect(trang(d, "Chi tiết bán hàng").dong.map((r) => [r.nv, r.ds])).toEqual([["A", ""], ["B", 10_000_000], ["B", 10_000_000]]);
   });
   it("tháng 11 nhắc trừ phần đã tính tay", () => {
     expect(ghiChu(duLieu({}))).toContain("tránh trả hai lần");

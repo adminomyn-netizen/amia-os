@@ -5,6 +5,8 @@ import { ngayGioVN, ngayVN, tienVN } from "@/lib/dinh-dang";
 export type DuLieuKhoiThe = {
   id: string; ma: string; ten: string; loai: string; tinhTrang: string | null;
   buoiCon: number; buoiTong: number | null; soDu: number; tongTien: number | null;
+  /** Giá trị thẻ liệu trình (giaTriThe); bỏ trống thì không hiện dòng này, null = phần mềm chưa ghi. */
+  giaTri?: number | null;
   ngayCap: string | null; han: string | null;
   khach?: { id: string; ten: string; ma?: string | null } | null;
   lanGan?: { ngay: string; dv?: string | null; nv?: string | null } | null;
@@ -49,6 +51,7 @@ export function KhoiThe({ t, nut, an }: { t: DuLieuKhoiThe; nut?: React.ReactNod
       </header>
       <ThanhTienDo t={t} />
       <dl className="space-y-1 text-[12.5px]">
+        {t.loai === "lan" && t.giaTri !== undefined && dong("Giá trị thẻ", t.giaTri == null ? "Chưa ghi" : `${tienVN(t.giaTri)}${(t.buoiTong ?? 0) > 1 && (t.buoiTong ?? 0) < 999999 ? ` (${tienVN(Math.round(t.giaTri / t.buoiTong!))}/buổi)` : ""}`)}
         {dong("Ngày mua", ngayVN(t.ngayCap) || "—")}
         {dong("Hạn dùng", ngayVN(t.han) || "Không hạn")}
         {t.loai === "lan" && dong("Lần làm gần nhất", t.lanGan ? <>{ngayVN(t.lanGan.ngay)}{t.lanGan.dv ? ` · ${t.lanGan.dv}` : ""}{t.lanGan.nv ? ` · ${t.lanGan.nv}` : ""}</> : (t.buoiTong ?? 0) > t.buoiCon ? "Trước khi chuyển sang AMIA OS" : "Chưa làm")}

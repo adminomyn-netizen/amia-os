@@ -10,7 +10,7 @@ import { layBaoCaoVoucher } from "@/lib/bao-cao-voucher";
 import { chuSao, layDanhGia, tongTheoNhanVien } from "@/lib/bao-cao-danh-gia";
 import { dongDoiChieu, layHoaHongGioiThieu, layHoaHongThucThu, NHAN_VAI_HH, NHOM_HH } from "@/lib/bao-cao-hoa-hong";
 import { gomTheoKy, kieuGom, layLichSuDungThe, layCacLanTraNo, layThongKeDungDichVu, layChiTietCa, laySanPhamDichVu, LOC_LOAI, layTheoChiNhanh, layTheoKhachHang } from "@/lib/bao-cao-gap";
-import { bangBanChia, layBanChia, layNhomNv, mocTrongKy } from "@/lib/chia-doanh-so";
+import { bangBanChia, layBanChia, layNhomNv } from "@/lib/chia-doanh-so";
 import { bangCaTriLieu, layCaTriLieu } from "@/lib/ca-tri-lieu";
 import { layBanSanPham, layChiPhiDichVu, layNhapKho, layNhapXuatKho, layTonTheoLo, layXuatKho } from "@/lib/bao-cao-kho";
 import { khoangHoaDonNgay, layHoaDonTrongNgay, tongHoaDonNgay } from "@/lib/bao-cao-hoa-don-ngay";
@@ -124,7 +124,7 @@ export async function GET(req: Request) {
   } else if (tab === "nhan-vien") {
     const l = { nv: u.searchParams.get("nv") || undefined, q: u.searchParams.get("q") || undefined };
     if (u.searchParams.get("kieu") === "tri-lieu") bangs.push(...bangCaTriLieu(await layCaTriLieu(db, { tu, den, cn }), l, coQuyen(nd, "luong.xem")));
-    else { const [ds, nhom] = await Promise.all([layBanChia(db, { tu, den, cn }), layNhomNv(db)]); bangs.push(...bangBanChia(ds, l, { moc: mocTrongKy(tu, den), nhom })); }
+    else { const [ds, nhom] = await Promise.all([layBanChia(db, { tu, den, cn }), layNhomNv(db)]); bangs.push(...bangBanChia(ds, l, { nhom })); }
   } else if (tab === "chi-tiet-ca") {
     const nv = u.searchParams.get("nv") || undefined;
     const { rows } = await layChiTietCa(db, { tu, den, cn, nv, loai: u.searchParams.get("loai") || undefined, q: u.searchParams.get("q") || undefined }, true);

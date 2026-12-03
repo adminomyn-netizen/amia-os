@@ -1,0 +1,34 @@
+import { describe, expect, it, vi } from "vitest";
+vi.mock("next/cache", () => ({ unstable_cache: (f: unknown) => f, revalidateTag: () => {}, revalidatePath: () => {} }));
+vi.mock("server-only", () => ({}));
+import { dungFileThang, type DuLieuThang } from "../src/lib/xuat-thang-ke-toan";
+
+const duLieu = (o: Partial<DuLieuThang>): DuLieuThang => ({
+  nam: 2026, thang: 11, den: "2026-11-30", tenCn: "tất cả chi nhánh", layLuc: "lúc 10:00", nhom: new Map([["a", "tu_van"]]), ca: [], chot: null,
+  ban: [{ dongId: "d1", hoaDonId: "h1", maHd: "HD1", ngay: "2026-11-05", khach: "A", ten: "Dịch vụ", loai: "goi_the", soLuong: 1, doanhSo: 10_000_000, thucThu: 6_000_000, truTheHd: 0, nguoi: [{ nv: "a", ten: "A", vai: "ban", tl: 100 }] }],
+  bang: { tamTinh: false, phi: { bs: { tong: 0, tran: 0, heSo: 1 }, tlv: { tong: 0, tran: 0, heSo: 1 } } as never, nhanVien: [{ id: "a", ten: "A", chucDanh: "", khoan: [{ ma: "ban.the", nhan: "Hoa hồng", ds: 6_000_000, tien: 90_000 }, { ma: "phi_tl", nhan: "Phí", tien: 15_000 }, { ma: "telesale", nhan: "Telesale", tien: 5_000 }], tong: 110_000 } as never] },
+  ...o,
+});
+const trang = (d: DuLieuThang, t: string) => dungFileThang(d).find((b) => b.ten.startsWith(t))!;
+const ghiChu = (d: DuLieuThang) => String(trang(d, "Ghi chú").dong.find((r) => r.m === "Tiền được hưởng")?.n);
+
+describe("file tháng cho kế toán", () => {
+  it("năm trang, trang đầu là tổng từng người cả tháng, không tách theo mốc", () => {
+    const ds = dungFileThang(duLieu({}));
+    expect(ds.map((b) => b.ten)).toEqual(["Tổng hợp T11", "Chi tiết bán hàng", "Chi tiết trị liệu", "Cách tính tiền", "Ghi chú"]);
+    expect(ds[0].dong[0]).toMatchObject({ ten: "A", dsBan: 10_000_000, ttHh: 6_000_000, hhBan: 90_000, phi: 15_000, khac: 5_000, tong: 110_000 });
+    expect(ds[0].dong.at(-1)).toMatchObject({ ten: "CỘNG", dsBan: 10_000_000, tong: 110_000 });
+    expect(ds[0].cot.map((c) => c.nhan).join()).not.toContain("17/11");
+  });
+  it("tháng 11 nhắc trừ phần đã tính tay", () => {
+    expect(ghiChu(duLieu({}))).toContain("tránh trả hai lần");
+    expect(trang(duLieu({}), "Tổng hợp").cot.at(-1)!.nhan).toContain("chưa trừ phần đã trả tay");
+  });
+  it("tháng 12 đang chạy ghi tạm tính; tháng đã chốt lấy số chốt", () => {
+    const t12 = duLieu({ thang: 12, den: "2026-12-03", bang: { ...duLieu({}).bang, tamTinh: true } });
+    expect(ghiChu(t12)).toContain("TẠM TÍNH đến 03/12/2026");
+    const chot = { ...t12, chot: { luc: "01/01", dong: [{ nv: "a", ten: "A", chucDanh: "", ma: "ban.the", nhan: "Hoa hồng", ds: 5_000_000, tien: 75_000, ghiChu: "" }] } };
+    expect(trang(chot, "Tổng hợp").dong[0]).toMatchObject({ hhBan: 75_000, tong: 75_000 });
+    expect(ghiChu(chot)).toContain("ĐÃ CHỐT");
+  });
+});

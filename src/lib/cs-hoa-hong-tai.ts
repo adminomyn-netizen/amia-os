@@ -40,12 +40,12 @@ export { MOC_HH_PHAN_MEM };
 const n = (v: unknown) => Number(v ?? 0);
 const ngayVn = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3600_000).toISOString().slice(0, 10);
 
-async function tinh(nam: number, thang: number, den: string): Promise<BangThang> {
+async function tinh(nam: number, thang: number, den: string, caThang = false): Promise<BangThang> {
   const db = sb();
   const tu = `${nam}-${String(thang).padStart(2, "0")}-01`;
   const cuoi = congNgay(thang === 12 ? `${nam + 1}-01-01` : `${nam}-${String(thang + 1).padStart(2, "0")}-01`, -1);
   const toi = den < cuoi ? den : cuoi;
-  const moc = MOC_HH_PHAN_MEM[tu.slice(0, 7)] ?? null;
+  const moc = caThang ? null : MOC_HH_PHAN_MEM[tu.slice(0, 7)] ?? null;
   const tuTra = moc && moc > tu ? moc : tu;
   const ghiMoc = moc && moc > tu ? `Tính từ ${moc.slice(8)}/${moc.slice(5, 7)}; trước đó đã tính tay` : undefined;
   const [cs, dongKq, caKq, dmKq, nvKq, cnKq, tcnKq, tnvKq, qcKq, dgKq, chotKq] = await Promise.all([
@@ -196,8 +196,9 @@ async function tinh(nam: number, thang: number, den: string): Promise<BangThang>
 /** Giữ 5 phút dùng chung cho mọi người xem (trang cá nhân của từng nhân viên chỉ lọc lại, không tính lại). Lưu / chốt thì gọi revalidateTag. */
 const tinhNho = unstable_cache(tinh, ["cs-hh-thang-v2"], { revalidate: 300, tags: ["cs-hh-thang"] });
 
-export async function layBangThang(nam: number, thang: number, homNay: string, moi = false) {
-  return moi ? tinh(nam, thang, homNay) : tinhNho(nam, thang, homNay);
+/** `caThang`: tính đủ cả tháng, bỏ mốc phần mềm bắt đầu trả. Chỉ để xem trong file tháng; bảng tính và Chốt vẫn theo mốc. */
+export async function layBangThang(nam: number, thang: number, homNay: string, moi = false, caThang = false) {
+  return caThang ? tinh(nam, thang, homNay, true) : moi ? tinh(nam, thang, homNay) : tinhNho(nam, thang, homNay);
 }
 
 /** Tháng mặc định: tháng hiện tại; định dạng YYYY-MM. Trước 11/2026 không áp chính sách mới. */

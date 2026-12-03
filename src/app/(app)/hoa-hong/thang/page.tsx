@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertTriangle, Calculator, ChevronLeft, ChevronRight, Database, Lock, Stethoscope, Users } from "lucide-react";
+import { AlertTriangle, Calculator, ChevronLeft, ChevronRight, Database, Download, Lock, Stethoscope, Users } from "lucide-react";
 import { yeuCauNoiBo } from "@/lib/auth";
 import { coQuyen } from "@/lib/quyen";
 import { homNayHCM } from "@/lib/dinh-dang";
@@ -8,6 +8,7 @@ import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { Tab } from "@/components/ui/Tab";
 import { NutHop } from "@/components/ui/BieuMau";
 import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
+import { NUT_PHU } from "@/components/ui/dinh-dang";
 import { DaiLienKet, OSo, phanTram, The, tien } from "@/components/hoa-hong/cs/KhoiCs";
 import { lienKetCs } from "@/components/hoa-hong/cs/lien-ket";
 import { boChotThang, chotThang, datCaKhongTinh, luuSoChiNhanh, luuSoNhanVien } from "../chinh-sach/actions";
@@ -37,6 +38,7 @@ export default async function TrangHoaHongThang({ searchParams }: { searchParams
           {tr >= "2026-11" && <Link href={`/hoa-hong/thang?thang=${tr}&tab=${tab}`} aria-label="Tháng trước" className="flex h-10 w-10 items-center justify-center rounded-nho border border-vien-dam hover:bg-giay-tram"><ChevronLeft className="h-4 w-4" /></Link>}
           {sau <= hom.slice(0, 7) && <Link href={`/hoa-hong/thang?thang=${sau}&tab=${tab}`} aria-label="Tháng sau" className="flex h-10 w-10 items-center justify-center rounded-nho border border-vien-dam hover:bg-giay-tram"><ChevronRight className="h-4 w-4" /></Link>}
         </div>
+        {coQuyen(nd, "baocao.tien") && <a href={`/api/xuat/ke-toan-thang?thang=${khoa}`} download className={`${NUT_PHU} flex h-10 items-center gap-2`}><Download className="h-4 w-4" />Xuất file tháng</a>}
         {sua && <NutHop nhan={b.chot ? "Chốt lại" : "Chốt tháng"} tieuDe={`Chốt hoa hồng tháng ${thang}/${nam}`} moTa={`Ghi số của ${b.nhanVien.filter((r) => r.tong).length} người, tổng ${tien(tongChi)} vào sổ chốt. Bảng lương tháng này sẽ lấy số đã chốt. Chốt lại thì thay số cũ (chỉ khi kỳ lương còn đang lập).`}
           truong={b.tamTinh ? [{ ten: "chot_som", nhan: "Chốt dù tháng chưa hết", loai: "gat" }] : []} an={an} action={chotThang} nhanLuu="Chốt" />}
         {sua && b.chot && <NutHop kieu="phu" nhan="Bỏ chốt" tieuDe="Bỏ chốt tháng" moTa="Xoá số đã chốt; bảng lương tính lại sẽ dùng cách tính cũ cho tới khi chốt lại." an={an} action={boChotThang} nhanLuu="Bỏ chốt" nguy />}

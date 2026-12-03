@@ -88,10 +88,14 @@ export function bangBanChia(ds: DongBan[], l: { nv?: string; q?: string }): Bang
       const phan = phanChia(d);
       const dong = (p: PhanChia | null) => ({
         ngay: ngayXuat(d.ngay), maHd: d.maHd, khach: d.khach, ten: d.ten, loai: LOAI_BAN[d.loai] ?? d.loai, caDong: Math.round(d.doanhSo), ttDong: Math.round(d.thucThu),
-        nv: p?.ten ?? "Chưa ghi người", vai: p ? (p.vai === "ban" ? "Bán" : "Tư vấn") : "", tl: p?.tl ?? 0, ds: Math.round(p?.doanhSo ?? 0), tt: Math.round(p?.thucThu ?? 0), hh: p?.huongHh ? "Có" : "",
+        nv: p?.ten ?? "Chưa ghi người bán", vai: p ? (p.vai === "ban" ? "Bán" : "Tư vấn") : "", tl: p?.tl ?? 0, ds: Math.round(p?.doanhSo ?? 0), tt: Math.round(p?.thucThu ?? 0), hh: p?.huongHh ? "Có" : "",
         cung: p ? phan.filter((x) => x.vai === p.vai && x.nv !== p.nv).map((x) => `${x.ten} ${x.tl}%`).join(", ") : "",
       });
-      return phan.length ? phan.filter((p) => !nvLoc || p.nv === nvLoc).map(dong) : [dong(null)];
+      const ra = phan.filter((p) => !nvLoc || p.nv === nvLoc).map(dong);
+      // Phần bán chưa ghi cho ai vẫn có một dòng riêng, để cộng cột "Doanh số được chia" của vai Bán ra đúng tiền hàng.
+      const con = 100 - phan.filter((p) => p.vai === "ban").reduce((s, p) => s + p.tl, 0);
+      if (!nvLoc && con > 0.05) ra.push({ ...dong(null), vai: "Bán", tl: Math.round(con * 100) / 100, ds: Math.round((d.doanhSo * con) / 100), tt: Math.round((d.thucThu * con) / 100), hh: phan.length ? "" : "Chưa ai" });
+      return ra;
     }), cot: [
       { nhan: "Ngày hoá đơn", khoa: "ngay", rong: 13 }, { nhan: "Mã hoá đơn", khoa: "maHd", rong: 14 }, { nhan: "Khách hàng", khoa: "khach", rong: 26 }, { nhan: "Dịch vụ / thẻ / sản phẩm", khoa: "ten", rong: 46 }, { nhan: "Loại", khoa: "loai", rong: 20 },
       { nhan: "Doanh số cả dòng", khoa: "caDong", tien: true }, { nhan: "Thực thu cả dòng", khoa: "ttDong", tien: true }, { nhan: "Nhân viên", khoa: "nv", rong: 28 }, { nhan: "Vai", khoa: "vai", rong: 9 }, { nhan: "Tỉ lệ %", khoa: "tl", tp: true },

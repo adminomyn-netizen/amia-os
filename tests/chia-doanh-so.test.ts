@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHUA_GHI, gomBanChia, locBan, phanChia, type DongBan } from "../src/lib/chia-doanh-so";
+import { bangBanChia, CHUA_GHI, gomBanChia, locBan, phanChia, type DongBan } from "../src/lib/chia-doanh-so";
 import { gomCa, gomNguoiLam } from "../src/lib/ca-tri-lieu";
 import { docCauHinh, type CaDichVu, type DongDonGia } from "../src/lib/cs-hoa-hong";
 
@@ -12,6 +12,10 @@ describe("chia doanh số bán", () => {
     const g = gomBanChia([dong({ nguoi: [ban("Thương", 50), ban("Mây", 50)] })]);
     expect(g.nguoi.map((r) => [r.ten, r.dsBan, r.ttHh])).toEqual([["Mây", 5_000_000, 3_000_000], ["Thương", 5_000_000, 3_000_000]]);
     expect(g.chuaGhi.dsBan).toBe(0);
+  });
+  it("Excel chia từng người: cộng vai Bán luôn ra đúng tiền hàng, kể cả dòng chỉ ghi tư vấn", () => {
+    const [, chia] = bangBanChia([dong({ nguoi: [ban("A", 100)] }), dong({ dongId: "d2", nguoi: [tv("T", 100)] }), dong({ dongId: "d3" })], {});
+    expect(chia.dong.filter((r) => r.vai === "Bán").reduce((s, r) => s + Number(r.ds), 0)).toBe(30_000_000);
   });
   it("dòng có tư vấn thì hoa hồng tính cho tư vấn, doanh số bán vẫn của người bán", () => {
     const p = phanChia(dong({ nguoi: [ban("B", 100), tv("T", 100)] }));

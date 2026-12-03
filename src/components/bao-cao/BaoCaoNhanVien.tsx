@@ -53,7 +53,7 @@ export async function BaoCaoNhanVien({ loc, cnUrl, xemPhi }: { loc: Loc; cnUrl?:
         {chuyen}
         <HangChiSo muc={[
           { nhan: "Số ca trong kỳ", so: soVN(tatCa.length), ghiChu: "dịch vụ trên hoá đơn và ca dùng thẻ đã làm" },
-          ...(xemPhi ? [{ nhan: "Phí trị liệu theo đơn giá", so: tienVN(phiSau), ghiChu: phiTruoc ? `chưa gồm ${tienVN(phiTruoc)} trước 17/11 (đã tính tay)` : "chưa nhân hệ số trần" }] : []),
+          ...(xemPhi ? [{ nhan: "Phí trị liệu theo đơn giá", so: tienVN(phiSau), ghiChu: phiTruoc ? `chưa gồm ${tienVN(phiTruoc)} trước 17/11 (đã trả tính tay, chỉ tham khảo)` : "chưa nhân hệ số trần" }] : []),
           { nhan: "Ca chưa tính được phí", so: soVN(canRaSau.length), ghiChu: canRa.length > canRaSau.length ? `kể cả trước 17/11 là ${soVN(canRa.length)} ca` : "thiếu người làm hoặc đơn giá" },
         ]} />
         <TieuDeMuc>Tổng theo người (bấm tên để xem từng ca)</TieuDeMuc>
@@ -61,7 +61,7 @@ export async function BaoCaoNhanVien({ loc, cnUrl, xemPhi }: { loc: Loc; cnUrl?:
           cot={[
             { nhan: "Nhân viên", chinh: true, hienThi: (r) => <Link href={duong({ nv: r.id }, "#chi-tiet")} className="text-nhan-dam underline-offset-4 hover:underline">{r.ten}</Link> },
             { nhan: "Vai", hienThi: (r) => (r.vai === NGOAI_NHOM ? <span className="text-loi">{r.vai}</span> : r.vai) }, { nhan: "Số ca tham gia", hienThi: (r) => soVN(r.soCa), phai: true }, { nhan: "Số ca được tính phí", hienThi: (r) => soVN(r.soCaCoPhi), phai: true },
-            ...(xemPhi ? [...(phiTruoc ? [{ nhan: "Phí trước 17/11 (đã tính tay)", hienThi: (r: (typeof nguoi)[number]) => <Tien so={r.phiTruocMoc} />, phai: true }] : []), { nhan: "Phí trị liệu", hienThi: (r: (typeof nguoi)[number]) => <span className="font-medium text-muc"><Tien so={r.phiTuMoc} /></span>, phai: true }] : []),
+            ...(xemPhi ? [...(phiTruoc ? [{ nhan: "Phí trước 17/11 (tham khảo, đã trả tính tay)", hienThi: (r: (typeof nguoi)[number]) => <Tien so={r.phiTruocMoc} />, phai: true }] : []), { nhan: "Phí trị liệu", hienThi: (r: (typeof nguoi)[number]) => <span className="font-medium text-muc"><Tien so={r.phiTuMoc} /></span>, phai: true }] : []),
           ]} />
         <TieuDeMuc id="chi-tiet">Chi tiết từng ca ({soVN(ds.length)} ca)</TieuDeMuc>
         {boLoc(nguoi.map((r) => ({ id: r.id, ten: r.ten })), { gia_tri: GHI_CHU_LOC, nhan: "Chỉ ca chưa tính được phí" }, "Tìm khách, dịch vụ, mã hoá đơn hoặc mã thẻ")}
@@ -71,7 +71,7 @@ export async function BaoCaoNhanVien({ loc, cnUrl, xemPhi }: { loc: Loc; cnUrl?:
             { nhan: "Khách · dịch vụ", chinh: true, hienThi: (r) => <span className="block"><span className="text-muc">{r.khach}</span><span className="block text-[13px] text-muc-2">{r.ten}{r.soLuong > 1 ? ` × ${soVN(r.soLuong)}` : ""}</span><span className="block text-[12px] text-muc-3">{r.hoaDonId ? <Link href={`/hoa-don/${r.hoaDonId}`} className="text-nhan-dam hover:underline">{r.maHd}</Link> : r.maHd}</span></span> },
             { nhan: "Bác sĩ", hienThi: (r) => oNguoi(r.bacSi) }, { nhan: "Trị liệu viên", hienThi: (r) => oNguoi(r.triLieu) },
             ...(xemPhi ? [{ nhan: "Phí cả ca", hienThi: (r: CaTriLieu) => <Tien so={r.phi} />, phai: true }] : []),
-            { nhan: "Ghi chú", hienThi: (r) => (r.ghiChu || r.truocMoc ? <span className="block text-[12px]">{r.ghiChu && <span className="block text-loi">{r.ghiChu}</span>}{r.truocMoc && <span className="block text-muc-3">Trước 17/11: tính tay</span>}</span> : <Trong />) },
+            { nhan: "Ghi chú", hienThi: (r) => (r.ghiChu || r.truocMoc ? <span className="block text-[12px]">{r.ghiChu && <span className="block text-loi">{r.ghiChu}</span>}{r.truocMoc && <span className="block text-muc-3">Trước 17/11: đã trả tính tay</span>}</span> : <Trong />) },
           ]} />
         {phanTrang(kq.trang, ds.length)}
         <GhiChu>Phí tính từ tháng 11/2026 theo bảng đơn giá PL01 / PL02, cùng cách với Hoa hồng → Bảng tính tháng; chưa nhân hệ số trần (nếu cả tháng vượt trần, xem số được nhận ở Bảng tính tháng). Ca có bác sĩ thì trị liệu viên đi cùng nhận mức phụ bác sĩ. Nhiều trị liệu viên cùng một ca thì phí về người làm chính. Người ghi “Chưa xếp nhóm hưởng phí” không được tính phí; nếu đúng ra được hưởng thì xếp ở Hoa hồng → Chính sách → Cài đặt → Nhóm hưởng rồi xem lại. Nút Xuất Excel tải đủ mọi ca theo bộ lọc.</GhiChu>

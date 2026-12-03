@@ -76,8 +76,8 @@ export function bangCaTriLieu(ds: CaTriLieu[], l: { nv?: string; q?: string }, x
   return [
     { ten: "Tổng theo người", dong: gomNguoiLam(ds).filter((r) => !nvLoc || r.id === nvLoc), cot: [
       { nhan: "Nhân viên", khoa: "ten", rong: 34 }, { nhan: "Vai", khoa: "vai", rong: 16 }, { nhan: "Số ca tham gia", khoa: "soCa", so: true, rong: 16 }, { nhan: "Số ca được tính phí", khoa: "soCaCoPhi", so: true, rong: 20 },
-      ...(xemPhi ? [{ nhan: "Phí trước 17/11 (đã tính tay)", khoa: "phiTruocMoc", tien: true, rong: 28 }, { nhan: "Phí tính trên phần mềm", khoa: "phiTuMoc", tien: true, rong: 24 }] : [])] },
-    { ten: "Từng ca", dong: loc.map((c) => ({ ngay: ngayXuat(c.ngay), maHd: c.maHd, khach: c.khach, ten: c.ten, sl: c.soLuong, bs: ten(c.bacSi), phiBs: phi(c.bacSi), tlv: ten(c.triLieu), phiTlv: phi(c.triLieu), phi: c.phi, moc: c.truocMoc ? "Trước 17/11 (tính tay)" : "", ghiChu: c.ghiChu })), cot: [
+      ...(xemPhi ? [{ nhan: "Phí trước 17/11 (tham khảo, đã trả tính tay)", khoa: "phiTruocMoc", tien: true, rong: 40 }, { nhan: "Phí tính trên phần mềm", khoa: "phiTuMoc", tien: true, rong: 24 }] : [])] },
+    { ten: "Từng ca", dong: loc.map((c) => ({ ngay: ngayXuat(c.ngay), maHd: c.maHd, khach: c.khach, ten: c.ten, sl: c.soLuong, bs: ten(c.bacSi), phiBs: phi(c.bacSi), tlv: ten(c.triLieu), phiTlv: phi(c.triLieu), phi: c.phi, moc: c.truocMoc ? "Trước 17/11 (đã trả tính tay)" : "", ghiChu: c.ghiChu })), cot: [
       { nhan: "Ngày", khoa: "ngay", rong: 12 }, { nhan: "Hoá đơn / thẻ", khoa: "maHd", rong: 16 }, { nhan: "Khách hàng", khoa: "khach", rong: 26 }, { nhan: "Dịch vụ", khoa: "ten", rong: 46 }, { nhan: "Số lượng", khoa: "sl", so: true, rong: 10 },
       { nhan: "Bác sĩ", khoa: "bs", rong: 26 }, ...(xemPhi ? [{ nhan: "Phí bác sĩ", khoa: "phiBs", tien: true }] : []), { nhan: "Trị liệu viên", khoa: "tlv", rong: 40 }, ...(xemPhi ? [{ nhan: "Phí trị liệu viên", khoa: "phiTlv", tien: true }, { nhan: "Cộng phí", khoa: "phi", tien: true }, { nhan: "Mốc", khoa: "moc", rong: 22 }] : []), { nhan: "Ghi chú", khoa: "ghiChu", rong: 40 }] },
   ];

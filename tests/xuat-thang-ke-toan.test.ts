@@ -27,6 +27,14 @@ describe("file tháng cho kế toán", () => {
     expect(trang(d, "Tổng hợp").dong.at(-1)).toMatchObject({ ten: "CỘNG", ds: 20_000_000 });
     expect(trang(d, "Chi tiết bán hàng").dong.map((r) => [r.nv, r.ds])).toEqual([["A", ""], ["B", 10_000_000], ["B", 10_000_000]]);
   });
+  it("dịch vụ lẻ không có thẻ lấy tiền sau giảm; dòng 0đ, sản phẩm và thẻ chưa nối vẫn trống; có thẻ thì giữ giá trị thẻ", () => {
+    const goc = duLieu({}).ban[0], dv = { ...goc, loai: "dich_vu" };
+    const d = duLieu({
+      ban: [{ ...dv, doanhSo: 33_035_714.29 }, { ...dv, dongId: "d2", doanhSo: 0 }, { ...goc, dongId: "d3", loai: "san_pham" }, { ...goc, dongId: "d4" }, { ...dv, dongId: "d5" }],
+      theDong: new Map([["d1", { soBuoi: 1, giaTri: null, giaBuoi: null }], ["d5", { soBuoi: 1, giaTri: 7_000_000, giaBuoi: null }]]),
+    });
+    expect(trang(d, "Chi tiết bán hàng").dong.map((r) => r.giaThe)).toEqual([33_035_714, "", "", "", 7_000_000]);
+  });
   it("tháng 11 nhắc trừ phần đã tính tay", () => {
     expect(ghiChu(duLieu({}))).toContain("tránh trả hai lần");
     expect(trang(duLieu({}), "Tổng hợp").cot.at(-1)!.nhan).toContain("chưa trừ phần đã trả tay");

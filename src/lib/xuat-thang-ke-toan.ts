@@ -76,11 +76,14 @@ function trangTongHop(d: DuLieuThang): BangXuat {
 
 const chiCot = (b: BangXuat, khoa: string[]) => ({ ...b, cot: khoa.map((k) => b.cot.find((c) => c.khoa === k)!) });
 
+/** Dịch vụ lẻ không có thẻ: lấy tiền sau giảm của cả dòng (chị Lâm duyệt 4/12). Dòng 0đ để trống. */
+const giaTheDong = (d: DuLieuThang, x: DongBan) => d.theDong?.get(x.dongId)?.giaTri ?? (x.loai === "dich_vu" ? Math.round(x.doanhSo) || "" : "");
+
 function trangBan(d: DuLieuThang): BangXuat {
   const chia = chiaTungNguoi(d.ban);
   return {
     ten: "Chi tiết bán hàng",
-    dong: d.ban.flatMap((x) => nguoiTrenDong(chia.get(x.dongId)!.nguoi).map((p) => ({ ngay: ngayXuat(x.ngay), maHd: x.maHd, khach: x.khach, ten: x.ten, soBuoi: d.theDong?.get(x.dongId)?.soBuoi ?? "", giaThe: d.theDong?.get(x.dongId)?.giaTri ?? "", nv: p.ten, vai: p.vai === "ban" ? "Bán" : "Tư vấn", tl: p.tl, ds: p.ds, ttHh: p.ttHh }))),
+    dong: d.ban.flatMap((x) => nguoiTrenDong(chia.get(x.dongId)!.nguoi).map((p) => ({ ngay: ngayXuat(x.ngay), maHd: x.maHd, khach: x.khach, ten: x.ten, soBuoi: d.theDong?.get(x.dongId)?.soBuoi ?? "", giaThe: giaTheDong(d, x), nv: p.ten, vai: p.vai === "ban" ? "Bán" : "Tư vấn", tl: p.tl, ds: p.ds, ttHh: p.ttHh }))),
     cot: [
       { nhan: "Ngày", khoa: "ngay", rong: 12 }, { nhan: "Mã hoá đơn", khoa: "maHd", rong: 14 }, { nhan: "Khách hàng", khoa: "khach", rong: 26 }, { nhan: "Dịch vụ / thẻ / sản phẩm", khoa: "ten", rong: 46 },
       { nhan: "Số buổi (cả dòng)", khoa: "soBuoi", rong: 18 }, { nhan: "Giá trị thẻ (cả dòng, không chia)", khoa: "giaThe", tien: true, boTrong: true, rong: 32 },
@@ -115,7 +118,7 @@ function trangGhiChu(d: DuLieuThang): BangXuat {
     ["Thực thu tính hoa hồng", "Tiền khách đã trả; dòng có ghi tư vấn thì tính cho tư vấn, không thì tính cho người bán. Chỉ người “Trong diện” được hoa hồng bán"],
     ["Tiền đặt cọc", "Cọc bán từ 17/11 không tính hoa hồng lúc thu. Khi khách trả hoá đơn bằng thẻ cọc đó thì số tiền trừ cọc được tính vào hoá đơn dùng (PL05)"],
     ["Mức hoa hồng của gói", "Xét theo giá cả gói và số buổi cả gói, tỉ lệ tính trên tiền thu trong kỳ. Phần khách đã trả ở hoá đơn khác chỉ được cộng khi Kế toán nhập ở Hoa hồng tháng › Giá cả gói (xem trang Gói và mức hoa hồng)"],
-    ["Số buổi, giá trị thẻ", "Giá trị thẻ là tiền trên hoá đơn bán thẻ đó, không gồm tiền khách đã trả ở hoá đơn khác. Ô trống: phần mềm không có hoặc không nối được thẻ"],
+    ["Số buổi, giá trị thẻ", "Giá trị thẻ là tiền trên hoá đơn bán thẻ đó, không gồm tiền khách đã trả ở hoá đơn khác. Trang Chi tiết bán hàng: dịch vụ lẻ không có thẻ thì lấy tiền sau giảm của cả dòng. Ô trống: phần mềm không có hoặc không nối được thẻ"],
     ["Tiền được hưởng", moc ? `Tính theo chính sách cho cả tháng ${d.thang}. LƯU Ý: phần trước ${moc.slice(8)}/${moc.slice(5, 7)} đã tính tay thì Kế toán trừ ra khi chi, tránh trả hai lần. Bảng tính tháng và Chốt tháng trên phần mềm vẫn chỉ tính từ ${moc.slice(8)}/${moc.slice(5, 7)}.${heSo}`
       : d.chot ? `Số ĐÃ CHỐT lúc ${d.chot.luc}.${heSo}` : d.bang.tamTinh ? `TẠM TÍNH đến ${ngayXuat(d.den)}, chưa chốt.${heSo}` : `Tính đủ tháng, CHƯA CHỐT.${heSo}`],
     ["Cần bổ sung trên phần mềm", `${dem("Chưa có đơn giá phí")} ca chưa có đơn giá phí, ${dem("Chưa ghi người làm")} ca chưa ghi người làm, ${dem("Người làm không thuộc nhóm bác sĩ / trị liệu viên")} ca người làm không thuộc nhóm bác sĩ / trị liệu viên (chưa được tính phí)`],

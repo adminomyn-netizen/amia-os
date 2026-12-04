@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bangBanChia, CHUA_GHI, gomBanChia, trongDienHhBan, locBan, phanChia, type DongBan } from "../src/lib/chia-doanh-so";
-import { gomCa, gomNguoiLam } from "../src/lib/ca-tri-lieu";
+import { bangCaTriLieu, gomCa, gomNguoiLam, type CaTriLieu, type NguoiCa } from "../src/lib/ca-tri-lieu";
 import { docCauHinh, type CaDichVu, type DongDonGia } from "../src/lib/cs-hoa-hong";
 
 const dong = (o: Partial<DongBan>): DongBan => ({ dongId: "d1", hoaDonId: "h1", maHd: "HD1", ngay: "2026-11-20", khach: "Khách A", ten: "Dịch vụ A", loai: "goi_the", soLuong: 1, doanhSo: 10_000_000, thucThu: 6_000_000, truTheHd: 0, nguoi: [], ...o });
@@ -76,5 +76,17 @@ describe("ca trị liệu", () => {
     const ds = chay([ca({ dongId: "a", dvId: "khac", ten: "Khác", nguoi: [{ nv: "bs", tl: 100 }] }), ca({ dongId: "b", nguoi: [] }), ca({ dongId: "c", ngay: "2026-11-05" })]);
     expect(ds.map((c) => c.ghiChu)).toEqual(["Chưa có đơn giá phí", "Chưa ghi người làm", ""]);
     expect(gomNguoiLam(ds).find((r) => r.id === "bs")).toMatchObject({ soCa: 2, soCaCoPhi: 1, phi: 100_000 });
+  });
+});
+
+describe("bangCaTriLieu: ca nhiều người làm", () => {
+  const ng = (ten: string, phi: number | null): NguoiCa => ({ nv: ten, ten, phi, phu: false, ngoaiNhom: false });
+  const ca = (triLieu: NguoiCa[]): CaTriLieu => ({ id: triLieu.map((p) => p.ten).join(), ngay: "2026-11-22", hoaDonId: null, maHd: "Thẻ M1", khach: "K", ten: "Vita", soLuong: 1, bacSi: [], triLieu, phi: 0, ghiChu: "" });
+  const ds = [ca([ng("Huế", 30000), ng("Mơ", null)]), ca([ng("Mây", 30000)])];
+  it("đánh dấu người được tính phí khi có từ 2 người, 1 người thì giữ nguyên", () => {
+    expect(bangCaTriLieu(ds, {}, true)[1].dong.map((r) => r.tlv)).toEqual(["Huế (tính phí), Mơ", "Mây"]);
+  });
+  it("không có quyền xem phí thì không đánh dấu", () => {
+    expect(bangCaTriLieu(ds, {}, false)[1].dong.map((r) => r.tlv)).toEqual(["Huế, Mơ", "Mây"]);
   });
 });

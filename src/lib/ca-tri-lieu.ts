@@ -70,7 +70,9 @@ export function locCa(ds: CaTriLieu[], l: { nv?: string; q?: string }) {
 }
 
 export function bangCaTriLieu(ds: CaTriLieu[], l: { nv?: string; q?: string }, xemPhi: boolean): BangXuat[] {
-  const loc = locCa(ds, l), ten = (x: NguoiCa[]) => x.map((p) => p.ten).join(", ");
+  const loc = locCa(ds, l);
+  /** Nhiều người cùng ghi một ca: đánh dấu người được tính phí (chị Lâm 4/12) để khỏi tưởng tính đôi. */
+  const ten = (x: NguoiCa[]) => x.map((p) => (xemPhi && x.length > 1 && p.phi !== null ? `${p.ten} (tính phí)` : p.ten)).join(", ");
   const phi = (x: NguoiCa[]) => x.reduce((s, p) => s + (p.phi ?? 0), 0);
   const nvLoc = l.nv && l.nv !== GHI_CHU_LOC ? l.nv : undefined;
   return [

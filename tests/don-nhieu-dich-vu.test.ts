@@ -88,3 +88,15 @@ describe("docDongGui — thêm lần vào lượt đang chờ", () => {
     expect(kiemBuoiThe([{ theId: T1, soLuong: 2 }], the)[0]).toContain("chỉ còn 1 buổi");
   });
 });
+
+describe("docDongGui: bác sĩ riêng từng dịch vụ (chị Dung 4/12)", () => {
+  const T = "11111111-1111-4111-8111-111111111111", D1 = "22222222-2222-4222-8222-222222222222", D2 = "33333333-3333-4333-8333-333333333333", BS = "44444444-4444-4444-8444-444444444444", NV = "55555555-5555-4555-8555-555555555555";
+  it("giữ bsId của từng dòng, rỗng = không bác sĩ, không ghi = theo bác sĩ chung", () => {
+    const r = docDongGui(JSON.stringify([{ theId: T, dvId: D1, nvIds: [NV], bsId: BS }, { theId: T, dvId: D2, nvIds: [NV], bsId: "" }, { theId: T, dvId: "goi:" + D1 }]));
+    expect("dong" in r && r.dong.map((d) => d.bsId)).toEqual([BS, "", undefined]);
+  });
+  it("bsId rác thành không bác sĩ", () => {
+    const r = docDongGui(JSON.stringify([{ theId: T, dvId: D1, bsId: "x; drop" }]));
+    expect("dong" in r && r.dong[0].bsId).toBe("");
+  });
+});

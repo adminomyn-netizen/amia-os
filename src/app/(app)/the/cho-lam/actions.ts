@@ -185,7 +185,8 @@ export async function chuyenNhieuDichVu(fd: FormData): Promise<KQChuyen & { soDo
   if ("loi" in doi) return { loi: `Chưa gửi dịch vụ nào:\n${doi.loi}` };
   const chuanBi = await Promise.all(doi.dong.map((d) => {
     const f = new FormData();
-    for (const [k, v] of fd.entries()) if (!["dong", "the_id", "dich_vu_id", "nv_ids", "nv_id", "so_luong"].includes(k)) f.append(k, v);
+    for (const [k, v] of fd.entries()) if (!["dong", "the_id", "dich_vu_id", "nv_ids", "nv_id", "so_luong", "bac_si_id"].includes(k)) f.append(k, v);
+    f.set("bac_si_id", d.bsId ?? chuoi(fd, "bac_si_id")); // bác sĩ riêng từng dịch vụ (chị Dung 4/12/2026), đơn cũ không ghi thì theo bác sĩ chung
     f.set("the_id", d.theId); f.set("dich_vu_id", d.dvId); f.set("so_luong", String(soLuongDong(d.soLuong ?? 1)));
     for (const id of nguoiLamDong(d, chung)) f.append("nv_ids", id);
     return chuanBiLuot(nd, f);

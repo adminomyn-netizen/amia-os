@@ -3,7 +3,6 @@
 import { useMemo, useState, useTransition } from "react";
 import { Minus, Plus, Send, Sparkles } from "lucide-react";
 import { Chon, type LuaChon } from "@/components/ui/Chon";
-import { ONhieu } from "@/components/ui/BieuMau";
 import { NUT_CHINH, NUT_CHU } from "@/components/ui/dinh-dang";
 import { ChonNhieuDichVu } from "@/components/lich-hen/ChonNhieuDichVu";
 import { luaChonNhieu, type KetQuaBuoi } from "@/components/the/NutBuoi";
@@ -12,13 +11,15 @@ import { dvTheoGoi, kiemBuoiThe, TOI_DA_DONG_GUI, TOI_DA_SO_LUONG_DONG, type Don
 
 export type TheDv = { id: string; /** Gói của thẻ: gói chưa gắn dịch vụ thì chính thẻ thành dòng tick (goi:<id>). */ goiId: string; ten: string; ma: string; han: string | null; buoiCon: number; buoiTong: number | null; /** Dịch vụ của gói; rỗng = gói không gắn dịch vụ (chọn trong cả danh mục). */ dichVu: string[]; lanTruoc: { dv: string; nv: string; bs: string } | null };
 
+type Dong = { theId: string; dvId: string; /** chuyên viên chính */ nv: string; /** người cùng làm (tuỳ chọn) */ nv2: string; /** bác sĩ của dịch vụ này, "" = không */ bs: string; moNv2?: boolean; sl: number; luotId?: string; slCu?: number };
+
 const khoa = (theId: string, dvId: string) => `${theId}:${dvId}`;
 const han = (d: string) => new Date(d).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Ho_Chi_Minh" });
 
 /** "Dịch vụ khách đã mua" của Đơn làm dịch vụ (chị Thuý / chị Lâm 11/11/2026: một đơn làm NHIỀU dịch vụ một lúc).
  *  Mỗi thẻ liệu trình còn buổi liệt kê TỪNG dịch vụ của thẻ để tick. Thẻ của gói chưa gắn dịch vụ (vd EXION, chị Lâm 11/11/2026)
  *  thì chính thẻ là một dòng tick "<tên gói> · 1 buổi" (máy chủ dùng dịch vụ mang tên gói); "Đổi / thêm dịch vụ" mở tìm trong cả danh mục.
- *  Người làm chung cho cả đơn, dòng nào khác người thì đổi riêng. Một nút gửi hết cho chuyên viên trị liệu (chưa trừ buổi; Kết thúc mới trừ).
+ *  Người làm + bác sĩ chọn RIÊNG từng dịch vụ (chị Dung kế toán / chị Lâm 4/12/2026: bỏ ô "người làm chung", vì phiếu 2 dịch vụ bị ghi cả 2 người vào mọi dịch vụ). Một nút gửi hết cho chuyên viên trị liệu (chưa trừ buổi; Kết thúc mới trừ).
  *  Chọn quá số buổi còn của thẻ (tính cả lượt đang chờ / đang làm) thì chặn và báo rõ.
  *  Khách làm CÙNG dịch vụ nhiều lần trong ngày (chi nhánh Vinh 18/11/2026): tick lại dòng (hoặc bấm +) là thêm 1 lần = thêm 1 buổi trừ khi Kết thúc.
  *  Dòng "đang chờ" (lần trước chưa Kết thúc) cũng tick được: máy chủ cộng số lần vào chính lượt đang chờ đó, người làm theo lượt đó. */
@@ -26,11 +27,9 @@ export function ChonDvDaMua({ khach, the, dvMuc, dangMo, nhanVien, bacSi, lichId
   khach: boolean; the: TheDv[] | null; dvMuc: LuaChon[]; /** Lượt hôm nay đang chờ / đang làm của khách (đọc ở Hoá đơn dịch vụ); soLuong = số buổi lượt đó sẽ trừ. */ dangMo: { id?: string; theId: string; dvId: string; soLuong?: number }[];
   nhanVien: LuaChon[]; bacSi: LuaChon[]; lichId?: string; coQuyen: boolean; onXong: (kq: KetQuaBuoi) => void;
 }) {
-  // sl = số lần (= số buổi trừ khi Kết thúc) của dòng: khách làm cùng dịch vụ nhiều lần trong ngày (Vinh 18/11/2026), hoặc nhiều người cùng làm
-  // một dịch vụ trên một thẻ (quản lý cơ sở 15/11/2026: 3 người làm "chăm sóc da AC" → trừ 3 buổi). luotId/slCu: thêm lần vào lượt đang chờ.
-  const [chon, setChon] = useState<Map<string, { theId: string; dvId: string; nv: string; sl: number; luotId?: string; slCu?: number }>>(new Map());
-  const [nvChung, setNvChung] = useState<string[] | null>(null);
-  const [bs, setBs] = useState<string | null>(null);
+  // sl = số lần (= số buổi trừ khi Kết thúc) của dòng: khách làm cùng dịch vụ nhiều lần trong ngày (Vinh 18/11/2026).
+  // Nhiều người cùng làm MỘT lần thì chọn "người cùng làm" (không trừ thêm buổi, chị Lâm 4/12/2026). luotId/slCu: thêm lần vào lượt đang chờ.
+  const [chon, setChon] = useState<Map<string, Dong>>(new Map());
   const [tim, setTim] = useState("");
   const [moDoi, setMoDoi] = useState<Set<string>>(new Set());
   const [loi, setLoi] = useState("");
@@ -42,14 +41,16 @@ export function ChonDvDaMua({ khach, the, dvMuc, dangMo, nhanVien, bacSi, lichId
   const nhanDong = (t: TheDv, dvId: string) => (dvId === dongThe(t) ? `${t.ten} · 1 buổi` : tenDv.get(dvId) ?? "Dịch vụ");
   const nvLC = useMemo(() => luaChonNhieu(nhanVien, "Chuyên viên trị liệu"), [nhanVien]);
   const ds = the ?? [];
-  // Mặc định người làm / bác sĩ theo lần trước khách dùng thẻ (thẻ đầu tiên có ghi), thu ngân đổi được.
-  const lanTruoc = ds.find((t) => t.lanTruoc?.nv)?.lanTruoc;
-  const nvC = nvChung ?? (lanTruoc?.nv && nhanVien.some((n) => n.gia_tri === lanTruoc.nv) ? [lanTruoc.nv] : []);
-  const bsC = bs ?? (lanTruoc?.bs && bacSi.some((n) => n.gia_tri === lanTruoc.bs) ? lanTruoc.bs : "");
+  /** Dòng mới: chỉ điền sẵn người làm / bác sĩ khi đúng thẻ + dịch vụ lần trước (lần trước ai làm dịch vụ này), còn lại để trống cho thu ngân chọn. */
+  const moi = (theId: string, dvId: string): Dong => {
+    const lt = ds.find((t) => t.id === theId)?.lanTruoc;
+    const cung = lt && lt.dv === dvId;
+    return { theId, dvId, nv: cung && nhanVien.some((n) => n.gia_tri === lt.nv) ? lt.nv : "", nv2: "", bs: cung && bacSi.some((n) => n.gia_tri === lt.bs) ? lt.bs : "", sl: 1 };
+  };
   const moCua = (theId: string) => dangMo.filter((x) => x.theId === theId).reduce((s, x) => s + Math.max(1, x.soLuong ?? 1), 0);
   const dong = [...chon.values()];
   const loiBuoi = kiemBuoiThe(dong.map((d) => ({ theId: d.theId, soLuong: d.sl })), new Map(ds.map((t) => [t.id, { ten: `${t.ten}${t.ma ? ` (#${t.ma})` : ""}`, buoiCon: t.buoiCon, dangMo: moCua(t.id) }])));
-  const thieuNguoi = dong.some((d) => !d.luotId && !d.nv) && nvC.length === 0;
+  const thieuNguoi = dong.some((d) => !d.luotId && !d.nv);
   const tongDong = ds.reduce((s, t) => s + (t.dichVu.length || 1), 0);
   const tim_ = tim.trim().toLowerCase();
 
@@ -63,20 +64,18 @@ export function ChonDvDaMua({ khach, the, dvMuc, dangMo, nhanVien, bacSi, lichId
     if (d) { if (conChon(theId) > 0 && d.sl < TOI_DA_SO_LUONG_DONG) datSl(k, d.sl + 1); return; }
     if (conChon(theId) <= 0) return setLoi("Thẻ đã hết buổi để chọn thêm (tính cả buổi đang chờ / đang làm).");
     const mo = luotMo(theId, dvId);
-    setChon((m) => new Map(m).set(k, { theId, dvId, nv: "", sl: 1, ...(mo?.id ? { luotId: mo.id, slCu: Math.max(1, mo.soLuong ?? 1) } : {}) }));
+    setChon((m) => new Map(m).set(k, { ...moi(theId, dvId), ...(mo?.id ? { luotId: mo.id, slCu: Math.max(1, mo.soLuong ?? 1) } : {}) }));
   };
   const bo = (k: string) => setChon((m) => { const n = new Map(m); n.delete(k); return n; });
-  const datNv = (k: string, nv: string) => setChon((m) => { const n = new Map(m), d = n.get(k); if (d) n.set(k, { ...d, nv }); return n; });
+  const datDong = (k: string, x: Partial<Dong>) => setChon((m) => { const n = new Map(m), d = n.get(k); if (d) n.set(k, { ...d, ...x }); return n; });
   const datSl = (k: string, sl: number) => setChon((m) => { const n = new Map(m), d = n.get(k); if (!d) return m; if (sl < 1) n.delete(k); else n.set(k, { ...d, sl: Math.min(TOI_DA_SO_LUONG_DONG, sl) }); return n; });
   const gui = () => {
     setLoi("");
     if (!dong.length) return setLoi("Tick ít nhất một dịch vụ khách làm hôm nay.");
     if (loiBuoi.length) return setLoi(loiBuoi.join("\n"));
-    if (thieuNguoi) return setLoi("Chọn người làm (chuyên viên trị liệu) chung, hoặc đổi người làm riêng cho từng dịch vụ.");
+    if (thieuNguoi) return setLoi("Chọn chuyên viên làm cho từng dịch vụ đã tick.");
     const fd = new FormData();
-    fd.set("dong", JSON.stringify(dong.map((d): DongGuiCv => ({ theId: d.theId, dvId: d.dvId, ...(d.luotId ? { luotId: d.luotId, slCu: d.slCu } : d.nv ? { nvIds: [d.nv] } : {}), ...(d.sl > 1 ? { soLuong: d.sl } : {}) }))));
-    for (const id of nvC) fd.append("nv_ids", id);
-    if (bsC) fd.set("bac_si_id", bsC);
+    fd.set("dong", JSON.stringify(dong.map((d): DongGuiCv => ({ theId: d.theId, dvId: d.dvId, ...(d.luotId ? { luotId: d.luotId, slCu: d.slCu } : { nvIds: [d.nv, d.nv2].filter(Boolean), bsId: d.bs }), ...(d.sl > 1 ? { soLuong: d.sl } : {}) }))));
     if (lichId) fd.set("lich_id", lichId);
     for (const t of ds) fd.set(`ten__${t.id}`, `${t.ten}${t.ma ? ` (#${t.ma})` : ""}`);
     bat(async () => {
@@ -112,11 +111,23 @@ export function ChonDvDaMua({ khach, the, dvMuc, dangMo, nhanVien, bacSi, lichId
             </span>
             {d.luotId
               ? <span className="min-w-[12rem] flex-1 text-[12.5px] text-muc-3">Cộng vào lượt đang chờ (đang {d.slCu} lần): cùng chuyên viên trị liệu, Kết thúc trừ {(d.slCu ?? 1) + d.sl} buổi.</span>
-              : <span className="min-w-[12rem] flex-1">
-                  <Chon nho ariaLabel={`Người làm ${nhan}`} giaTri={d.nv} onDoi={(v) => datNv(k, v)}
-                    luaChon={[{ gia_tri: "", nhan: "Người làm chung của đơn" }, ...nvLC]} />
-                </span>}
+              : <span className="flex-1" />}
             <button type="button" className={`${NUT_CHU} text-[13px]`} onClick={() => bo(k)}>Bỏ</button>
+          </div>
+        )}
+        {d && !d.luotId && (
+          <div className="mb-2 ml-10 mr-1 grid gap-2 sm:grid-cols-2">
+            <label className="block text-[12.5px] text-muc-2"><span className="mb-1 block">Chuyên viên làm{!d.nv && <span className="text-loi"> (chưa chọn)</span>}</span>
+              <Chon nho ariaLabel={`Chuyên viên làm ${nhan}`} giaTri={d.nv} onDoi={(v) => datDong(k, { nv: v, ...(v === d.nv2 ? { nv2: "" } : {}) })}
+                luaChon={[{ gia_tri: "", nhan: "Chọn chuyên viên" }, ...nvLC]} /></label>
+            <label className="block text-[12.5px] text-muc-2"><span className="mb-1 block">Bác sĩ</span>
+              <Chon nho ariaLabel={`Bác sĩ ${nhan}`} giaTri={d.bs} onDoi={(v) => datDong(k, { bs: v })}
+                luaChon={[{ gia_tri: "", nhan: "Không có bác sĩ" }, ...bacSi.filter((x) => x.gia_tri)]} /></label>
+            {d.moNv2 || d.nv2
+              ? <label className="block text-[12.5px] text-muc-2 sm:col-span-2"><span className="mb-1 block">Người cùng làm (chỉ khi 2 người cùng làm dịch vụ này)</span>
+                  <Chon nho ariaLabel={`Người cùng làm ${nhan}`} giaTri={d.nv2} onDoi={(v) => datDong(k, { nv2: v === d.nv ? "" : v })}
+                    luaChon={[{ gia_tri: "", nhan: "Không có" }, ...nvLC.filter((x) => x.gia_tri !== d.nv)]} /></label>
+              : <button type="button" className={`${NUT_CHU} justify-self-start px-0 text-[12.5px] sm:col-span-2`} onClick={() => datDong(k, { moNv2: true })}>+ Thêm người cùng làm (cùng 1 lần, không trừ thêm buổi)</button>}
           </div>
         )}
       </li>
@@ -129,7 +140,7 @@ export function ChonDvDaMua({ khach, the, dvMuc, dangMo, nhanVien, bacSi, lichId
       {!khach ? <p className="text-[14px] text-muc-2">Chọn khách ở ô trên trước để hiện các dịch vụ khách đã mua còn buổi.</p>
         : the === null ? <p className="text-[14px] text-muc-3">Đang tải</p>
         : ds.length === 0 ? <p className="text-[14px] text-muc-2">Khách chưa có thẻ liệu trình nào còn buổi. Khách làm dịch vụ lẻ thì bấm Thêm dịch vụ lẻ bên dưới.</p> : (<>
-          <p className="mb-2 text-[13px] text-muc-3">Tick được nhiều dịch vụ, nhiều thẻ cùng lúc. Khách làm cùng một dịch vụ nhiều lần (hoặc nhiều người cùng làm) thì tick lại hoặc bấm +: mỗi lần trừ 1 buổi. Kết thúc mới trừ buổi.</p>
+          <p className="mb-2 text-[13px] text-muc-3">Tick được nhiều dịch vụ, nhiều thẻ cùng lúc. Khách làm cùng một dịch vụ nhiều lần thì bấm +: mỗi lần trừ 1 buổi. Kết thúc mới trừ buổi.</p>
           {tongDong > 8 && <input value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm dịch vụ trong thẻ của khách" aria-label="Tìm dịch vụ khách đã mua" className="mb-2 h-11 w-full rounded-nho border border-vien-dam bg-giay-sang px-3 text-[14px] outline-none" />}
           <ul className="space-y-2">
             {ds.map((t) => {
@@ -156,7 +167,7 @@ export function ChonDvDaMua({ khach, the, dvMuc, dangMo, nhanVien, bacSi, lichId
                         {coQuyen && moDoi.has(t.id) && <ChonNhieuDichVu ds={dvMuc.filter((d) => d.gia_tri !== dongThe(t) && !dangMo.some((x) => x.theId === t.id && x.dvId === d.gia_tri)).map((d) => ({ id: d.gia_tri, ten: d.nhan }))}
                           tatCa={dvMuc.map((d) => ({ id: d.gia_tri, ten: d.nhan }))} nhan={`Dịch vụ thẻ ${t.ma}`}
                           chon={dong.filter((d) => d.theId === t.id && d.dvId !== dongThe(t)).map((d) => d.dvId)}
-                          onDoi={(ids) => setChon((m) => { const n = new Map([...m].filter(([, v]) => v.theId !== t.id || v.dvId === dongThe(t) || ids.includes(v.dvId))); for (const id of ids) if (!n.has(khoa(t.id, id))) n.set(khoa(t.id, id), { theId: t.id, dvId: id, nv: "", sl: 1 }); return n; })} />}
+                          onDoi={(ids) => setChon((m) => { const n = new Map([...m].filter(([, v]) => v.theId !== t.id || v.dvId === dongThe(t) || ids.includes(v.dvId))); for (const id of ids) if (!n.has(khoa(t.id, id))) n.set(khoa(t.id, id), moi(t.id, id)); return n; })} />}
                       </div>
                     )}
                 </li>
@@ -165,10 +176,7 @@ export function ChonDvDaMua({ khach, the, dvMuc, dangMo, nhanVien, bacSi, lichId
           </ul>
           {coQuyen && (
             <div className="mt-3 space-y-2 rounded-nho border border-vien bg-giay px-3 py-3">
-              <p className="text-[13px] font-semibold text-muc">Người làm (chuyên viên trị liệu) chung cho đơn</p>
-              <ONhieu luaChon={nvLC} giaTri={nvC} onDoi={setNvChung} />
-              <div className="text-[13px] text-muc-2"><span className="mb-1 block">Bác sĩ</span>
-                <Chon nho ariaLabel="Bác sĩ" giaTri={bsC} onDoi={setBs} luaChon={bacSi} /></div>
+              <p className="text-[12.5px] text-muc-3">Chỉ chọn người <b>trực tiếp làm</b> từng dịch vụ. Người gọi đặt lịch, người tư vấn không chọn vào đây.</p>
               {loiBuoi.length > 0 && <p role="alert" className="whitespace-pre-line rounded-nho bg-loi-nen px-3 py-2 text-[13px] text-loi">{loiBuoi.join("\n")}</p>}
               {loi && !loiBuoi.length && <p role="alert" className="whitespace-pre-line rounded-nho bg-loi-nen px-3 py-2 text-[13px] text-loi">{loi}</p>}
               <div className="flex flex-wrap items-center gap-2">

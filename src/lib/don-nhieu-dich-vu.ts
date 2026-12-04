@@ -5,6 +5,8 @@
 /** Một dòng gửi chuyên viên: thẻ + dịch vụ, người làm riêng (rỗng = dùng người làm chung của đơn).
  *  `soLuong` = số buổi trừ của dòng (nhiều người cùng làm một dịch vụ trên một thẻ, quản lý cơ sở 15/11/2026); không ghi = 1. */
 export type DongGuiCv = { theId: string; dvId: string; nvIds?: string[]; soLuong?: number;
+  /** Bác sĩ RIÊNG của dịch vụ (chị Dung kế toán 4/12/2026: bác sĩ, trị liệu ăn theo dịch vụ, không ăn chung cả phiếu). "" = dịch vụ này không có bác sĩ; không ghi = theo bác sĩ chung (đơn cũ). */
+  bsId?: string;
   /** Khách làm cùng dịch vụ thêm lần trong ngày khi lần trước CÒN đang chờ / đang làm (chi nhánh Vinh 18/11/2026): không tạo lượt mới
    *  (chỉ mục một-lượt-mở giữ nguyên) mà cộng `soLuong` lần vào lượt đó. `slCu` = số buổi của lượt lúc thu ngân chọn: lượt đã đổi thì máy chủ chặn
    *  (bấm gửi hai lần không cộng hai lần). */
@@ -54,7 +56,8 @@ export function docDongGui(tho: string): { dong: DongGuiCv[] } | { loi: string }
       continue;
     }
     const nvIds = Array.isArray(d?.nvIds) ? [...new Set((d.nvIds as unknown[]).map(String).filter((v) => UUID.test(v)))].slice(0, 7) : [];
-    dong.push({ theId, dvId, ...(nvIds.length ? { nvIds } : {}), ...(sl > 1 ? { soLuong: sl } : {}) });
+    const bs = d && "bsId" in d ? { bsId: UUID.test(String(d.bsId ?? "")) ? String(d.bsId) : "" } : {};
+    dong.push({ theId, dvId, ...(nvIds.length ? { nvIds } : {}), ...bs, ...(sl > 1 ? { soLuong: sl } : {}) });
   }
   if (!dong.length) return { loi: "Tick ít nhất một dịch vụ khách làm hôm nay." };
   if (dong.length > TOI_DA_DONG_GUI) return { loi: `Mỗi lần gửi tối đa ${TOI_DA_DONG_GUI} dịch vụ.` };

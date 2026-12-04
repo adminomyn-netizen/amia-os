@@ -35,6 +35,16 @@ describe("file tháng cho kế toán", () => {
     });
     expect(trang(d, "Chi tiết bán hàng").dong.map((r) => r.giaThe)).toEqual([33_035_714, "", "", "", 7_000_000]);
   });
+  it("trả nợ đơn cũ: ghi ngày thu trong tháng và ghi chú; đơn trong tháng chỉ có ngày thu; dòng không thu để trống", () => {
+    const goc = duLieu({}).ban[0];
+    const d = duLieu({
+      ban: [goc, { ...goc, dongId: "d2", hoaDonId: "h2", ngay: "2026-10-10", doanhSo: 0, thucThu: 10_000_000 }, { ...goc, dongId: "d3", hoaDonId: "h3", thucThu: 0 }],
+      ngayThu: new Map([["h1", ["05/11/2026", "20/11/2026"]], ["h2", ["02/11/2026"]]]),
+    });
+    expect(trang(d, "Chi tiết bán hàng").dong.map((r) => [r.ngay, r.ngayThu, r.ghiChu])).toEqual([
+      ["05/11/2026", "05/11/2026, 20/11/2026", ""], ["10/10/2026", "02/11/2026", "Trả nợ đơn cũ (hoá đơn ngày 10/10/2026)"], ["05/11/2026", "", ""],
+    ]);
+  });
   it("tháng 11 nhắc trừ phần đã tính tay", () => {
     expect(ghiChu(duLieu({}))).toContain("tránh trả hai lần");
     expect(trang(duLieu({}), "Tổng hợp").cot.at(-1)!.nhan).toContain("chưa trừ phần đã trả tay");

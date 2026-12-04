@@ -25,7 +25,7 @@ const soMa = async (khoa: string) => Number((await sb().rpc("so_tiep_theo", { p_
 
 export async function nhapExcelDichVu(fd: FormData): Promise<KQNhap> {
   const nd = await kiemQuyen("danhmuc.sua");
-  if (!nd) return { loi: KHONG_DU_QUYEN };
+  if (!nd || !(await kiemQuyen("danhmuc.them"))) return { loi: KHONG_DU_QUYEN };
   const nhomId = chuoi(fd, "nhom_id");
   if (!nhomId) return { loi: "Chọn nhóm dịch vụ sẽ nhận các dịch vụ nhập vào." };
   const buf = await layTep(fd); if (!Buffer.isBuffer(buf)) return buf;
@@ -102,7 +102,7 @@ export async function nhapExcelSanPham(fd: FormData): Promise<KQNhap> {
 
 export async function nhapExcelGoiThe(fd: FormData): Promise<KQNhap> {
   const nd = await kiemQuyen("danhmuc.sua");
-  if (!nd) return { loi: KHONG_DU_QUYEN };
+  if (!nd || !(await kiemQuyen("danhmuc.them"))) return { loi: KHONG_DU_QUYEN };
   const buf = await layTep(fd); if (!Buffer.isBuffer(buf)) return buf;
   const kq = await docExcelDanhMuc(buf, ["card_name", "card_type", "card_description", "use_limit", "sale_price", "use_price", "default_account_balance", "expired_from", "time_limit", "edit_price_in_order"], 3);
   if ("loi" in kq) return kq;

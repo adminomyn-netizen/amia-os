@@ -31,7 +31,7 @@ export type Quyen =
   | "lich.xem" | "lich.sua" | "lich.xuat"
   | "ban.xem" | "ban.tao" | "ban.huy" | "ban.sua" | "ban.giamgia" | "ban.sua_khoa" | "ban.toan_co_so" | "ban.tip" | "no.thu" | "no.xoa" | "hd.vat" | "hd.ke_toan" | "hd.bo_ke_toan"
   | "the.xem" | "the.thuchien" | "the.dieuchinh"
-  | "danhmuc.xem" | "danhmuc.sua"
+  | "danhmuc.xem" | "danhmuc.sua" | "danhmuc.them"
   | "kho.xem" | "kho.nhap" | "kho.duyet" | "ky.khoa" | "ky.mo_lai"
   | "phieu.xem" | "phieu.chidinh" | "phieu.cap" | "phieu.nhan" | "phieu.doichieu"
   | "baocao.xem" | "baocao.tien"
@@ -50,7 +50,7 @@ export type Quyen =
 // Chủ (chị Lâm chốt lại 28/10/2026, trước đó bỏ 26/10): người sở hữu, nhìn toàn cảnh điều hành và tự phân quyền, cài đặt hệ thống. Khác Kỹ thuật ở chỗ KHÔNG được bỏ qua quy tắc "người lập không tự duyệt".
 const TAT_CA: Quyen[] = [
   "khach.xem", "khach.sua", "khach.nhap", "khach.xuat", "khach.sdt", "khach.email", "lich.xuat", "ban.giamgia", "ban.sua_khoa", "ban.toan_co_so", "ban.tip", "hoso.xem", "hoso.sua", "anh.xem", "anh.them", "lich.xem", "lich.sua",
-  "ban.xem", "ban.tao", "ban.huy", "ban.sua", "no.thu", "hd.vat", "hd.ke_toan", "the.xem", "the.thuchien", "the.dieuchinh", "danhmuc.xem", "danhmuc.sua",
+  "ban.xem", "ban.tao", "ban.huy", "ban.sua", "no.thu", "hd.vat", "hd.ke_toan", "the.xem", "the.thuchien", "the.dieuchinh", "danhmuc.xem", "danhmuc.sua", "danhmuc.them",
   "kho.xem", "kho.nhap", "kho.duyet", "ky.khoa", "ky.mo_lai", "phieu.xem", "phieu.chidinh", "phieu.cap", "phieu.nhan", "phieu.doichieu", "baocao.xem", "baocao.tien", "nhanvien.quanly", "hr.hoso", "qt.sua", "kn.ghi", "kn.duyet", "bc.bao", "bc.xu_ly", "tongquan.xem", "quy.xem", "quy.ghi", "quy.dao", "mua.xem", "mua.tao", "mua.duyet", "viec.tatca", "dexuat.duyet", "wiki.sua",
   "cong.xem", "cong.sua", "nghi.duyet", "nghi.duyet_bgd", "luong.xem", "luong.sua", "luong.duyet", "noibo.dung",
   "mkt.xem", "mkt.sua", "mkt.duyet", "lead.xu_ly", "vb.xem", "vb.soan", "vb.duyet",
@@ -70,7 +70,7 @@ const MAC_DINH_CU: Record<VaiTro, Quyen[]> = {
   bac_si: ["khach.xem", "khach.sua", "hoso.xem", "hoso.sua", "anh.xem", "anh.them", "lich.xem", "the.xem", "the.thuchien", "danhmuc.xem", "phieu.xem", "phieu.chidinh", "noibo.dung", "bc.bao", "bc.xu_ly"], // SalonHero: Bác sĩ thêm/sửa khách (customer create+update)
   ktv: ["khach.xem", "khach.sua", "hoso.xem", "anh.xem", "anh.them", "lich.xem", "lich.sua", "the.xem", "the.thuchien", "danhmuc.xem", "phieu.xem", "phieu.nhan", "noibo.dung", "bc.bao"], // SalonHero: Nhân viên/Tư vấn đặt lịch và thêm/sửa khách (booking+customer create/update)
   thu_kho: ["tongquan.xem", "danhmuc.xem", "kho.xem", "kho.nhap", "phieu.xem", "phieu.cap", "phieu.doichieu", "mua.xem", "mua.tao", "noibo.dung"],
-  ke_toan: ["tongquan.xem", "khach.xem", "khach.sua", "lich.xem", "ban.xem", "no.thu", "hd.vat", "hd.ke_toan", "danhmuc.xem", "kho.xem", "kho.duyet", "ky.khoa", "baocao.xem", "baocao.tien", "phieu.xem", "quy.xem", "quy.ghi", "mua.xem", "dexuat.duyet", "cong.xem", "luong.xem", "luong.sua", "noibo.dung", "vb.xem"], // SalonHero: Kế toán xem lịch, thêm/sửa khách (booking read, customer create+update)
+  ke_toan: ["tongquan.xem", "khach.xem", "khach.sua", "lich.xem", "ban.xem", "no.thu", "hd.vat", "hd.ke_toan", "danhmuc.xem", "danhmuc.them", "kho.xem", "kho.duyet", "ky.khoa", "baocao.xem", "baocao.tien", "phieu.xem", "quy.xem", "quy.ghi", "mua.xem", "dexuat.duyet", "cong.xem", "luong.xem", "luong.sua", "noibo.dung", "vb.xem"], // SalonHero: Kế toán xem lịch, thêm/sửa khách (booking read, customer create+update)
   marketing: ["tongquan.xem", "khach.xem", "khach.sua", "lich.xem", "danhmuc.xem", "baocao.xem", "noibo.dung", "mkt.xem", "mkt.sua", "lead.xu_ly", "vb.xem", "vb.soan"], // SalonHero: Marketing CSKH thêm/sửa khách (customer create+update)
   nha_dau_tu: ["tongquan.xem", "baocao.xem", "baocao.tien"],
   nhan_vien: ["noibo.dung"],
@@ -88,6 +88,10 @@ export const QUYEN_THEO_VAI_TRO = Object.fromEntries((Object.keys(MAC_DINH_CU) a
 // Trừ quyền lương / hệ thống và hai quyền BẢN CHỐT mục I giữ cho quản trị / giám đốc chi nhánh / kế toán trưởng: xuất danh sách khách và sửa danh mục (kể cả khi thu ngân đang có theo ma trận SalonHero).
 const KHONG_CHO_LE_TAN: readonly Quyen[] = ["khach.xuat", "danhmuc.sua"];
 QUYEN_THEO_VAI_TRO.le_tan = [...new Set([...QUYEN_THEO_VAI_TRO.le_tan, ...QUYEN_THEO_VAI_TRO.thu_ngan.filter((q) => !KHONG_CHO_LE_TAN.includes(q) && !q.startsWith("luong.") && !q.startsWith("hethong."))])];
+
+// "danhmuc.them" = THÊM MỚI dịch vụ / gói thẻ (chị Lâm 04/12/2026: "chỉ có chị Thúy và kế toán mới được thêm"). Mặc định chỉ vai Kế toán, Chủ, Kỹ thuật;
+// chị Thúy có bằng quyền riêng. Vai khác (kể cả Quản lý) còn danhmuc.sua thì vẫn sửa dịch vụ đang có.
+QUYEN_THEO_VAI_TRO.quan_ly = QUYEN_THEO_VAI_TRO.quan_ly.filter((q) => q !== "danhmuc.them");
 
 export const QUYEN_MAC_DINH = (vt: VaiTro): Quyen[] => QUYEN_THEO_VAI_TRO[vt];
 
@@ -132,5 +136,5 @@ export const NHOM_QUYEN: { nhom: string; muc: { ma: Quyen; nhan: string }[] }[] 
   { nhom: "Marketing", muc: [{ ma: "mkt.xem", nhan: "Xem chiến dịch, quảng cáo, nội dung, báo cáo marketing" }, { ma: "mkt.sua", nhan: "Tạo/sửa chiến dịch, quảng cáo, nội dung, link, đối tác" }, { ma: "mkt.duyet", nhan: "Duyệt chiến dịch và nội dung" }, { ma: "lead.xu_ly", nhan: "Nhận và xử lý lead (liên hệ, chuyển thành khách)" }] },
   { nhom: "Văn bản & Hợp đồng", muc: [{ ma: "vb.xem", nhan: "Xem sổ văn bản, hợp đồng, đồng ý dùng ảnh" }, { ma: "vb.soan", nhan: "Soạn, nộp duyệt, ghi nhận đã ký, lưu bản điện tử" }, { ma: "vb.duyet", nhan: "Duyệt văn bản (vượt ngưỡng chi nhánh thì cần người không gắn chi nhánh)" }] },
   { nhom: "Sổ quỹ", muc: [{ ma: "quy.xem", nhan: "Xem sổ quỹ thu/chi" }, { ma: "quy.ghi", nhan: "Ghi thu/chi, nạp/rút, chuyển quỹ" }, { ma: "quy.dao", nhan: "Đảo (xoá) phiếu thu/chi — như SalonHero chỉ Kế toán và Chủ" }, { ma: "ky.khoa", nhan: "Khoá kỳ kế toán theo tháng" }, { ma: "ky.mo_lai", nhan: "Mở lại kỳ đã khoá (phải ghi lý do)" }] },
-  { nhom: "Danh mục & báo cáo", muc: [{ ma: "danhmuc.xem", nhan: "Xem danh mục" }, { ma: "danhmuc.sua", nhan: "Sửa danh mục" }, { ma: "baocao.xem", nhan: "Xem báo cáo" }, { ma: "baocao.tien", nhan: "Xem số tiền (doanh thu, hoa hồng)" }, { ma: "nhanvien.quanly", nhan: "Sửa chi nhánh" }] },
+  { nhom: "Danh mục & báo cáo", muc: [{ ma: "danhmuc.xem", nhan: "Xem danh mục" }, { ma: "danhmuc.sua", nhan: "Sửa danh mục" }, { ma: "danhmuc.them", nhan: "Thêm mới dịch vụ, gói thẻ" }, { ma: "baocao.xem", nhan: "Xem báo cáo" }, { ma: "baocao.tien", nhan: "Xem số tiền (doanh thu, hoa hồng)" }, { ma: "nhanvien.quanly", nhan: "Sửa chi nhánh" }] },
 ];

@@ -25,6 +25,7 @@ export async function luuNhomDichVu(fd: FormData): Promise<KQ> {
 export async function luuDichVu(fd: FormData): Promise<KQ> {
   if (!(await kiemQuyen("danhmuc.sua"))) return { loi: KHONG_DU_QUYEN };
   const id = chuoi(fd, "id");
+  if (!id && !(await kiemQuyen("danhmuc.them"))) return { loi: KHONG_DU_QUYEN };
   const vat = vatTuChon(chuoi(fd, "vat") || "0");
   const phut = Math.round(so(fd, "tg_gio")) * 60 + Math.round(so(fd, "tg_phut"));
   const donVi = chuoi(fd, "don_vi_tinh") || "buổi";
@@ -125,6 +126,7 @@ export async function datAnhDanhMuc(fd: FormData): Promise<KQ> {
 export async function luuGoiThe(fd: FormData): Promise<KQ> {
   if (!(await kiemQuyen("danhmuc.sua"))) return { loi: KHONG_DU_QUYEN };
   const id = chuoi(fd, "id");
+  if (!id && !(await kiemQuyen("danhmuc.them"))) return { loi: KHONG_DU_QUYEN };
   const loai = chuoi(fd, "loai") === "tien" ? "tien" : "lan";
   const khongGioiHan = loai === "lan" && bat(fd, "khong_gioi_han");
   // Thẻ lần không giới hạn dùng đúng quy ước sẵn có của thẻ khách: số buổi 999999 (màn Thẻ và Tổng quan đã hiểu là "Không giới hạn").

@@ -110,6 +110,7 @@ export default async function TrangDanhMuc({ searchParams }: { searchParams: Pro
   const khoaTim = boDau(tuKhoa.trim());
   const tab = TAB.some((x) => x.ma === t) ? t! : "dich-vu";
   const sua = coQuyen(nd, "danhmuc.sua");
+  const them = sua && coQuyen(nd, "danhmuc.them");
   const quanLy = coQuyen(nd, "nhanvien.quanly");
   const xemVon = coQuyen(nd, "baocao.tien");
   const db = sb();
@@ -147,7 +148,7 @@ export default async function TrangDanhMuc({ searchParams }: { searchParams: Pro
     ];
     type Dv = NonNullable<typeof dv.data>[number];
     const giaTriDv = (r: Dv): GiaTri => ({ ...r, ...tachGioPhut(r.thoi_luong_phut), vat: vatThanhChon(r.vat_pct, r.vat_loai), ten_en: r.ten_en ?? "", mo_ta: r.mo_ta ?? "", chi_nhanh_ids: r.chi_nhanh_ids ?? [] });
-    nutThem = sua && <>
+    nutThem = them && <>
       <NutNhapExcel tieuDe="Nhập dịch vụ từ Excel" moTa="Mẫu giống SalonHero: tên, mã, mô tả, giá bán, số phút, sửa giá, giá vốn, tên tiếng Anh. Đơn vị tính mặc định là buổi." mau="/mau-nhap/dich-vu.xlsx" chon={{ ten: "nhom_id", nhan: "Nhóm dịch vụ nhận", luaChon: nhomLC, batBuoc: true }} action={nhapExcelDichVu} />
       <NutHop nhan="Thêm dịch vụ" tieuDe="Thêm dịch vụ" truong={truong} giaTri={{ don_vi_tinh: "buổi", tg_gio: "1", tg_phut: "0", doi_tuong: "ca_hai", vat: "0", noi_hien_thi: "tat_ca", hoat_dong: true, chi_nhanh_ids: [] }} action={luuDichVu} />
     </>;
@@ -183,7 +184,7 @@ export default async function TrangDanhMuc({ searchParams }: { searchParams: Pro
             <span className="flex flex-wrap gap-x-4 gap-y-1">
               <NutHop kieu="chu" nhan="Sửa" tieuDe={`Sửa: ${r.ten}`} truong={truong} giaTri={giaTriDv(r)} action={luuDichVu} />
               <NutTuyChonGia dichVuId={r.id} tenDv={r.ten} giaGoc={Number(r.gia)} ds={tcgTheoDv.get(r.id) ?? []} nhanVien={nvLC} sua={sua} action={luuTuyChonGia} />
-              <NutHop kieu="chu" nhan="Nhân bản" tieuDe={`Nhân bản: ${r.ten}`} moTa="Tạo dịch vụ mới có cùng thông tin. Đổi mã và tên trước khi lưu; ảnh và định mức không được sao chép." truong={truong} giaTri={{ ...giaTriDv(r), id: undefined, ma: `${r.ma}-2`, ten: `${r.ten} (bản sao)` }} action={luuDichVu} />
+              {them && <NutHop kieu="chu" nhan="Nhân bản" tieuDe={`Nhân bản: ${r.ten}`} moTa="Tạo dịch vụ mới có cùng thông tin. Đổi mã và tên trước khi lưu; ảnh và định mức không được sao chép." truong={truong} giaTri={{ ...giaTriDv(r), id: undefined, ma: `${r.ma}-2`, ten: `${r.ten} (bản sao)` }} action={luuDichVu} />}
               <NutHop kieu="chu" nhan="Chuyển nhóm" tieuDe={`Chuyển nhóm: ${r.ten}`} moTa="Chọn nhóm đích và các dịch vụ (cùng nhóm hiện tại) cần chuyển." truong={truongChuyenNhom(r.nhom_id)} giaTri={{ nhom_id: "", dich_vu_ids: [r.id] }} action={chuyenNhomDichVu} />
               <NutHop kieu="chu" nguy nhan="Xoá" tieuDe={`Xoá: ${r.ten}`} xacNhan="Xoá hẳn mục này? Không hoàn lại được. Nếu đã có hoá đơn, thẻ hay kho liên quan thì hệ thống sẽ từ chối." an={{ id: r.id }} nhanLuu="Xoá" action={xoaDichVu} />
             </span>
@@ -222,7 +223,7 @@ export default async function TrangDanhMuc({ searchParams }: { searchParams: Pro
       const kgh = r.loai === "lan" && laKhongGioiHan(r.so_buoi);
       return { ...r, han_dung_thang: r.han_dung_thang ?? "", han_dung_ngay: r.han_dung_ngay ?? "", thoi_gian_1_lan_phut: String(r.thoi_gian_1_lan_phut ?? 0), ten_en: r.ten_en ?? "", mo_ta: r.mo_ta ?? "", mau_the: r.mau_the ?? "", nhom_id: nhomCuaThe(r), khong_gioi_han: kgh, so_buoi: kgh ? "" : r.so_buoi, gia_tri_1_lan: r.gia_tri_1_lan ?? "", che_do_lan: r.che_do_sua_so, che_do_tien: r.che_do_sua_so, dich_vu_ids: (lk.data ?? []).filter((l) => l.goi_id === r.id).map((l) => l.dich_vu_id) };
     };
-    nutThem = sua && <><NutNhapExcel tieuDe="Nhập loại thẻ từ Excel" moTa="Mẫu giống SalonHero (thẻ lần / thẻ tiền). Mã thẻ tự sinh; thời hạn lưu đúng số tháng như SalonHero." mau="/mau-nhap/the.xlsx" action={nhapExcelGoiThe} /><NutHop nhan="Thêm gói thẻ" tieuDe="Thêm gói thẻ" rong truong={truong} giaTri={{ loai: "lan", hoat_dong: true, han_tinh_tu: "ngay_cap", thoi_gian_1_lan_phut: "0", noi_hien_thi: "tat_ca", che_do_lan: "co_dinh", che_do_tien: "co_dinh", mau_the: "", nhom_id: macDinh?.id ?? "" }} action={luuGoiThe} /></>;
+    nutThem = them && <><NutNhapExcel tieuDe="Nhập loại thẻ từ Excel" moTa="Mẫu giống SalonHero (thẻ lần / thẻ tiền). Mã thẻ tự sinh; thời hạn lưu đúng số tháng như SalonHero." mau="/mau-nhap/the.xlsx" action={nhapExcelGoiThe} /><NutHop nhan="Thêm gói thẻ" tieuDe="Thêm gói thẻ" rong truong={truong} giaTri={{ loai: "lan", hoat_dong: true, han_tinh_tu: "ngay_cap", thoi_gian_1_lan_phut: "0", noi_hien_thi: "tat_ca", che_do_lan: "co_dinh", che_do_tien: "co_dinh", mau_the: "", nhom_id: macDinh?.id ?? "" }} action={luuGoiThe} /></>;
     const tatGoi = goi.data ?? [];
     const loaiLoc = loai === "lan" || loai === "tien" ? loai : "";
     const goiLoc = tatGoi.filter((r) => (!loaiLoc || r.loai === loaiLoc) && (!nhomChon || nhomCuaThe(r) === nhomChon) && (!khoaTim || boDau(`${r.ten} ${r.ma} ${r.ten_en ?? ""}`).includes(khoaTim)));

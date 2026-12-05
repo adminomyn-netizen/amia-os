@@ -8,7 +8,7 @@ import { khoangNgay } from "@/lib/bao-cao";
 import { boDau, congNgay, gioVN, ngayVN, soVN, tienVN } from "@/lib/dinh-dang";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { NUT_PHU, O_NHAP } from "@/components/ui/dinh-dang";
-import { Tab } from "@/components/ui/Tab";
+import { TabNhom } from "@/components/ui/TabNhom";
 import { CotNgang } from "@/components/bieu-do/CotNgang";
 import { CotTheoKy } from "@/components/bieu-do/CotTheoKy";
 import { ChonSoDong } from "@/components/bao-cao/ChonSoDong";
@@ -40,6 +40,25 @@ import { gomTheoKy, HANG_KHACH, KIEU_GOM, khoaKy, kieuGom, layDoanhThuChiSo, lay
 
 const TAB = [{ ma: "doanh-thu", ten: "Doanh số theo ngày" }, { ma: "hoa-don-ngay", ten: "Hoá đơn trong ngày" }, { ma: "chi-nhanh", ten: "Theo chi nhánh" }, { ma: "khach-hang", ten: "Theo khách hàng" }, { ma: "thu-ngan", ten: "Theo thu ngân" }, { ma: "nhan-vien", ten: "Theo nhân viên" }, { ma: "chi-tiet-ca", ten: "Chi tiết từng ca" }, { ma: "dich-vu", ten: "Theo dịch vụ, sản phẩm" }, { ma: "dung-dich-vu", ten: "Dùng dịch vụ" }, { ma: "dung-the-ma", ten: "Thống kê sử dụng d.vụ" }, { ma: "voucher", ten: "Hiệu quả voucher" }, { ma: "lich-su-the", ten: "Lịch sử dùng thẻ" }, { ma: "dat-lich", ten: "Đặt lịch" }, { ma: "thoi-gian-dv", ten: "Thời gian dịch vụ" }, { ma: "no", ten: "Khách còn nợ" }, { ma: "the", ten: "Thẻ còn dư" }, { ma: "hh-thuc-thu", ten: "Hoa hồng thực thu" }, { ma: "hh-gioi-thieu", ten: "Hoa hồng giới thiệu" }, { ma: "danh-gia", ten: "Đánh giá nhân viên" }, { ma: "ti-le-chot", ten: "Tỉ lệ chốt tư vấn" }, { ma: "nhap-xuat-kho", ten: "Nhập xuất kho hàng" }, { ma: "nhap-kho", ten: "Báo cáo nhập kho" }, { ma: "xuat-kho", ten: "Xuất kho bởi nhân viên" }, { ma: "ban-san-pham", ten: "Sản phẩm đã bán" }, { ma: "ton-lo", ten: "Báo cáo tồn theo lô hàng" }, { ma: "chi-phi-dv", ten: "Báo cáo chi phí dịch vụ" }];
 /** Tab không có số tiền: chỉ cần quyền xem báo cáo. Các tab còn lại cần thêm quyền xem số tiền. */
+// Gom 26 báo cáo theo nhóm để thấy hết một lần, khỏi cuộn ngang tìm (chị Lâm 5/12/2026).
+const NHOM_TAB = [
+  { ten: "Doanh số, thu tiền", ma: ["doanh-thu", "hoa-don-ngay", "chi-nhanh", "khach-hang", "thu-ngan", "no"] },
+  { ten: "Nhân viên", ma: ["nhan-vien", "chi-tiet-ca", "hh-thuc-thu", "hh-gioi-thieu", "danh-gia", "ti-le-chot"] },
+  { ten: "Dịch vụ, thẻ", ma: ["dich-vu", "dung-dich-vu", "dung-the-ma", "lich-su-the", "the", "voucher", "dat-lich", "thoi-gian-dv", "chi-phi-dv"] },
+  { ten: "Kho hàng", ma: ["nhap-xuat-kho", "nhap-kho", "xuat-kho", "ban-san-pham", "ton-lo"] },
+];
+// Từ khoá theo cách mọi người hay gọi, để ô tìm ra đúng báo cáo.
+const GOI_Y_TAB: Record<string, string> = {
+  "chi-tiet-ca": "ca su dung dich vu nhan vien thuc hien nguoi lam ktv ky thuat vien bac si tri lieu tu van",
+  "nhan-vien": "ktv tri lieu ban hang doanh so nhan vien",
+  "no": "cong no tra no thu no",
+  "the": "the con du so du goi lieu trinh",
+  "lich-su-the": "tru the dung the buoi",
+  "dung-dich-vu": "luot khach lam dich vu",
+  "hh-thuc-thu": "hoa hong luong",
+  "doanh-thu": "doanh thu ngay thang",
+  "thu-ngan": "so quy tien mat chuyen khoan",
+};
 const TAB_KHONG_TIEN = new Set(["doanh-thu", "dat-lich", "thoi-gian-dv", "danh-gia", "ti-le-chot", "ton-lo"]);
 /** Tab có lựa chọn gom số liệu theo kỳ, và cách gom mặc định. */
 const TAB_NHOM: Record<string, "tong" | "thang"> = { "thu-ngan": "tong", "dat-lich": "thang", "dung-dich-vu": "thang" };
@@ -342,7 +361,7 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
       <TieuDeNoi tieuDe="Báo cáo" phu={tien ? "Số liệu tính trực tiếp từ sổ hoá đơn, sổ thu tiền, sổ thẻ và sổ kho" : "Báo cáo vận hành"}>
         {tab !== "thoi-gian-dv" && (tien || tab === "dat-lich" || tab === "danh-gia" || tab === "ti-le-chot" || tab === "ton-lo") && <a href={xuat} download aria-label={`Xuất Excel báo cáo ${tabs.find((t) => t.ma === tab)?.ten ?? ""} theo bộ lọc đang chọn`} className="h-10 rounded-nho border border-vien-dam px-4 text-[14px] font-medium leading-10 text-muc-2 hover:bg-giay-tram">Xuất Excel</a>}
       </TieuDeNoi>
-      <Tab muc={tabs} dang={tab} goc="/bao-cao" them={them} />
+      <TabNhom muc={tabs} nhom={NHOM_TAB} goiY={GOI_Y_TAB} dang={tab} goc="/bao-cao" them={them} />
       {noiDung}
     </>
   );

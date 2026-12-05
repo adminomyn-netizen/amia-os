@@ -27,6 +27,7 @@ export const MODULE: Module[] = [
       { nhan: "Thu nhập & hoa hồng", the: [
         { ten: "Thu nhập tạm tính của tôi", moTa: "Dự thảo lương theo công + hoa hồng, thưởng, phí trị liệu của tháng này, cập nhật hằng ngày.", duongDan: "/thu-nhap-cua-toi", trangThai: "san_sang" },
         { ten: "Số liệu của tôi", moTa: "Chỉ tiêu doanh số và thực đạt của riêng bạn theo năm, quý, tháng, ngày, giờ; còn cần bao nhiêu; bấm Đã xem mỗi ngày.", duongDan: "/so-lieu-cua-toi", trangThai: "san_sang" },
+        { ten: "Đơn của tôi", moTa: "Từng đơn, từng khoản tiền đang tính vào doanh số KPI của bạn trong tháng (gồm thu nợ đơn cũ, phần chia với người khác) để tự đối chiếu.", duongDan: "/don-cua-toi", trangThai: "san_sang" },
         { ten: "Chính sách hoa hồng & phí trị liệu", moTa: "Toàn văn PL05, PL06, Quy định phí trị liệu và đơn giá PL01, PL02 áp dụng từ 01/11/2026.", duongDan: "/hoa-hong/chinh-sach", trangThai: "san_sang" },
       ] },
       { nhan: "Kiến thức nội bộ", the: [
@@ -85,6 +86,7 @@ export const MODULE: Module[] = [
       { nhan: "Ở AMIA OS", the: [
         { ten: "Thu nhập tạm tính của tôi", moTa: "Dự thảo lương theo công + hoa hồng, thưởng, phí trị liệu tháng này.", duongDan: "/thu-nhap-cua-toi", trangThai: "san_sang", quyen: ["noibo.dung"] },
         { ten: "Số liệu của tôi", moTa: "Chỉ tiêu và thực đạt của riêng bạn theo năm, quý, tháng, ngày, giờ.", duongDan: "/so-lieu-cua-toi", trangThai: "san_sang", quyen: ["noibo.dung"] },
+        { ten: "Đơn của tôi", moTa: "Từng đơn đang tính vào doanh số KPI của bạn trong tháng, để tự đối chiếu.", duongDan: "/don-cua-toi", trangThai: "san_sang", quyen: ["noibo.dung"] },
         { ten: "Chính sách hoa hồng & phí trị liệu", moTa: "PL05, PL06, quy định phí trị liệu, đơn giá từ 01/11/2026.", duongDan: "/hoa-hong/chinh-sach", trangThai: "san_sang", quyen: ["noibo.dung"] },
         { ten: "Nhân viên phục vụ", moTa: "Người làm dịch vụ: chức danh, nhóm, chi nhánh.", duongDan: "/cai-dat/nhan-vien-phuc-vu", trangThai: "san_sang", quyen: ["nhanvien.quanly"] },
         { ten: "Tài khoản & phân quyền", moTa: "Tài khoản đăng nhập, vai trò, quyền từng người.", duongDan: "/nhan-vien", trangThai: "san_sang", quyen: ["hethong.phanquyen"] },

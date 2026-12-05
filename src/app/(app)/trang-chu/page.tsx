@@ -19,6 +19,9 @@ import { BangSoLieu, type SoLieu } from "@/components/trang-chu/BangSoLieu";
 import type { CanhBao } from "@/lib/canh-bao";
 import { docBuoiCho } from "@/lib/buoi-cho-lam";
 import { KhoiKpiLon } from "@/components/kpi/KhoiKpiLon";
+import { chiNhanhCoChiTieu } from "@/lib/kpi-chi-tieu";
+import { layDongKpi } from "@/lib/don-cua-toi";
+import { phanDoanhSoCuaToi } from "@/lib/don-cua-toi-tinh";
 
 const LOI_TAT = [
   { href: "/lich-hen", nhan: "Đặt lịch hẹn", q: "lich.sua" as const }, { href: "/ban-hang", nhan: "Bán hàng", q: "ban.tao" as const },
@@ -213,9 +216,10 @@ async function ThanNhanVien({ nd, sp }: { nd: Nd; sp: Sp }) {
   const coHieuSuat = nd.vaiTro !== "nhan_vien" && nd.vaiTro !== "nha_dau_tu";
   // Ô "Doanh số / hoa hồng tạm tính" chỉ hiện cho người được phép (xem phần tileNv bên dưới) → người khác không cần chạy báo cáo bc_nhan_vien (nặng nhất trang).
   const thayDoanhSo = coHieuSuat && (coQuyen(nd, "baocao.tien") || ["thu_ngan", "tu_van", "ktv", "bac_si"].includes(nd.vaiTro));
-  const [canhBao, { data: ban }, { data: buoi }, { data: lichToi }, { data: ccThang }, { count: phieuCho }, choLam] = await Promise.all([
+  const [canhBao, dongKpi, { data: buoi }, { data: lichToi }, { data: ccThang }, { count: phieuCho }, choLam] = await Promise.all([
     layCanhBao(nd),
-    thayDoanhSo ? bcNhanVienNho(dauThang, homNay, cn ?? null).then((data) => ({ data })) : Promise.resolve({ data: null }),
+    // Doanh số tháng của tôi = đúng số KPI ("Số liệu của tôi", dải "Hôm nay bạn đạt"): tiền thu thật theo ngày thu, gồm thu nợ đơn cũ, chia cho người chốt (chị Lâm 5/12).
+    thayDoanhSo ? chiNhanhCoChiTieu(nd.nhanVienId, homNay).then((c) => layDongKpi(dauThang, homNay, c ?? cn ?? null)) : Promise.resolve(null),
     // Buổi đã làm của tôi: luồng mới (buoi_thuc_hien) + dòng dùng thẻ SalonHero tôi phục vụ (0329) — cùng định nghĩa "Buổi đã làm" ở Tổng quan.
     db.rpc("buoi_da_lam_nv", { p_nv: nd.nhanVienId, p_tu: dauThang, p_den: homNay }),
     db.from("lich_hen").select("id, khach_id, bat_dau, trang_thai, so_khach").eq("nhan_vien_id", nd.nhanVienId).gte("bat_dau", tu).lt("bat_dau", den).not("trang_thai", "in", "(huy,khong_den)").order("bat_dau").limit(8),
@@ -234,8 +238,7 @@ async function ThanNhanVien({ nd, sp }: { nd: Nd; sp: Sp }) {
   const { data: ks } = ids.length ? await db.from("khach_hang").select("id, ho_ten").in("id", ids) : { data: [] };
   const tenK = new Map((ks ?? []).map((k) => [k.id, k.ho_ten]));
 
-  const toi = (ban ?? []).filter((r) => r.nhan_vien_id === nd.nhanVienId);
-  const doanhSo = toi.reduce((s, r) => s + Number(r.doanh_so), 0), hoaHong = toi.reduce((s, r) => s + Number(r.hoa_hong), 0);
+  const dsToi = phanDoanhSoCuaToi(dongKpi ?? [], nd.nhanVienId, dauThang);
   const soBuoi = Number(buoi?.[0]?.so_buoi ?? 0), soKhach = Number(buoi?.[0]?.so_khach ?? 0);
   const ccHom = (ccThang ?? []).find((c) => c.ngay === homNay);
   const congThangNay = (ccThang ?? []).reduce((x, c) => x + Number(c.cong ?? 0), 0), lanTre = (ccThang ?? []).filter((c) => Number(c.tre_phut) > 0).length;
@@ -247,7 +250,7 @@ async function ThanNhanVien({ nd, sp }: { nd: Nd; sp: Sp }) {
     { nhan: tieuDeLich.includes("chi nhánh") ? "Lịch hôm nay của chi nhánh" : "Lịch của tôi hôm nay", so: soVN(lich.length), mau: "xanh", phu: "" },
     ...(coHieuSuat ? [
       { nhan: "Buổi đã thực hiện tháng này", so: soVN(soBuoi), mau: "luc", phu: `${soVN(soKhach)} khách đã phục vụ` },
-      ...(coQuyen(nd, "baocao.tien") || ["thu_ngan", "tu_van", "ktv", "bac_si"].includes(nd.vaiTro) ? [{ nhan: "Doanh số / hoa hồng tạm tính", so: tienGon(doanhSo), mau: "tim", phu: `hoa hồng ${tienVN(hoaHong)}` }] : []),
+      ...(coQuyen(nd, "baocao.tien") || ["thu_ngan", "tu_van", "ktv", "bac_si"].includes(nd.vaiTro) ? [{ nhan: "Doanh số tháng này (tính KPI)", so: tienGon(dsToi.tong), mau: "tim", phu: dsToi.thuNo ? `gồm thu nợ đơn cũ ${tienGon(dsToi.thuNo)} · bấm xem từng đơn` : "bấm xem từng đơn", href: "/don-cua-toi" }] : []),
     ] : []),
   ];
   const loiTat = LOI_TAT.filter((l) => coQuyen(nd, l.q));
@@ -285,8 +288,8 @@ async function ThanNhanVien({ nd, sp }: { nd: Nd; sp: Sp }) {
       {canhBao.length > 0 && <p role="status" className="rounded-nho border border-loi/30 bg-loi-nen px-4 py-3 text-[14px] font-semibold text-loi">{canhBao.length} việc cần xử lý hôm nay</p>}
       <dl className={`grid grid-cols-2 gap-3 sm:gap-4 ${tileNv.length === 5 ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
         {tileNv.map((t) => (
-          <div key={t.nhan} className="min-w-0 rounded-nho px-4 pb-4 pt-4 text-white shadow-sm" style={{ background: `linear-gradient(135deg, var(--sac-${t.mau}-1), var(--sac-${t.mau}-2))` }}>
-            <dt className="text-[13px] opacity-90">{t.nhan}</dt>
+          <div key={t.nhan} className="relative min-w-0 rounded-nho px-4 pb-4 pt-4 text-white shadow-sm" style={{ background: `linear-gradient(135deg, var(--sac-${t.mau}-1), var(--sac-${t.mau}-2))` }}>
+            <dt className="text-[13px] opacity-90">{"href" in t && t.href ? <Link href={t.href} className="after:absolute after:inset-0 after:rounded-nho hover:underline">{t.nhan}</Link> : t.nhan}</dt>
             <dd className={`mt-2 font-semibold leading-none tabular-nums ${t.so.length > 11 ? "text-[19px]" : "text-[26px]"}`}>{t.so}</dd>
             {t.phu && <dd className="mt-2 text-[12px] opacity-85">{t.phu}</dd>}
           </div>

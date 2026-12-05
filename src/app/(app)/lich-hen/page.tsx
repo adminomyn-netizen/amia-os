@@ -45,7 +45,7 @@ const DAT = /^\d{4}-\d{2}-\d{2}$/;
 const TOI_DA_THEO_O = 5;
 const MAU_VONG = ["bg-sac-xanh-nen text-sac-xanh", "bg-sac-luc-nen text-sac-luc", "bg-sac-cam-nen text-sac-cam", "bg-sac-tim-nen text-sac-tim", "bg-sac-hong-nen text-sac-hong"];
 
-type Sp = { ngay?: string; tu?: string; den?: string; cn?: string; khach?: string; nguon?: string; nv?: string; cho?: string; kieu?: string; q?: string; tt?: string; lich?: string; loai?: string };
+type Sp = { ngay?: string; tu?: string; den?: string; cn?: string; khach?: string; nguon?: string; nv?: string; cho?: string; kieu?: string; q?: string; tt?: string; lich?: string; loai?: string; chuadong?: string };
 
 /** Truy vấn `.in()` theo lô 100 mã để địa chỉ yêu cầu không quá dài khi lưới có hàng trăm lịch. */
 async function theoLo<T>(ids: string[], f: (lo: string[]) => PromiseLike<{ data: T[] | null }>): Promise<T[]> {
@@ -91,13 +91,17 @@ export default async function TrangLichHen({ searchParams }: { searchParams: Pro
 
   const tuQ = tu < ngay ? tu : ngay, denQ = den > ngay ? den : ngay;
   const tuIso = new Date(`${tuQ}T00:00:00+07:00`).toISOString(), denIso = new Date(`${congNgay(denQ, 1)}T00:00:00+07:00`).toISOString();
+  const chuaDongMo = sp.chuadong === "1";
   const homNayDau = new Date(`${homNay}T00:00:00+07:00`).toISOString(), homNayCuoi = new Date(`${congNgay(homNay, 1)}T00:00:00+07:00`).toISOString();
   let qLich = db.from("lich_hen").select("*").eq("chi_nhanh_id", cnId).gte("bat_dau", tuIso).lt("bat_dau", denIso).order("bat_dau").limit(3000);
   if (nguon) qLich = qLich.eq("nguon", nguon);
   // Mọi truy vấn không phụ thuộc nhau chạy cùng một lượt (trước đây xếp hàng 4 lượt → chuyển trang chậm).
   const sua = coQuyen(nd, "lich.sua");
   const taoKhachDuoc = sua && coQuyen(nd, "khach.sua");
-  const [{ data: lichTho }, { data: nv }, { data: dv }, { count: demHomNay }, { data: choLam }, { data: yeuCau }, { data: lk }, { data: khachMoi }, { data: nhomKh }, soGoiY] = await Promise.all([
+  // Lịch đã qua ngày mà chưa đóng (chị Lâm 5/12/2026): lịch tạo trong app (nguon trống; lịch nhập từ SalonHero bỏ qua), trước 0h hôm nay giờ VN,
+  // trạng thái chưa kết thúc (chưa Hoàn thành / Huỷ / Không đến). Bấm dải cảnh báo → danh sách gọn (tham số chuadong=1).
+  const CHUA_DONG = ["chua_xac_nhan", "da_xac_nhan", "cho_phuc_vu", "dang_phuc_vu"];
+  const [{ data: lichTho }, { data: nv }, { data: dv }, { count: demHomNay }, { data: choLam }, { data: yeuCau }, { data: lk }, { data: khachMoi }, { data: nhomKh }, soGoiY, { count: soChuaDong }, { data: dsChuaDong }] = await Promise.all([
     qLich,
     db.from("nhan_vien").select("id, ho_ten, vai_tro, chuc_danh, ma_nv, chi_nhanh_id").eq("hoat_dong", true).order("ma_nv"),
     db.from("dich_vu").select("id, ma, ten, thoi_luong_phut, noi_hien_thi, chi_nhanh_ids").eq("hoat_dong", true).order("ma"),
@@ -110,6 +114,8 @@ export default async function TrangLichHen({ searchParams }: { searchParams: Pro
     taoKhachDuoc ? db.from("nhom_khach").select("id, ten").eq("hoat_dong", true).order("ten") : Promise.resolve({ data: [] as { id: string; ten: string }[] }),
     // Số khách đến hạn liệu trình hôm nay/quá hạn (gợi ý lịch hẹn theo dịch vụ, 0342) cho nút "Gợi ý lịch sắp đến".
     demGoiYLichDenHan(nd.chiNhanhId ?? null),
+    db.from("lich_hen").select("id", { count: "exact", head: true }).eq("chi_nhanh_id", cnId).is("nguon", null).lt("bat_dau", homNayDau).in("trang_thai", CHUA_DONG),
+    chuaDongMo ? db.from("lich_hen").select("id, bat_dau, trang_thai, ma_dat_lich, chi_nhanh_id, khach:khach_hang!lich_hen_khach_id_fkey(ho_ten, dien_thoai)").eq("chi_nhanh_id", cnId).is("nguon", null).lt("bat_dau", homNayDau).in("trang_thai", CHUA_DONG).order("bat_dau", { ascending: false }).limit(300) : Promise.resolve({ data: null }),
   ]);
   const idsK = [...new Set((lichTho ?? []).map((l) => l.khach_id))];
   const qThuong = q.toLowerCase();
@@ -399,6 +405,36 @@ export default async function TrangLichHen({ searchParams }: { searchParams: Pro
         </span>
       </div>
 
+      {(soChuaDong ?? 0) > 0 && (
+        <section aria-label="Lịch đã qua ngày chưa đóng" className="mb-4 rounded-hop border border-canh-bao bg-canh-bao-nen px-4 py-3 text-[13px]">
+          <Link href={chuaDongMo ? url() : `${url()}&chuadong=1`} scroll={false} aria-expanded={chuaDongMo} className="inline-flex items-center gap-1.5 font-semibold text-canh-bao hover:underline">
+            <Info className="h-4 w-4" aria-hidden />Còn <span className="tabular-nums">{soChuaDong}</span> lịch đã qua ngày chưa đóng
+            <ChevronDown className={`h-4 w-4 transition-transform ${chuaDongMo ? "rotate-180" : ""}`} aria-hidden />
+          </Link>
+          {!chuaDongMo && <span className="ml-2 text-muc-3">Bấm để xem, rồi Hoàn thành / Không đến / Huỷ cho đúng.</span>}
+          {chuaDongMo && (
+            <div className="mt-2 max-h-[360px] overflow-y-auto rounded-the border border-vien bg-giay-sang">
+              <table className="w-full text-left">
+                <thead className="sticky top-0 bg-giay-sang text-[12px] text-muc-3"><tr><th className="px-3 py-1.5 font-medium">Ngày giờ</th><th className="px-3 py-1.5 font-medium">Khách</th><th className="px-3 py-1.5 font-medium">Trạng thái</th><th className="px-3 py-1.5" /></tr></thead>
+                <tbody>
+                  {(dsChuaDong ?? []).map((r) => {
+                    const d = ngayCuaIso(r.bat_dau);
+                    return (
+                      <tr key={r.id} className="border-t border-vien">
+                        <td className="whitespace-nowrap px-3 py-1.5 tabular-nums text-muc-2">{ngayVN(d)} {gioVN(r.bat_dau)}</td>
+                        <td className="px-3 py-1.5 text-muc">{r.khach?.ho_ten ?? ""}{r.khach?.dien_thoai ? <span className="ml-1.5 text-muc-3 tabular-nums">{r.khach.dien_thoai}</span> : null}</td>
+                        <td className="px-3 py-1.5"><span className={`rounded-tag px-2 py-0.5 text-[12px] ${MAU_TRANG_THAI[r.trang_thai]?.chip ?? "bg-giay-tram text-muc-2"}`}>{TT[r.trang_thai]?.nhan ?? r.trang_thai}</span></td>
+                        <td className="px-3 py-1.5 text-right"><Link href={`/lich-hen?tu=${d}&den=${d}&ngay=${d}&cn=${r.chi_nhanh_id}&q=${encodeURIComponent(r.ma_dat_lich ?? "")}`} className="text-[13px] font-medium text-nhan-dam hover:underline">Mở lịch</Link></td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              {(soChuaDong ?? 0) > (dsChuaDong ?? []).length && <p className="border-t border-vien px-3 py-1.5 text-[12px] text-muc-3">Đang hiện {(dsChuaDong ?? []).length} lịch gần nhất.</p>}
+            </div>
+          )}
+        </section>
+      )}
       {(sua || coQuyen(nd, "lich.xem")) && (yeuCau ?? []).length > 0 && (
         <section aria-label="Yêu cầu đặt lịch online chờ duyệt" className="mb-4 rounded-hop border border-canh-bao bg-canh-bao-nen p-4">
           <h2 className="mb-2 text-[14px] font-semibold text-canh-bao">Yêu cầu đặt lịch online chờ duyệt ({(yeuCau ?? []).length})</h2>

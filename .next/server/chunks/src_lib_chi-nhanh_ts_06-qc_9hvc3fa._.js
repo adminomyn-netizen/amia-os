@@ -1,0 +1,3 @@
+module.exports=[984582,a=>{"use strict";var b=a.i(665044),c=a.i(843793);let d=(0,b.unstable_cache)(async function(){let{data:a,error:b}=await (0,c.U)().from("chi_nhanh").select("id, ma, ten, thu_tu, hoat_dong").order("thu_tu").order("ma");if(b)throw Error(`[chi_nhanh] ${b.message}`);return a??[]},["chi-nhanh-tat-ca"],{revalidate:120,tags:["chi-nhanh"]}),e=async()=>(await d()).filter(a=>a.hoat_dong);a.s(["E",0,async()=>({data:(await e().catch(()=>[])).map(a=>({id:a.id,ten:a.ten}))}),"Q",0,e,"U",0,d])}];
+
+//# sourceMappingURL=src_lib_chi-nhanh_ts_06-qc_9hvc3fa._.js.map

@@ -47,7 +47,7 @@ describe("5 ways: dựng kết quả", () => {
   });
   it("đầu tháng có ân hạn: doanh số 0 ngày mùng 2 không báo đỏ", () => {
     const r = dung5Ways({ dong, mtDs: mt, nam: 2026, thang: 12, hom, coChiTieu: true });
-    expect(r.dsThang.mau).toBe("xanh");
+    expect(r.dsThang.mau).toBe("vang");   // chưa đỏ, nhưng chậm thì ghi Chậm (chị Lâm 5/12)
   });
   it("chi nhánh không có bộ chỉ tiêu slide thì mọi dòng chưa có chỉ tiêu", () => {
     const r = dung5Ways({ dong, mtDs: mt, nam: 2026, thang: 11, hom, coChiTieu: false });

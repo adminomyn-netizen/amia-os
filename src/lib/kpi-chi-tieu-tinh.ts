@@ -26,8 +26,10 @@ export const NHAN_MUC: Record<Muc, string> = { xanh: "Kịp tiến độ", vang:
 /** Mức báo động của một kỳ: chưa có chỉ tiêu = "chua"; chưa tới tiến độ nào (lũy kế 0) = xanh. */
 export function mucBaoDong(thuc: number, luyKe: number, chiTieu: number | null | undefined, nguongBatDau = 0): Muc {
   if (chiTieu == null || !(chiTieu > 0)) return "chua";
-  if (!(luyKe > 0) || luyKe < chiTieu * nguongBatDau) return "xanh";
+  if (!(luyKe > 0)) return "xanh";
   const ty = thuc / luyKe;
+  // Đầu kỳ (lũy kế chưa tới ngưỡng bắt đầu): chưa báo ĐỎ, nhưng đang chậm thì vẫn ghi "Chậm", không ghi "Kịp tiến độ" (chị Lâm 5/12/2026: tháng chậm 149 triệu mà vẫn xanh).
+  if (luyKe < chiTieu * nguongBatDau) return ty >= NGUONG_BAO_DONG.vang ? "xanh" : "vang";
   return ty >= NGUONG_BAO_DONG.vang ? "xanh" : ty >= NGUONG_BAO_DONG.do ? "vang" : "do";
 }
 /** Mức xấu nhất trong các mức (đỏ > vàng > xanh > chưa). */

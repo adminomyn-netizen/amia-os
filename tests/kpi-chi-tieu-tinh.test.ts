@@ -13,10 +13,11 @@ describe("báo động xanh / vàng / đỏ", () => {
     expect(mucBaoDong(69, 100, 1000)).toBe("do");
     expect(mucBaoDong(0, 100, 1000)).toBe("do");
   });
-  it("chưa có chỉ tiêu = chua; lũy kế 0 hoặc còn quá sớm trong ngày = xanh", () => {
+  it("chưa có chỉ tiêu = chua; lũy kế 0 = xanh; còn quá sớm thì chưa đỏ nhưng chậm vẫn ghi Chậm", () => {
     expect(mucBaoDong(0, 0, null)).toBe("chua"); expect(mucBaoDong(5, 5, 0)).toBe("chua");
     expect(mucBaoDong(0, 0, 1000)).toBe("xanh");
-    expect(mucBaoDong(0, 50, 1000, 0.1)).toBe("xanh");     // mới 5% chỉ tiêu ngày: chưa báo
+    expect(mucBaoDong(0, 50, 1000, 0.1)).toBe("vang");     // mới 5% chỉ tiêu ngày: chưa báo đỏ, nhưng không ghi Kịp tiến độ
+    expect(mucBaoDong(48, 50, 1000, 0.1)).toBe("xanh");
     expect(mucBaoDong(0, 150, 1000, 0.1)).toBe("do");
   });
   it("mức xấu nhất", () => { expect(mucXauNhat("xanh", "do", "vang")).toBe("do"); expect(mucXauNhat("chua", "xanh")).toBe("xanh"); expect(mucXauNhat("chua", "chua")).toBe("chua"); });

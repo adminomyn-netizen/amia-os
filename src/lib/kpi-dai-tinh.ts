@@ -177,6 +177,11 @@ export function tienDoThoiGianNam(hom: string, nam: number, frac: number): numbe
 /* ───────── Câu cho dải đầu trang ───────── */
 const pc = (x: number | null) => (x == null ? "—" : `${Math.round(x * 100).toLocaleString("vi-VN")}%`);
 export const dauChenh = (x: number) => `${x >= 0 ? "+" : "-"}${gonTien(Math.abs(x))}`;
+/** Câu so tiến độ cho người đọc nhanh (chị Lâm 5/12/2026: "mới đạt 9,9tr sao lại -40tr"): ngày thì nêu rõ "đến giờ này cần X"; kỳ dài thì "chậm/vượt X so tiến độ". */
+export function cauTienDo(thuc: number, chenh: number, laNgay = false): string {
+  if (laNgay) return chenh < 0 ? `đến giờ này cần ${gonTien(thuc - chenh)}, đang thiếu ${gonTien(-chenh)}` : `đã vượt tiến độ đến giờ này ${gonTien(chenh)}`;
+  return chenh < 0 ? `chậm ${gonTien(-chenh)} so tiến độ` : `vượt ${gonTien(chenh)} so tiến độ`;
+}
 /** Câu một dòng cho người KHÔNG có chỉ tiêu cá nhân (hoặc để kèm): chi nhánh hôm nay. Người không có quyền xem tiền chỉ thấy % và "còn cần". */
 export function cauChiNhanh(ten: string, ngay: MocGon, coTien: boolean): string {
   if (ngay.chiTieu == null && ngay.pct == null) return coTien && ngay.thuc != null ? `${ten}: hôm nay thực thu ${gonTien(ngay.thuc)}, tháng này chưa đặt chỉ tiêu.` : `${ten}: tháng này chưa đặt chỉ tiêu.`;

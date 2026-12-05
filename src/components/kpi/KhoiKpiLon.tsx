@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Gauge } from "lucide-react";
 import type { NguoiDung } from "@/lib/auth";
 import { layDaiKpi } from "@/lib/kpi-dai";
-import { dauChenh, type MocGon } from "@/lib/kpi-dai-tinh";
+import { cauTienDo, type MocGon } from "@/lib/kpi-dai-tinh";
 import { gonTien, type Muc } from "@/lib/kpi-chi-tieu-tinh";
 import { NhanMuc, pct } from "./KhoiChiTieu";
 import { NutDaXem } from "./NutDaXem";
@@ -10,7 +10,7 @@ import { NutDaXem } from "./NutDaXem";
 const THANH = { xanh: "bg-nhan", vang: "bg-canh-bao", do: "bg-loi", chua: "bg-muc-3" } as const;
 const VIEN = { xanh: "border-nhan/60", vang: "border-canh-bao", do: "border-loi", chua: "border-vien" } as const;
 
-function The({ nhan, m, coTien, phuThem }: { nhan: string; m: MocGon; coTien: boolean; phuThem?: string }) {
+function The({ nhan, m, coTien, phuThem, laNgay = false }: { nhan: string; m: MocGon; coTien: boolean; phuThem?: string; laNgay?: boolean }) {
   const p = m.pct, rong = p == null ? 0 : Math.min(100, Math.max(0, p * 100));
   return (
     <div className={`min-w-0 rounded-the border bg-giay-sang p-4 ${VIEN[m.mau]}`}>
@@ -19,7 +19,7 @@ function The({ nhan, m, coTien, phuThem }: { nhan: string; m: MocGon; coTien: bo
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-giay-tram" role="progressbar" aria-valuenow={Math.round(rong)} aria-valuemin={0} aria-valuemax={100} aria-label={nhan}><div className={`h-full rounded-full ${THANH[m.mau as Muc]}`} style={{ width: `${rong}%` }} /></div>
       <p className="mt-2 text-[13px] tabular-nums text-muc-2">
         {m.chiTieu == null && m.pct == null ? (coTien && m.thuc != null ? `Đạt ${gonTien(m.thuc)} · chưa đặt chỉ tiêu` : "Chưa đặt chỉ tiêu, bù sau") : coTien && m.thuc != null && m.chiTieu != null ? `${gonTien(m.thuc)} / ${gonTien(m.chiTieu)}` : m.conThieu > 0 ? `Còn cần ${gonTien(m.conThieu)}` : "Đã đủ chỉ tiêu"}
-        {coTien && m.chenh != null && ` · ${dauChenh(m.chenh)} so tiến độ`}
+        {coTien && m.chenh != null && m.thuc != null && ` · ${cauTienDo(m.thuc, m.chenh, laNgay)}`}
       </p>
       {phuThem && <p className="mt-0.5 text-[12px] text-muc-3">{phuThem}</p>}
     </div>
@@ -42,13 +42,13 @@ export async function KhoiKpiLon({ nd, anPhanToi = false }: { nd: NguoiDung; /**
       {toi && !anPhanToi && (
         <div className="mt-3">
           <p className="mb-1.5 text-[13px] font-medium text-muc-2">Của tôi</p>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><The nhan="Hôm nay" m={toi.ngay} coTien /><The nhan="Tháng này" m={toi.thang} coTien /><The nhan="Quý này" m={toi.quy} coTien /><The nhan="Cả năm" m={toi.nam} coTien /></div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><The nhan="Hôm nay" m={toi.ngay} coTien laNgay /><The nhan="Tháng này" m={toi.thang} coTien /><The nhan="Quý này" m={toi.quy} coTien /><The nhan="Cả năm" m={toi.nam} coTien /></div>
         </div>
       )}
       <div className="mt-3">
         <p className="mb-1.5 text-[13px] font-medium text-muc-2">{d.cap === "cong_ty" ? cn.ten : `${d.capNhan}: ${cn.ten}`}</p>
         <div className="grid gap-3 sm:grid-cols-3">
-          <The nhan="Hôm nay" m={cn.ngay} coTien={d.coTien} />
+          <The nhan="Hôm nay" m={cn.ngay} coTien={d.coTien} laNgay />
           <The nhan="Tháng này" m={cn.thang} coTien={d.coTien} />
           <Link href={d.hrefNam} className="block min-w-0"><The nhan={namTen} m={cn.nam} coTien={d.coTien} phuThem={namInfo.chuaCoChiTieuNam ? `Chưa đặt chỉ tiêu năm ${namInfo.nam}${namInfo.soThangChuaDat > 0 ? `; ${namInfo.soThangChuaDat}/12 tháng chưa có chỉ tiêu` : ""}` : namInfo.soThangChuaDat > 0 ? `${namInfo.soThangChuaDat}/12 tháng chưa có chỉ tiêu` : undefined} /></Link>
         </div>

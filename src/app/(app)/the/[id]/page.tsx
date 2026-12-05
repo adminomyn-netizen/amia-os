@@ -62,6 +62,24 @@ export default async function HoSoThe({ params }: { params: Promise<{ id: string
   const dvLich = new Map<string, string[]>();
   for (const d of lhdv ?? []) { const ten = (d.dich_vu as unknown as { ten: string } | null)?.ten; if (ten) dvLich.set(d.lich_id, [...(dvLich.get(d.lich_id) ?? []), ten]); }
   const tenNv = new Map((nv ?? []).map((n) => [n.id, n.ho_ten]));
+  // Lịch không ghi người làm (lịch đặt không chọn KTV, lịch chuyển từ SalonHero) thì lấy người làm + dịch vụ
+  // từ các buổi đã trừ gắn với lịch đó (mọi thẻ của khách). Chị Dung 5/12: "các ca này k thấy người làm".
+  const idsLichDs = dsLich.map((l) => l.id);
+  const { data: buoiLich } = idsLichDs.length ? await db.from("buoi_thuc_hien").select("id, lich_hen_id, nv_thuc_hien_id, dich_vu_id, trang_thai").in("lich_hen_id", idsLichDs).neq("trang_thai", "huy") : { data: [] as { id: string; lich_hen_id: string | null; nv_thuc_hien_id: string | null; dich_vu_id: string | null; trang_thai: string }[] };
+  const idsBuoiLich = (buoiLich ?? []).map((b) => b.id), idsDvBuoi = [...new Set((buoiLich ?? []).map((b) => b.dich_vu_id).filter((x): x is string => !!x))];
+  const [{ data: bnvLich }, { data: dvBuoi }] = await Promise.all([
+    idsBuoiLich.length ? db.from("buoi_nhan_vien").select("buoi_id, nhan_vien_id, vai, thu_tu").in("buoi_id", idsBuoiLich).eq("vai", "thuc_hien").order("thu_tu") : Promise.resolve({ data: [] as { buoi_id: string; nhan_vien_id: string }[] }),
+    idsDvBuoi.length ? db.from("dich_vu").select("id, ten").in("id", idsDvBuoi) : Promise.resolve({ data: [] as { id: string; ten: string }[] }),
+  ]);
+  const tenDvBuoi = new Map((dvBuoi ?? []).map((d) => [d.id, d.ten]));
+  const nguoiLich = new Map<string, string[]>(), dvTuBuoi = new Map<string, string[]>();
+  for (const b of buoiLich ?? []) {
+    if (!b.lich_hen_id) continue;
+    const ds = (bnvLich ?? []).filter((x) => x.buoi_id === b.id).map((x) => x.nhan_vien_id);
+    for (const x of ds.length ? ds : b.nv_thuc_hien_id ? [b.nv_thuc_hien_id] : []) { const ten = tenNv.get(x); const cu = nguoiLich.get(b.lich_hen_id) ?? []; if (ten && !cu.includes(ten)) nguoiLich.set(b.lich_hen_id, [...cu, ten]); }
+    const tenD = b.dich_vu_id ? tenDvBuoi.get(b.dich_vu_id) : undefined; const cuD = dvTuBuoi.get(b.lich_hen_id) ?? [];
+    if (tenD && !cuD.includes(tenD)) dvTuBuoi.set(b.lich_hen_id, [...cuD, tenD]);
+  }
   const dsSua = lichSuSuaThe(so ?? [], t.loai ?? "lan");
   const tenDv = new Map((dv ?? []).map((d) => [d.id, d.ten]));
   const dvLC = (lk?.length ? (dv ?? []).filter((d) => lk.some((l) => l.dich_vu_id === d.id)) : t.goi_id ? [] : dv ?? []).map((d) => ({ gia_tri: d.id, nhan: d.ten }));
@@ -117,8 +135,8 @@ export default async function HoSoThe({ params }: { params: Promise<{ id: string
           <MucTrang noi tieuDe="Lịch hẹn của khách">
             <Bang duLieu={dsLich} khoa={(r) => r.id} trong="Khách chưa có lịch hẹn nào." cot={[
               { nhan: "Giờ hẹn", chinh: true, hienThi: (r) => <span className="tabular-nums">{ngayGioVN(r.bat_dau)}{r.toi && <span className="ml-2 text-[12px] font-medium text-nhan-dam">Sắp tới</span>}</span> },
-              { nhan: "Dịch vụ", hienThi: (r) => <span>{r.dich_vu_ten || (dvLich.get(r.id) ?? []).join(", ")}{lichCuaThe.has(r.id) && <span className="ml-2 inline-block rounded-tag bg-sac-luc-nen px-1.5 text-[12px] font-medium text-sac-luc">Đã trừ buổi thẻ này</span>}</span> },
-              { nhan: "Người làm", hienThi: (r) => tenNv.get(r.nhan_vien_id ?? "") ?? r.nhan_vien_ten ?? "" },
+              { nhan: "Dịch vụ", hienThi: (r) => <span>{r.dich_vu_ten || (dvLich.get(r.id) ?? dvTuBuoi.get(r.id) ?? []).join(", ")}{lichCuaThe.has(r.id) && <span className="ml-2 inline-block rounded-tag bg-sac-luc-nen px-1.5 text-[12px] font-medium text-sac-luc">Đã trừ buổi thẻ này</span>}</span> },
+              { nhan: "Người làm", hienThi: (r) => (nguoiLich.get(r.id) ?? []).join(", ") || tenNv.get(r.nhan_vien_id ?? "") || r.nhan_vien_ten || <span className="text-muc-3">Chưa ghi</span> },
               { nhan: "Trạng thái", hienThi: (r) => <span className={`inline-block rounded-tag px-2 py-0.5 text-[12px] font-medium ${MAU_TRANG_THAI[r.trang_thai]?.chip ?? "bg-giay-tram text-muc-2"}`}>{NHAN_TRANG_THAI[r.trang_thai] ?? r.trang_thai}</span> },
               { nhan: "", hienThi: (r) => { const d = ngayCuaIso(r.bat_dau); return <Link href={`/lich-hen?tu=${d}&den=${d}&ngay=${d}&cn=${r.chi_nhanh_id}&q=${encodeURIComponent(r.ma_dat_lich ?? "")}`} className="text-[13px] font-medium text-nhan-dam hover:underline">Mở lịch</Link>; } },
             ]} />

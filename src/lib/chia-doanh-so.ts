@@ -29,7 +29,7 @@ export function phanChia(d: DongBan): PhanChia[] {
 export type TongNguoi = { id: string; ten: string; the: number; dvLe: number; sanPham: number; dsBan: number; ttBan: number; dsTuVan: number; ttHh: number };
 export type CotSo = keyof Omit<TongNguoi, "id" | "ten">;
 
-/** Chỉ nhóm tư vấn và trị liệu viên được trả hoa hồng bán (PL05 A), đúng như Bảng tính hoa hồng tháng. */
+/** Chỉ nhóm trong NHOM_HH_BAN (tư vấn, trị liệu viên, bác sĩ) được trả hoa hồng bán, đúng như Bảng tính hoa hồng tháng. */
 export const trongDienHhBan = (nhom: string | null | undefined) => !!nhom && NHOM_HH_BAN.includes(nhom);
 export async function layNhomNv(db: ReturnType<typeof sb>) {
   const { data, error } = await db.from("nhan_vien").select("id, nhom_hh");

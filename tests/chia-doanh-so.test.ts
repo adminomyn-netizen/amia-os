@@ -17,8 +17,8 @@ describe("chia doanh số bán", () => {
     const [, chia] = bangBanChia([dong({ nguoi: [ban("A", 100)] }), dong({ dongId: "d2", nguoi: [tv("T", 100)] }), dong({ dongId: "d3" })], {});
     expect(chia.dong.reduce((s, r) => s + Number(r.dsBan), 0)).toBe(30_000_000);
   });
-  it("chỉ tư vấn và trị liệu viên trong diện hoa hồng bán", () => {
-    expect(["tu_van", "tri_lieu", "bac_si", null].map(trongDienHhBan)).toEqual([true, true, false, false]);
+  it("tư vấn, trị liệu viên, bác sĩ trong diện hoa hồng bán", () => {
+    expect(["tu_van", "tri_lieu", "bac_si", null].map(trongDienHhBan)).toEqual([true, true, true, false]);
   });
   it("dòng có tư vấn thì hoa hồng tính cho tư vấn, doanh số bán vẫn của người bán", () => {
     const p = phanChia(dong({ nguoi: [ban("B", 100), tv("T", 100)] }));

@@ -260,5 +260,5 @@ export function dongThamKhao(ds: number, gd: GiaDinhThamKhao, cfg: CauHinhHh) {
  *  Mốc chỉ lọc tiền phải trả; mọi số làm căn cứ tính bậc (doanh số chi nhánh, trần phí trị liệu, thưởng theo tháng) vẫn lấy cả tháng. */
 export const MOC_HH_PHAN_MEM: Record<string, string> = { "2026-11": "2026-11-17" };
 
-/** Nhóm được trả hoa hồng bán hàng (PL05 mục A). */
-export const NHOM_HH_BAN: readonly string[] = ["tu_van", "tri_lieu"];
+/** Nhóm được trả hoa hồng bán hàng (PL05 mục A). Bác sĩ vẫn trong diện (kế toán Thùy Dung báo 5/12/2026). */
+export const NHOM_HH_BAN: readonly string[] = ["tu_van", "tri_lieu", "bac_si"];

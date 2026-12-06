@@ -28,7 +28,16 @@ export function Hop({
   useEffect(() => {
     const vv = typeof window !== "undefined" ? window.visualViewport : null;
     if (!mo || !vv) return;
-    const cap = () => setVung(vv.height < window.innerHeight - 1 ? { top: vv.offsetTop, height: vv.height } : null);
+    // iPhone: bàn phím mở làm cửa sổ cuộn lệch đi; đóng bàn phím xong Safari không cuộn về → hình vẽ đúng chỗ nhưng
+    // vùng chạm của nút Lưu/Huỷ lệch, bấm không ăn (chị Dung 6/12/2026: "note xong k lưu, k huỷ được"). Đóng phím thì cuộn về như lúc mở hộp.
+    const y0 = window.scrollY, x0 = window.scrollX;
+    let coPhim = false;
+    const cap = () => {
+      const phim = vv.height < window.innerHeight - 1;
+      setVung(phim ? { top: vv.offsetTop, height: vv.height } : null);
+      if (coPhim && !phim && (window.scrollY !== y0 || window.scrollX !== x0)) requestAnimationFrame(() => window.scrollTo(x0, y0));
+      coPhim = phim;
+    };
     cap();
     vv.addEventListener("resize", cap);
     vv.addEventListener("scroll", cap);

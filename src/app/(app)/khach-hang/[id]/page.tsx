@@ -25,6 +25,7 @@ import { NhanNhom } from "@/components/khach/DanhSachKhach";
 import { AnhDaiDien } from "@/components/khach/AnhDaiDien";
 import { srcAnhKhach } from "@/lib/anh-dai-dien-src";
 import { LichSuGiaoDich, type ThamSoLichSu } from "@/components/khach/LichSuGiaoDich";
+import { ThanhToanKhach } from "@/components/khach/ThanhToanKhach";
 import { LichSuLamDichVu } from "@/components/khach/LichSuLamDichVu";
 import { LichHenKhach } from "@/components/khach/LichHenKhach";
 import { BangNoKhach } from "@/components/bao-cao/BangNoKhach";
@@ -58,7 +59,7 @@ const NHAN_TT_LICH: Record<string, string> = { chua_xac_nhan: "Chưa xác nhận
 
 /** Sự kiện vừa xảy ra trong vòng `ms` mili giây qua? */
 const moiXayRa = (iso: string, ms: number) => Date.now() - new Date(iso).getTime() < ms;
-const TAB = [{ ma: "thong-tin", ten: "Thông tin" }, { ma: "ghi-chu", ten: "Ghi chú" }, { ma: "nguoi-than", ten: "Người thân" }, { ma: "lich-su", ten: "Lịch sử giao dịch" }, { ma: "lich-hen", ten: "Lịch hẹn" }, { ma: "lich-su-lam", ten: "Lịch sử làm dịch vụ" }, { ma: "the", ten: "Thẻ dịch vụ" }, { ma: "diem-thuong", ten: "Điểm thưởng" }, { ma: "nhac-nho", ten: "Nhắc nhở" }, { ma: "anh", ten: "Ảnh khách hàng" }, { ma: "tu-van", ten: "Tư vấn" }, { ma: "sau-dieu-tri", ten: "Hài lòng sau điều trị" }, { ma: "khieu-nai", ten: "Khiếu nại & bảo hành" }];
+const TAB = [{ ma: "thong-tin", ten: "Thông tin" }, { ma: "thanh-toan", ten: "Thanh toán" }, { ma: "ghi-chu", ten: "Ghi chú" }, { ma: "nguoi-than", ten: "Người thân" }, { ma: "lich-su", ten: "Lịch sử giao dịch" }, { ma: "lich-hen", ten: "Lịch hẹn" }, { ma: "lich-su-lam", ten: "Lịch sử làm dịch vụ" }, { ma: "the", ten: "Thẻ dịch vụ" }, { ma: "diem-thuong", ten: "Điểm thưởng" }, { ma: "nhac-nho", ten: "Nhắc nhở" }, { ma: "anh", ten: "Ảnh khách hàng" }, { ma: "tu-van", ten: "Tư vấn" }, { ma: "sau-dieu-tri", ten: "Hài lòng sau điều trị" }, { ma: "khieu-nai", ten: "Khiếu nại & bảo hành" }];
 
 /** Mỗi trang lịch sử điểm thưởng. */
 const DIEM_MOI_TRANG = 50;
@@ -72,7 +73,7 @@ export default async function HoSoKhach({ params, searchParams }: { params: Prom
   const loaiDiemLoc = sp.loai_diem && sp.loai_diem in LOAI_DIEM ? sp.loai_diem : "";
   const xemSucKhoe = coQuyen(nd, "hoso.xem");
   const kn4 = (["kn.ghi", "kn.duyet", "bc.bao", "bc.xu_ly"] as const).some((q) => coQuyen(nd, q));
-  const tabHopLe0 = TAB.filter((x) => (x.ma !== "ghi-chu" || xemSucKhoe) && (x.ma !== "anh" || coQuyen(nd, "anh.xem")) && (x.ma !== "lich-su" || coQuyen(nd, "ban.xem")) && (x.ma !== "khieu-nai" || kn4));
+  const tabHopLe0 = TAB.filter((x) => (x.ma !== "ghi-chu" || xemSucKhoe) && (x.ma !== "anh" || coQuyen(nd, "anh.xem")) && (x.ma !== "lich-su" || coQuyen(nd, "ban.xem")) && (x.ma !== "thanh-toan" || coQuyen(nd, "ban.xem")) && (x.ma !== "khieu-nai" || kn4));
   const tab = tabHopLe0.some((x) => x.ma === t) ? t! : "thong-tin";
   const db = sb();
   const { data: k, error: loiDoc } = await db.from("v_khach_hang").select("*").eq("id", id).maybeSingle();
@@ -307,6 +308,8 @@ export default async function HoSoKhach({ params, searchParams }: { params: Prom
         ]} />
       </>
     );
+  } else if (tab === "thanh-toan") {
+    noiDung = <ThanhToanKhach khachId={id} t={sp} />;
   } else if (tab === "lich-su") {
     noiDung = <LichSuGiaoDich khachId={id} t={sp} />;
   } else if (tab === "lich-hen") {
@@ -665,7 +668,7 @@ export default async function HoSoKhach({ params, searchParams }: { params: Prom
           </div>
         )}
         <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-vien pt-3 sm:grid-cols-5 lg:grid-cols-3 xl:grid-cols-5">
-          {chiSo.map(([a, b]) => (<div key={a}><dt className="text-[12px] text-muc-3">{a}</dt><dd className={`mt-0.5 text-[16px] font-medium tabular-nums ${a === "Doanh thu cơ hội" ? "font-semibold text-loi" : "text-muc"}`}>{a === "Còn nợ" && tongNo > 0 ? <a href="#con-no" className="text-canh-bao underline-offset-2 hover:underline">{b}{thuNoDuoc ? " · Thu nợ" : ""}</a> : b}</dd></div>))}
+          {chiSo.map(([a, b]) => (<div key={a}><dt className="text-[12px] text-muc-3">{a}</dt><dd className={`mt-0.5 text-[16px] font-medium tabular-nums ${a === "Doanh thu cơ hội" ? "font-semibold text-loi" : "text-muc"}`}>{a === "Tổng chi" && coQuyen(nd, "ban.xem") ? <Link href={`/khach-hang/${id}?tab=thanh-toan`} scroll={false} title="Xem các lần khách trả tiền" className="text-nhan-dam underline-offset-2 hover:underline">{b}</Link> : a === "Còn nợ" && tongNo > 0 ? <a href="#con-no" className="text-canh-bao underline-offset-2 hover:underline">{b}{thuNoDuoc ? " · Thu nợ" : ""}</a> : b}</dd></div>))}
         </dl>
         {soDem.length > 0 && (
           <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-vien pt-3 sm:grid-cols-4">

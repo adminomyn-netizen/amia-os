@@ -162,8 +162,15 @@ async function tinh(nam: number, thang: number, den: string, caThang = false): P
   {
     const theoHd = new Map<string, { hoaDonId: string; khachId: string | null; ngay: string; tien: number }>();
     for (const r of dongKq.data ?? []) { if (r.ngay_hd < tuTra) continue; const h = theoHd.get(r.hoa_don_id) ?? { hoaDonId: r.hoa_don_id, khachId: r.khach_id, ngay: r.ngay_hd, tien: 0 }; h.tien += n(r.tt); theoHd.set(r.hoa_don_id, h); }
-    const { data: lh } = await db.from("lich_hen").select("khach_id, bat_dau, nguoi_tao_ten").gte("bat_dau", `${congNgay(tu, -cfg.telesale.so_ngay)}T00:00:00+07:00`).lte("bat_dau", `${toi}T23:59:59+07:00`).not("nguoi_tao_ten", "is", null).not("khach_id", "is", null).limit(20000);
-    const r = doanhSoTelesale([...theoHd.values()], (lh ?? []).map((l) => ({ khachId: l.khach_id as string, ngay: ngayVn(l.bat_dau), nguoiTao: l.nguoi_tao_ten as string })), telesale, cfg.telesale.so_ngay);
+    const { data: lh } = await db.from("lich_hen").select("khach_id, bat_dau, nguoi_tao_ten, tao_boi").gte("bat_dau", `${congNgay(tu, -cfg.telesale.so_ngay)}T00:00:00+07:00`).lte("bat_dau", `${toi}T23:59:59+07:00`).or("nguoi_tao_ten.not.is.null,tao_boi.not.is.null").not("khach_id", "is", null).limit(20000);
+    // Lịch chuyển từ SalonHero có tên người tạo; lịch đặt trên phần mềm chỉ có tao_boi (id nhân viên): chỉ lấy khi người đó thuộc nhóm Telesale
+    // (nhân viên nhóm khác đã biết rõ là ai, không đưa vào cảnh báo "chưa khớp").
+    const nguoiDat = (l: { nguoi_tao_ten: string | null; tao_boi: string | null }) => {
+      if (l.nguoi_tao_ten) return l.nguoi_tao_ten;
+      const x = l.tao_boi ? nv.get(l.tao_boi) : undefined;
+      return x?.nhom_hh === "telesale" ? x.ho_ten : null;
+    };
+    const r = doanhSoTelesale([...theoHd.values()], (lh ?? []).flatMap((l) => { const t = nguoiDat(l); return t ? [{ khachId: l.khach_id as string, ngay: ngayVn(l.bat_dau), nguoiTao: t }] : []; }), telesale, cfg.telesale.so_ngay);
     nguoiDatChuaKhop = r.nguoiDatChuaKhop;
     for (const t of telesale) {
       const so = soCuaNv(t.id), tl = tiLeThang(so.ds, cfg.telesale.bac), ds = r.theoNv.get(t.id)?.ds ?? 0;

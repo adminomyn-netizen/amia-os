@@ -11,7 +11,6 @@ import { chuanTenNganHang } from "@/lib/ngan-hang-ten";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { HangChiSo } from "@/components/ui/HangChiSo";
 import { MucTrang } from "@/components/ui/MucTrang";
-import { Bang } from "@/components/ui/Table";
 import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
 import { NutHop } from "@/components/ui/BieuMau";
 import { dieuChinhNo, ghiNhanVat, huyHoaDon, huyLanTraNo, luuDanhGia, moLaiHoaDon, boSuaHoaDonForm, thuNo, xacNhanKeToan, boXacNhanKeToan } from "../actions";
@@ -142,9 +141,13 @@ export default async function ChiTietHoaDon({ params, searchParams }: { params: 
       )}
     </span>
   );
+  // Chị Dung 8/12/2026: dòng hàng đã nằm trong sổ công nợ nên bỏ bảng Dòng hàng riêng; mã, giảm giá, người hưởng ghi dòng phụ dưới diễn giải.
+  const nguoiHuong = (dongId: string) => VAI.map((v) => { const ds = (chia ?? []).filter((c) => c.dong_id === dongId && c.vai === v.ma); return ds.length ? `${v.ten}: ${ds.map((c) => `${tenNv.get(c.nhan_vien_id)} ${Number(c.ti_le)}%`).join(", ")}` : null; }).filter(Boolean).join(" · ");
   const soCongNo: DongSo[] = [];
+  // Hoá đơn đã huỷ: vẫn liệt kê dòng hàng (gạch ngang, không cộng nợ) để biết đơn từng bán gì.
+  if (h.trang_thai === "huy") for (const d of dong ?? []) soCongNo.push({ key: `d${d.id}`, ngay: h.ngay_hd, thuTu: 0, phieu: maHd, dienGiai: `${d.loai === "goi_the" && !/^mua /i.test(d.ten) ? `Mua ${d.ten}` : d.ten}${d.so_luong > 1 ? ` ×${d.so_luong}` : ""}`, phu: [phuDong(d), `Thành tiền ${tienVN(d.thanh_tien)} (đơn đã huỷ)`, nguoiHuong(d.id)].filter(Boolean).join(" · "), daHuy: true });
   if (h.trang_thai !== "huy") {
-    for (const d of dong ?? []) soCongNo.push({ key: `d${d.id}`, ngay: h.ngay_hd, thuTu: 0, phieu: maHd, dienGiai: `${d.loai === "goi_the" && !/^mua /i.test(d.ten) ? `Mua ${d.ten}` : d.ten}${d.so_luong > 1 ? ` ×${d.so_luong}` : ""}`, phu: Number(d.giam_gia) > 0 ? `Giá ${tienVN(Number(d.don_gia) * d.so_luong)}, giảm ${tienVN(d.giam_gia)}` : undefined, no: Number(d.thanh_tien) });
+    for (const d of dong ?? []) soCongNo.push({ key: `d${d.id}`, ngay: h.ngay_hd, thuTu: 0, phieu: maHd, dienGiai: `${d.loai === "goi_the" && !/^mua /i.test(d.ten) ? `Mua ${d.ten}` : d.ten}${d.so_luong > 1 ? ` ×${d.so_luong}` : ""}`, phu: [phuDong(d), Number(d.giam_gia) > 0 ? `Giá ${tienVN(Number(d.don_gia) * d.so_luong)}${d.so_luong > 1 ? ` (${tienVN(d.don_gia)} × ${d.so_luong})` : ""}, giảm ${tienVN(d.giam_gia)}${Number(d.don_gia) * d.so_luong > 0 ? ` (${Math.round((Number(d.giam_gia) * 10000) / (Number(d.don_gia) * d.so_luong)) / 100}%)` : ""}` : "", nguoiHuong(d.id)].filter(Boolean).join(" · ") || undefined, no: Number(d.thanh_tien) });
     if (Number(h.giam_gia_don) > 0) soCongNo.push({ key: "gd", ngay: h.ngay_hd, thuTu: 1, phieu: maHd, dienGiai: `Giảm giá cả đơn${Number(h.giam_diem) > 0 ? ` (gồm đổi điểm ${tienVN(h.giam_diem)})` : ""}`, no: -Number(h.giam_gia_don) });
     if (Number(h.vat_tien) > 0) soCongNo.push({ key: "vat", ngay: h.ngay_hd, thuTu: 1, phieu: maHd, dienGiai: `Thuế GTGT ${Number(h.vat_pct)}%`, no: Number(h.vat_tien) });
     if (Number(h.phu_phi) > 0) soCongNo.push({ key: "pp", ngay: h.ngay_hd, thuTu: 1, phieu: maHd, dienGiai: "Phụ phí", no: Number(h.phu_phi) });
@@ -216,20 +219,6 @@ export default async function ChiTietHoaDon({ params, searchParams }: { params: 
         <MucTrang noi tieuDe="Thông tin hoá đơn">
           <dl className="grid gap-x-8 gap-y-2 text-[14px] sm:grid-cols-2 lg:grid-cols-3">
             {thongTin.map(([n, v]) => <div key={n} className="flex min-w-0 gap-2"><dt className="shrink-0 text-muc-3">{n}:</dt><dd className="min-w-0 break-words font-medium text-muc">{v}</dd></div>)}
-          </dl>
-        </MucTrang>
-        <MucTrang noi tieuDe="Dòng hàng" phai={<span className="tabular-nums text-muc-2">Hoá đơn <b className="font-semibold text-muc">{h.ma}</b>{h.sh_ma && h.sh_ma !== h.ma ? ` (SalonHero ${h.sh_ma})` : ""} · ngày <b className="font-semibold text-muc">{ngayVN(h.ngay_hd)}</b></span>}>
-          <Bang duLieu={dong ?? []} khoa={(r) => r.id} cot={[
-            { nhan: "Mục", hienThi: (r) => { const phu = phuDong(r); return <span className="text-muc">{r.loai === "goi_the" && !/^mua /i.test(r.ten) ? `Mua ${r.ten}` : r.ten}{phu ? <span className="block text-[12px] text-muc-3">{phu}</span> : null}</span>; } }, { nhan: "SL", hienThi: (r) => r.so_luong, phai: true }, { nhan: "Đơn giá", hienThi: (r) => tienVN(r.don_gia), phai: true },
-            { nhan: "Giảm", hienThi: (r) => (r.giam_gia ? tienVN(r.giam_gia) : ""), phai: true },
-            { nhan: "% giảm", hienThi: (r) => (r.giam_gia && r.don_gia * r.so_luong > 0 ? `${Math.round((r.giam_gia * 10000) / (r.don_gia * r.so_luong)) / 100}%` : ""), phai: true }, { nhan: "Thành tiền", hienThi: (r) => tienVN(r.thanh_tien), phai: true },
-            { nhan: "Người hưởng", hienThi: (r) => VAI.map((v) => { const ds = (chia ?? []).filter((c) => c.dong_id === r.id && c.vai === v.ma); return ds.length ? `${v.ten}: ${ds.map((c) => `${tenNv.get(c.nhan_vien_id)} ${Number(c.ti_le)}%`).join(", ")}` : null; }).filter(Boolean).join(" · ") },
-          ]} />
-          <dl className="ml-auto mt-3 w-full max-w-xs space-y-1 text-[14px]">
-            {Number(h.giam_gia_don) > 0 && <div className="flex justify-between"><dt className="text-muc-3">Giảm giá cả đơn{Number(h.giam_diem) > 0 ? ` (gồm đổi điểm ${tienVN(h.giam_diem)})` : ""}</dt><dd className="tabular-nums">− {tienVN(h.giam_gia_don)}</dd></div>}
-            {Number(h.vat_tien) > 0 && <div className="flex justify-between"><dt className="text-muc-3">VAT {Number(h.vat_pct)}%</dt><dd className="tabular-nums">{tienVN(h.vat_tien)}</dd></div>}
-            {Number(h.phu_phi) > 0 && <div className="flex justify-between"><dt className="text-muc-3">Phụ phí</dt><dd className="tabular-nums">{tienVN(h.phu_phi)}</dd></div>}
-            {Number(h.tip) > 0 && <div className="flex justify-between"><dt className="text-muc-3">Tip</dt><dd className="tabular-nums">{tienVN(h.tip)}</dd></div>}
           </dl>
         </MucTrang>
         <MucTrang noi tieuDe="Sổ thu tiền và công nợ" phai={h.trang_thai === "hoan_thanh" ? <span className="tabular-nums text-muc-2">{coNo ? <>Còn nợ <b className="font-semibold text-canh-bao">{tienVN(h.con_no)}</b></> : "Đã thu đủ"}</span> : undefined}>

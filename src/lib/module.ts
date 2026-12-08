@@ -182,6 +182,7 @@ export const MODULE: Module[] = [
         { ten: "Link / mã QR theo dõi", moTa: "Link đếm lượt bấm và mã QR cho từng chiến dịch.", duongDan: "/marketing/link", trangThai: "san_sang", quyen: ["mkt.xem"] },
       ] },
       { nhan: "Báo cáo", the: [
+        { ten: "Phễu Lead → Doanh thu", moTa: "Mỗi lead đi tới đâu: liên hệ, đặt lịch, đến, mua, thực thu; CPL, ROAS theo nguồn, chiến dịch, người phụ trách; danh sách dữ liệu cần dọn.", duongDan: "/marketing/pheu", trangThai: "san_sang", quyen: ["mkt.xem"] },
         { ten: "Báo cáo marketing", moTa: "Phễu lead → khách đến → thực thu và giá mỗi lead theo nguồn.", duongDan: "/marketing/bao-cao", trangThai: "san_sang", quyen: ["mkt.xem"] },
         { ten: "Hội thoại theo ngày", moTa: "Số tin nhắn mới từ Pancake chia theo dịch vụ, nguồn, giai đoạn và nhân viên.", duongDan: "/marketing/hoi-thoai", trangThai: "san_sang", quyen: ["mkt.xem"] },
       ] },

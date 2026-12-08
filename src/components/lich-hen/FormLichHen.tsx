@@ -125,11 +125,15 @@ export function FormLichHen({ nhan, kieu = "chinh", dichVu, nhanVien, chiNhanh, 
   const gui = () => {
     setLoi("");
     if (!sua && !loaiLich) { setLoi("Chọn loại lịch: tư vấn khách mới, khách liệu trình, dịch vụ lẻ, tái khám hay bảo hành."); return; }
+    // 0381: lịch MỚI phải có nguồn (khách biết AMIA qua đâu) để phễu marketing gắn đúng kênh; sửa lịch cũ không bắt.
+    // Khách cũ quay lại (liệu trình, tái khám, bảo hành) chưa chọn nguồn thì tự ghi "Định kỳ" cho lễ tân đỡ bấm.
+    const nguonGui = nguon || (!sua && ["lieu_trinh", "tai_kham", "bao_hanh"].includes(loaiLich) ? "REPEAT" : "");
+    if (!sua && !nguonGui) { setLoi("Chọn nguồn đặt lịch (khách biết AMIA qua đâu)."); return; }
     // Chị Thuý 21/11/2026: chuyên viên không bắt buộc, chưa chọn vẫn lưu được.
     const fd = new FormData();
     if (sua) fd.set("id", sua.id);
     fd.set("khach_id", khach?.id ?? ""); fd.set("ngay", ngay); fd.set("gio", gio); fd.set("thoi_luong", phut); fd.set("nhan_vien_id", nv); fd.set("chi_nhanh_id", cn);
-    fd.set("phong", phong); fd.set("nguon", nguon); fd.set("ghi_chu", ghiChu); fd.set("loai_lich", loaiLich);
+    fd.set("phong", phong); fd.set("nguon", nguonGui); fd.set("ghi_chu", ghiChu); fd.set("loai_lich", loaiLich);
     if (!sua) fd.set("trang_thai", trangThai);
     if (!sua && kieuLap) { fd.set("kieu_lap", kieuLap); fd.set("lap_khoang", khoang || "1"); fd.set("lap_tong", tongBuoi); }
     dvs.forEach((d) => fd.append("dich_vu_ids", d));
@@ -216,7 +220,7 @@ export function FormLichHen({ nhan, kieu = "chinh", dichVu, nhanVien, chiNhanh, 
               ? <div><label className={NHAN_O}>Phòng / giường</label><Chon trong="Chưa xếp chỗ" ariaLabel="Phòng / giường" giaTri={phong} onDoi={setPhong} luaChon={[{ gia_tri: "", nhan: "Chưa xếp chỗ" }, ...(phong && !choCuaCn.includes(phong) ? [phong] : []).concat(choCuaCn).map((t) => ({ gia_tri: t, nhan: t }))]} /></div>
               : <div><label htmlFor="lh-phong" className={NHAN_O}>Phòng / giường</label><input id="lh-phong" value={phong} onChange={(e) => setPhong(e.target.value)} className={O_NHAP} /></div>}
             {!sua && <div><label className={NHAN_O}>Trạng thái</label><Chon ariaLabel="Trạng thái lúc tạo" giaTri={trangThai} onDoi={setTrangThai} luaChon={LUA_CHON_TRANG_THAI_DAT} /></div>}
-            <div><label className={NHAN_O}>Nguồn đặt lịch</label><Chon trong="Chọn nguồn" ariaLabel="Nguồn đặt lịch" giaTri={nguon} onDoi={setNguon} luaChon={[{ gia_tri: "", nhan: "Không ghi" }, ...dsNguon]} /></div>
+            <div><label className={NHAN_O}>Nguồn đặt lịch {!sua && <span className="text-loi">*</span>}</label><Chon trong="Chọn nguồn" ariaLabel="Nguồn đặt lịch" giaTri={nguon} onDoi={setNguon} luaChon={[{ gia_tri: "", nhan: sua ? "Không ghi" : "Chọn nguồn" }, ...dsNguon]} /></div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>

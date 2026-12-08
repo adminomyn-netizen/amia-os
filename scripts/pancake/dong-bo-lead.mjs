@@ -9,8 +9,8 @@
 import { execFileSync } from "node:child_process";
 import { ketNoi } from "../chuyen-salonhero/lib.mjs";
 
-const PAGE = "125397971450402";
-const NGUON = "Fanpage", CHI_NHANH = "VINH";
+const PAGE = process.env.PANCAKE_PAGE_ID || "125397971450402";
+const NGUON = "Fanpage", CHI_NHANH = process.env.PANCAKE_CHI_NHANH || "VINH";
 const args = process.argv.slice(2);
 const PHUT = Number(args.find((a) => !a.startsWith("--")) ?? 30);
 const GHI = args.includes("--ghi");
@@ -47,6 +47,7 @@ try {
     db.query("select id from public.chi_nhanh where ma = $1 and hoat_dong", [CHI_NHANH]),
   ]);
   if (!ng || !cn) throw new Error("Thiếu nguồn Fanpage hoặc chi nhánh Vinh");
+  const { rows: cds } = await db.query("select id, ma, ten from public.chien_dich where trang_thai not in ('ket_thuc')");
   const dem = { hoiThoai: hts.length, coSdt: 0, taoMoi: 0, khachCu: 0, trungLead: 0, sdtLoi: 0 };
   const daXet = new Set();
   for (const c of hts) {
@@ -59,10 +60,20 @@ try {
     const { rows: [kh] } = await db.query("select ma from public.khach_hang where dien_thoai = $1 limit 1", [sdt]);
     if (kh) { dem.khachCu++; console.log(`  khách cũ ${che(sdt)} (${kh.ma}) — không tạo lead`); continue; }
     const { rows: [mo] } = await db.query("select ma from public.lead where sdt = $1 and ket_qua <> 'lost' and trang_thai_phan_bo not in ('lead_trung','khong_hop_le') limit 1", [sdt]);
-    if (mo) { dem.trungLead++; continue; }
+    const the = (c.tags ?? []).map((t) => t.text).filter(Boolean);
+    const qc = (c.ads ?? [])[0] ?? null; // tin đầu đến từ quảng cáo click-to-message: có ad_id + post_id
+    const adId = qc?.ad_id ? String(qc.ad_id) : (c.ad_ids ?? [])[0] ? String(c.ad_ids[0]) : null;
+    // Thẻ Pancake trùng tên/mã chiến dịch trong AMIA OS → gắn chiến dịch cho lead.
+    const cd = the.length ? cds.find((x) => the.some((t) => t.toLowerCase() === x.ten.toLowerCase() || t.toLowerCase() === x.ma.toLowerCase())) : null;
+    if (mo) {
+      dem.trungLead++;
+      // Lead đã có: bổ sung dấu vết nguồn nếu còn trống (không ghi đè).
+      if (GHI) await db.query(`update public.lead set ma_ngoai = coalesce(ma_ngoai, $2), ad_id = coalesce(ad_id, $3), chien_dich_id = coalesce(chien_dich_id, $4),
+          the_nguon = case when cardinality(the_nguon) = 0 then $5::text[] else the_nguon end where ma = $1`, [mo.ma, String(c.id), adId, cd?.id ?? null, the]).catch((e) => console.error(`  LỖI bổ sung ${mo.ma}: ${e.message}`));
+      continue;
+    }
     const kh0 = (c.customers ?? [])[0] ?? {};
     const ten = String(kh0.name ?? c.from?.name ?? "").trim().slice(0, 120) || `Khách Pancake ${sdt.slice(-4)}`;
-    const the = (c.tags ?? []).map((t) => t.text).filter(Boolean);
     const nhuCau = [
       `Từ Pancake (${c.type === "COMMENT" ? "bình luận" : "tin nhắn"} fanpage)${the.length ? ` · Thẻ: ${the.join(", ")}` : ""}`,
       c.snippet ? `Tin gần nhất: ${String(c.snippet).slice(0, 200)}` : null,
@@ -75,8 +86,10 @@ try {
       await db.query("begin");
       const { rows: [s] } = await db.query("select public.so_tiep_theo('lead') n");
       const ma = `LD${String(s.n).padStart(6, "0")}`;
-      await db.query(`insert into public.lead (ma, ho_ten, sdt, nguon_id, chi_nhanh_id, nhu_cau, thoi_diem_phat_sinh) values ($1,$2,$3,$4,$5,$6,$7)`,
-        [ma, ten, sdt, ng.id, cn.id, nhuCau.slice(0, 1000), c.inserted_at ? new Date(c.inserted_at + "Z") : new Date()]);
+      await db.query(`insert into public.lead (ma, ho_ten, sdt, nguon_id, chi_nhanh_id, nhu_cau, thoi_diem_phat_sinh, ma_ngoai, the_nguon, ad_id, chien_dich_id, utm_source, utm_medium, utm_content)
+        values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'facebook',$12,$13)`,
+        [ma, ten, sdt, ng.id, cn.id, nhuCau.slice(0, 1000), c.inserted_at ? new Date(c.inserted_at + "Z") : new Date(),
+         String(c.id), the, adId, cd?.id ?? null, adId ? "paid" : c.type === "COMMENT" ? "comment" : "organic", qc?.post_id ?? c.post_id ?? null]);
       await db.query("commit");
     } catch (e) {
       await db.query("rollback").catch(() => {});

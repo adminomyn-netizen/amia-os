@@ -11,7 +11,8 @@ import { TuLamMoi } from "@/components/hop-thu/TuLamMoi";
 
 const PANCAKE_PAGE = "125397971450402";
 const linkPancake = (ma: string) => `https://pancake.vn/${PANCAKE_PAGE}?c_id=${encodeURIComponent(ma)}`;
-import { danhDauDaDoc, traLoiKhach } from "./actions";
+import { NutNhanh } from "@/components/lich-hen/NutNhanh";
+import { danhDauDaDoc, taoLeadTuHoiThoai, traLoiKhach } from "./actions";
 
 const BUOC = ["Nối Zalo OA hoặc Messenger ở Cài đặt, Zalo OA và SMS.", "Khách nhắn vào trang, tin hiện ở danh sách bên trái.", "Bấm vào một hội thoại để xem và trả lời."];
 const TT_TIN = { da_nhan: "", cho_gui: "Chờ gửi", da_gui: "Đã gửi", loi: "Gửi lỗi" } as const;
@@ -28,6 +29,11 @@ export default async function TrangHopThu({ searchParams }: { searchParams: Prom
   const [{ data: hts }, { data: kn }] = await Promise.all([q, db.from("ket_noi_ben_thu_ba").select("kenh, trang_thai").in("kenh", ["zalo_oa", "messenger"])]);
   const ds = hts ?? [], daNoi = new Set((kn ?? []).filter((k) => k.trang_thai === "da_noi").map((k) => k.kenh));
   const dang = ds.find((h) => h.id === chon) ?? null;
+  // Hội thoại đã nối lead / khách (trigger 0381): hiện nhãn ở danh sách, link ở đầu hội thoại.
+  const idsLead = [...new Set(ds.map((h) => h.lead_id).filter((x): x is string => !!x))];
+  const { data: leads } = idsLead.length ? await db.from("lead").select("id, ma").in("id", idsLead) : { data: [] as { id: string; ma: string }[] };
+  const maLead = new Map((leads ?? []).map((l) => [l.id, l.ma]));
+  const taoLeadDuoc = coQuyen(nd, "lead.xu_ly") && nd.vaiTro !== "chi_xem";
 
   if (ds.length === 0) {
     return (
@@ -61,7 +67,10 @@ export default async function TrangHopThu({ searchParams }: { searchParams: Prom
                 <Link href={`/marketing/hop-thu?c=${h.id}`} aria-current={h.id === dang?.id ? "page" : undefined} className={`block px-2 py-3 hover:bg-giay-tram ${h.id === dang?.id ? "bg-nhan-nhat" : ""}`}>
                   <div className="flex items-center justify-between gap-2"><span className="truncate text-[14px] font-medium text-muc">{h.ten_khach ?? "Khách chưa rõ tên"}</span>{h.chua_doc > 0 && <NhanTrangThai kieu="cho">{h.chua_doc} mới</NhanTrangThai>}</div>
                   <div className="mt-0.5 truncate text-[13px] text-muc-3">{h.tin_cuoi ?? "Chưa có tin"}</div>
-                  <div className="mt-0.5 text-[12px] text-muc-3">{tenKenh(h.kenh)}{h.tin_cuoi_luc ? ` · ${ngayGioVN(h.tin_cuoi_luc)}` : ""}</div>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muc-3">{tenKenh(h.kenh)}{h.tin_cuoi_luc ? ` · ${ngayGioVN(h.tin_cuoi_luc)}` : ""}
+                    {h.lead_id ? <span className="rounded-tag bg-nhan-nhat px-1.5 py-0.5 text-[11px] font-medium text-nhan-dam">Lead {maLead.get(h.lead_id) ?? ""}</span>
+                      : h.khach_id ? <span className="rounded-tag bg-giay-tram px-1.5 py-0.5 text-[11px] font-medium text-muc-2">Khách</span>
+                      : h.sdt ? <span className="rounded-tag bg-canh-bao-nen px-1.5 py-0.5 text-[11px] font-medium text-canh-bao">Có SĐT, chưa lead</span> : null}</div>
                 </Link>
               </li>
             ))}
@@ -74,6 +83,11 @@ export default async function TrangHopThu({ searchParams }: { searchParams: Prom
                 <div className="min-w-0"><Link href="/marketing/hop-thu" className="text-[13px] text-muc-3 hover:text-muc lg:hidden">← Danh sách</Link>
                   <div className="truncate text-[16px] font-medium text-muc">{dang.ten_khach ?? "Khách chưa rõ tên"}</div>
                   <div className="text-[12.5px] text-muc-3">{tenKenh(dang.kenh)}{dang.nguon === "pancake" ? " · qua Pancake" : daNoi.has(dang.kenh) ? "" : " · kênh chưa nối"}{dang.sdt ? ` · ${dang.sdt}` : ""}</div></div>
+                <div className="flex shrink-0 flex-wrap items-center justify-end gap-3 text-[13px]">
+                  {dang.lead_id && <Link href={`/marketing/lead/${dang.lead_id}`} className="rounded-tag bg-nhan-nhat px-2 py-0.5 font-medium text-nhan-dam hover:underline">Lead {maLead.get(dang.lead_id) ?? ""}</Link>}
+                  {dang.khach_id && (coQuyen(nd, "khach.xem") ? <Link href={`/khach-hang/${dang.khach_id}`} className="rounded-tag bg-giay-tram px-2 py-0.5 font-medium text-muc-2 hover:underline">Khách</Link> : <span className="rounded-tag bg-giay-tram px-2 py-0.5 font-medium text-muc-2">Khách</span>)}
+                  {dang.sdt && !dang.lead_id && !dang.khach_id && taoLeadDuoc && <NutNhanh chinh nhan="Tạo lead" action={taoLeadTuHoiThoai} du={{ hoi_thoai_id: dang.id }} />}
+                </div>
               </div>
               <ul className="mb-3 max-h-[52vh] flex-1 space-y-2 overflow-y-auto">
                 {tin.map((t) => (

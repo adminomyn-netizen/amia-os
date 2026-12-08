@@ -84,6 +84,8 @@ export async function luuLichHen(fd: FormData): Promise<KQ> {
   // Lễ tân 24/11/2026: không bắt buộc chọn dịch vụ khi đặt lịch (đã có ô Ghi chú); lịch không dịch vụ vẫn lưu bình thường.
   if (phut < 5 || (phut > 600 && !khoa.gio)) return { loi: "Thời lượng phải từ 5 đến 600 phút." };
   if (!id && !loaiLich) return { loi: "Chọn loại lịch (tư vấn khách mới, khách liệu trình…)." };
+  // 0381: lịch MỚI bắt buộc nguồn để phễu marketing gắn đúng kênh; sửa lịch cũ không bắt.
+  if (!id && !chuoi(fd, "nguon")) return { loi: "Chọn nguồn đặt lịch (khách biết AMIA qua đâu)." };
   // Lịch lặp (chỉ khi đặt mới, giống SalonHero): kiểu DAILY/WEEKLY/MONTHLY, mỗi N ngày/tuần/tháng, tổng số buổi.
   const kieuLap = id ? "" : chuoi(fd, "kieu_lap");
   if (kieuLap && !laKieuLap(kieuLap)) return { loi: "Kiểu lặp không hợp lệ." };

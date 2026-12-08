@@ -83,6 +83,17 @@ export async function datLichOnline(_: KQGui | undefined, fd: FormData): Promise
   });
   if (error || !data) return { loi: thongBaoLoi(error) || "Có lỗi xảy ra, không thể đặt được lịch" };
   const kq = data as { lich_id: string; ma: string };
+  // Đến từ link theo dõi: gắn chiến dịch/nguồn của link vào lịch và lead (lead do trigger tự tạo/gắn). Hỏng thì bỏ qua, lịch đã đặt.
+  const maLink = chuoi("l");
+  if (/^[a-z0-9-]{3,40}$/.test(maLink)) {
+    try {
+      const { data: lk } = await db.from("link_theo_doi").select("id, chien_dich_id, nguon_id").eq("ma", maLink).maybeSingle();
+      if (lk) {
+        const { data: lh } = await db.from("lich_hen").update({ ...(lk.chien_dich_id ? { chien_dich_id: lk.chien_dich_id } : {}), ...(lk.nguon_id ? { nguon_lead_id: lk.nguon_id } : {}) }).eq("id", kq.lich_id).select("lead_id").maybeSingle();
+        if (lh?.lead_id) await db.from("lead").update({ link_id: lk.id, utm_source: "link", utm_campaign: maLink, ...(lk.chien_dich_id ? { chien_dich_id: lk.chien_dich_id } : {}) }).eq("id", lh.lead_id).is("link_id", null);
+      }
+    } catch { /* không chặn khách */ }
+  }
   const [{ data: c }, { data: n }] = await Promise.all([
     db.from("chi_nhanh").select("ten, dia_chi").eq("id", cn).maybeSingle(),
     web.chonKtv && nv ? db.from("nhan_vien").select("ho_ten, email").eq("id", nv).maybeSingle() : Promise.resolve({ data: null }),

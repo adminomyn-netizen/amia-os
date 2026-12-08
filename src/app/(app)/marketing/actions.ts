@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { kiemQuyen, KHONG_DU_QUYEN } from "@/lib/auth";
 import { coQuyen } from "@/lib/quyen";
 import { sb, thongBaoLoi } from "@/lib/db";
@@ -138,6 +139,23 @@ export async function chuyenLeadThanhKhach(fd: FormData): Promise<KQ> {
   revalidatePath("/khach-hang");
   lamMoi();
   return { ok: true };
+}
+
+/** Nút "Đặt lịch" ở lead chưa có hồ sơ khách: tạo/gắn khách (như chuyenLeadThanhKhach) rồi mở hộp đặt lịch của khách đó.
+ *  Lịch tạo cho khách này tự gắn vào lead bằng trigger 0381, không cần gửi mã lead. */
+export async function datLichChoLead(fd: FormData): Promise<KQ> {
+  const nd = await kiemQuyen("lead.xu_ly");
+  if (!nd || !coQuyen(nd, "lich.sua")) return { loi: KHONG_DU_QUYEN };
+  const id = chuoi(fd, "id");
+  const dau = await layLeadChoXuLy(id, nd);
+  if (!dau) return { loi: "Chỉ người phụ trách (hoặc người duyệt) đặt lịch cho lead này." };
+  if (!dau.khach_id) {
+    const kq = await chuyenLeadThanhKhach(fd);
+    if (kq.loi) return kq;
+  }
+  const { data: lead } = await sb().from("lead").select("khach_id, chi_nhanh_id").eq("id", id).maybeSingle();
+  if (!lead?.khach_id) return { loi: "Chưa gắn được hồ sơ khách cho lead này." };
+  redirect(`/lich-hen?khach=${lead.khach_id}&cn=${lead.chi_nhanh_id}`);
 }
 
 // ─── Chiến dịch, quảng cáo ──────────────────────────────────────────────────

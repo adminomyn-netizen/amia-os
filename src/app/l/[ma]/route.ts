@@ -9,5 +9,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ ma: stri
   const { data } = await sb().rpc("ghi_click_link", { p_ma: ma });
   const den = typeof data === "string" ? data : null;
   if (!den || !/^(https?:\/\/|\/(?!\/))/.test(den)) return NextResponse.redirect(new URL("/", goc));
-  return NextResponse.redirect(/^https?:/.test(den) ? den : new URL(den, goc), 302);
+  const dich = /^https?:/.test(den) ? new URL(den) : new URL(den, goc);
+  // Link trỏ về trang đặt lịch: mang mã link theo để lịch + lead gắn đúng chiến dịch/nguồn của link (chị Lâm 08/12/2026).
+  if (dich.host === goc.host && dich.pathname.startsWith("/dat-lich") && !dich.searchParams.has("l")) dich.searchParams.set("l", ma);
+  return NextResponse.redirect(dich, 302);
 }

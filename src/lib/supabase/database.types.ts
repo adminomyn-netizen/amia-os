@@ -901,6 +901,7 @@ export type Database = {
       }
       hop_thu_hoi_thoai: {
         Row: {
+          lead_id: string | null
           nguon: string | null
           sdt: string | null
           chi_nhanh_id: string | null
@@ -915,6 +916,7 @@ export type Database = {
           tin_cuoi_luc: string | null
         }
         Insert: {
+          lead_id?: string | null
           nguon?: string | null
           sdt?: string | null
           chi_nhanh_id?: string | null
@@ -929,6 +931,7 @@ export type Database = {
           tin_cuoi_luc?: string | null
         }
         Update: {
+          lead_id?: string | null
           nguon?: string | null
           sdt?: string | null
           chi_nhanh_id?: string | null
@@ -5749,6 +5752,8 @@ export type Database = {
       }
       hoa_don: {
         Row: {
+          lead_id: string | null
+          chien_dich_id: string | null
           chi_nhanh_id: string
           chot_luc: string | null
           con_no: number
@@ -5801,6 +5806,8 @@ export type Database = {
           vat_tien: number
         }
         Insert: {
+          lead_id?: string | null
+          chien_dich_id?: string | null
           chi_nhanh_id: string
           chot_luc?: string | null
           con_no?: number
@@ -5852,6 +5859,8 @@ export type Database = {
           vat_tien?: number
         }
         Update: {
+          lead_id?: string | null
+          chien_dich_id?: string | null
           chi_nhanh_id?: string
           chot_luc?: string | null
           con_no?: number
@@ -7866,6 +7875,9 @@ export type Database = {
       }
       khach_hang: {
         Row: {
+          nguon_lead_id: string | null
+          lead_dau_id: string | null
+          chien_dich_dau_id: string | null
           doi_tac_id: string | null
           an_sh_xoa: boolean
           anh_dai_dien_url: string | null
@@ -7920,6 +7932,9 @@ export type Database = {
           zalo: string | null
         }
         Insert: {
+          nguon_lead_id?: string | null
+          lead_dau_id?: string | null
+          chien_dich_dau_id?: string | null
           doi_tac_id?: string | null
           an_sh_xoa?: boolean
           anh_dai_dien_url?: string | null
@@ -7974,6 +7989,9 @@ export type Database = {
           zalo?: string | null
         }
         Update: {
+          nguon_lead_id?: string | null
+          lead_dau_id?: string | null
+          chien_dich_dau_id?: string | null
           doi_tac_id?: string | null
           an_sh_xoa?: boolean
           anh_dai_dien_url?: string | null
@@ -8836,6 +8854,15 @@ export type Database = {
       }
       lead: {
         Row: {
+          lien_he_dau_luc: string | null
+          so_lan_lien_he: number
+          ma_ngoai: string | null
+          the_nguon: string[]
+          ad_id: string | null
+          utm_source: string | null
+          utm_medium: string | null
+          utm_campaign: string | null
+          utm_content: string | null
           cap_nhat_luc: string
           chi_nhanh_id: string
           chien_dich_id: string | null
@@ -8867,6 +8894,15 @@ export type Database = {
           trang_thai_phan_bo: string
         }
         Insert: {
+          lien_he_dau_luc?: string | null
+          so_lan_lien_he?: number
+          ma_ngoai?: string | null
+          the_nguon?: string[]
+          ad_id?: string | null
+          utm_source?: string | null
+          utm_medium?: string | null
+          utm_campaign?: string | null
+          utm_content?: string | null
           cap_nhat_luc?: string
           chi_nhanh_id: string
           chien_dich_id?: string | null
@@ -8898,6 +8934,15 @@ export type Database = {
           trang_thai_phan_bo?: string
         }
         Update: {
+          lien_he_dau_luc?: string | null
+          so_lan_lien_he?: number
+          ma_ngoai?: string | null
+          the_nguon?: string[]
+          ad_id?: string | null
+          utm_source?: string | null
+          utm_medium?: string | null
+          utm_campaign?: string | null
+          utm_content?: string | null
           cap_nhat_luc?: string
           chi_nhanh_id?: string
           chien_dich_id?: string | null
@@ -9323,6 +9368,9 @@ export type Database = {
       }
       lich_hen: {
         Row: {
+          lead_id: string | null
+          nguon_lead_id: string | null
+          chien_dich_id: string | null
           doi_tac_id: string | null
           bat_dau: string
           bat_dau_lam_luc: string | null
@@ -9363,6 +9411,9 @@ export type Database = {
           xac_nhan_luc: string | null
         }
         Insert: {
+          lead_id?: string | null
+          nguon_lead_id?: string | null
+          chien_dich_id?: string | null
           doi_tac_id?: string | null
           bat_dau: string
           bat_dau_lam_luc?: string | null
@@ -9403,6 +9454,9 @@ export type Database = {
           xac_nhan_luc?: string | null
         }
         Update: {
+          lead_id?: string | null
+          nguon_lead_id?: string | null
+          chien_dich_id?: string | null
           doi_tac_id?: string | null
           bat_dau?: string
           bat_dau_lam_luc?: string | null
@@ -10118,6 +10172,7 @@ export type Database = {
       }
       nguon_lead: {
         Row: {
+          ma_lich: string[]
           hoat_dong: boolean
           id: string
           loai: string
@@ -10127,6 +10182,7 @@ export type Database = {
           thu_tu: number
         }
         Insert: {
+          ma_lich?: string[]
           hoat_dong?: boolean
           id?: string
           loai?: string
@@ -10136,6 +10192,7 @@ export type Database = {
           thu_tu?: number
         }
         Update: {
+          ma_lich?: string[]
           hoat_dong?: boolean
           id?: string
           loai?: string
@@ -14248,6 +14305,31 @@ export type Database = {
       }
     }
     Functions: {
+      bc_pheu_lead: {
+        Args: { p_cn?: string; p_den: string; p_tu: string }
+        Returns: {
+          chi_nhanh_id: string
+          chien_dich_id: string | null
+          da_den: boolean
+          da_lien_he: boolean
+          da_mua: boolean
+          dat_lich: boolean
+          doanh_thu: number
+          giai_doan: string
+          ket_qua: string
+          la_khach_cu: boolean
+          lead_id: string
+          nguon_id: string
+          owner_id: string | null
+          phat_sinh: string
+          phut_phan_hoi: number | null
+          so_lan_lien_he: number
+        }[]
+      }
+      ds_ngoai_le_mkt: {
+        Args: { p_cn?: string; p_ngay?: number }
+        Returns: Json
+      }
       ctv_che_ten: { Args: { p: string }; Returns: string }
       ctv_che_sdt: { Args: { p: string }; Returns: string }
       ctv_ma_tao: {

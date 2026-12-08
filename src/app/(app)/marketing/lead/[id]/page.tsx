@@ -14,7 +14,8 @@ import { NutHop, type Truong } from "@/components/ui/BieuMau";
 import { NutNhanh } from "@/components/lich-hen/NutNhanh";
 import { ChonGiaiDoan } from "@/components/lead/DoiGiaiDoan";
 import { TaiTepLead } from "@/components/lead/TepLead";
-import { chuyenLeadThanhKhach, danhDauLead, ghiLienHe, giaoLead, nhanLead } from "../../actions";
+import { chuyenLeadThanhKhach, danhDauLead, datLichChoLead, ghiLienHe, giaoLead, nhanLead } from "../../actions";
+import { NHAN_TRANG_THAI_LICH } from "@/lib/khach";
 import { dongNhac, dongTacVu, doiNhanTep, ganKhachLead, ghiHoatDong, goHoTro, suaThongTinLead, taoNhac, taoTacVu, themHoTro, xoaTepLead } from "../actions";
 
 const TAB = [{ ma: "thong-tin", ten: "Thông tin" }, { ma: "hoat-dong", ten: "Hoạt động" }, { ma: "tac-vu", ten: "Tác vụ" }, { ma: "nhac", ten: "Nhắc việc" }, { ma: "tep", ten: "Tệp" }];
@@ -65,9 +66,12 @@ export default async function TrangLeadChiTiet({ params, searchParams }: { param
 
   let noiDung: React.ReactNode = null;
   if (tab === "thong-tin") {
-    const [{ data: nguon }, { data: dt }, { data: cn }, { data: kh }] = await Promise.all([
+    const [{ data: nguon }, { data: dt }, { data: cn }, { data: kh }, { data: cdLead }, { data: lichLead }, { data: hdLead }] = await Promise.all([
       db.from("nguon_lead").select("id, ten, hoat_dong").order("thu_tu"), db.from("doi_tac_gt").select("id, ten, hoat_dong").order("ten"), db.from("chi_nhanh").select("id, ten"),
       lead.khach_id ? db.from("khach_hang").select("id, ma, ho_ten, dien_thoai").eq("id", lead.khach_id).maybeSingle() : db.from("khach_hang").select("id, ma, ho_ten, dien_thoai").eq("dien_thoai", lead.sdt).maybeSingle(),
+      lead.chien_dich_id ? db.from("chien_dich").select("id, ten").eq("id", lead.chien_dich_id).maybeSingle() : Promise.resolve({ data: null }),
+      db.from("lich_hen").select("id, bat_dau, trang_thai, chi_nhanh_id").eq("lead_id", id).order("bat_dau", { ascending: false }).limit(50),
+      db.from("hoa_don").select("id, ma, ngay_hd, tong_phai_thu, da_thu, trang_thai").eq("lead_id", id).order("ngay_hd", { ascending: false }).limit(50),
     ]);
     let tk: { den: number; gan: string | null; huy: number; no: number } | null = null;
     if (kh && coQuyen(nd, "khach.xem")) {
@@ -87,8 +91,59 @@ export default async function TrangLeadChiTiet({ params, searchParams }: { param
       { ten: "doi_tac_id", nhan: "Người giới thiệu", loai: "chon", luaChon: [{ gia_tri: "", nhan: "Không có" }, ...(dt ?? []).filter((n) => n.hoat_dong || n.id === lead.doi_tac_id).map((n) => ({ gia_tri: n.id, nhan: n.ten }))] },
       { ten: "dich_vu_quan_tam", nhan: "Dịch vụ quan tâm", loai: "chu" }, { ten: "nhu_cau", nhan: "Nhu cầu / ghi chú", loai: "nhieu_dong", rong: true },
     ];
+    // Hành trình (0381): nguồn → liên hệ đầu → lịch hẹn → hoá đơn, đều gắn lead bằng trigger.
+    const phutPhanHoi = lead.lien_he_dau_luc ? Math.max(0, Math.round((new Date(lead.lien_he_dau_luc).getTime() - new Date(lead.thoi_diem_phat_sinh).getTime()) / 60000)) : null;
+    const hdXong = (hdLead ?? []).filter((h) => h.trang_thai === "hoan_thanh");
+    const tongDaThu = hdXong.reduce((s, h) => s + Number(h.da_thu), 0), tongPhaiThu = hdXong.reduce((s, h) => s + Number(h.tong_phai_thu), 0);
+    const utm = [lead.utm_source, lead.utm_medium, lead.utm_campaign, lead.utm_content].filter(Boolean).join(" / ");
+    const tenCn = (x: string | null) => (cn ?? []).find((c) => c.id === x)?.ten ?? "";
     noiDung = (
       <>
+        <The tieuDe="Hành trình">
+          <dl className={O_THONG_TIN}>
+            <Dong nhan="Nguồn">{tenNguon ?? <span className="text-muc-3">Chưa có</span>}</Dong>
+            <Dong nhan="Chiến dịch">{cdLead?.ten ?? <span className="text-muc-3">Chưa gắn</span>}</Dong>
+            {lead.the_nguon.length > 0 && <Dong nhan="Thẻ">{lead.the_nguon.join(", ")}</Dong>}
+            {lead.ad_id && <Dong nhan="Mã quảng cáo (ad_id)">{lead.ad_id}</Dong>}
+            {utm && <Dong nhan="UTM (source / medium / campaign / content)">{utm}</Dong>}
+            <Dong nhan="Phản hồi đầu">{phutPhanHoi == null ? <span className="text-canh-bao">Chưa liên hệ</span> : <>{phutPhanHoi < 60 ? `${phutPhanHoi} phút` : `${Math.floor(phutPhanHoi / 60)} giờ ${phutPhanHoi % 60} phút`} sau khi lead vào <span className="text-muc-3">({ngayGioVN(lead.lien_he_dau_luc)})</span></>}</Dong>
+            <Dong nhan="Số lần liên hệ">{lead.so_lan_lien_he}</Dong>
+          </dl>
+          <div className="mt-4 grid gap-5 lg:grid-cols-2">
+            <div className="min-w-0">
+              <h3 className="mb-1.5 text-[13px] font-medium text-muc-2">Lịch hẹn ({(lichLead ?? []).length})</h3>
+              {(lichLead ?? []).length === 0 ? <p className="text-[13.5px] text-muc-3">Chưa có lịch hẹn gắn lead này.</p> : (
+                <ul className="divide-y divide-vien text-[14px]">
+                  {(lichLead ?? []).map((l) => {
+                    const ngay = new Date(l.bat_dau).toLocaleDateString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" });
+                    return (
+                      <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
+                        {coQuyen(nd, "lich.xem") ? <Link href={`/lich-hen?ngay=${ngay}&cn=${l.chi_nhanh_id}&lich=${l.id}`} className="font-medium text-nhan-dam hover:underline">{ngayGioVN(l.bat_dau)}</Link> : <span>{ngayGioVN(l.bat_dau)}</span>}
+                        <span className="text-[13px] text-muc-2">{NHAN_TRANG_THAI_LICH[l.trang_thai] ?? l.trang_thai} · {tenCn(l.chi_nhanh_id)}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+            <div className="min-w-0">
+              <h3 className="mb-1.5 text-[13px] font-medium text-muc-2">Hoá đơn ({(hdLead ?? []).length})</h3>
+              {(hdLead ?? []).length === 0 ? <p className="text-[13.5px] text-muc-3">Chưa có hoá đơn gắn lead này.</p> : (
+                <>
+                  <ul className="divide-y divide-vien text-[14px]">
+                    {(hdLead ?? []).map((h) => (
+                      <li key={h.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
+                        <span>{coQuyen(nd, "ban.xem") ? <Link href={`/hoa-don/${h.id}`} className="font-medium text-nhan-dam hover:underline">{h.ma}</Link> : h.ma} <span className="text-[13px] text-muc-3">· {ngayVN(h.ngay_hd)}{h.trang_thai === "huy" ? " · đã huỷ" : h.trang_thai !== "hoan_thanh" ? " · chưa hoàn thành" : ""}</span></span>
+                        <span className="text-[13px] tabular-nums text-muc-2">{tienVN(h.tong_phai_thu)} · đã thu {tienVN(h.da_thu)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-2 text-[13.5px] text-muc">Tổng doanh thu (hoá đơn hoàn thành): <b className="tabular-nums">{tienVN(tongPhaiThu)}</b> · đã thu <b className="tabular-nums">{tienVN(tongDaThu)}</b></p>
+                </>
+              )}
+            </div>
+          </div>
+        </The>
         <The tieuDe="Thông tin lead" hanhDong={sua && <NutHop kieu="chu" nhan="Sửa thông tin" tieuDe="Sửa thông tin lead" truong={truongSua} action={suaThongTinLead} an={{ id }} rong
           giaTri={{ ho_ten: lead.ho_ten, sdt: lead.sdt, email: lead.email ?? "", gia_tri_du_kien: Number(lead.gia_tri_du_kien), nguon_id: lead.nguon_id, doi_tac_id: lead.doi_tac_id ?? "", dich_vu_quan_tam: lead.dich_vu_quan_tam ?? "", nhu_cau: lead.nhu_cau ?? "" }} />}>
           <dl className={O_THONG_TIN}>
@@ -254,12 +309,16 @@ export default async function TrangLeadChiTiet({ params, searchParams }: { param
   }
 
   const muc = TAB.map((t) => ({ ...t, ten: t.ma === "tac-vu" && soTacVu ? `${t.ten} (${soTacVu})` : t.ma === "nhac" && soNhac ? `${t.ten} (${soNhac})` : t.ma === "tep" && soTep ? `${t.ten} (${soTep})` : t.ten }));
+  const datLichDuoc = ghi && coQuyen(nd, "lich.sua") && (!!lead.khach_id || (sua && coQuyen(nd, "khach.sua")));
   const tre = quaSla(lead.giai_doan_luc, gd?.sla_phut ?? null, lead.ket_qua);
   return (
     <div>
       <TieuDeNoi quayLai={{ href: "/marketing/lead", nhan: "Hộp Lead" }} tieuDe={lead.ho_ten}
         phu={<>{lead.ma} · {lead.sdt} · {capNhatTruoc(lead.cap_nhat_luc)}{gd && <> · <span style={{ color: gd.mau }} className="font-medium">{gd.ten}</span></>}{tre && <span className="font-medium text-canh-bao"> · Quá SLA cột</span>}</>}>
         {ghi && !lead.owner_id && mo && <NutHop nhan="Nhận lead" tieuDe="Nhận lead" xacNhan={`Nhận lead ${lead.ma} về mình?`} action={nhanLead} an={{ id }} nhanLuu="Nhận" />}
+        {datLichDuoc && (lead.khach_id
+          ? <Link href={`/lich-hen?khach=${lead.khach_id}&cn=${lead.chi_nhanh_id}`} className="nut-vang inline-flex h-10 items-center rounded-nho px-4 text-[14px]">Đặt lịch</Link>
+          : <NutHop kieu="phu" nhan="Đặt lịch" tieuDe="Đặt lịch cho lead" xacNhan={`Lead ${lead.ma} chưa có hồ sơ khách. Tạo hồ sơ khách từ lead (hoặc gắn khách cùng số điện thoại) rồi mở hộp đặt lịch?`} action={datLichChoLead} an={{ id }} nhanLuu="Tạo khách và đặt lịch" />)}
         {sua && mo && <NutHop kieu="phu" nhan="Ghi liên hệ" tieuDe={`Liên hệ ${lead.ho_ten}`} truong={truongLH} action={ghiLienHe} an={{ id }} giaTri={{ kenh: "goi", ket_qua: "da_lien_he" }} />}
         {duyet && ghi && mo && <NutHop kieu="phu" nhan="Giao người khác" tieuDe="Giao lead" truong={[{ ten: "owner_id", nhan: "Người phụ trách", loai: "chon", batBuoc: true, luaChon: nvDangLam }]} action={giaoLead} an={{ id }} giaTri={{ owner_id: lead.owner_id ?? "" }} />}
         {sua && mo && <NutHop kieu="chu" nguy nhan="Trùng/không hợp lệ" tieuDe="Đánh dấu lead" truong={[{ ten: "loai", nhan: "Loại", loai: "chon", batBuoc: true, luaChon: [{ gia_tri: "lead_trung", nhan: "Lead trùng" }, { gia_tri: "khong_hop_le", nhan: "Không hợp lệ" }] }, { ten: "ly_do", nhan: "Lý do", loai: "chu", batBuoc: true, rong: true }]} action={danhDauLead} an={{ id }} giaTri={{ loai: "lead_trung" }} />}

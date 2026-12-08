@@ -34,7 +34,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
 
 /** TRANG CÔNG KHAI (không đăng nhập) y SalonHero amia.salonhero.vn/dat-lich: chỉ hiện tên/địa chỉ chi nhánh, giờ mở cửa, dịch vụ (khi cài đặt bật), tên người làm (khi bật "Cho phép chọn stylist"). Không có dữ liệu khách.
  *  Kèm dữ liệu có cấu trúc (MedicalClinic + FAQPage + danh mục dịch vụ) để Google và trợ lý AI đọc đúng tên, địa chỉ, giờ mở cửa, cách đặt lịch. */
-export default async function TrangDatLich({ searchParams }: { searchParams: Promise<{ lang?: string; ref?: string }> }) {
+export default async function TrangDatLich({ searchParams }: { searchParams: Promise<{ lang?: string; ref?: string; l?: string }> }) {
   const db = sb();
   const web = await layWebDatLich(db);
   const sp = await searchParams;
@@ -107,7 +107,7 @@ export default async function TrangDatLich({ searchParams }: { searchParams: Pro
         nn={nn} mo={mo} sdt={sdt} tenCuaHang={tenCuaHang} anhBia={anhBlogUrl(web.anhBia)} giayPhep={GIAY_PHEP} hoiDap={hoiDap}
         chiNhanh={chiNhanh} dichVu={web.hienDvSp ? dichVu : []} nhanVien={nhanVien}
         homNay={homNay} soNgay={soNgay} khungPhut={web.khungPhut} hienBuoi={web.hienBuoi} doiTuong={web.doiTuong}
-        phutMacDinh={thoiLuongMacDinh(web)} gioiThieu={gioiThieu}
+        phutMacDinh={thoiLuongMacDinh(web)} gioiThieu={gioiThieu} maLink={typeof sp.l === "string" && /^[a-z0-9-]{3,40}$/.test(sp.l) ? sp.l : null}
       />
     </div>
   );

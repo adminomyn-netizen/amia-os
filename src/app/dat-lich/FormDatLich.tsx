@@ -24,6 +24,8 @@ type Props = {
   giayPhep?: string; hoiDap?: [string, string][];
   /** Link giới thiệu (?ref=SĐT): REF gửi kèm khi đặt + tên hiển thị của người giới thiệu (đã tra ở máy chủ). */
   gioiThieu?: { ref: string; ten: string } | null;
+  /** Mã link theo dõi (/l/<mã>) khách bấm vào trước khi tới trang này. */
+  maLink?: string | null;
 };
 
 const congNgay = (d: string, n: number) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
@@ -370,6 +372,7 @@ export function FormDatLich(p: Props) {
         <input type="hidden" name="so_khach" value={khach} />
         <input type="hidden" name="gioi_tinh" value={gt} />
         {p.gioiThieu && <input type="hidden" name="ref" value={p.gioiThieu.ref} />}
+        {p.maLink && <input type="hidden" name="l" value={p.maLink} />}
         {/* Ô bẫy cho bot: người thật không thấy, không tới được bằng bàn phím */}
         <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden"><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
 

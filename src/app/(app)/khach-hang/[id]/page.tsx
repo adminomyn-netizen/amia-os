@@ -147,6 +147,7 @@ export default async function HoSoKhach({ params, searchParams }: { params: Prom
   const hdTheoId = new Map((hdKh ?? []).map((h) => [h.id, h]));
   const dongMua = ((dongMua0 ?? []) as DongMua[]).map((d) => ({ ...d, hd: hdTheoId.get(d.hoa_don_id) })).filter((d) => d.hd)
     .sort((a, b) => String(b.hd!.ngay_hd).localeCompare(String(a.hd!.ngay_hd)) || a.id.localeCompare(b.id));
+  const xemTienMua = coQuyen(nd, "ban.xem");
   const LOAI_MUA: Record<string, string> = { dich_vu: "Dịch vụ lẻ", goi_the: "Gói / thẻ", san_pham: "Sản phẩm" };
   const { data: lichDv } = (lichSap ?? []).length ? await db.from("lich_hen_dich_vu").select("lich_id, dich_vu_id").in("lich_id", (lichSap ?? []).map((l) => l.id)) : { data: [] as { lich_id: string; dich_vu_id: string }[] };
   const tenDvLich = new Map((dv ?? []).map((d) => [d.id, d.ten]));
@@ -220,8 +221,9 @@ export default async function HoSoKhach({ params, searchParams }: { params: Prom
             { nhan: "Ngày", chinh: true, hienThi: (r) => <span className="tabular-nums">{ngayVN(r.hd!.ngay_hd)}</span> },
             { nhan: "Dịch vụ / gói / sản phẩm", hienThi: (r) => <span className="[overflow-wrap:anywhere]">{r.ten}{r.so_luong > 1 ? ` ×${soVN(r.so_luong)}` : ""}</span> },
             { nhan: "Loại", hienThi: (r) => LOAI_MUA[r.loai] ?? r.loai },
-            { nhan: "Số tiền", hienThi: (r) => (Number(r.thanh_tien ?? 0) > 0 ? tienVN(r.thanh_tien) : <span className="text-muc-3">0đ (tặng / kèm gói)</span>), phai: true },
-            { nhan: "Hoá đơn", hienThi: (r) => <span className="tabular-nums text-[13px]">{r.hd!.sh_ma ?? r.hd!.ma}{Number(r.hd!.giam_gia_don ?? 0) > 0 ? <span className="block text-[12px] text-muc-3">Giảm cả đơn {tienVN(r.hd!.giam_gia_don)}</span> : null}</span> },
+            // Chị Lâm 8/12/2026: ẩn số tiền với KTV, chỉ người có quyền xem hoá đơn (ban.xem) mới thấy tiền.
+            ...(xemTienMua ? [{ nhan: "Số tiền", hienThi: (r: (typeof dongMua)[number]) => (Number(r.thanh_tien ?? 0) > 0 ? tienVN(r.thanh_tien) : <span className="text-muc-3">0đ (tặng / kèm gói)</span>), phai: true }] : []),
+            { nhan: "Hoá đơn", hienThi: (r) => <span className="tabular-nums text-[13px]">{r.hd!.sh_ma ?? r.hd!.ma}{xemTienMua && Number(r.hd!.giam_gia_don ?? 0) > 0 ? <span className="block text-[12px] text-muc-3">Giảm cả đơn {tienVN(r.hd!.giam_gia_don)}</span> : null}</span> },
           ]} />
         {dongMua.length > 50 && <p className="mt-2 text-[12px] text-muc-3">Đang hiện 50 dòng gần nhất.</p>}
         <h3 className="mb-3 mt-8 text-[14px] font-medium text-muc">Thẻ của khách</h3>

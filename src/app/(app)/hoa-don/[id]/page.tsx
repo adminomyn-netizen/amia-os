@@ -124,13 +124,47 @@ export default async function ChiTietHoaDon({ params, searchParams }: { params: 
     Number(h.giam_voucher) > 0 ? ["Voucher", `giảm ${tienVN(h.giam_voucher)}`] : null,
   ] as (Muc | null)[]).filter((x): x is Muc => !!x && x[1] !== undefined && x[1] !== null && x[1] !== "");
   const coNo = h.trang_thai === "hoan_thanh" && Number(h.con_no) > 0;
-  // Chị Dung 8/12/2026: Sổ thu tiền và Lịch sử nợ "dễ nhìn hơn": gộp ngày + số phiếu, phương thức + tài khoản thành 2 tầng chữ,
-  // bỏ ghi chú máy tự sinh khi chuyển từ SalonHero ("SalonHero PAYMENT · tên" — tên đã nằm ở cột Người thu).
-  const oNgayPhieu = (ngay: string | null, soPhieu: number | string | null | undefined) => <span className="whitespace-nowrap"><span className="block tabular-nums text-muc">{ngayVN(ngay)}</span>{soPhieu != null && soPhieu !== "" ? <span className="block text-[12px] tabular-nums text-muc-3">{maPhieuThu(soPhieu as number)}</span> : null}</span>;
-  const oHinhThuc = (nhan: string, tk: string) => <span className="min-w-0"><span className="block text-muc">{nhan}</span>{tk ? <span className="block text-[12px] text-muc-3 [overflow-wrap:anywhere]">{tk}</span> : null}</span>;
+  // Chị Dung 8/12/2026: Sổ thu tiền + Lịch sử nợ gộp thành một sổ công nợ kiểu kế toán (mẫu chị gửi): mỗi dòng Ngày · Số phiếu · Diễn giải ·
+  // Số tiền khách nợ · Số tiền khách trả · Ngân hàng, cuối có Cộng và Còn nợ. Bên nợ = dòng hàng (+ giảm cả đơn, VAT, phụ phí, tip, xoá nợ);
+  // bên trả = sổ thu tiền (hoàn/huỷ trả nợ ghi âm). Bỏ ghi chú máy tự sinh khi chuyển từ SalonHero ("SalonHero PAYMENT · tên").
+  type DongSo = { key: string; ngay: string; thuTu: number; phieu: string; dienGiai: string; phu?: string; no?: number; tra?: number; nganHang?: string; daHuy?: boolean; hanhDong?: React.ReactNode };
   const ghiChuGon = (g: string | null | undefined) => { const x = (g ?? "").trim(); return /^SalonHero PAYMENT(_DEBT)?\b/i.test(x) ? "" : x; };
-  const tongTraNo = (lsNo ?? []).filter((r) => r.loai === "tra_no" && !r.da_huy).reduce((a, r) => a + Number(r.so_tien), 0);
-  const soLanTraNo = (lsNo ?? []).filter((r) => r.loai === "tra_no" && !r.da_huy).length;
+  const maHd = h.sh_ma && h.sh_ma !== h.ma ? `${h.ma} (SH ${h.sh_ma})` : h.ma;
+  const lsTheoRef = new Map((lsNo ?? []).map((r) => [r.ref, r]));
+  const nutNo = (r: NonNullable<typeof lsNo>[number]) => (
+    <span className="flex flex-wrap justify-end gap-2">
+      {r.loai === "tra_no" && !r.da_huy && coQuyen(nd, "no.thu") && <Link href={`/in/phieu-thu/${r.ref}`} target="_blank" className="text-[12px] font-medium text-nhan-dam hover:underline">In phiếu thu</Link>}
+      {r.la_cuoi && h.la_lich_su && coQuyen(nd, "no.thu") && <span className="text-[12px] text-muc-3" title={KHOA_SH}>Huỷ: khoá tới 15/11</span>}
+      {r.la_cuoi && !h.la_lich_su && coQuyen(nd, "no.thu") && (
+        <NutHop kieu="chu" nguy nhan="Huỷ" tieuDe={r.loai === "xoa_no" ? "Huỷ lần xoá nợ" : "Huỷ lần trả nợ"} an={{ hoa_don_id: id, ref: r.ref }} nhanLuu="Huỷ dòng này"
+          moTa={r.loai === "xoa_no" ? `Nợ ${tienVN(r.so_tien)} được tính lại cho khách.` : `Ghi dòng hoàn ${tienVN(r.so_tien)} cùng ngày ${ngayVN(r.ngay)}, cùng hình thức để sổ quỹ và báo cáo về như chưa thu. Dòng gốc vẫn còn trong sổ.`}
+          truong={[{ ten: "ly_do", nhan: "Lý do (không bắt buộc)", loai: "chu", rong: true }]} action={huyLanTraNo} />
+      )}
+    </span>
+  );
+  const soCongNo: DongSo[] = [];
+  if (h.trang_thai !== "huy") {
+    for (const d of dong ?? []) soCongNo.push({ key: `d${d.id}`, ngay: h.ngay_hd, thuTu: 0, phieu: maHd, dienGiai: `${d.loai === "goi_the" && !/^mua /i.test(d.ten) ? `Mua ${d.ten}` : d.ten}${d.so_luong > 1 ? ` ×${d.so_luong}` : ""}`, phu: Number(d.giam_gia) > 0 ? `Giá ${tienVN(Number(d.don_gia) * d.so_luong)}, giảm ${tienVN(d.giam_gia)}` : undefined, no: Number(d.thanh_tien) });
+    if (Number(h.giam_gia_don) > 0) soCongNo.push({ key: "gd", ngay: h.ngay_hd, thuTu: 1, phieu: maHd, dienGiai: `Giảm giá cả đơn${Number(h.giam_diem) > 0 ? ` (gồm đổi điểm ${tienVN(h.giam_diem)})` : ""}`, no: -Number(h.giam_gia_don) });
+    if (Number(h.vat_tien) > 0) soCongNo.push({ key: "vat", ngay: h.ngay_hd, thuTu: 1, phieu: maHd, dienGiai: `Thuế GTGT ${Number(h.vat_pct)}%`, no: Number(h.vat_tien) });
+    if (Number(h.phu_phi) > 0) soCongNo.push({ key: "pp", ngay: h.ngay_hd, thuTu: 1, phieu: maHd, dienGiai: "Phụ phí", no: Number(h.phu_phi) });
+    if (Number(h.tip) > 0) soCongNo.push({ key: "tip", ngay: h.ngay_hd, thuTu: 1, phieu: maHd, dienGiai: "Tip", no: Number(h.tip) });
+    // Khớp với Phải thu của hoá đơn: lệch (làm tròn, cách tính cũ của SalonHero) thì ghi một dòng điều chỉnh để Cộng luôn đúng số phải thu.
+    const lech = Number(h.tong_phai_thu) - soCongNo.reduce((a, r) => a + (r.no ?? 0), 0);
+    if (Math.abs(lech) >= 1) soCongNo.push({ key: "lech", ngay: h.ngay_hd, thuTu: 1, phieu: maHd, dienGiai: "Điều chỉnh khác của hoá đơn", no: lech });
+  }
+  for (const x of tt ?? []) {
+    const ls = lsTheoRef.get(x.id);
+    const traNo = !!ls || /PAYMENT_DEBT|^Thu nợ/i.test(x.ghi_chu ?? "");
+    const nhan = x.loai === "thu" ? (traNo ? "Khách trả nợ" : "Thu tiền khách hàng") : x.dao_cua_id ? "Huỷ lần trả nợ" : "Hoàn tiền cho khách";
+    const nguoi = nguoiThu(x.nguoi_id, x.ghi_chu);
+    soCongNo.push({ key: `t${x.id}`, ngay: x.ngay, thuTu: 2, phieu: maPhieuThu(x.so_phieu), dienGiai: `${nhan}${ls?.da_huy ? " (đã huỷ)" : ""}`, phu: [nguoi ? `Thu bởi ${nguoi}` : "", ghiChuGon(x.ghi_chu)].filter(Boolean).join(" · ") || undefined,
+      tra: x.loai === "hoan" ? -Number(x.so_tien) : Number(x.so_tien), nganHang: [nhanKhoanThu(x.phuong_thuc, x.loai_vi), taiKhoanNhan(x.tai_khoan_id, x.ngan_hang)].filter(Boolean).join(" · "), daHuy: !!ls?.da_huy, hanhDong: ls ? nutNo(ls) : undefined });
+  }
+  for (const r of (lsNo ?? []).filter((r) => r.loai === "xoa_no")) soCongNo.push({ key: `x${r.ref}`, ngay: r.ngay, thuTu: 3, phieu: "", dienGiai: `Xoá nợ${r.da_huy ? " (đã huỷ)" : ""}`, phu: [nguoiThu(r.nguoi_id, r.ly_do), r.ly_do].filter(Boolean).join(" · ") || undefined, no: r.da_huy ? undefined : -Number(r.so_tien), daHuy: r.da_huy, hanhDong: nutNo(r) });
+  soCongNo.sort((a, b) => String(a.ngay).localeCompare(String(b.ngay)) || a.thuTu - b.thuTu);
+  const congNo = soCongNo.reduce((a, r) => a + (r.no ?? 0), 0), congTra = soCongNo.reduce((a, r) => a + (r.tra ?? 0), 0);
+  const conNoSo = h.trang_thai === "huy" ? 0 : Number(h.con_no);
 
   return (
     <>
@@ -198,40 +232,42 @@ export default async function ChiTietHoaDon({ params, searchParams }: { params: 
             {Number(h.tip) > 0 && <div className="flex justify-between"><dt className="text-muc-3">Tip</dt><dd className="tabular-nums">{tienVN(h.tip)}</dd></div>}
           </dl>
         </MucTrang>
-        <MucTrang noi tieuDe="Sổ thu tiền" phai={(tt ?? []).length ? <span className="tabular-nums text-muc-2">{(tt ?? []).length} khoản · đã thu <b className="font-semibold text-muc">{tienVN(h.da_thu)}</b></span> : undefined}>
-          <Bang duLieu={tt ?? []} khoa={(r) => r.id} trong="Chưa thu khoản nào." cot={[
-            { nhan: "Ngày / số phiếu", hienThi: (r) => oNgayPhieu(r.ngay, r.so_phieu) },
-            { nhan: "Loại", hienThi: (r) => (r.loai === "thu" ? <NhanTrangThai kieu={/PAYMENT_DEBT|^Thu nợ/i.test(r.ghi_chu ?? "") ? "cho" : "tot"}>{/PAYMENT_DEBT|^Thu nợ/i.test(r.ghi_chu ?? "") ? "Trả nợ" : "Thu"}</NhanTrangThai> : <NhanTrangThai kieu="loi">{r.dao_cua_id ? "Huỷ trả nợ" : "Hoàn"}</NhanTrangThai>) },
-            { nhan: "Hình thức", hienThi: (r) => oHinhThuc(nhanKhoanThu(r.phuong_thuc, r.loai_vi), taiKhoanNhan(r.tai_khoan_id, r.ngan_hang)) },
-            { nhan: "Người thu", hienThi: (r) => nguoiThu(r.nguoi_id, r.ghi_chu) },
-            { nhan: "Ghi chú", hienThi: (r) => <span className="text-[13px] text-muc-2">{ghiChuGon(r.ghi_chu)}</span> },
-            { nhan: "Số tiền", hienThi: (r) => <span className={`font-semibold tabular-nums ${r.loai === "hoan" ? "text-loi" : "text-muc"}`}>{r.loai === "hoan" ? "− " : ""}{tienVN(r.so_tien)}</span>, phai: true },
-          ]} />
+        <MucTrang noi tieuDe="Sổ thu tiền và công nợ" phai={h.trang_thai === "hoan_thanh" ? <span className="tabular-nums text-muc-2">{coNo ? <>Còn nợ <b className="font-semibold text-canh-bao">{tienVN(h.con_no)}</b></> : "Đã thu đủ"}</span> : undefined}>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px] border-collapse text-[13.5px]">
+              <thead>
+                <tr className="border-b border-vien-dam text-left text-[12px] font-medium text-muc-3">
+                  <th className="py-2 pr-3 font-medium">Ngày</th><th className="py-2 pr-3 font-medium">Số phiếu</th><th className="py-2 pr-3 font-medium">Diễn giải</th>
+                  <th className="py-2 pr-3 text-right font-medium">Số tiền khách nợ</th><th className="py-2 pr-3 text-right font-medium">Số tiền khách trả</th><th className="py-2 pr-3 font-medium">Ngân hàng / hình thức</th><th className="py-2 font-medium" />
+                </tr>
+              </thead>
+              <tbody>
+                {soCongNo.map((r) => (
+                  <tr key={r.key} className={`border-b border-vien align-top ${r.daHuy ? "text-muc-3" : "text-muc"}`}>
+                    <td className="whitespace-nowrap py-2 pr-3 tabular-nums">{ngayVN(r.ngay)}</td>
+                    <td className="whitespace-nowrap py-2 pr-3 tabular-nums">{r.phieu}</td>
+                    <td className="py-2 pr-3 [overflow-wrap:anywhere]"><span className={r.daHuy ? "line-through" : ""}>{r.dienGiai}</span>{r.phu ? <span className="block text-[12px] text-muc-3">{r.phu}</span> : null}</td>
+                    <td className="whitespace-nowrap py-2 pr-3 text-right tabular-nums">{r.no != null ? `${r.no < 0 ? "− " : ""}${tienVN(Math.abs(r.no))}` : ""}</td>
+                    <td className={`whitespace-nowrap py-2 pr-3 text-right tabular-nums ${r.tra != null && r.tra < 0 ? "text-loi" : ""}`}>{r.tra != null ? `${r.tra < 0 ? "− " : ""}${tienVN(Math.abs(r.tra))}` : ""}</td>
+                    <td className="py-2 pr-3 text-[13px] text-muc-2 [overflow-wrap:anywhere]">{r.nganHang}</td>
+                    <td className="py-2 text-right">{r.hanhDong}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr className="border-b border-vien font-semibold text-muc">
+                  <td className="py-2 pr-3" colSpan={3}>Cộng</td>
+                  <td className="py-2 pr-3 text-right tabular-nums">{tienVN(congNo)}</td><td className="py-2 pr-3 text-right tabular-nums">{tienVN(congTra)}</td><td colSpan={2} />
+                </tr>
+                <tr className="font-semibold">
+                  <td className="py-2 pr-3" colSpan={3}>Còn nợ</td>
+                  <td className={`py-2 pr-3 text-right tabular-nums ${conNoSo > 0 ? "text-canh-bao" : "text-muc"}`}>{tienVN(conNoSo)}</td><td colSpan={3} />
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          {Number(h.no_da_xoa) > 0 && <p className="mt-2 text-[12px] text-muc-3">Đã xoá nợ {tienVN(h.no_da_xoa)} (không tính vào tiền đã thu).</p>}
         </MucTrang>
-        {(lsNo ?? []).length > 0 && (
-          <MucTrang noi tieuDe="Lịch sử nợ" phai={<span className="tabular-nums text-muc-2">Trả {soLanTraNo} lần · <b className="font-semibold text-muc">{tienVN(tongTraNo)}</b>{coNo ? <> · còn nợ <b className="font-semibold text-canh-bao">{tienVN(h.con_no)}</b></> : " · đã hết nợ"}</span>}>
-            <Bang duLieu={lsNo ?? []} khoa={(r) => r.ref} cot={[
-              { nhan: "Ngày / số phiếu", hienThi: (r) => oNgayPhieu(r.ngay, r.loai === "tra_no" ? r.so_phieu : null) },
-              { nhan: "Loại", hienThi: (r) => (r.da_huy ? <span className="text-[12px] text-muc-3 line-through">{r.loai === "xoa_no" ? "Xoá nợ" : "Trả nợ"} (đã huỷ)</span> : <NhanTrangThai kieu={r.loai === "xoa_no" ? "tram" : "cho"}>{r.loai === "xoa_no" ? "Xoá nợ" : "Trả nợ"}</NhanTrangThai>) },
-              { nhan: "Hình thức", hienThi: (r) => (r.phuong_thuc ? oHinhThuc(nhanKhoanThu(r.phuong_thuc, r.loai_vi), taiKhoanNhan(r.loai === "tra_no" ? tkCuaTt.get(r.ref) : null, r.ngan_hang)) : "") },
-              { nhan: "Người làm", hienThi: (r) => nguoiThu(r.nguoi_id, r.ly_do) },
-              { nhan: "Ghi chú", hienThi: (r) => <span className="text-[13px] text-muc-2">{ghiChuGon(r.ly_do)}</span> },
-              { nhan: "Số tiền", phai: true, hienThi: (r) => <span className={`font-semibold tabular-nums ${r.da_huy ? "text-muc-3 line-through" : "text-muc"}`}>{tienVN(r.so_tien)}</span> },
-              { nhan: "", hienThi: (r) => (
-                <span className="flex flex-wrap justify-end gap-2">
-                  {r.loai === "tra_no" && !r.da_huy && coQuyen(nd, "no.thu") && <Link href={`/in/phieu-thu/${r.ref}`} target="_blank" className="text-[13px] font-medium text-nhan-dam hover:underline">In phiếu thu</Link>}
-                  {r.la_cuoi && h.la_lich_su && coQuyen(nd, "no.thu") && <span className="text-[12px] text-muc-3" title={KHOA_SH}>Huỷ: khoá tới 15/11</span>}
-                  {r.la_cuoi && !h.la_lich_su && coQuyen(nd, "no.thu") && (
-                    <NutHop kieu="chu" nguy nhan="Huỷ" tieuDe={r.loai === "xoa_no" ? "Huỷ lần xoá nợ" : "Huỷ lần trả nợ"} an={{ hoa_don_id: id, ref: r.ref }} nhanLuu="Huỷ dòng này"
-                      moTa={r.loai === "xoa_no" ? `Nợ ${tienVN(r.so_tien)} được tính lại cho khách.` : `Ghi dòng hoàn ${tienVN(r.so_tien)} cùng ngày ${ngayVN(r.ngay)}, cùng hình thức để sổ quỹ và báo cáo về như chưa thu. Dòng gốc vẫn còn trong sổ.`}
-                      truong={[{ ten: "ly_do", nhan: "Lý do (không bắt buộc)", loai: "chu", rong: true }]} action={huyLanTraNo} />
-                  )}
-                </span>
-              ) },
-            ]} />
-            {Number(h.no_da_xoa) > 0 && <p className="mt-2 text-[12px] text-muc-3">Đã xoá nợ {tienVN(h.no_da_xoa)} (không tính vào tiền đã thu).</p>}
-          </MucTrang>
-        )}
         {h.trang_thai === "hoan_thanh" && dongDg.length > 0 && (
           <MucTrang noi tieuDe="Đánh giá nhân viên">
             <DanhGiaNhanVien key={dongDg.map((x) => `${x.nhanVienId}${x.diem}${x.yKien}`).join("|")} hoaDonId={id} dong={dongDg} duocGhi={duocGhiDg} luu={luuDanhGia} />

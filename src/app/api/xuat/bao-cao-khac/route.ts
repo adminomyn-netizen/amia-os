@@ -5,13 +5,14 @@ import { congNgay, homNayHCM } from "@/lib/dinh-dang";
 import { khoangNgay } from "@/lib/bao-cao";
 import { NHAN_NGUON, TRANG_THAI_KHACH } from "@/lib/khach";
 import { docHet, ngayXuat as ngay, phanHoiExcel, type BangXuat } from "@/lib/xuat-excel";
+import { docCongNoPhanBo } from "@/lib/cong-no-phan-bo";
 import { docLocDungThe, thamSoDiaChi, thamSoRpc } from "@/lib/khach-dung-the";
 import { nhanHanThe } from "@/lib/danh-muc";
 import { chuDoiTuongXuat, NHAN_LOAI, NHAN_VAI, TIEU_DE_NHAP, TIEU_DE_TEN_MUC } from "@/lib/hoa-hong-nhap";
 
 /** Xuất Excel cho các màn báo cáo nằm ngoài trang Báo cáo: hoa hồng, quyết toán hoa hồng, công nợ khách, đối soát bán hàng, thống kê khách, báo cáo marketing, công nợ nhà cung cấp.
  *  Mỗi loại dùng ĐÚNG quyền của màn tương ứng (chặn ở máy chủ) và cùng nguồn số liệu với màn đó; người gắn chi nhánh chỉ xuất được chi nhánh của mình; mọi lần xuất ghi nhật ký. */
-const QUYEN: Record<string, Quyen> = { "danh-muc": "danhmuc.xem", "hoa-hong": "baocao.tien", "ti-le-hoa-hong": "baocao.tien", "mau-ti-le-hoa-hong": "danhmuc.sua", "quyet-toan-hoa-hong": "luong.xem", "cong-no-khach": "baocao.tien", "doi-soat": "baocao.tien", "thong-ke-khach": "khach.xem", "marketing": "mkt.xem", "cong-no-ncc": "mua.xem", "khach-dung-the": "the.xem", "khach-gan-day": "khach.xuat" };
+const QUYEN: Record<string, Quyen> = { "danh-muc": "danhmuc.xem", "hoa-hong": "baocao.tien", "ti-le-hoa-hong": "baocao.tien", "mau-ti-le-hoa-hong": "danhmuc.sua", "quyet-toan-hoa-hong": "luong.xem", "cong-no-khach": "baocao.tien", "cong-no-phan-bo": "baocao.tien", "doi-soat": "baocao.tien", "thong-ke-khach": "khach.xem", "marketing": "mkt.xem", "cong-no-ncc": "mua.xem", "khach-dung-the": "the.xem", "khach-gan-day": "khach.xuat" };
 const NGAY = /^\d{4}-\d{2}-\d{2}$/;
 const THANG = /^\d{4}-(0[1-9]|1[0-2])$/;
 const NHOM_NO = [{ ten: "Chưa đến hạn", den: 0 }, { ten: "1–7 ngày", den: 7 }, { ten: "8–15 ngày", den: 15 }, { ten: "16–30 ngày", den: 30 }, { ten: "31–60 ngày", den: 60 }, { ten: "Trên 60 ngày", den: 99999 }];
@@ -97,6 +98,13 @@ export async function GET(req: Request) {
     bangs.push({ ten: "Công nợ khách hàng", dong, cot: [{ nhan: "Hoá đơn", khoa: "ma", rong: 16 }, { nhan: "Ngày", khoa: "ngay", rong: 12 }, { nhan: "Khách", khoa: "khach", rong: 28 }, { nhan: "Tổng phải thu", khoa: "tong", tien: true }, { nhan: "Còn nợ", khoa: "no", tien: true },
       { nhan: "Đến hạn", khoa: "denHan", rong: 12 }, { nhan: "Tuổi nợ (ngày)", khoa: "tuoi", so: true }, { nhan: "Nhóm tuổi nợ", khoa: "nhom", rong: 16 }, { nhan: "Trạng thái xử lý", khoa: "tt", rong: 18 }, { nhan: "Người phụ trách", khoa: "nguoi", rong: 22 }, { nhan: "Hẹn trả", khoa: "hen", rong: 12 }, { nhan: "Ghi chú", khoa: "gc", rong: 40 }] });
     tenTep = `cong-no-khach-${hom}`;
+  } else if (loai === "cong-no-phan-bo") {
+    const q = (u.searchParams.get("q") ?? "").trim().slice(0, 80), locPb = u.searchParams.get("loc") ?? undefined;
+    const kq = await docCongNoPhanBo(db, { cn: nd.chiNhanhId ?? (u.searchParams.get("cn") || null), q, loc: locPb, gioiHan: 20000 });
+    const dong = kq.dong.map((r) => ({ ma: r.ma ?? "", ten: r.ho_ten, so_hd: r.so_hd, tong: r.tong_don, thu: r.da_thu, xoa: r.xoa_no, no: r.con_no, buoi: r.buoi_da_lam, con: r.buoi_con, pb: r.da_phan_bo, chua: r.chua_phan_bo, het: r.het_han, tien: r.du_the_tien, kgh: r.the_khong_gh }));
+    bangs.push({ ten: "Công nợ & phân bổ", dong, cot: [{ nhan: "Mã khách", khoa: "ma", rong: 16 }, { nhan: "Khách", khoa: "ten", rong: 28 }, { nhan: "Số hoá đơn", khoa: "so_hd", so: true }, { nhan: "Tổng đơn", khoa: "tong", tien: true }, { nhan: "Đã thu", khoa: "thu", tien: true }, { nhan: "Đã xoá nợ", khoa: "xoa", tien: true }, { nhan: "Còn nợ", khoa: "no", tien: true },
+      { nhan: "Buổi đã làm", khoa: "buoi", so: true }, { nhan: "Buổi còn", khoa: "con", so: true }, { nhan: "Doanh thu đã phân bổ", khoa: "pb", tien: true }, { nhan: "Doanh thu chưa phân bổ", khoa: "chua", tien: true }, { nhan: "Thẻ hết hạn/khoá còn buổi", khoa: "het", tien: true }, { nhan: "Số dư thẻ tiền", khoa: "tien", tien: true }, { nhan: "Thẻ không giới hạn", khoa: "kgh", so: true }] });
+    tenTep = `cong-no-phan-bo-${hom}`; chiTiet.q = q; chiTiet.loc = locPb;
   } else if (loai === "doi-soat") {
     const den = ngayTham("den") ?? hom, tu = ngayTham("tu") ?? congNgay(den, -29);
     const { data } = await db.rpc("bc_doi_soat_san_pham", { p_tu: tu, p_den: den, p_cn: nd.chiNhanhId ?? undefined });

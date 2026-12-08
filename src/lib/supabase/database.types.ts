@@ -15130,6 +15130,10 @@ export type Database = {
           truoc: number
         }[]
       }
+      bc_cong_no_phan_bo: {
+        Args: { p_cn?: string; p_gioi_han?: number; p_loc?: string; p_q?: string }
+        Returns: Json
+      }
       bc_the_con_du: {
         Args: { p_cn?: string }
         Returns: {

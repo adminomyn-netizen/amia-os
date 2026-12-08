@@ -54,6 +54,7 @@ export default async function TrangCongNoKhach() {
   return (
     <div>
       <TieuDeNoi quayLai={{ href: "/tai-chinh", nhan: "Tài chính" }} tieuDe="Công nợ khách hàng" phu={<>Hạn tất toán {han} ngày kể từ ngày hoá đơn (đang chờ xác nhận). Tuổi nợ tính từ ngày kế tiếp ngày đến hạn. Khách khiếu nại thì chuyển “tranh chấp”, không tự xoá hay giảm nợ.</>}>
+        <Link href="/tai-chinh/cong-no-khach/phan-bo" className="h-10 rounded-nho border border-vien-dam px-4 text-[14px] font-medium leading-10 text-muc-2 hover:bg-giay-tram">Công nợ & phân bổ theo khách</Link>
         <NutXuatExcel loai="cong-no-khach" ten="công nợ khách hàng" />
       </TieuDeNoi>
       <p className="mb-2 text-[13.5px] font-semibold text-muc-1">Nhóm nợ theo quy định (1–4)</p>

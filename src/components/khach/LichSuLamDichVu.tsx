@@ -35,6 +35,23 @@ export async function LichSuLamDichVu({ khachId, tatCa }: { khachId: string; tat
     o.nguoi.push(...(nguoiDongCu.get(d.id) ?? []));
     shTheoNgay.set(ng, o);
   }
+  // Dịch vụ LẺ bán trên hoá đơn AMIA OS (không qua thẻ, không tạo buổi) — Bích 8/12/2026: khách mua Ultherapy làm luôn mà lịch sử không có.
+  // Bỏ dòng đã có buổi cùng dịch vụ cùng ngày để không trùng.
+  const { data: hdMoi } = await db.from("hoa_don").select("id, ngay_hd, ma").eq("khach_id", khachId).eq("la_lich_su", false).eq("trang_thai", "hoan_thanh").limit(1000);
+  const hdMoiMap = new Map((hdMoi ?? []).map((h) => [h.id, h]));
+  const { data: dongLe } = hdMoiMap.size ? await db.from("hoa_don_dong").select("id, hoa_don_id, ten, so_luong, dich_vu_id").in("hoa_don_id", [...hdMoiMap.keys()]).eq("loai", "dich_vu").is("goi_id", null).limit(5000) : { data: [] as { id: string; hoa_don_id: string; ten: string; so_luong: number; dich_vu_id: string | null }[] };
+  const { data: nvLe } = dongLe?.length ? await db.from("dong_nhan_vien").select("dong_id, nhan_vien:nhan_vien_id(ho_ten)").in("dong_id", dongLe.map((d) => d.id)).eq("vai", "phuc_vu") : { data: [] as { dong_id: string; nhan_vien: { ho_ten: string } | { ho_ten: string }[] | null }[] };
+  const nguoiLe = new Map<string, string[]>();
+  for (const x of (nvLe ?? []) as { dong_id: string; nhan_vien: { ho_ten: string } | { ho_ten: string }[] | null }[]) {
+    const t = Array.isArray(x.nhan_vien) ? x.nhan_vien[0]?.ho_ten : x.nhan_vien?.ho_ten;
+    if (t) nguoiLe.set(x.dong_id, [...(nguoiLe.get(x.dong_id) ?? []), t]);
+  }
+  const buoiNgayDv = new Set((buoi ?? []).map((b) => `${b.ngay_lam}|${b.dich_vu_id}`));
+  const dongMuaLe: Dong[] = (dongLe ?? []).flatMap((d) => {
+    const h = hdMoiMap.get(d.hoa_don_id);
+    if (!h || (d.dich_vu_id && buoiNgayDv.has(`${h.ngay_hd}|${d.dich_vu_id}`))) return [];
+    return [{ khoa: `d${d.id}`, ngay: h.ngay_hd as string, nguon: "hd" as const, dv: d.so_luong > 1 ? `${d.ten} ×${d.so_luong}` : d.ten, nguoi: (nguoiLe.get(d.id) ?? []).join(", "), ghiChu: `Mua lẻ, hoá đơn ${h.ma}` }];
+  });
   const lichCoBuoi = new Set((buoi ?? []).map((b) => b.lich_hen_id).filter((x): x is string => !!x));
   const lichRieng = (lich ?? []).filter((l) => !lichCoBuoi.has(l.id));
   const idLich = lichRieng.map((l) => l.id);
@@ -68,6 +85,7 @@ export async function LichSuLamDichVu({ khachId, tatCa }: { khachId: string; tat
       return { khoa: `l${l.id}`, ngay, nguon: "lich", dv: dv || (sh ? [...new Set(sh.dv)].join(", ") : ""), nguoi: nguoi || (sh ? [...new Set(sh.nguoi)].join(", ") : ""), ghiChu: l.ghi_chu ?? "" };
     }),
   ];
+  tatCaDong.push(...dongMuaLe);
   // Ngày có hoá đơn SalonHero làm dịch vụ mà không có lịch hẹn nào: vẫn hiện một dòng.
   const ngayDaCo = new Set(tatCaDong.map((d) => d.ngay));
   for (const [ngay, sh] of shTheoNgay) if (!daBu.has(ngay) && !ngayDaCo.has(ngay)) tatCaDong.push({ khoa: `h${ngay}`, ngay, nguon: "hd", dv: [...new Set(sh.dv)].join(", "), nguoi: [...new Set(sh.nguoi)].join(", "), ghiChu: "" });

@@ -128,7 +128,7 @@ export default async function HoSoKhach({ params, searchParams }: { params: Prom
 
   // Đầu hồ sơ như SalonHero: tổng đơn, tần suất đến trung bình, lịch hẹn sắp tới; tab Thông tin thêm dịch vụ & sản phẩm hay dùng.
   const [{ data: hdKh }, { data: lichSap }] = await Promise.all([
-    db.from("hoa_don").select("id, ngay_hd, tong_hang, giam_gia_don").eq("khach_id", id).eq("trang_thai", "hoan_thanh").eq("la_so_du_dau", false).limit(5000),
+    db.from("hoa_don").select("id, ma, sh_ma, ngay_hd, tong_hang, giam_gia_don").eq("khach_id", id).eq("trang_thai", "hoan_thanh").eq("la_so_du_dau", false).limit(5000),
     db.from("lich_hen").select("id, bat_dau, trang_thai, nhan_vien_id, chi_nhanh_id, dich_vu_ten").eq("khach_id", id).gte("bat_dau", new Date().toISOString()).in("trang_thai", ["chua_xac_nhan", "da_xac_nhan", "cho_phuc_vu"]).order("bat_dau").limit(5),
   ]);
   // Dịch vụ / sản phẩm yêu thích: lấy dòng theo mã các hoá đơn của khách (lọc qua bảng cha bằng !inner làm CSDL quét cả bảng dòng và hết giờ → trước đây luôn "Chưa có dữ liệu").
@@ -137,6 +137,17 @@ export default async function HoSoKhach({ params, searchParams }: { params: Prom
     ? await db.from("hoa_don_dong").select("loai, ten, so_luong").in("hoa_don_id", idHdKh).in("loai", ["dich_vu", "san_pham"]).limit(5000)
     : { data: [] as { loai: string; ten: string; so_luong: number }[], error: null };
   if (loiYt) console.error("[ho-so-khach] yeu thich", loiYt.code, loiYt.message);
+  // Lịch sử mua (Bích 8/12/2026: "thêm lịch sử mua của khách đã mua dịch vụ gì số tiền mua"): từng dòng hoá đơn đã chốt,
+  // bỏ dòng trừ buổi trên thẻ (the_khach_sh_id). Dòng 0đ là quà tặng hoặc buổi kèm gói.
+  type DongMua = { id: string; hoa_don_id: string; loai: string; ten: string; so_luong: number; thanh_tien: number | null };
+  const { data: dongMua0, error: loiMua } = tab === "thong-tin" && idHdKh.length
+    ? await db.from("hoa_don_dong").select("id, hoa_don_id, loai, ten, so_luong, thanh_tien").in("hoa_don_id", idHdKh).is("the_khach_sh_id", null).limit(5000)
+    : { data: [] as DongMua[], error: null };
+  if (loiMua) console.error("[ho-so-khach] lich su mua", loiMua.code, loiMua.message);
+  const hdTheoId = new Map((hdKh ?? []).map((h) => [h.id, h]));
+  const dongMua = ((dongMua0 ?? []) as DongMua[]).map((d) => ({ ...d, hd: hdTheoId.get(d.hoa_don_id) })).filter((d) => d.hd)
+    .sort((a, b) => String(b.hd!.ngay_hd).localeCompare(String(a.hd!.ngay_hd)) || a.id.localeCompare(b.id));
+  const LOAI_MUA: Record<string, string> = { dich_vu: "Dịch vụ lẻ", goi_the: "Gói / thẻ", san_pham: "Sản phẩm" };
   const { data: lichDv } = (lichSap ?? []).length ? await db.from("lich_hen_dich_vu").select("lich_id, dich_vu_id").in("lich_id", (lichSap ?? []).map((l) => l.id)) : { data: [] as { lich_id: string; dich_vu_id: string }[] };
   const tenDvLich = new Map((dv ?? []).map((d) => [d.id, d.ten]));
   const tongDon = (hdKh ?? []).length;
@@ -200,6 +211,19 @@ export default async function HoSoKhach({ params, searchParams }: { params: Prom
             </div>
           ))}
         </div>
+        <div className="mb-2 mt-8 flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="text-[14px] font-medium text-muc">Lịch sử mua <span className="text-[12px] font-normal text-muc-3">· {dongMua.length} dòng, mới nhất ở trên</span></h3>
+          {coQuyen(nd, "ban.xem") && <Link href={`/khach-hang/${id}?tab=lich-su`} className="text-[13px] font-medium text-nhan-dam hover:underline">Xem hoá đơn, các lần trả tiền</Link>}
+        </div>
+        <Bang noi duLieu={dongMua.slice(0, 50)} khoa={(r) => r.id} trong={loiMua ? "Chưa tải được lịch sử mua, tải lại trang." : "Khách chưa mua gì."}
+          cot={[
+            { nhan: "Ngày", chinh: true, hienThi: (r) => <span className="tabular-nums">{ngayVN(r.hd!.ngay_hd)}</span> },
+            { nhan: "Dịch vụ / gói / sản phẩm", hienThi: (r) => <span className="[overflow-wrap:anywhere]">{r.ten}{r.so_luong > 1 ? ` ×${soVN(r.so_luong)}` : ""}</span> },
+            { nhan: "Loại", hienThi: (r) => LOAI_MUA[r.loai] ?? r.loai },
+            { nhan: "Số tiền", hienThi: (r) => (Number(r.thanh_tien ?? 0) > 0 ? tienVN(r.thanh_tien) : <span className="text-muc-3">0đ (tặng / kèm gói)</span>), phai: true },
+            { nhan: "Hoá đơn", hienThi: (r) => <span className="tabular-nums text-[13px]">{r.hd!.sh_ma ?? r.hd!.ma}{Number(r.hd!.giam_gia_don ?? 0) > 0 ? <span className="block text-[12px] text-muc-3">Giảm cả đơn {tienVN(r.hd!.giam_gia_don)}</span> : null}</span> },
+          ]} />
+        {dongMua.length > 50 && <p className="mt-2 text-[12px] text-muc-3">Đang hiện 50 dòng gần nhất.</p>}
         <h3 className="mb-3 mt-8 text-[14px] font-medium text-muc">Thẻ của khách</h3>
         <Bang noi duLieu={the ?? []} khoa={(r) => r.id ?? ""} trong="Khách chưa có thẻ nào."
           cot={[

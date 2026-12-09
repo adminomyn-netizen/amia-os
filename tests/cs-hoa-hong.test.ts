@@ -112,10 +112,10 @@ describe("Phí trị liệu", () => {
     const r = tinhPhiTriLieu([ca("Pico Plus Full", 1, ["bs", "tlv"]), ca("Ha Facial", 1, ["tlv"])], bang, nhom, C);
     expect(r.dong.filter((x) => x.nv === "tlv").map((x) => x.tien)).toEqual([15_000, 15_000]);
   });
-  it("ca trị liệu viên tự làm có người phụ: người chính nhận đủ, người phụ 40.000đ", () => {
+  it("ca trị liệu viên tự làm có người phụ: người chính nhận đủ, người phụ 15.000đ", () => {
     const nhom2 = (nv: string) => ({ bs: "bac_si", tlv: "tri_lieu", tlv2: "tri_lieu" })[nv] ?? null;
     const r = tinhPhiTriLieu([ca("Ha Facial", 1, ["tlv", "tlv2"]), ca("Dịch vụ lạ", 1, ["tlv", "tlv2"])], bang, nhom2, C);
-    expect(r.dong.map((x) => [x.nv, x.tien, !!x.phuKtv])).toEqual([["tlv", 15_000, false], ["tlv2", 40_000, true]]);
+    expect(r.dong.map((x) => [x.nv, x.tien, !!x.phuKtv])).toEqual([["tlv", 15_000, false], ["tlv2", 15_000, true]]);
     expect(r.chuaDonGia).toHaveLength(1);
   });
   it("chưa có đơn giá và ca không tính phí được tách riêng", () => {

@@ -21,7 +21,7 @@ export const CAU_HINH_MAC_DINH: CauHinhHh = {
   gian_tiep: { moc: [{ tu: 2_000_000_000, nv: 300_000, ql: 500_000 }, { tu: 2_800_000_000, nv: 500_000, ql: 1_000_000 }] },
   gd: { bac: [[1_800_000_000, 0.008], [2_800_000_000, 0.02], [null, 0.03]], tru_gia_san: 0.5 },
   mkt: { bac: [[1_800_000_000, 0.005], [2_800_000_000, 0.01], [null, 0.015]], tran_qc: 0.15 },
-  phi_tl: { tran_bs: 0.03, tran_tlv: 0.01, phu_bs: 15_000, phu_ktv: 40_000 },
+  phi_tl: { tran_bs: 0.03, tran_tlv: 0.01, phu_bs: 15_000, phu_ktv: 15_000 },
 };
 
 /** Gộp cấu hình đọc từ CSDL với mặc định (thiếu khoá nào lấy mặc định khoá đó). */
@@ -218,7 +218,7 @@ export function timDonGia(ds: DongDonGia[], doiTuong: "bac_si" | "tri_lieu", ca:
 }
 
 /** Mỗi ca chỉ tính cho người thực hiện chính. Có bác sĩ thực hiện chính: trị liệu viên hỗ trợ được phí phụ bác sĩ. Không có bác sĩ: trị liệu viên tính theo đơn giá PL02.
- *  Ca trị liệu viên tự làm có thêm trị liệu viên phụ: người chính nhận đủ, mỗi người phụ nhận phí phụ ca cố định (chị Lâm 9/12/2026: 40.000đ). */
+ *  Ca trị liệu viên tự làm có thêm trị liệu viên phụ: người chính nhận đủ, mỗi người phụ nhận phí phụ ca cố định (chị Bích chốt 9/12/2026: 15.000đ). */
 export function tinhPhiTriLieu(ca: CaDichVu[], donGia: DongDonGia[], nhomNv: (nv: string) => string | null, cfg: CauHinhHh): KetQuaPhi {
   const kq: KetQuaPhi = { dong: [], chuaDonGia: [], nguoiKhac: [], loaiTru: [] };
   for (const c of ca) {

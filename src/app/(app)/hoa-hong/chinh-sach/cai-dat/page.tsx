@@ -52,14 +52,14 @@ export default async function TrangCaiDatCs({ searchParams }: { searchParams: Pr
     { ten: "gd_tru", nhan: "GĐ: trừ % doanh thu giá sàn", loai: "so" }, { ten: "mkt_tran", nhan: "MKT: trần chi phí quảng cáo (%)", loai: "so" },
     { ten: "gt_moc1", nhan: "Gián tiếp mốc 1 (doanh số từ)", loai: "tien" }, { ten: "gt_nv1", nhan: "Mốc 1 – nhân viên", loai: "tien" }, { ten: "gt_ql1", nhan: "Mốc 1 – quản lý", loai: "tien" },
     { ten: "gt_moc2", nhan: "Gián tiếp mốc 2 (doanh số từ)", loai: "tien" }, { ten: "gt_nv2", nhan: "Mốc 2 – nhân viên", loai: "tien" }, { ten: "gt_ql2", nhan: "Mốc 2 – quản lý", loai: "tien" },
-    { ten: "phi_tran_bs", nhan: "Trần phí bác sĩ (% DS dịch vụ)", loai: "so" }, { ten: "phi_tran_tlv", nhan: "Trần phí trị liệu viên (%)", loai: "so" }, { ten: "phi_phu_bs", nhan: "Phụ bác sĩ (đồng/ca)", loai: "tien" },
+    { ten: "phi_tran_bs", nhan: "Trần phí bác sĩ (% DS dịch vụ)", loai: "so" }, { ten: "phi_tran_tlv", nhan: "Trần phí trị liệu viên (%)", loai: "so" }, { ten: "phi_phu_bs", nhan: "Phụ bác sĩ (đồng/ca)", loai: "tien" }, { ten: "phi_phu_ktv", nhan: "Phụ ca trị liệu viên (đồng/ca)", loai: "tien" },
   ];
   const giaTriTiLe = {
     tv_km: p100(c.tv.km), tv_san: p100(c.tv.san), tv_goi_km: p100(c.tv.goi_km), tv_goi_duoi_km: p100(c.tv.goi_duoi_km), tv_my_pham: p100(c.tv.my_pham), tv_kmtkt: p100(c.tv.khach_moi_tu_khai_thac), tv_vct: p100(c.tv.vuot_chi_tieu), ts_so_ngay: c.telesale.so_ngay,
     ...Object.fromEntries((["ts", "gd", "mkt"] as const).flatMap((k) => { const b = { ts: c.telesale.bac, gd: c.gd.bac, mkt: c.mkt.bac }[k]; return [1, 2, 3].map((i) => [`${k}_${i}`, p100(b[i - 1]?.[1] ?? 0)]); })),
     gd_tru: p100(c.gd.tru_gia_san), mkt_tran: p100(c.mkt.tran_qc),
     gt_moc1: c.gian_tiep.moc[0]?.tu ?? 0, gt_nv1: c.gian_tiep.moc[0]?.nv ?? 0, gt_ql1: c.gian_tiep.moc[0]?.ql ?? 0, gt_moc2: c.gian_tiep.moc[1]?.tu ?? 0, gt_nv2: c.gian_tiep.moc[1]?.nv ?? 0, gt_ql2: c.gian_tiep.moc[1]?.ql ?? 0,
-    phi_tran_bs: p100(c.phi_tl.tran_bs), phi_tran_tlv: p100(c.phi_tl.tran_tlv), phi_phu_bs: c.phi_tl.phu_bs,
+    phi_tran_bs: p100(c.phi_tl.tran_bs), phi_tran_tlv: p100(c.phi_tl.tran_tlv), phi_phu_bs: c.phi_tl.phu_bs, phi_phu_ktv: c.phi_tl.phu_ktv,
   };
   const timKiem = (
     <form className="mb-4 flex flex-wrap items-center gap-2" action="/hoa-hong/chinh-sach/cai-dat">

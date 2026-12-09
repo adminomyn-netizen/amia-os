@@ -142,7 +142,7 @@ export async function luuTiLeCs(fd: FormData): Promise<KQ> {
     gian_tiep: { moc: [{ tu: so(fd, "gt_moc1"), nv: so(fd, "gt_nv1"), ql: so(fd, "gt_ql1") }, { tu: so(fd, "gt_moc2"), nv: so(fd, "gt_nv2"), ql: so(fd, "gt_ql2") }] },
     gd: { bac: bac("gd"), tru_gia_san: pt(fd, "gd_tru") },
     mkt: { bac: bac("mkt"), tran_qc: pt(fd, "mkt_tran") },
-    phi_tl: { tran_bs: pt(fd, "phi_tran_bs"), tran_tlv: pt(fd, "phi_tran_tlv"), phu_bs: so(fd, "phi_phu_bs") },
+    phi_tl: { tran_bs: pt(fd, "phi_tran_bs"), tran_tlv: pt(fd, "phi_tran_tlv"), phu_bs: so(fd, "phi_phu_bs"), phu_ktv: so(fd, "phi_phu_ktv") },
   };
   const vals = [...Object.values(moi.tv), ...[moi.telesale, moi.gd, moi.mkt].flatMap((x) => x.bac.map((b) => b[1])), moi.gd.tru_gia_san, moi.mkt.tran_qc, moi.phi_tl.tran_bs, moi.phi_tl.tran_tlv];
   if (vals.some((v) => !(v >= 0 && v <= 1))) return { loi: "Tỉ lệ phải từ 0 đến 100%." };

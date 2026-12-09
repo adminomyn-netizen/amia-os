@@ -144,7 +144,7 @@ export default async function TrangChinhSach({ searchParams }: { searchParams: P
           </The>
           <div className="grid gap-5 xl:grid-cols-2">
             <The icon={Stethoscope} mau="dat" tieuDe="Phụ lục 01 – Đơn giá bác sĩ" moTa={`Áp dụng chung cho bác sĩ chính thức. Trần chi ${phanTram(c.phi_tl.tran_bs, 0)} doanh số dịch vụ thực thu.`}>{bangDonGia("bac_si")}</The>
-            <The icon={HandCoins} mau="xanh" tieuDe="Phụ lục 02 – Đơn giá trị liệu viên" moTa={`Phụ bác sĩ ${tien(c.phi_tl.phu_bs)}/ca. Trần chi ${phanTram(c.phi_tl.tran_tlv, 0)} doanh số dịch vụ thực thu.`}>{bangDonGia("tri_lieu")}</The>
+            <The icon={HandCoins} mau="xanh" tieuDe="Phụ lục 02 – Đơn giá trị liệu viên" moTa={`Phụ bác sĩ ${tien(c.phi_tl.phu_bs)}/ca. Phụ ca trị liệu viên ${tien(c.phi_tl.phu_ktv)}/ca (người chính nhận đủ). Trần chi ${phanTram(c.phi_tl.tran_tlv, 0)} doanh số dịch vụ thực thu.`}>{bangDonGia("tri_lieu")}</The>
           </div>
         </>
       )}

@@ -4,7 +4,7 @@ import { docHet, ngayXuat, type BangXuat } from "@/lib/xuat-excel";
 import { khopChu, tenGon } from "@/lib/chia-doanh-so";
 
 /** Từng ca dịch vụ kèm bác sĩ, trị liệu viên và phí trị liệu (chị Dung kế toán 3/12/2026). Cùng nguồn và cùng cách tính với Bảng tính hoa hồng tháng. */
-export type NguoiCa = { nv: string; ten: string; phi: number | null; phu: boolean; /** chưa xếp nhóm bác sĩ / trị liệu viên nên không được tính phí */ ngoaiNhom: boolean };
+export type NguoiCa = { nv: string; ten: string; phi: number | null; /** "" = người chính; "phụ bác sĩ" / "phụ ca" */ phu: string; /** chưa xếp nhóm bác sĩ / trị liệu viên nên không được tính phí */ ngoaiNhom: boolean };
 export type CaTriLieu = { id: string; ngay: string; hoaDonId: string | null; maHd: string; khach: string; ten: string; soLuong: number; bacSi: NguoiCa[]; triLieu: NguoiCa[]; phi: number; ghiChu: string };
 
 /** Phí trị liệu theo chính sách áp dụng từ tháng 11/2026. */
@@ -13,17 +13,17 @@ export const THANG_CO_PHI = "2026-11";
 export function gomCa(ca: CaDichVu[], hoaDon: Map<string, string | null>, donGia: DongDonGia[], nhomNv: (nv: string) => string | null, tenNv: (nv: string) => string, cfgThang: (thang: string) => CauHinhHh): CaTriLieu[] {
   const theoThang = new Map<string, CaDichVu[]>();
   for (const c of ca) { const t = c.ngay.slice(0, 7); theoThang.set(t, [...(theoThang.get(t) ?? []), c]); }
-  const phi = new Map<string, Map<string, { tien: number; phu: boolean }>>();
+  const phi = new Map<string, Map<string, { tien: number; phu: string }>>();
   const thieuGia = new Set<string>();
   for (const [t, ds] of theoThang) {
     if (t < THANG_CO_PHI) continue;
     const kq = tinhPhiTriLieu(ds.filter((c) => c.nguoi.length || c.loaiTru), donGia, nhomNv, cfgThang(t));
-    for (const d of kq.dong) { const m = phi.get(d.ca.dongId) ?? new Map(); m.set(d.nv, { tien: d.tien, phu: d.laPhuBs }); phi.set(d.ca.dongId, m); }
+    for (const d of kq.dong) { const m = phi.get(d.ca.dongId) ?? new Map(); m.set(d.nv, { tien: d.tien, phu: d.phuKtv ? "phụ ca" : d.laPhuBs ? "phụ bác sĩ" : "" }); phi.set(d.ca.dongId, m); }
     for (const c of kq.chuaDonGia) thieuGia.add(c.ca.dongId);
   }
   return ca.map((c) => {
     const p = phi.get(c.dongId);
-    const nguoi = c.nguoi.map((x) => ({ nv: x.nv, ten: tenNv(x.nv), phi: p?.get(x.nv)?.tien ?? null, phu: p?.get(x.nv)?.phu ?? false, ngoaiNhom: nhomNv(x.nv) !== "bac_si" && nhomNv(x.nv) !== "tri_lieu" }));
+    const nguoi = c.nguoi.map((x) => ({ nv: x.nv, ten: tenNv(x.nv), phi: p?.get(x.nv)?.tien ?? null, phu: p?.get(x.nv)?.phu ?? "", ngoaiNhom: nhomNv(x.nv) !== "bac_si" && nhomNv(x.nv) !== "tri_lieu" }));
     const bacSi = nguoi.filter((x) => nhomNv(x.nv) === "bac_si"), triLieu = nguoi.filter((x) => nhomNv(x.nv) !== "bac_si");
     const thang = c.ngay.slice(0, 7);
     const ghiChu = c.loaiTru ? `Không tính phí: ${c.loaiTru}`

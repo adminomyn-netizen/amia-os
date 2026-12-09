@@ -69,7 +69,7 @@ describe("ca trị liệu", () => {
   it("một dòng có cả bác sĩ và trị liệu viên, kèm phí từng người", () => {
     const [c] = chay([ca({})]);
     expect(c.bacSi.map((p) => p.phi)).toEqual([100_000]);
-    expect(c.triLieu[0].phu).toBe(true);
+    expect(c.triLieu[0].phu).toBe("phụ bác sĩ");
     expect(c.ghiChu).toBe("");
   });
   it("nêu rõ ca chưa tính được phí, phí cộng cả tháng", () => {
@@ -80,7 +80,7 @@ describe("ca trị liệu", () => {
 });
 
 describe("bangCaTriLieu: ca nhiều người làm", () => {
-  const ng = (ten: string, phi: number | null): NguoiCa => ({ nv: ten, ten, phi, phu: false, ngoaiNhom: false });
+  const ng = (ten: string, phi: number | null): NguoiCa => ({ nv: ten, ten, phi, phu: "", ngoaiNhom: false });
   const ca = (triLieu: NguoiCa[]): CaTriLieu => ({ id: triLieu.map((p) => p.ten).join(), ngay: "2026-11-22", hoaDonId: null, maHd: "Thẻ M1", khach: "K", ten: "Vita", soLuong: 1, bacSi: [], triLieu, phi: 0, ghiChu: "" });
   const ds = [ca([ng("Huế", 30000), ng("Mơ", null)]), ca([ng("Mây", 30000)])];
   it("đánh dấu người được tính phí khi có từ 2 người, 1 người thì giữ nguyên", () => {

@@ -12,7 +12,7 @@ export type CauHinhHh = {
   gian_tiep: { moc: { tu: number; nv: number; ql: number }[] };
   gd: { bac: Bac; tru_gia_san: number };
   mkt: { bac: Bac; tran_qc: number };
-  phi_tl: { tran_bs: number; tran_tlv: number; phu_bs: number };
+  phi_tl: { tran_bs: number; tran_tlv: number; phu_bs: number; phu_ktv: number };
 };
 
 export const CAU_HINH_MAC_DINH: CauHinhHh = {
@@ -21,7 +21,7 @@ export const CAU_HINH_MAC_DINH: CauHinhHh = {
   gian_tiep: { moc: [{ tu: 2_000_000_000, nv: 300_000, ql: 500_000 }, { tu: 2_800_000_000, nv: 500_000, ql: 1_000_000 }] },
   gd: { bac: [[1_800_000_000, 0.008], [2_800_000_000, 0.02], [null, 0.03]], tru_gia_san: 0.5 },
   mkt: { bac: [[1_800_000_000, 0.005], [2_800_000_000, 0.01], [null, 0.015]], tran_qc: 0.15 },
-  phi_tl: { tran_bs: 0.03, tran_tlv: 0.01, phu_bs: 15_000 },
+  phi_tl: { tran_bs: 0.03, tran_tlv: 0.01, phu_bs: 15_000, phu_ktv: 40_000 },
 };
 
 /** Gộp cấu hình đọc từ CSDL với mặc định (thiếu khoá nào lấy mặc định khoá đó). */
@@ -203,7 +203,7 @@ export function hoaHongMarketing(dsCn: number, dsMkt: number, chiPhiQc: number, 
 
 export type DongDonGia = { id: string; doiTuong: "bac_si" | "tri_lieu"; stt: number; ten: string; dvt: string; donGia: number; dvIds: Set<string>; tenGhep: Set<string> };
 export type CaDichVu = { dongId: string; ngay: string; maHd: string; khach: string | null; dvId: string | null; ten: string; soLuong: number; nguoi: { nv: string; tl: number }[]; loaiTru: string | null };
-export type DongPhi = { ca: CaDichVu; nv: string; doiTuong: "bac_si" | "tri_lieu"; dong: DongDonGia | null; laPhuBs: boolean; soDv: number; donGia: number; tien: number };
+export type DongPhi = { ca: CaDichVu; nv: string; doiTuong: "bac_si" | "tri_lieu"; dong: DongDonGia | null; laPhuBs: boolean; phuKtv?: boolean; soDv: number; donGia: number; tien: number };
 export type KetQuaPhi = {
   dong: DongPhi[];
   chuaDonGia: { ca: CaDichVu; doiTuong: "bac_si" | "tri_lieu"; nv: string }[];
@@ -217,7 +217,8 @@ export function timDonGia(ds: DongDonGia[], doiTuong: "bac_si" | "tri_lieu", ca:
   return ds.find((d) => d.doiTuong === doiTuong && ((ca.dvId && d.dvIds.has(ca.dvId)) || d.tenGhep.has(k))) ?? null;
 }
 
-/** Mỗi ca chỉ tính cho người thực hiện chính. Có bác sĩ thực hiện chính: trị liệu viên hỗ trợ được phí phụ bác sĩ. Không có bác sĩ: trị liệu viên tính theo đơn giá PL02. */
+/** Mỗi ca chỉ tính cho người thực hiện chính. Có bác sĩ thực hiện chính: trị liệu viên hỗ trợ được phí phụ bác sĩ. Không có bác sĩ: trị liệu viên tính theo đơn giá PL02.
+ *  Ca trị liệu viên tự làm có thêm trị liệu viên phụ: người chính nhận đủ, mỗi người phụ nhận phí phụ ca cố định (chị Lâm 9/12/2026: 40.000đ). */
 export function tinhPhiTriLieu(ca: CaDichVu[], donGia: DongDonGia[], nhomNv: (nv: string) => string | null, cfg: CauHinhHh): KetQuaPhi {
   const kq: KetQuaPhi = { dong: [], chuaDonGia: [], nguoiKhac: [], loaiTru: [] };
   for (const c of ca) {
@@ -231,8 +232,11 @@ export function tinhPhiTriLieu(ca: CaDichVu[], donGia: DongDonGia[], nhomNv: (nv
       if (tlv) kq.dong.push({ ca: c, nv: tlv.nv, doiTuong: "tri_lieu", dong: null, laPhuBs: true, soDv: 1, donGia: cfg.phi_tl.phu_bs, tien: cfg.phi_tl.phu_bs });
     } else if (tlv) {
       const d = timDonGia(donGia, "tri_lieu", c);
-      if (d) kq.dong.push({ ca: c, nv: tlv.nv, doiTuong: "tri_lieu", dong: d, laPhuBs: false, soDv: c.soLuong, donGia: d.donGia, tien: c.soLuong * d.donGia });
-      else kq.chuaDonGia.push({ ca: c, doiTuong: "tri_lieu", nv: tlv.nv });
+      if (d) {
+        kq.dong.push({ ca: c, nv: tlv.nv, doiTuong: "tri_lieu", dong: d, laPhuBs: false, soDv: c.soLuong, donGia: d.donGia, tien: c.soLuong * d.donGia });
+        if (d.donGia > 0) for (const p of c.nguoi) if (p.nv !== tlv.nv && nhomNv(p.nv) === "tri_lieu")
+          kq.dong.push({ ca: c, nv: p.nv, doiTuong: "tri_lieu", dong: null, laPhuBs: true, phuKtv: true, soDv: 1, donGia: cfg.phi_tl.phu_ktv, tien: cfg.phi_tl.phu_ktv });
+      } else kq.chuaDonGia.push({ ca: c, doiTuong: "tri_lieu", nv: tlv.nv });
     } else kq.nguoiKhac.push(c);
   }
   return kq;

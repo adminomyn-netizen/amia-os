@@ -46,7 +46,7 @@ export async function BaoCaoNhanVien({ loc, cnUrl, xemPhi }: { loc: Loc; cnUrl?:
     const nguoi = gomNguoiLam(tatCa), ds = locCa(tatCa, loc), kq = catTrang(ds);
     const canRa = tatCa.filter((c) => c.ghiChu && !c.ghiChu.startsWith("Không tính phí"));
     const tongPhi = nguoi.reduce((s, r) => s + r.phi, 0);
-    const oNguoi = (x: NguoiCa[]) => (x.length ? x.map((p) => <span key={p.nv} className="block">{p.ten}{xemPhi && p.phi !== null && <span className="block text-[12px] text-muc-3">phí {tienVN(p.phi)}{p.phu ? " (phụ bác sĩ)" : ""}</span>}</span>) : <Trong />);
+    const oNguoi = (x: NguoiCa[]) => (x.length ? x.map((p) => <span key={p.nv} className="block">{p.ten}{xemPhi && p.phi !== null && <span className="block text-[12px] text-muc-3">phí {tienVN(p.phi)}{p.phu ? ` (${p.phu})` : ""}</span>}</span>) : <Trong />);
     return (
       <>
         {chuyen}
@@ -73,7 +73,7 @@ export async function BaoCaoNhanVien({ loc, cnUrl, xemPhi }: { loc: Loc; cnUrl?:
             { nhan: "Ghi chú", hienThi: (r) => (r.ghiChu ? <span className="block text-[12px] text-loi">{r.ghiChu}</span> : <Trong />) },
           ]} />
         {phanTrang(kq.trang, ds.length)}
-        <GhiChu>Phí tính từ tháng 11/2026 theo bảng đơn giá PL01 / PL02, cùng cách với Hoa hồng → Bảng tính tháng; chưa nhân hệ số trần (nếu cả tháng vượt trần, xem số được nhận ở Bảng tính tháng). Ca có bác sĩ thì trị liệu viên đi cùng nhận mức phụ bác sĩ. Nhiều trị liệu viên cùng một ca thì phí về người làm chính. Người ghi “Chưa xếp nhóm hưởng phí” không được tính phí; nếu đúng ra được hưởng thì xếp ở Hoa hồng → Chính sách → Cài đặt → Nhóm hưởng rồi xem lại. Nút Xuất Excel tải đủ mọi ca theo bộ lọc.</GhiChu>
+        <GhiChu>Phí tính từ tháng 11/2026 theo bảng đơn giá PL01 / PL02, cùng cách với Hoa hồng → Bảng tính tháng; chưa nhân hệ số trần (nếu cả tháng vượt trần, xem số được nhận ở Bảng tính tháng). Ca có bác sĩ thì trị liệu viên đi cùng nhận mức phụ bác sĩ. Nhiều trị liệu viên cùng một ca thì người làm chính nhận đủ, mỗi người phụ nhận phí phụ ca cố định. Người ghi “Chưa xếp nhóm hưởng phí” không được tính phí; nếu đúng ra được hưởng thì xếp ở Hoa hồng → Chính sách → Cài đặt → Nhóm hưởng rồi xem lại. Nút Xuất Excel tải đủ mọi ca theo bộ lọc.</GhiChu>
       </>
     );
   }

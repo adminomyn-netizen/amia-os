@@ -883,7 +883,9 @@ function DonPos({ suaHd, nguonGt = [], buoi, truBuoiTrucTiep, muc, nhanVien, kha
                 : !luotKhach ? <p className="py-4 text-center text-[14px] text-muc-3">Đang tải</p>
                 : luotKhach.ds.length === 0 ? <p className="py-4 text-center text-[14px] text-muc-3">Chưa lên dịch vụ nào hôm nay. Tick một hoặc nhiều dịch vụ khách đã mua bên trái rồi bấm <b className="font-medium text-muc-2">Gửi chuyên viên làm</b>: khách vào danh sách chờ của chuyên viên trị liệu, chưa trừ buổi.</p>
                 : <KhachChoLam gon ds={luotKhach.ds} quyTrinh={luotKhach.quyTrinh} thaoTacIds={luotKhach.thaoTacIds} ketThuc={luotKhach.ketThuc} nhanVien={nvLC} bacSi={bacSiLC} onDoi={taiLuotDv}
-                    dvCuaThe={(theId) => { const t = theKhach?.the.find((x) => x.id === theId); const dv = t ? dvMuc.filter((d) => t.dichVu.includes(d.gia_tri)) : []; return dv.length ? dv : dvMuc; }} />}
+                    dvCuaThe={(theId) => { const t = theKhach?.the.find((x) => x.id === theId); const dv = t ? dvMuc.filter((d) => t.dichVu.includes(d.gia_tri)) : []; return dv.length ? dv : dvMuc; }}
+                    theThayThe={(r) => (theKhach?.the ?? []).filter((t) => t.loai === "lan").map((t) => ({ t, con: t.buoiCon - luotKhach.ds.filter((x) => x.id !== r.id && x.theId === t.id && (x.trangThai === "cho_lam" || x.trangThai === "dang_lam")).reduce((s, x) => s + x.soLuong, 0) }))
+                      .filter((x) => x.con >= r.soLuong).map(({ t, con }) => ({ gia_tri: t.id, nhan: `${t.ma} · ${t.ten} · còn ${con} buổi` }))} />}
               {khach && <p className="mt-2.5 text-[12.5px] leading-relaxed text-muc-3">Chuyên viên trị liệu bấm Bắt đầu làm (xác nhận dịch vụ), tích từng bước, trả khách thì bấm <b className="font-medium text-muc-2">Kết thúc</b>: lúc đó mới trừ 1 buổi và ra phiếu vật tư.{soLuotMo > 0 && <> · <Link href="/the/cho-lam?tab=chi_nhanh" className="font-medium text-nhan-dam hover:underline">Khách chờ làm</Link></>}</p>}
               {dong.length > 0 && <p className="mt-3 text-[13px] font-semibold text-muc">Dịch vụ lẻ (tính tiền)</p>}
             </div>

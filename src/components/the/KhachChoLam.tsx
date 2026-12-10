@@ -31,8 +31,8 @@ function NutBatDau({ id, qt, onDoi }: { id: string; qt?: QuyTrinhKhach; onDoi?: 
 }
 
 /** Một khách chờ làm: thông tin thu ngân chuyển + các nút của chuyên viên trị liệu. */
-function TheKhach({ r, nhanVien, bacSi, thaoTac, ketThuc, coLienKetThe, qt, hienQt, dvCuaThe, onDoi, anKhach, inChung }: { r: BuoiCho; nhanVien: LuaChon[]; bacSi: LuaChon[]; thaoTac: boolean; /** Bấm được Kết thúc (chỉ chuyên viên trị liệu / Chủ). */ ketThuc: boolean; coLienKetThe: boolean; /** Quy trình hôm nay của khách (gộp mọi lượt). */ qt?: QuyTrinhKhach; /** Lượt này hiện khối quy trình (chỉ một lượt mỗi khách). */ hienQt?: boolean;
-  /** Dịch vụ đổi được của thẻ: có thì hiện nút "Sửa dịch vụ / người làm". */ dvCuaThe?: (theId: string) => LuaChon[]; onDoi?: () => Promise<void> | void; /** Ẩn tên khách (đã biết khách, vd Hoá đơn dịch vụ). */ anKhach?: boolean; /** Các lượt của khách để in chung một phiếu (chỉ lượt đại diện, khách có từ 2 dịch vụ). */ inChung?: string[] }) {
+function TheKhach({ r, nhanVien, bacSi, thaoTac, ketThuc, coLienKetThe, qt, hienQt, dvCuaThe, theThayThe, onDoi, anKhach, inChung }: { r: BuoiCho; nhanVien: LuaChon[]; bacSi: LuaChon[]; thaoTac: boolean; /** Bấm được Kết thúc (chỉ chuyên viên trị liệu / Chủ). */ ketThuc: boolean; coLienKetThe: boolean; /** Quy trình hôm nay của khách (gộp mọi lượt). */ qt?: QuyTrinhKhach; /** Lượt này hiện khối quy trình (chỉ một lượt mỗi khách). */ hienQt?: boolean;
+  /** Dịch vụ đổi được của thẻ: có thì hiện nút "Sửa dịch vụ / người làm". */ dvCuaThe?: (theId: string) => LuaChon[]; /** Thẻ chọn thay khi thẻ của lượt đã thu hồi. */ theThayThe?: (r: BuoiCho) => LuaChon[]; onDoi?: () => Promise<void> | void; /** Ẩn tên khách (đã biết khách, vd Hoá đơn dịch vụ). */ anKhach?: boolean; /** Các lượt của khách để in chung một phiếu (chỉ lượt đại diện, khách có từ 2 dịch vụ). */ inChung?: string[] }) {
   const [kq, setKq] = useState<KetQuaBuoi | null>(null);
   const mo = r.trangThai === "cho_lam" || r.trangThai === "dang_lam";
   // Gửi từ hôm trước mà giờ mới Kết thúc: hiện ô Ngày làm, điền sẵn ngày gửi (0379). Lượt hoá đơn không tạo buổi nên không có ngày.
@@ -58,6 +58,7 @@ function TheKhach({ r, nhanVien, bacSi, thaoTac, ketThuc, coLienKetThe, qt, hien
           <dd className="min-w-0 text-muc-2">
             {coLienKetThe ? <Link href={`/the/${r.theId}`} className="font-medium text-nhan-dam hover:underline">{r.theMa}</Link> : r.theMa}
             {r.goiTen && ` · ${r.goiTen}`}{r.conBuoi != null && <> · còn <b className="font-semibold text-muc">{r.conBuoi}</b>{r.tongBuoi != null && `/${r.tongBuoi}`} buổi</>}
+            {mo && r.theThuHoi && <span className="mt-0.5 block font-medium text-loi">Thẻ này đã bị thu hồi, cần chọn lại thẻ ở Thu ngân → Sửa dịch vụ / chuyên viên.</span>}
           </dd>
         </> : <>
           <dt className="text-muc-3">Hoá đơn</dt>
@@ -85,11 +86,11 @@ function TheKhach({ r, nhanVien, bacSi, thaoTac, ketThuc, coLienKetThe, qt, hien
               ghi_chu: r.ghiChu ?? "", ke_tiep_ngay: r.keTiepNgay ?? "", ke_tiep_noi_dung: r.keTiepNoiDung ?? "" }}
             action={async (fd) => { const k = await xongBuoiCho(fd); if (k.ok) { setKq(k); try { await onDoi?.(); } catch { /* buổi đã trừ xong; chỉ tải lại danh sách lỗi thì router.refresh lo */ } } return k; }} />
             : <span className="text-[13px] text-muc-3">Chuyên viên trị liệu bấm Kết thúc khi trả khách.</span>}
-          {dvCuaThe && (() => { const dv = r.theId ? dvCuaThe(r.theId) : []; const ds = dv.some((d) => d.gia_tri === r.dichVuId) ? dv : [{ gia_tri: r.dichVuId, nhan: r.dichVuTen }, ...dv]; return (
+          {dvCuaThe && (() => { const dv = r.theId ? dvCuaThe(r.theId) : []; const ds = dv.some((d) => d.gia_tri === r.dichVuId) ? dv : [{ gia_tri: r.dichVuId, nhan: r.dichVuTen }, ...dv]; const thay = r.theThuHoi && theThayThe ? theThayThe(r) : null; return (
             <NutHop kieu="chu" nhan="Sửa dịch vụ / chuyên viên" tieuDe={`Sửa · ${r.dichVuTen}`} rong nhanLuu="Lưu"
-              moTa={r.theId ? "Đổi dịch vụ (trong thẻ), chuyên viên trị liệu hoặc bác sĩ trước khi làm. Chưa trừ buổi; Kết thúc mới trừ buổi theo nội dung đã sửa." : "Lượt theo hoá đơn: chỉ đổi chuyên viên trị liệu / bác sĩ, dịch vụ giữ theo hoá đơn. Không đổi tiền."}
+              moTa={thay ? "Thẻ của lượt này đã bị thu hồi: chọn thẻ thay thế rồi Lưu, sau đó mới Kết thúc được. Không có thẻ để chọn thì bấm Trả lại thu ngân." : r.theId ? "Đổi dịch vụ (trong thẻ), chuyên viên trị liệu hoặc bác sĩ trước khi làm. Chưa trừ buổi; Kết thúc mới trừ buổi theo nội dung đã sửa." : "Lượt theo hoá đơn: chỉ đổi chuyên viên trị liệu / bác sĩ, dịch vụ giữ theo hoá đơn. Không đổi tiền."}
               an={{ id: r.id }} giaTri={{ dich_vu_id: r.dichVuId, nv_ids: r.nvIds, bac_si_id: r.bacSiId ?? "" }}
-              truong={[{ ten: "dich_vu_id", nhan: "Dịch vụ", loai: "chon", luaChon: ds, batBuoc: true, rong: true }, ...truongBuoi({ nhanVien, bacSi }).filter((t) => t.ten === "nv_ids" || t.ten === "bac_si_id")]}
+              truong={[...(thay ? [{ ten: "the_id", nhan: "Thẻ thay thế", loai: "chon" as const, luaChon: thay, rong: true }] : []), { ten: "dich_vu_id", nhan: "Dịch vụ", loai: "chon", luaChon: ds, batBuoc: true, rong: true }, ...truongBuoi({ nhanVien, bacSi }).filter((t) => t.ten === "nv_ids" || t.ten === "bac_si_id")]}
               action={async (fd) => { const k = await suaLuotCho(fd); if (k.ok) await onDoi?.(); return k; }} />
           ); })()}
           <div className="flex items-center gap-4 sm:ml-auto">
@@ -110,10 +111,10 @@ function TheKhach({ r, nhanVien, bacSi, thaoTac, ketThuc, coLienKetThe, qt, hien
 }
 
 /** Danh sách khách thu ngân đã chuyển cho chuyên viên trị liệu. `thaoTac(r)` = người đang xem bấm được nút của dòng đó. */
-export function KhachChoLam({ ds, nhanVien, bacSi, thaoTacIds, ketThuc, coLienKetThe = true, trong, quyTrinh, dvCuaThe, onDoi, gon }: {
+export function KhachChoLam({ ds, nhanVien, bacSi, thaoTacIds, ketThuc, coLienKetThe = true, trong, quyTrinh, dvCuaThe, theThayThe, onDoi, gon }: {
   ds: BuoiCho[]; nhanVien: LuaChon[]; bacSi: LuaChon[]; /** id các lượt người đang xem thao tác được. */ thaoTacIds: string[]; /** Người đang xem bấm được Kết thúc (duocKetThucBuoi). */ ketThuc: boolean; coLienKetThe?: boolean; trong?: string;
   /** Quy trình hôm nay theo khách (0322). */ quyTrinh?: Record<string, QuyTrinhKhach>;
-  /** Hoá đơn dịch vụ ở Thu ngân: sửa dòng, tải lại sau mỗi thao tác, một cột, ẩn tên khách. */ dvCuaThe?: (theId: string) => LuaChon[]; onDoi?: () => Promise<void> | void; gon?: boolean;
+  /** Hoá đơn dịch vụ ở Thu ngân: sửa dòng, tải lại sau mỗi thao tác, một cột, ẩn tên khách. */ dvCuaThe?: (theId: string) => LuaChon[]; theThayThe?: (r: BuoiCho) => LuaChon[]; onDoi?: () => Promise<void> | void; gon?: boolean;
 }) {
   if (!ds.length) return <p className="rounded-hop border border-dashed border-vien-dam px-4 py-6 text-center text-[14px] text-muc-3">{trong ?? "Chưa có khách nào được chuyển."}</p>;
   const cho = new Set(thaoTacIds);
@@ -127,6 +128,6 @@ export function KhachChoLam({ ds, nhanVien, bacSi, thaoTacIds, ketThuc, coLienKe
   const gonChung = gon ? chung(ds[0].khachId) : undefined;
   return <>
     {gonChung && <Link href={`/in/phieu-lam-nhieu?ids=${gonChung.join(",")}`} target="_blank" className="nut-vang mb-3 flex h-10 items-center justify-center rounded-nho px-4 text-[14px] font-medium">In 1 phiếu chung cho {gonChung.length} dịch vụ</Link>}
-    <ul className={gon ? "grid gap-3" : "grid gap-3 lg:grid-cols-2"}>{ds.map((r) => <TheKhach key={r.id} r={r} nhanVien={nhanVien} bacSi={bacSi} thaoTac={cho.has(r.id)} ketThuc={ketThuc} coLienKetThe={coLienKetThe} qt={quyTrinh?.[r.khachId]} hienQt={hienO.get(r.khachId) === r.id} dvCuaThe={dvCuaThe} onDoi={onDoi} anKhach={gon} inChung={hienO.get(r.khachId) === r.id ? chung(r.khachId) : undefined} />)}</ul>
+    <ul className={gon ? "grid gap-3" : "grid gap-3 lg:grid-cols-2"}>{ds.map((r) => <TheKhach key={r.id} r={r} nhanVien={nhanVien} bacSi={bacSi} thaoTac={cho.has(r.id)} ketThuc={ketThuc} coLienKetThe={coLienKetThe} qt={quyTrinh?.[r.khachId]} hienQt={hienO.get(r.khachId) === r.id} dvCuaThe={dvCuaThe} theThayThe={theThayThe} onDoi={onDoi} anKhach={gon} inChung={hienO.get(r.khachId) === r.id ? chung(r.khachId) : undefined} />)}</ul>
   </>;
 }

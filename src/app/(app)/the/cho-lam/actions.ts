@@ -279,8 +279,27 @@ export async function luotDvCuaKhach(khachId: string): Promise<{ ds: BuoiCho[]; 
   return { ds, quyTrinh, thaoTacIds: ds.filter((r) => chung || r.nvIds.includes(nd.nhanVienId) || r.chuyenBoi === nd.nhanVienId).map((r) => r.id), ketThuc: duocKetThucBuoi(nd) };
 }
 
-/** Sửa dòng của hoá đơn dịch vụ TRƯỚC khi Kết thúc: đổi dịch vụ (trong thẻ), người làm, bác sĩ. Chỉ đổi bảng buoi_cho_lam
- *  (chưa trừ buổi, không sổ cái, không tiền). Kết thúc sau đó trừ buổi đúng dịch vụ / người làm mới. */
+/** Thẻ thay cho thẻ đã thu hồi của một lượt (0383: chốt lại đơn không tự ghép được). Chỉ thu ngân / người điều chỉnh thẻ được chọn thẻ bị trừ. */
+async function kiemTheThayThe(nd: NguoiDung, l: Luot, theMoi: string): Promise<{ loi: string } | { goiId: string | null }> {
+  if (!coQuyen(nd, "ban.tao") && !coQuyen(nd, "the.dieuchinh")) return { loi: "Chỉ thu ngân hoặc quản lý được chọn lại thẻ cho lượt." };
+  if (!l.the_id) return { loi: "Lượt theo hoá đơn không trừ thẻ nên không chọn thẻ được." };
+  const db = sb();
+  const { data: cu } = await db.from("v_the_khach").select("trang_thai").eq("id", l.the_id).maybeSingle();
+  if (cu?.trang_thai !== "thu_hoi") return { loi: "Thẻ của lượt này vẫn còn dùng được, không đổi thẻ." };
+  if (!(await theTrongPhamVi(nd, theMoi))) return { loi: "Không tìm thấy thẻ thay thế." };
+  const { data: t } = await db.from("v_the_khach").select("khach_id, chi_nhanh_id, goi_id, loai, tinh_trang, so_buoi_con").eq("id", theMoi).maybeSingle();
+  if (!t) return { loi: "Không tìm thấy thẻ thay thế." };
+  if (t.khach_id !== l.khach_id) return { loi: "Thẻ thay thế không phải của khách này." };
+  if (t.chi_nhanh_id !== l.chi_nhanh_id) return { loi: "Thẻ thay thế thuộc chi nhánh khác." };
+  if (t.loai !== "lan") return { loi: "Chỉ chọn được thẻ liệu trình (thẻ lần)." };
+  if (t.tinh_trang !== "hoat_dong" && t.tinh_trang !== "sap_het") return { loi: "Thẻ thay thế đã hết hạn, hết buổi hoặc bị khoá / thu hồi." };
+  const con = (t.so_buoi_con ?? 0) - ((await luotMoCuaThe([theMoi])).get(theMoi) ?? 0);
+  if (con < Math.max(1, l.so_luong ?? 1)) return { loi: "Thẻ thay thế không đủ buổi (đã trừ phần các lượt đang chờ / đang làm giữ)." };
+  return { goiId: t.goi_id };
+}
+
+/** Sửa dòng của hoá đơn dịch vụ TRƯỚC khi Kết thúc: đổi dịch vụ (trong thẻ), người làm, bác sĩ; thẻ cũ đã thu hồi thì chọn được thẻ thay thế.
+ *  Chỉ đổi bảng buoi_cho_lam (chưa trừ buổi, không sổ cái, không tiền). Kết thúc sau đó trừ buổi đúng thẻ / dịch vụ / người làm mới. */
 export async function suaLuotCho(fd: FormData): Promise<KQ> {
   const nd = await nguoiThaoTac();
   if (!nd) return { loi: KHONG_DU_QUYEN };
@@ -295,8 +314,14 @@ export async function suaLuotCho(fd: FormData): Promise<KQ> {
   const nguoi = docNguoiBuoi(fd);
   if ("loi" in nguoi) return { loi: nguoi.loi };
   const db = sb();
+  // Bỏ trống ô "Thẻ thay thế" = giữ thẻ đang có.
+  const theMoi = chuoi(fd, "the_id");
+  const doiThe = !!theMoi && theMoi !== l.the_id;
+  const thayThe = doiThe ? await kiemTheThayThe(nd, l, theMoi) : null;
+  if (thayThe && "loi" in thayThe) return { loi: thayThe.loi };
   const [{ data: t }, { data: dv }, { data: nv }] = await Promise.all([
-    l.the_id ? db.from("v_the_khach").select("goi_id").eq("id", l.the_id).maybeSingle() : Promise.resolve({ data: null as { goi_id: string | null } | null }),
+    thayThe ? Promise.resolve({ data: { goi_id: thayThe.goiId } })
+      : l.the_id ? db.from("v_the_khach").select("goi_id").eq("id", l.the_id).maybeSingle() : Promise.resolve({ data: null as { goi_id: string | null } | null }),
     db.from("dich_vu").select("id, ten").eq("id", dvId).maybeSingle(),
     db.from("nhan_vien").select("id, ho_ten").in("id", nguoi.nv),
   ]);
@@ -306,11 +331,15 @@ export async function suaLuotCho(fd: FormData): Promise<KQ> {
     if ((lk ?? []).length && !(lk ?? []).some((x) => x.dich_vu_id === dvId)) return { loi: "Dịch vụ này không nằm trong thẻ." };
   }
   if ((nv ?? []).length !== nguoi.nv.length) return { loi: "Có người làm không còn trong danh sách nhân viên." };
-  const { data: doi, error } = await db.from("buoi_cho_lam").update({ dich_vu_id: dvId, nv_ids: nguoi.nv, bac_si_id: tuyChon(chuoi(fd, "bac_si_id")), cap_nhat_luc: new Date().toISOString() })
-    .eq("id", l.id).in("trang_thai", ["cho_lam", "dang_lam"]).select("id");
+  let sua = db.from("buoi_cho_lam").update({ dich_vu_id: dvId, nv_ids: nguoi.nv, bac_si_id: tuyChon(chuoi(fd, "bac_si_id")), cap_nhat_luc: new Date().toISOString(), ...(doiThe ? { the_id: theMoi } : {}) })
+    .eq("id", l.id).in("trang_thai", ["cho_lam", "dang_lam"]);
+  // Đổi thẻ: không đè lượt vừa được chốt đơn tự chuyển sang thẻ khác.
+  if (doiThe) sua = sua.eq("the_id", l.the_id!);
+  const { data: doi, error } = await sua.select("id");
   if (error) return { loi: error.code === "23505" ? "Thẻ này đã có một lượt đang chờ làm đúng dịch vụ đó." : thongBaoLoi(error) };
   if (!doi?.length) return { loi: "Lượt này đã xử lý rồi." };
   lamMoi(l.the_id);
+  if (doiThe) lamMoi(theMoi);
   const moi = nguoi.nv.filter((x) => !l.nv_ids.includes(x));
   if (moi.length) {
     const { data: kh } = await db.from("khach_hang").select("ho_ten").eq("id", l.khach_id).maybeSingle();

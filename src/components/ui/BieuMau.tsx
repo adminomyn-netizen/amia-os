@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { Hop } from "./Hop";
 import { Chon, type LuaChon } from "./Chon";
@@ -135,6 +135,9 @@ export function NutHop({
   };
 
   const [dangNut, setDangNut] = useState<"chinh" | "phu">("chinh");
+  // Ô lỗi nằm cuối form dài, sau thanh nút dính đáy: có lỗi thì cuộn tới, không thì người bấm tưởng nút không ăn.
+  const oLoi = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (loi) oLoi.current?.scrollIntoView({ block: "center" }); }, [loi]);
   const gui = (hanhDong = action, nut: "chinh" | "phu" = "chinh") => {
     setLoi("");
     for (const t of truong) {
@@ -216,7 +219,7 @@ export function NutHop({
             {dongTin.map((d, i) => <li key={i} className={d.kieu === "loi" ? "text-loi" : d.kieu === "cho" ? "text-canh-bao" : "text-muc-2"}>{d.chu}</li>)}
           </ul>
         )}
-        {loi && <div role="alert" className="mt-4 rounded-nho bg-loi-nen px-3 py-2.5 text-[14px] text-loi">{loi}</div>}
+        {loi && <div ref={oLoi} role="alert" className="mt-4 rounded-nho bg-loi-nen px-3 py-2.5 text-[14px] text-loi">{loi}</div>}
         <div className={`sticky bottom-0 z-10 -mx-4 -mb-4 mt-5 flex gap-2.5 rounded-b-hop border-t border-vien bg-giay-sang px-4 py-3 sm:-mx-7 sm:-mb-6 sm:mt-6 sm:px-7 sm:py-4 ${nutPhu ? "flex-col-reverse sm:flex-row sm:flex-wrap sm:justify-end [&>button]:w-full sm:[&>button]:w-auto" : "justify-end"}`}>
           <button type="button" className={NUT_PHU} onClick={dongHop}>Huỷ</button>
           {nutPhu && <button type="button" className={NUT_PHU} disabled={dang} onClick={() => gui(nutPhu.action, "phu")}>{dang && dangNut === "phu" ? "Đang lưu" : nutPhu.nhan}</button>}

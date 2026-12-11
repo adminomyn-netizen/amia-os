@@ -5,7 +5,7 @@ import { sb } from "@/lib/db";
 import { boDau, chuanSdt } from "@/lib/dinh-dang";
 import { coMotQuyen, locMenu } from "@/lib/nav";
 import { MODULE } from "@/lib/module";
-import { coQuyen } from "@/lib/quyen";
+import { chiHoaDonCuaMinh, coQuyen } from "@/lib/quyen";
 
 export type KqTim = { nhom: string; muc: { ten: string; phu?: string; href: string }[] };
 
@@ -44,6 +44,7 @@ export async function timChung(tu: string): Promise<KqTim[]> {
     coQuyen(nd, "ban.xem") ? (() => {
       let q = db.from("hoa_don").select("id, ma, ngay_hd, tong_phai_thu, trang_thai").ilike("ma", `%${an}%`).order("ngay_hd", { ascending: false }).limit(4);
       if (nd.chiNhanhId) q = q.eq("chi_nhanh_id", nd.chiNhanhId);
+      if (chiHoaDonCuaMinh(nd)) q = q.filter("nguoi_lap_id", "eq", nd.nhanVienId);
       return q;
     })() : Promise.resolve({ data: null }),
     coQuyen(nd, "danhmuc.xem") ? db.from("san_pham").select("id, ma, ten").or(`ten.ilike.%${an}%,ma.ilike.%${an}%`).eq("hoat_dong", true).limit(5) : Promise.resolve({ data: null }),

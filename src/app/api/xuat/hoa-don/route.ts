@@ -1,6 +1,6 @@
 import ExcelJS from "exceljs";
 import { kiemQuyen } from "@/lib/auth";
-import { coQuyen } from "@/lib/quyen";
+import { chiHoaDonCuaMinh, coQuyen } from "@/lib/quyen";
 import { sb } from "@/lib/db";
 import { congNgay, ngayGioVN, ngayVN } from "@/lib/dinh-dang";
 import { apLocHoaDon, docLocHoaDon, traCuuLoc } from "@/lib/loc-hoa-don";
@@ -21,7 +21,11 @@ export async function GET(req: Request) {
   if (congNgay(loc.tu, TOI_DA_NGAY) < loc.den) return new Response(`Mỗi lần xuất tối đa ${TOI_DA_NGAY} ngày`, { status: 400 });
   const db = sb();
   const tra = await traCuuLoc(db, loc);
-  const truyVan = () => apLocHoaDon(db.from("v_hoa_don_loc").select(COT, { count: "exact" }), loc, nd.chiNhanhId, tra).order("ngay_hd", { ascending: false }).order("tao_luc", { ascending: false }).order("id");
+  const goc = () => {
+    const q = apLocHoaDon(db.from("v_hoa_don_loc").select(COT, { count: "exact" }), loc, nd.chiNhanhId, tra);
+    return chiHoaDonCuaMinh(nd) ? q.eq("nguoi_lap_id", nd.nhanVienId) : q;
+  };
+  const truyVan = () => goc().order("ngay_hd", { ascending: false }).order("tao_luc", { ascending: false }).order("id");
   // PostgREST trả tối đa 1000 dòng một lần → đọc theo trang tới khi đủ tổng đếm.
   const dong: NonNullable<Awaited<ReturnType<typeof truyVan>>["data"]> = [];
   let tong = 0;

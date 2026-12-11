@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { NutXuatExcel } from "@/components/ui/NutXuatExcel";
 import { yeuCauQuyen } from "@/lib/auth";
+import { chiDoanhSoCuaMinh } from "@/lib/quyen";
 import { congNgay, homNayHCM } from "@/lib/dinh-dang";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { ChonKy } from "@/components/trang-chu/ChonKy";
@@ -29,7 +30,7 @@ export default async function TrangBaoCaoMkt({ searchParams }: { searchParams: P
       <ChonKy dang={ky} goc={GOC} ds={DS_KY_MKT} them={{ "tuy-chinh": themTc }} luoi />
       {ky === "tuy-chinh" && <ChonKhoangNgay goc={GOC} tu={khoang.tu} den={khoang.den} />}
       <Suspense key={`${ky}-${khoang.tu}-${khoang.den}`} fallback={<KhungCho />}>
-        <BangMkt cn={nd.chiNhanhId} khoang={khoang} truoc={truoc} homNay={hom} />
+        <BangMkt cn={nd.chiNhanhId} cuaToi={chiDoanhSoCuaMinh(nd) ? nd.nhanVienId : null} khoang={khoang} truoc={truoc} homNay={hom} />
       </Suspense>
     </div>
   );

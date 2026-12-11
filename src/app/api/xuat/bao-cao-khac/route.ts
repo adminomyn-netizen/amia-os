@@ -1,5 +1,5 @@
 import { kiemQuyen } from "@/lib/auth";
-import { coQuyen, type Quyen } from "@/lib/quyen";
+import { chiDoanhSoCuaMinh, coQuyen, type Quyen } from "@/lib/quyen";
 import { sb } from "@/lib/db";
 import { congNgay, homNayHCM } from "@/lib/dinh-dang";
 import { khoangNgay } from "@/lib/bao-cao";
@@ -160,7 +160,7 @@ export async function GET(req: Request) {
     const chi = new Map<string, number>();
     for (const c of cp ?? []) { const n = nguonCua.get(c.chien_dich_id); if (n) chi.set(n, (chi.get(n) ?? 0) + Number(c.chi_phi)); }
     bangs.push({ ten: "Báo cáo marketing", dong: (kq ?? []).filter((r) => r.so_lead > 0 || chi.has(r.nguon_id)).map((r) => ({ nguon: ten.get(r.nguon_id) ?? "", lead: Number(r.so_lead), hop_le: Number(r.hop_le), lien_he: Number(r.da_lien_he), dat_lich: Number(r.da_dat_lich), den: Number(r.khach_den), hd: Number(r.co_hoa_don), chi: chi.get(r.nguon_id) ?? 0, thu: Number(r.thuc_thu) })),
-      cot: [{ nhan: "Nguồn", khoa: "nguon", rong: 28 }, { nhan: "Lead", khoa: "lead", so: true }, { nhan: "Hợp lệ", khoa: "hop_le", so: true }, { nhan: "Đã liên hệ", khoa: "lien_he", so: true }, { nhan: "Đặt lịch", khoa: "dat_lich", so: true }, { nhan: "Khách đến", khoa: "den", so: true }, { nhan: "Có hoá đơn", khoa: "hd", so: true }, { nhan: "Chi phí QC", khoa: "chi", tien: true }, { nhan: "Thực thu", khoa: "thu", tien: true }] });
+      cot: [{ nhan: "Nguồn", khoa: "nguon", rong: 28 }, { nhan: "Lead", khoa: "lead", so: true }, { nhan: "Hợp lệ", khoa: "hop_le", so: true }, { nhan: "Đã liên hệ", khoa: "lien_he", so: true }, { nhan: "Đặt lịch", khoa: "dat_lich", so: true }, { nhan: "Khách đến", khoa: "den", so: true }, { nhan: "Có hoá đơn", khoa: "hd", so: true }, { nhan: "Chi phí QC", khoa: "chi", tien: true }, ...(chiDoanhSoCuaMinh(nd) ? [] : [{ nhan: "Thực thu", khoa: "thu", tien: true }])] });
     tenTep = `bao-cao-marketing-${tu}-${den}`; Object.assign(chiTiet, { tu, den });
   } else if (loai === "cong-no-ncc") {
     const { data } = await db.from("v_cong_no_ncc").select("*").order("con_no", { ascending: false });

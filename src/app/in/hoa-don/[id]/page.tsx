@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { yeuCauQuyen } from "@/lib/auth";
+import { chiHoaDonCuaMinh } from "@/lib/quyen";
 import { sb } from "@/lib/db";
 import { NutIn } from "@/components/hoa-don/NutIn";
 import { BanInHoaDon, KHO_CUON } from "@/components/cai-dat/BanInHoaDon";
@@ -15,7 +16,7 @@ export default async function InHoaDon({ params, searchParams }: { params: Promi
   const nnUrl = (await searchParams).nn;
   const db = sb();
   const { data: h } = await db.from("hoa_don").select("*").eq("id", id).maybeSingle();
-  if (!h || (nd.chiNhanhId && h.chi_nhanh_id !== nd.chiNhanhId)) notFound();
+  if (!h || (nd.chiNhanhId && h.chi_nhanh_id !== nd.chiNhanhId) || (chiHoaDonCuaMinh(nd) && h.nguoi_lap_id !== nd.nhanVienId)) notFound();
   const [{ cfg, d }] = await dungToInHoaDon(db, [h], nnUrl === "en" || nnUrl === "vi" ? nnUrl : undefined);
   const giay = cfg.khoGiay;
   return (

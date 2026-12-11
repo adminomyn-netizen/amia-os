@@ -2,7 +2,7 @@ import type { Tables } from "@/lib/supabase/database.types";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { yeuCauQuyen } from "@/lib/auth";
-import { coQuyen } from "@/lib/quyen";
+import { chiHoaDonCuaMinh, coQuyen } from "@/lib/quyen";
 import { sb } from "@/lib/db";
 import { gioVN, homNayHCM, ngayGioVN, ngayVN, tienVN } from "@/lib/dinh-dang";
 import { NUT_CHINH } from "@/components/ui/dinh-dang";
@@ -27,6 +27,7 @@ export default async function ChiTietHoaDon({ params, searchParams }: { params: 
   const db = sb();
   const { data: h } = await db.from("hoa_don").select("*").eq("id", id).maybeSingle();
   if (!h || (nd.chiNhanhId && h.chi_nhanh_id !== nd.chiNhanhId)) notFound();
+  if (chiHoaDonCuaMinh(nd) && h.nguoi_lap_id !== nd.nhanVienId) return <p className="text-[14px] text-muc-3">Bạn chỉ xem được hoá đơn do mình lập.</p>;
   const [{ data: dong }, { data: tt }, { data: nv }, { data: k }, { data: diem }, { data: lich }, { data: nguoiGt }, { data: cn }] = await Promise.all([
     db.from("hoa_don_dong").select("*").eq("hoa_don_id", id).order("tao_luc"),
     db.from("thanh_toan").select("*").eq("hoa_don_id", id).order("tao_luc"),

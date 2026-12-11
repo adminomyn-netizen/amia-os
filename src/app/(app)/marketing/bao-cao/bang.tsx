@@ -88,7 +88,8 @@ const Hang = ({ i }: { i: number }) => (
   <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-[12px] font-semibold ${i < 3 ? "bg-vang text-[color:var(--chu-tren-vang)]" : "bg-giay-tram text-muc-2"}`}>{i + 1}</span>
 );
 
-export async function BangMkt({ cn, khoang, truoc, homNay }: { cn: string | null; khoang: Khoang; truoc: { tu: string; den: string }; homNay: string }) {
+/** cuaToi: người chỉ được xem doanh số của mình (tư vấn): ẩn mọi số thực thu chung, bảng người phụ trách lead chỉ còn dòng của mình. */
+export async function BangMkt({ cn, khoang, truoc, homNay, cuaToi }: { cn: string | null; khoang: Khoang; truoc: { tu: string; den: string }; homNay: string; cuaToi?: string | null }) {
   const db = sb();
   const { tu, den } = khoang;
   const motNgay = tu === den;
@@ -161,7 +162,7 @@ export async function BangMkt({ cn, khoang, truoc, homNay }: { cn: string | null
   const idsOwner = [...theoOwner.keys()].filter(Boolean);
   const { data: nv } = idsOwner.length ? await db.from("nhan_vien").select("id, ho_ten").in("id", idsOwner) : { data: [] as { id: string; ho_ten: string }[] };
   const tenNv = new Map((nv ?? []).map((n) => [n.id, n.ho_ten]));
-  const owner = [...theoOwner].map(([id, w]) => ({ id: id || "chua-giao", ten: id ? tenNv.get(id) ?? "Nhân viên đã nghỉ" : "Chưa giao người phụ trách", ...w }))
+  const owner = [...theoOwner].filter(([id]) => !cuaToi || id === cuaToi).map(([id, w]) => ({ id: id || "chua-giao", ten: id ? tenNv.get(id) ?? "Nhân viên đã nghỉ" : "Chưa giao người phụ trách", ...w }))
     .sort((a, b) => b.chot - a.chot || b.datLich - a.datLich || b.lead - a.lead);
 
   // ── Hội thoại Pancake theo thẻ ───────────────────────────────────────
@@ -197,7 +198,7 @@ export async function BangMkt({ cn, khoang, truoc, homNay }: { cn: string | null
         Kỳ đang xem: <span className="font-medium text-muc">{khoangChu}</span> ({soNgayGom(tu, den)} ngày{den === homNay ? ", đến hôm nay" : ""}) · so với {nhanTruoc}
       </p>
 
-      <HangKpi muc={[
+      <HangKpi muc={([
         { nhan: "Chi phí quảng cáo", so: tienVN(tong.chi), nay: tong.chi, truoc: tongTr.chi, dd: tienGon },
         { nhan: "Tin nhắn mới (Pancake)", so: dem(tong.tin), nay: tong.tin, truoc: tongTr.tin, dd: dem, tot: "len", phu: `${dem(tong.sdt)} có SĐT (${ti(tong.sdt, tong.tin)})` },
         { nhan: "Lead hợp lệ", so: dem(nayHL), nay: nayHL, truoc: truocHL, dd: dem, tot: "len", phu: `${dem(t("so_lead"))} lead ghi nhận` },
@@ -208,7 +209,7 @@ export async function BangMkt({ cn, khoang, truoc, homNay }: { cn: string | null
         { nhan: "Có hoá đơn", so: dem(t("co_hoa_don")), nay: t("co_hoa_don"), truoc: tt("co_hoa_don"), dd: dem, tot: "len", phu: `${ti(t("co_hoa_don"), nayHL)} lead · ${ti(t("co_hoa_don"), t("khach_den"))} khách đến` },
         { nhan: "Thực thu từ lead", so: tienVN(t("thuc_thu")), nay: t("thuc_thu"), truoc: tt("thuc_thu"), dd: tienGon, tot: "len" },
         { nhan: "ROAS (thực thu / chi phí)", khongSo: tong.chi ? undefined : "chưa có chi phí trong kỳ", so: tong.chi ? `${(t("thuc_thu") / tong.chi).toLocaleString("vi-VN", { maximumFractionDigits: 2 })} lần` : "–", nay: tong.chi ? t("thuc_thu") / tong.chi : 0, truoc: tongTr.chi ? tt("thuc_thu") / tongTr.chi : 0, dd: (n) => `${n.toLocaleString("vi-VN", { maximumFractionDigits: 2 })} lần`, tot: "len" },
-      ]} />
+      ] as O[]).filter((m) => !cuaToi || !/^(Thực thu|ROAS)/.test(m.nhan))} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <MucTrang noi tieuDe={`Chi phí quảng cáo ${tieuBd}`}>
@@ -224,7 +225,7 @@ export async function BangMkt({ cn, khoang, truoc, homNay }: { cn: string | null
             { nhan: "Lead ghi nhận", so: t("so_lead") }, { nhan: "Lead hợp lệ", so: nayHL }, { nhan: "Đã liên hệ", so: t("da_lien_he") },
             { nhan: "Đặt lịch", so: t("da_dat_lich") }, { nhan: "Khách đến", so: t("khach_den") }, { nhan: "Có hoá đơn", so: t("co_hoa_don") },
           ]} />
-          <p className="mt-3 text-[12px] text-muc-3">Tỉ lệ sau dấu chấm tính trên lead hợp lệ. Thực thu {tienVN(t("thuc_thu"))} (không tính trừ thẻ tiền).</p>
+          <p className="mt-3 text-[12px] text-muc-3">Tỉ lệ sau dấu chấm tính trên lead hợp lệ.{!cuaToi && <> Thực thu {tienVN(t("thuc_thu"))} (không tính trừ thẻ tiền).</>}</p>
         </MucTrang>
         <MucTrang noi tieuDe="Cơ cấu lead theo nguồn">
           <BieuDoTron ten="Lead theo nguồn" kieu="vong" nhanTam="lead" trong="Chưa có lead trong khoảng này."
@@ -311,7 +312,7 @@ export async function BangMkt({ cn, khoang, truoc, homNay }: { cn: string | null
             { nhan: "Có hoá đơn", phai: true, hienThi: (r) => dem(r.co_hoa_don) },
             { nhan: "Chi phí QC", phai: true, hienThi: (r) => (chiTheoNguon.has(r.nguon_id) ? tienVN(chiTheoNguon.get(r.nguon_id)) : "") },
             { nhan: "Giá / lead", phai: true, hienThi: (r) => (chiTheoNguon.has(r.nguon_id) && r.hop_le > 0 ? tienVN(chia(chiTheoNguon.get(r.nguon_id)!, r.hop_le)) : "") },
-            { nhan: "Thực thu", phai: true, hienThi: (r) => tienVN(r.thuc_thu) },
+            ...(cuaToi ? [] : [{ nhan: "Thực thu", phai: true, hienThi: (r: Phieu) => tienVN(r.thuc_thu) }]),
           ]} />
         {chiChung > 0 && <p className="mt-2 text-[12px] text-muc-3">Có {tienVN(chiChung)} chi phí của chiến dịch chưa gắn nguồn lead nên chỉ tính vào tổng.</p>}
       </MucTrang>

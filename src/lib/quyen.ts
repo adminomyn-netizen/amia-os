@@ -70,7 +70,7 @@ const MAC_DINH_CU: Record<VaiTro, Quyen[]> = {
   bac_si: ["khach.xem", "khach.sua", "hoso.xem", "hoso.sua", "anh.xem", "anh.them", "lich.xem", "the.xem", "the.thuchien", "danhmuc.xem", "phieu.xem", "phieu.chidinh", "noibo.dung", "bc.bao", "bc.xu_ly"], // SalonHero: Bác sĩ thêm/sửa khách (customer create+update)
   ktv: ["khach.xem", "khach.sua", "hoso.xem", "anh.xem", "anh.them", "lich.xem", "lich.sua", "the.xem", "the.thuchien", "danhmuc.xem", "phieu.xem", "phieu.nhan", "noibo.dung", "bc.bao"], // SalonHero: Nhân viên/Tư vấn đặt lịch và thêm/sửa khách (booking+customer create/update)
   thu_kho: ["tongquan.xem", "danhmuc.xem", "kho.xem", "kho.nhap", "phieu.xem", "phieu.cap", "phieu.doichieu", "mua.xem", "mua.tao", "noibo.dung"],
-  ke_toan: ["tongquan.xem", "khach.xem", "khach.sua", "lich.xem", "ban.xem", "no.thu", "hd.vat", "hd.ke_toan", "danhmuc.xem", "danhmuc.them", "kho.xem", "kho.duyet", "ky.khoa", "baocao.xem", "baocao.tien", "phieu.xem", "quy.xem", "quy.ghi", "mua.xem", "dexuat.duyet", "cong.xem", "luong.xem", "luong.sua", "noibo.dung", "vb.xem"], // SalonHero: Kế toán xem lịch, thêm/sửa khách (booking read, customer create+update)
+  ke_toan: ["tongquan.xem", "khach.xem", "khach.sua", "lich.xem", "ban.xem", "no.thu", "hd.vat", "hd.ke_toan", "danhmuc.xem", "danhmuc.them", "kho.xem", "kho.duyet", "ky.khoa", "ky.mo_lai", "baocao.xem", "baocao.tien", "phieu.xem", "quy.xem", "quy.ghi", "mua.xem", "dexuat.duyet", "cong.xem", "luong.xem", "luong.sua", "noibo.dung", "vb.xem"], // SalonHero: Kế toán xem lịch, thêm/sửa khách (booking read, customer create+update)
   marketing: ["tongquan.xem", "khach.xem", "khach.sua", "lich.xem", "danhmuc.xem", "baocao.xem", "noibo.dung", "mkt.xem", "mkt.sua", "lead.xu_ly", "vb.xem", "vb.soan"], // SalonHero: Marketing CSKH thêm/sửa khách (customer create+update)
   nha_dau_tu: ["tongquan.xem", "baocao.xem", "baocao.tien"],
   nhan_vien: ["noibo.dung"],
@@ -91,7 +91,11 @@ QUYEN_THEO_VAI_TRO.le_tan = [...new Set([...QUYEN_THEO_VAI_TRO.le_tan, ...QUYEN_
 
 // "danhmuc.them" = THÊM MỚI dịch vụ / gói thẻ (chị Lâm 04/12/2026: "chỉ có chị Thúy và kế toán mới được thêm"). Mặc định chỉ vai Kế toán, Chủ, Kỹ thuật;
 // chị Thúy có bằng quyền riêng. Vai khác (kể cả Quản lý) còn danhmuc.sua thì vẫn sửa dịch vụ đang có.
-QUYEN_THEO_VAI_TRO.quan_ly = QUYEN_THEO_VAI_TRO.quan_ly.filter((q) => q !== "danhmuc.them");
+// Chị Lâm 11/12/2026: chỉ Chủ và Kế toán được khoá / mở lại sổ (Kỹ thuật giữ đủ quyền để gỡ lỗi), Quản lý không còn "ky.khoa", "ky.mo_lai".
+const KHONG_CHO_QUAN_LY: readonly Quyen[] = ["danhmuc.them", "ky.khoa", "ky.mo_lai"];
+QUYEN_THEO_VAI_TRO.quan_ly = QUYEN_THEO_VAI_TRO.quan_ly.filter((q) => !KHONG_CHO_QUAN_LY.includes(q));
+// Chị Lâm 11/12/2026: Tư vấn chỉ thấy hoá đơn mình lập (ma trận SalonHero đang cho xem toàn cơ sở).
+QUYEN_THEO_VAI_TRO.tu_van = QUYEN_THEO_VAI_TRO.tu_van.filter((q) => q !== "ban.toan_co_so");
 
 export const QUYEN_MAC_DINH = (vt: VaiTro): Quyen[] => QUYEN_THEO_VAI_TRO[vt];
 
@@ -108,6 +112,10 @@ export const coQuyen = (nd: CoQuyen | null | undefined, q: Quyen) => !!nd && nd.
 /** Thêm ghi chú điều trị (chị Lâm 11/11/2026, nhân viên: "chỗ điện thoại thấy dấu cộng thêm note"): như SalonHero, ai xem được ghi chú và được sửa khách
  *  (chuyên viên trị liệu…) thì ghi thêm được. Sửa ghi chú người khác vẫn cần "hoso.sua"; ghi chú của chính mình thì tự sửa được. Vai Chỉ xem không có khach.sua. */
 export const duocThemGhiChu = (nd: CoQuyen | null | undefined) => coQuyen(nd, "hoso.sua") || (coQuyen(nd, "hoso.xem") && coQuyen(nd, "khach.sua"));
+/** Tư vấn chỉ mở được hoá đơn do chính mình lập: chi tiết, bản in, Excel, ô tìm kiếm (chị Lâm 11/12/2026). Vai khác giữ nguyên như trước. */
+export const chiHoaDonCuaMinh = (nd: CoQuyen) => nd.vaiTro === "tu_van" && !coQuyen(nd, "ban.toan_co_so");
+/** Tư vấn chỉ xem được doanh số của chính mình (chị Lâm 11/12/2026); được cấp riêng "Xem báo cáo" thì xem như người khác. */
+export const chiDoanhSoCuaMinh = (nd: CoQuyen) => nd.vaiTro === "tu_van" && !coQuyen(nd, "baocao.xem");
 export const laVaiTro = (v: unknown): v is VaiTro => (VAI_TRO as readonly unknown[]).includes(v);
 
 /** Ai được bấm "Kết thúc (trả khách)" — bước trừ 1 buổi + ghi doanh thu buổi + ra phiếu vật tư (chị Lâm 11/11/2026: "để chuyên viên trị liệu kết thúc thôi").

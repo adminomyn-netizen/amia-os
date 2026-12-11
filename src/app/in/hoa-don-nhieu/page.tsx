@@ -1,4 +1,5 @@
 import { yeuCauQuyen } from "@/lib/auth";
+import { chiHoaDonCuaMinh } from "@/lib/quyen";
 import { sb } from "@/lib/db";
 import { docIds } from "@/lib/loc-hoa-don";
 import { NutIn } from "@/components/hoa-don/NutIn";
@@ -13,6 +14,7 @@ export default async function InNhieuHoaDon({ searchParams }: { searchParams: Pr
   const db = sb();
   let qh = db.from("hoa_don").select("*").in("id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
   if (nd.chiNhanhId) qh = qh.eq("chi_nhanh_id", nd.chiNhanhId);
+  if (chiHoaDonCuaMinh(nd)) qh = qh.eq("nguoi_lap_id", nd.nhanVienId);
   const { data: hds } = await qh.order("ngay_hd").order("tao_luc");
   const ds = hds ?? [];
   const to = await dungToInHoaDon(db, ds);

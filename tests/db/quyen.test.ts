@@ -15,11 +15,13 @@ describe("ma trận quyền", () => {
     // 29/10: quyền có ánh xạ SalonHero thì BẰNG ma trận (xem quyen-theo-salonhero.test.ts); quyền chỉ AMIA có thì giữ mặc định cũ.
     for (const q of QUYEN_THEO_VAI_TRO.ky_thuat) {
       // hd.bo_ke_toan (Bỏ xác nhận với Kế toán, chị Lâm 10/11/2026): chỉ Chủ và Kỹ thuật.
-      if (q === "hethong.phanquyen" || q === "hd.bo_ke_toan" || q in QUYEN_TU_SH) continue;
+      // danhmuc.them (04/12): chỉ Kế toán và Chủ. ky.khoa, ky.mo_lai (11/12): chỉ Chủ và Kế toán khoá / mở lại sổ.
+      if (q === "hethong.phanquyen" || q === "hd.bo_ke_toan" || q === "danhmuc.them" || q === "ky.khoa" || q === "ky.mo_lai" || q in QUYEN_TU_SH) continue;
       expect(coQuyen(nguoi("quan_ly"), q), q).toBe(true);
     }
     expect(coQuyen(nguoi("quan_ly"), "hethong.phanquyen")).toBe(false);
     expect(coQuyen(nguoi("quan_ly"), "hd.bo_ke_toan")).toBe(false);
+    for (const q of ["danhmuc.them", "ky.khoa", "ky.mo_lai"] as const) expect(coQuyen(nguoi("quan_ly"), q), q).toBe(false);
   });
 
   it("danh sách riêng thay hẳn mặc định; không ghi thì theo vai trò", () => {

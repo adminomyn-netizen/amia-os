@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { yeuCauQuyen } from "@/lib/auth";
-import { coQuyen } from "@/lib/quyen";
+import { chiDoanhSoCuaMinh, coQuyen } from "@/lib/quyen";
 import { sb } from "@/lib/db";
 import { chiNhanhHoatDong } from "@/lib/chi-nhanh";
 import { ngayCuaIso, ngayGioVN, ngayVN, homNayHCM, soVN, tienGon, tienVN } from "@/lib/dinh-dang";
@@ -63,13 +63,15 @@ export default async function TrangPheuLead({ searchParams }: { searchParams: Pr
 
   const cdTheoId = new Map((cd ?? []).map((c) => [c.id, c]));
   const idPancake = (cd ?? []).find((c) => c.ma === "pancake-hoi-thoai")?.id;
-  const cpKy = cp.filter((r) => {
+  // Tư vấn chỉ thấy lead mình phụ trách nên không có chi phí quảng cáo (chi phí chung chia cho lead của một người thì sai).
+  const chiMinh = chiDoanhSoCuaMinh(nd);
+  const cpKy = chiMinh ? [] : cp.filter((r) => {
     if (r.chien_dich_id === idPancake) return false;
     const c = cdTheoId.get(r.chien_dich_id);
     return !cn || !c?.chi_nhanh_id || c.chi_nhanh_id === cn;
   });
   const tongChi = cpKy.reduce((s, r) => s + Number(r.chi_phi), 0);
-  const ds: DongPheu[] = dong;
+  const ds: DongPheu[] = chiMinh ? (dong as DongPheu[]).filter((d) => d.owner_id === nd.nhanVienId) : dong;
   const tong = tongPheu(ds, tongChi);
   const theoNguon = gomPheu(ds, (d) => d.nguon_id, chiPhiTheo(cpKy, (id) => cdTheoId.get(id)?.nguon_id));
   const theoCd = gomPheu(ds, (d) => d.chien_dich_id, chiPhiTheo(cpKy, (id) => id));
@@ -112,12 +114,13 @@ export default async function TrangPheuLead({ searchParams }: { searchParams: Pr
     { nhan: "Chi phí QC", so: tienGon(tongChi), phu: `CPL ${tienHoac(tong.cpl)}` },
     { nhan: "Chi phí/khách đến", so: tong.cpDen == null ? "–" : tienGon(tong.cpDen), phu: tong.roas == null ? "ROAS –" : `ROAS ${tong.roas.toLocaleString("vi-VN", { maximumFractionDigits: 2 })}x` },
     { nhan: "Phản hồi đầu", so: phutDep(tong.phanHoiTrungVi), phu: "trung vị từ lúc lead vào" },
-  ];
+  ].filter((x) => !chiMinh || !x.nhan.startsWith("Chi phí"));
 
   return (
     <div>
       <TieuDeNoi quayLai={{ href: "/marketing", nhan: "Marketing" }} tieuDe="Phễu Lead → Doanh thu"
         phu="Mỗi lead phát sinh trong kỳ đi tới đâu: liên hệ, đặt lịch, đến, mua và thực thu. Lịch hẹn, hoá đơn tự gắn với lead nên số liệu lấy thẳng từ phần mềm." />
+      {chiMinh && <p className="mb-3 text-[13px] text-muc-3">Chỉ gồm lead bạn phụ trách.</p>}
       {dsCn.length > 0 && (
         <div role="group" aria-label="Chi nhánh" className="mb-3 inline-flex flex-wrap gap-1 rounded-vua bg-vien/40 p-1">
           {[{ id: "", ten: "Tất cả chi nhánh" }, ...dsCn].map((c) => (
@@ -141,11 +144,11 @@ export default async function TrangPheuLead({ searchParams }: { searchParams: Pr
 
       <div className="space-y-6">
         <MucTrang noi tieuDe="Theo nguồn">
-          <Bang cot={[cotTen("Nguồn", (k) => tenNguon.get(k) ?? "Nguồn đã xoá"), ...cotChung(true)]} duLieu={theoNguon} khoa={(r) => r.khoa || "-"} trong="Chưa có lead trong khoảng này." />
+          <Bang cot={[cotTen("Nguồn", (k) => tenNguon.get(k) ?? "Nguồn đã xoá"), ...cotChung(!chiMinh)]} duLieu={theoNguon} khoa={(r) => r.khoa || "-"} trong="Chưa có lead trong khoảng này." />
           <p className="mt-2 text-[12px] text-muc-3">Chi phí theo nguồn = chi phí các chiến dịch gắn nguồn đó; chiến dịch chưa gắn nguồn nằm ở dòng Chưa gắn.</p>
         </MucTrang>
         <MucTrang noi tieuDe="Theo chiến dịch">
-          <Bang cot={[cotTen("Chiến dịch", (k) => cdTheoId.get(k)?.ten ?? "Chiến dịch đã xoá"), ...cotChung(true)]} duLieu={theoCd} khoa={(r) => r.khoa || "-"} trong="Chưa có lead hay chi phí trong khoảng này." />
+          <Bang cot={[cotTen("Chiến dịch", (k) => cdTheoId.get(k)?.ten ?? "Chiến dịch đã xoá"), ...cotChung(!chiMinh)]} duLieu={theoCd} khoa={(r) => r.khoa || "-"} trong="Chưa có lead hay chi phí trong khoảng này." />
         </MucTrang>
         <MucTrang noi tieuDe="Theo người phụ trách">
           <Bang cot={[cotTen("Người phụ trách", (k) => tenNv.get(k) ?? "?"), ...cotChung(false)]} duLieu={theoNguoi} khoa={(r) => r.khoa || "-"} trong="Chưa có lead trong khoảng này." />

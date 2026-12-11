@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { yeuCauMotTrong } from "@/lib/auth";
-import { coQuyen } from "@/lib/quyen";
+import { chiHoaDonCuaMinh, coQuyen } from "@/lib/quyen";
 import { sb } from "@/lib/db";
 import { gioVN, ngayGioVN, ngayVN, tienVN } from "@/lib/dinh-dang";
 import { KENH_LIEN_HE, KET_QUA_LIEN_HE, TT_LIEN_HE } from "@/lib/marketing";
@@ -71,7 +71,7 @@ export default async function TrangLeadChiTiet({ params, searchParams }: { param
       lead.khach_id ? db.from("khach_hang").select("id, ma, ho_ten, dien_thoai").eq("id", lead.khach_id).maybeSingle() : db.from("khach_hang").select("id, ma, ho_ten, dien_thoai").eq("dien_thoai", lead.sdt).maybeSingle(),
       lead.chien_dich_id ? db.from("chien_dich").select("id, ten").eq("id", lead.chien_dich_id).maybeSingle() : Promise.resolve({ data: null }),
       db.from("lich_hen").select("id, bat_dau, trang_thai, chi_nhanh_id").eq("lead_id", id).order("bat_dau", { ascending: false }).limit(50),
-      db.from("hoa_don").select("id, ma, ngay_hd, tong_phai_thu, da_thu, trang_thai").eq("lead_id", id).order("ngay_hd", { ascending: false }).limit(50),
+      db.from("hoa_don").select("id, ma, ngay_hd, tong_phai_thu, da_thu, trang_thai").match({ lead_id: id, ...(chiHoaDonCuaMinh(nd) ? { nguoi_lap_id: nd.nhanVienId } : {}) }).order("ngay_hd", { ascending: false }).limit(50),
     ]);
     let tk: { den: number; gan: string | null; huy: number; no: number } | null = null;
     if (kh && coQuyen(nd, "khach.xem")) {

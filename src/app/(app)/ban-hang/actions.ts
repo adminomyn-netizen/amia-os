@@ -289,9 +289,11 @@ export async function chotDonBanHang(json: string): Promise<KQ> {
       }
     }
   }
-  if (lui.lui) {
-    const { data: ky } = await db.from("ky_ke_toan").select("trang_thai").eq("thang", lui.lui.ngay.slice(0, 7)).maybeSingle();
-    if (ky?.trang_thai === "da_khoa") return { loi: `Tháng ${lui.lui.ngay.slice(5, 7)}/${lui.lui.ngay.slice(0, 4)} đã khoá sổ, không lùi ngày hoá đơn vào tháng này được.` };
+  // Kỳ khoá chặn cả đơn lùi ngày lẫn đơn đang sửa chốt lại: kiểm ở đây, trước khi xoá dòng hàng cũ.
+  const ngayKy = suaCu?.ngay_hd ?? lui.lui?.ngay;
+  if (ngayKy) {
+    const { data: ky } = await db.from("ky_ke_toan").select("trang_thai").eq("thang", ngayKy.slice(0, 7)).maybeSingle();
+    if (ky?.trang_thai === "da_khoa") return { loi: `Tháng ${ngayKy.slice(5, 7)}/${ngayKy.slice(0, 4)} đã khoá sổ, ${suaCu ? `không chốt lại hoá đơn ${suaCu.ma} được` : "không lùi ngày hoá đơn vào tháng này được"}.` };
   }
   const ngayDon = suaCu?.ngay_hd ?? lui.lui?.ngay ?? homNayHCM();
   // Ngày ghi các khoản thu: ngày lùi, hoặc ngày hoá đơn cũ khi sửa (khoản thu cũ đã đảo về đúng ngày đó); trống = hôm nay.

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { yeuCauNoiBo } from "@/lib/auth";
 import { coQuyen } from "@/lib/quyen";
 import { sb } from "@/lib/db";
-import { congNgay, homNayHCM, ngayGioVN } from "@/lib/dinh-dang";
+import { homNayHCM, ngayGioVN } from "@/lib/dinh-dang";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { Bang } from "@/components/ui/Table";
 import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
@@ -38,21 +38,19 @@ export default async function TrangKhoaKy() {
     { nhan: "đề xuất chi đã duyệt nhưng chưa chi", so: dx.count ?? 0, href: "/noi-lam-viec/phe-duyet" },
   ].filter((v) => v.so > 0);
   const dong = cacThang(hom).map((t) => ({ thang: t, ky: kyMap.get(t) }));
-  const [ny, nt] = hom.split("-").map(Number);
-  const hanBaoCao = congNgay(`${nt === 12 ? ny + 1 : ny}-${String(nt === 12 ? 1 : nt + 1).padStart(2, "0")}-01`, 6);
   return (
     <div>
       <TieuDeNoi quayLai={{ href: "/tai-chinh", nhan: "Tài chính" }} tieuDe="Khoá kỳ kế toán" phu="Khoá một tháng đã kết thúc thì không ghi thêm được sổ quỹ và công nợ nhà cung cấp của tháng đó. Chứng từ đến muộn: ghi vào kỳ sau, hoặc mở lại kỳ có lý do (để lại dấu vết)." />
       <div className="mb-5 rounded-the border border-vien bg-nen-2 px-4 py-3 text-[13.5px]">
         <div className="mb-1 font-medium text-muc">Rà trước khi khoá</div>
         {viec.length === 0 ? <div className="text-muc-3">Không có việc nào đang treo. Vẫn nên đối chiếu quỹ, ngân hàng và công nợ với người xác nhận độc lập.</div> : <ul className="list-disc pl-5 text-muc-2">{viec.map((v) => <li key={v.nhan}><Link href={v.href} className="text-nhan-dam hover:underline">{v.so} {v.nhan}</Link></li>)}</ul>}
-        <div className="mt-2 text-muc-3">Mốc của kỳ này: kiểm kê và khoá kho ngày cuối tháng; đối soát doanh thu, quỹ, ngân hàng trước ngày làm việc thứ 2; chốt công nợ và lương trước thứ 5; khoá kỳ cuối ngày làm việc thứ 6 (khoảng {hanBaoCao.split("-").reverse().join("/")} cho tháng này).</div>
+        <div className="mt-2 text-muc-3">Mốc của kỳ này: kiểm kê và khoá kho ngày cuối tháng; đối soát doanh thu, quỹ, ngân hàng trước ngày làm việc thứ 2; chốt công nợ và lương trước thứ 5; từ tháng 12/2026 hệ thống tự khoá đầu ngày 05 tháng sau (kỳ đã mở lại thì phải bấm Khoá lại).</div>
       </div>
       <Bang noi duLieu={dong} khoa={(r) => r.thang} trong=""
         cot={[
           { nhan: "Tháng", chinh: true, hienThi: (r) => nhanThang(r.thang) },
           { nhan: "Trạng thái", hienThi: (r) => (r.ky?.trang_thai === "da_khoa" ? <NhanTrangThai kieu="tot">Đã khoá</NhanTrangThai> : r.ky ? <NhanTrangThai kieu="cho">Đang mở lại</NhanTrangThai> : <NhanTrangThai kieu="tram">Chưa khoá</NhanTrangThai>) },
-          { nhan: "Ghi chú", hienThi: (r) => <div>{r.ky?.khoa_boi && <div>Khoá bởi {ten.get(r.ky.khoa_boi)} lúc {ngayGioVN(r.ky.khoa_luc)}</div>}{r.ky?.trang_thai === "mo_lai" && <div className="text-canh-bao">Mở lại: {r.ky.ly_do_mo_lai}</div>}{luongChua.has(r.thang) && <div className="text-[12.5px] text-canh-bao">Kỳ lương tháng này chưa chi</div>}</div> },
+          { nhan: "Ghi chú", hienThi: (r) => <div>{r.ky?.khoa_boi && <div>Khoá bởi {ten.get(r.ky.khoa_boi)} lúc {ngayGioVN(r.ky.khoa_luc)}</div>}{r.ky?.trang_thai === "da_khoa" && !r.ky.khoa_boi && r.ky.khoa_luc && <div>{r.ky.ghi_chu ?? "Hệ thống khoá"} lúc {ngayGioVN(r.ky.khoa_luc)}</div>}{r.ky?.trang_thai === "mo_lai" && <div className="text-canh-bao">Mở lại: {r.ky.ly_do_mo_lai}</div>}{luongChua.has(r.thang) && <div className="text-[12.5px] text-canh-bao">Kỳ lương tháng này chưa chi</div>}</div> },
           { nhan: "", hienThi: (r) => (
             <div className="flex justify-end gap-2">
               {khoa && (!r.ky || r.ky.trang_thai === "mo_lai") && <NutHop kieu="chu" nhan={r.ky ? "Khoá lại" : "Khoá kỳ"} tieuDe={`Khoá tháng ${nhanThang(r.thang)}`} moTa="Sau khi khoá, sổ quỹ và công nợ nhà cung cấp của tháng này không ghi thêm được." truong={[{ ten: "ghi_chu", nhan: "Ghi chú (ngoại lệ còn tồn nếu có)", loai: "nhieu_dong", rong: true }]} action={khoaKy} an={{ thang: r.thang }} nhanLuu="Khoá" />}
@@ -65,7 +63,7 @@ export default async function TrangKhoaKy() {
         cot={[
           { nhan: "Lúc", hienThi: (r) => ngayGioVN(r.luc) }, { nhan: "Tháng", hienThi: (r) => nhanThang(r.thang) },
           { nhan: "Việc", hienThi: (r) => ({ khoa: "Khoá kỳ", mo_lai: "Mở lại kỳ", khoa_lai: "Khoá lại" } as Record<string, string>)[r.hanh_dong] },
-          { nhan: "Người làm", hienThi: (r) => ten.get(r.nguoi_id) ?? "" }, { nhan: "Lý do / ghi chú", hienThi: (r) => r.ly_do ?? "" },
+          { nhan: "Người làm", hienThi: (r) => (r.nguoi_id ? ten.get(r.nguoi_id) ?? "" : "Hệ thống") }, { nhan: "Lý do / ghi chú", hienThi: (r) => r.ly_do ?? "" },
         ]} />
     </div>
   );

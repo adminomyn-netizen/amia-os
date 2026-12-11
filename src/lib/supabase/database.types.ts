@@ -8746,7 +8746,7 @@ export type Database = {
           id: number
           luc: string
           ly_do: string | null
-          nguoi_id: string
+          nguoi_id: string | null
           thang: string
         }
         Insert: {
@@ -8754,7 +8754,7 @@ export type Database = {
           id?: never
           luc?: string
           ly_do?: string | null
-          nguoi_id: string
+          nguoi_id?: string | null
           thang: string
         }
         Update: {
@@ -8762,7 +8762,7 @@ export type Database = {
           id?: never
           luc?: string
           ly_do?: string | null
-          nguoi_id?: string
+          nguoi_id?: string | null
           thang?: string
         }
         Relationships: [

@@ -1,4 +1,4 @@
--- 0386 — CƠ CẤU THỰC THU ở báo cáo "Doanh số theo ngày" (chị Dung 12/12/2026: "thu nợ bn, thu từ dịch vụ bn, thu từ bán mỹ phẩm bn, thu đặt cọc bn").
+-- 0386 — CƠ CẤU THỰC THU ở báo cáo "Doanh số theo ngày" (kế toán 12/12/2026: "thu nợ bn, thu từ dịch vụ bn, thu từ bán mỹ phẩm bn, thu đặt cọc bn").
 -- Chỉ thêm 1 hàm đọc, không đổi cách tính nào khác. Cộng các phần = Thực thu của báo cáo (bc_doanh_thu_chi_so: bán mới + thu nợ).
 --   Thực thu  = Σ thanh_toan ròng (thu − hoàn) có ngày trong kỳ, KHÔNG kể thẻ tiền (tiền trừ thẻ / dùng cọc không phải tiền vào quỹ).
 --   Thu nợ    = phần thu sau ngày lập đơn (h.ngay_hd < t.ngay) — đúng định nghĩa "thu nợ" sẵn có của báo cáo (như SalonHero),

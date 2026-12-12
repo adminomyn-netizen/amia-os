@@ -22,6 +22,8 @@ export type NhomHh = keyof typeof NHOM_HH;
 export type Khoan = { ma: string; nhan: string; ds?: number; tl?: number; tien: number; ghiChu?: string };
 export type DongNv = { id: string; ten: string; chucDanh: string; nhom: NhomHh | null; cn: string | null; khoan: Khoan[]; tong: number; dsBan: number; chiTieu: number | null; datDk: boolean };
 export type CaPhi = { dongId: string; ngay: string; maHd: string; khach: string; ten: string; soDv: number; nv: string; tenNv: string; doiTuong: "bac_si" | "tri_lieu"; laPhuBs: boolean; dongGia: string; donGia: number; tien: number };
+/** Ca có người làm nhưng dịch vụ chưa có đơn giá phí (PL01 / PL02): chỉ để người làm thấy ca, không tính tiền. */
+export type CaChuaGia = { dongId: string; ngay: string; maHd: string; khach: string; ten: string; soDv: number; nv: string; doiTuong: "bac_si" | "tri_lieu" };
 export type SoCn = { id: string; ten: string; ds: number; dsPm: number; dsDv: number; dsDvPm: number; dsGiaSan: number; dsMkt: number; chiPhiQc: number; ghiDe: { ds: number | null; dsDv: number | null; qc: number | null } };
 /** Một dòng bán gói / dịch vụ có tiền thu trong kỳ, để Kế toán nhập giá cả gói và xem mức đang xét (0378). */
 export type DongGoiTho = {
@@ -36,7 +38,7 @@ export type BangThang = {
   cn: SoCn[]; tong: SoCn;
   nhanVien: DongNv[];
   khongThuocDien: { id: string; ten: string; chucDanh: string; ds: number }[];
-  phi: { bs: { tong: number; tran: number; heSo: number }; tlv: { tong: number; tran: number; heSo: number }; ca: CaPhi[];
+  phi: { bs: { tong: number; tran: number; heSo: number }; tlv: { tong: number; tran: number; heSo: number }; ca: CaPhi[]; caChuaGia: CaChuaGia[];
     chuaDonGia: { ten: string; doiTuong: "bac_si" | "tri_lieu"; soCa: number; dvId: string | null }[]; loaiTru: { dongId: string; ngay: string; maHd: string; ten: string; lyDo: string }[];
     caChuaNguoiLam: number; caNguoiKhac: number };
   canhBao: { dongChuaGia: number; dsChuaGia: number; nguoiDatChuaKhop: [string, number][] };
@@ -221,6 +223,7 @@ async function tinh(nam: number, thang: number, den: string, caThang = false): P
     phi: {
       bs, tlv, caChuaNguoiLam, caNguoiKhac: phi.nguoiKhac.length,
       ca: phi.dong.map((d) => ({ dongId: d.ca.dongId, ngay: d.ca.ngay, maHd: d.ca.maHd, khach: d.ca.khach ?? "Khách lẻ", ten: d.ca.ten, soDv: d.soDv, nv: d.nv, tenNv: tenNv(d.nv), doiTuong: d.doiTuong, laPhuBs: d.laPhuBs, dongGia: d.phuKtv ? "Phụ ca trị liệu viên" : d.laPhuBs ? "Phụ bác sĩ" : d.dong?.ten ?? "", donGia: d.donGia, tien: d.tien })).sort((a, b) => (a.ngay < b.ngay ? 1 : a.ngay > b.ngay ? -1 : a.maHd < b.maHd ? 1 : a.maHd > b.maHd ? -1 : 0)),
+      caChuaGia: phi.chuaDonGia.map((c) => ({ dongId: c.ca.dongId, ngay: c.ca.ngay, maHd: c.ca.maHd, khach: c.ca.khach ?? "Khách lẻ", ten: c.ca.ten, soDv: c.ca.soLuong, nv: c.nv, doiTuong: c.doiTuong })),
       chuaDonGia: [...chuaDonGia.values()].sort((a, b) => b.soCa - a.soCa),
       loaiTru: phi.loaiTru.map((c) => ({ dongId: c.dongId, ngay: c.ngay, maHd: c.maHd, ten: c.ten, lyDo: c.loaiTru ?? "" })),
     },

@@ -10,7 +10,7 @@ import { Bang } from "@/components/ui/Table";
 import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
 
 const TAB: { ma: string; ten: string; quyen: Quyen }[] = [
-  { ma: "tong", ten: "Báo cáo nhân sự", quyen: "baocao.tien" },
+  { ma: "tong", ten: "Báo cáo nhân sự", quyen: "baocao.tien_tong" },
   { ma: "onboarding", ten: "Onboarding và thử việc", quyen: "hr.hoso" },
   { ma: "cong-luong", ten: "Công lương", quyen: "luong.xem" },
 ];

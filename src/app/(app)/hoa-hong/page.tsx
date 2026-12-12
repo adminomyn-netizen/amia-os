@@ -30,6 +30,7 @@ const nhan = (lc: { gia_tri: string; nhan: string }[], v: string) => lc.find((x)
 
 export default async function TrangHoaHong({ searchParams }: { searchParams: Promise<{ tab?: string; tu?: string; den?: string; cn?: string; q?: string; xem?: string; dt?: string; muc?: string; loai?: string; trang?: string }> }) {
   const nd = await yeuCauQuyen("baocao.tien");
+  if (!coQuyen(nd, "baocao.tong")) return <p className="text-[14px] text-muc-3">Bạn không có quyền xem mục này (cần quyền xem số tổng).</p>;
   const sp = await searchParams;
   const tab = sp.tab === "ti-le" || sp.tab === "nang-cao" || sp.tab === "nguon" ? sp.tab : "bang";
   const { tu, den } = khoangNgay(sp.tu, sp.den);

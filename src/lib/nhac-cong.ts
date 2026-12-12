@@ -62,7 +62,7 @@ async function nhacQuanLy(nd: Nd, hom: string, phutNay: number): Promise<CanhBao
   const xemCong = coQuyen(nd, "cong.xem"), suaCong = coQuyen(nd, "cong.sua");
   const xemLuong = coQuyen(nd, "luong.xem") || coQuyen(nd, "luong.sua") || coQuyen(nd, "luong.duyet");
   // Tổng hợp hiệu suất tuần/tháng/năm gần nhất cho người xem được số liệu tiền (doanh số).
-  if (coQuyen(nd, "baocao.tien")) {
+  if (coQuyen(nd, "baocao.tien_tong")) {
     const { data: th } = await db.from("tong_hop_hieu_suat").select("loai, tieu_de, noi_dung, tao_luc").gte("tao_luc", new Date(Date.now() - 370 * 86_400_000).toISOString()).order("tao_luc", { ascending: false }).limit(12);
     const HAN = { tuan: 8, thang: 35, nam: 370 } as const, co = new Set<string>();
     for (const t of th ?? []) {

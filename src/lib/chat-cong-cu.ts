@@ -76,7 +76,7 @@ export async function chayCongCu(ctx: { nd: NguoiHoi; tinId: string; cuocId: str
       return cat({ tu, den, tong: { doanh_thu: tong("doanh_thu"), thuc_thu: tong("thuc_thu"), no_moi: tong("no_moi"), so_don: tong("so_don") }, theo_ngay: dong.filter((r) => r.doanh_thu || r.thuc_thu || r.no_moi) });
     }
     case "cong_no": {
-      if (!coQuyen(nd, "baocao.tien")) return TU_CHOI("xem công nợ khách");
+      if (!coQuyen(nd, "baocao.tien_tong")) return TU_CHOI("xem công nợ khách");
       let t = db.from("hoa_don").select("ma, khach_id, con_no, ngay_hd").eq("trang_thai", "hoan_thanh").gt("con_no", 0).order("con_no", { ascending: false }).limit(20);
       if (cn) t = t.eq("chi_nhanh_id", cn);
       const { data } = await t;

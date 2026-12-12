@@ -9,7 +9,7 @@ import type { CanhBao } from "@/lib/canh-bao";
 /** Cảnh báo các quy định đặc tả CRM 02/12/2026. Đây là lớp "chỉ cảnh báo": hiện cả khi công tắc chặn đang tắt, để chị Lâm thấy trước khi bật chặn. */
 export async function themCanhBaoQuyDinh(nd: CoQuyen & { chiNhanhId: string | null }, ra: CanhBao[], homNay: string) {
   const db = sb(), cn = nd.chiNhanhId;
-  const xemTien = coQuyen(nd, "baocao.tien");
+  const xemTien = coQuyen(nd, "baocao.tien_tong");  // nợ / vi phạm quy định của cả cơ sở = số tổng
   const xemLich = coQuyen(nd, "lich.xem");
   if (!xemTien && !xemLich) return;
   const qd = await docQuyDinh();

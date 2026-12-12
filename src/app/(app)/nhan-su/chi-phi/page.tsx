@@ -9,7 +9,7 @@ import { Bang } from "@/components/ui/Table";
 /** Chi phí nhân sự 6 tháng gần nhất: lương thực trả, BHXH người lao động, thưởng chi, phạt thu, chi phí đăng tin tuyển dụng. Lấy từ bảng lương, sổ khen thưởng–kỷ luật và kênh đăng tin; khoá theo chi nhánh. */
 export default async function TrangChiPhiNhanSu() {
   const nd = await yeuCauNoiBo();
-  if (!coQuyen(nd, "baocao.tien")) return <p className="text-[14px] text-muc-3">Bạn không có quyền xem chi phí nhân sự.</p>;
+  if (!coQuyen(nd, "baocao.tien") || !coQuyen(nd, "baocao.tong")) return <p className="text-[14px] text-muc-3">Bạn không có quyền xem chi phí nhân sự.</p>;
   const db = sb(), hom = homNayHCM();
   const nam0 = Number(hom.slice(0, 4)), thang0 = Number(hom.slice(5, 7));
   const thangs = Array.from({ length: 6 }, (_, i) => { const t = thang0 - i; return t >= 1 ? { nam: nam0, thang: t } : { nam: nam0 - 1, thang: t + 12 }; });

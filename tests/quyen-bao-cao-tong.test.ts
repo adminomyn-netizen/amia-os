@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { AN_TONG, QUYEN_THEO_VAI_TRO, VAI_TRO, chiDoanhSoCuaMinh, coQuyen, quyenHieuLuc, type Quyen, type VaiTro } from "@/lib/quyen";
+import { locMenu, chucNangCon } from "@/lib/nav";
 import { MUC_BAO_CAO, NHOM_BAO_CAO, dsBaoCaoDuocXem, duocXemBaoCao } from "@/lib/bao-cao-muc";
 
 type Nd = { nhanVienId: string; chiNhanhId: string | null; vaiTro: VaiTro; quyen: Quyen[] };
@@ -70,12 +71,29 @@ describe("baocao.tong: số tổng, giá vốn, kho (12/12/2026)", () => {
   it("xuất Excel các màn ngoài trang Báo cáo + hoa hồng chặn số tổng ở máy chủ", async () => {
     nguoiDung = nd("tu_van", ["baocao.xem", "baocao.tien", "luong.xem", AN_TONG]);
     const { GET: khac } = await import("@/app/api/xuat/bao-cao-khac/route");
-    for (const loai of ["doi-soat", "cong-no-phan-bo", "hoa-hong"]) expect([loai, (await khac(new Request(`http://x/api/xuat/bao-cao-khac?loai=${loai}`))).status]).toEqual([loai, 403]);
+    for (const loai of ["doi-soat", "cong-no-phan-bo", "hoa-hong", "ti-le-hoa-hong", "cong-no-khach"]) expect([loai, (await khac(new Request(`http://x/api/xuat/bao-cao-khac?loai=${loai}`))).status]).toEqual([loai, 403]);
     const { GET: hh } = await import("@/app/api/xuat/hoa-hong-chi-tiet/route");
     expect((await hh(new Request("http://x/api/xuat/hoa-hong-chi-tiet"))).status).toBe(403);
     const { GET: kt } = await import("@/app/api/xuat/ke-toan-thang/route");
     expect((await kt(new Request("http://x/api/xuat/ke-toan-thang"))).status).toBe(403);
     const { GET: dt } = await import("@/app/api/xuat/doanh-thu/route");
     expect((await dt(new Request("http://x/api/xuat/doanh-thu"))).status).toBe(403);
+  });
+  it("quyền phái sinh: chỉ có khi có cả tiền + tổng; không cấp riêng được", () => {
+    expect(quyenHieuLuc("quan_ly", ["baocao.xem", "baocao.tien"])).toEqual(expect.arrayContaining(["baocao.tien_tong", "baocao.xem_tong"]));
+    const han = quyenHieuLuc("tu_van", ["baocao.xem", "baocao.tien", AN_TONG]);
+    expect(han).not.toContain("baocao.tien_tong");
+    expect(han).not.toContain("baocao.xem_tong");
+    expect(quyenHieuLuc("tu_van", ["baocao.xem", "baocao.tien_tong", "baocao.xem_tong"])).not.toContain("baocao.tien_tong");
+    expect(quyenHieuLuc("ke_toan", null)).toContain("baocao.tien_tong");
+  });
+  it("menu: Tài chính - Kế toán chỉ hiện với baocao.tien nếu có cả số tổng; thẻ con theo đó", () => {
+    const ten = (n: Nd) => locMenu(n).map((m) => m.ten);
+    expect(ten(nd("tu_van", ["baocao.xem", "baocao.tien", "danhmuc.xem", AN_TONG]))).not.toContain("Tài chính - Kế toán");
+    expect(ten(nd("tu_van", ["baocao.xem", "baocao.tien", "danhmuc.xem"]))).toContain("Tài chính - Kế toán");
+    expect(ten(nd("ke_toan"))).toContain("Tài chính - Kế toán");
+    const the = (n: Nd) => chucNangCon(n, "/tai-chinh").flatMap((g) => g.the.map((t) => t.duongDan));
+    expect(the(nd("quan_ly", ["quy.xem", "baocao.xem", "baocao.tien", AN_TONG]))).not.toContain("/tai-chinh/doi-soat");
+    expect(the(nd("quan_ly", ["quy.xem", "baocao.xem", "baocao.tien"]))).toContain("/tai-chinh/doi-soat");
   });
 });

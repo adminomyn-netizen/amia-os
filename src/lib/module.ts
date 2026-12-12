@@ -72,9 +72,9 @@ export const MODULE: Module[] = [
       { nhan: "Bán hàng", the: [
         { ten: "Bán hàng tại quầy", moTa: "Lên đơn, dùng buổi thẻ, gia hạn, thu tiền, in hoá đơn.", duongDan: "/ban-hang", trangThai: "san_sang", quyen: ["ban.tao"] },
         { ten: "Danh sách hoá đơn", moTa: "Hoá đơn bán hàng, thu nợ, huỷ.", duongDan: "/hoa-don", trangThai: "san_sang", quyen: ["ban.xem"] },
-        { ten: "Hoá đơn trong ngày", moTa: "Hoá đơn dịch vụ và hoá đơn bán hàng theo ngày, kiểm khách đã lên đủ chưa.", duongDan: "/bao-cao?tab=hoa-don-ngay", trangThai: "san_sang", quyen: ["baocao.tien"] },
-        { ten: "KPI mục tiêu theo ngày", moTa: "Mục tiêu doanh số tháng và từng ngày của chi nhánh, phòng ban, từng người; xem khách phát sinh doanh thu mỗi ngày.", duongDan: "/bao-cao/kpi", trangThai: "san_sang", quyen: ["baocao.xem"] },
-        { ten: "Theo dõi chỉ tiêu năm quý tháng ngày giờ", moTa: "Cả đội theo năm, quý, tháng, ngày, giờ: ai đỏ/vàng, ai chưa xem số liệu hôm nay.", duongDan: "/bao-cao/kpi/theo-doi", trangThai: "san_sang", quyen: ["baocao.xem"] },
+        { ten: "Hoá đơn trong ngày", moTa: "Hoá đơn dịch vụ và hoá đơn bán hàng theo ngày, kiểm khách đã lên đủ chưa.", duongDan: "/bao-cao?tab=hoa-don-ngay", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
+        { ten: "KPI mục tiêu theo ngày", moTa: "Mục tiêu doanh số tháng và từng ngày của chi nhánh, phòng ban, từng người; xem khách phát sinh doanh thu mỗi ngày.", duongDan: "/bao-cao/kpi", trangThai: "san_sang", quyen: ["baocao.xem_tong"] },
+        { ten: "Theo dõi chỉ tiêu năm quý tháng ngày giờ", moTa: "Cả đội theo năm, quý, tháng, ngày, giờ: ai đỏ/vàng, ai chưa xem số liệu hôm nay.", duongDan: "/bao-cao/kpi/theo-doi", trangThai: "san_sang", quyen: ["baocao.xem_tong"] },
         { ten: "Gọi điện, thăm hỏi và đặt lịch trong ngày", moTa: "Mỗi ngày từng nhân sự gọi và thăm hỏi bao nhiêu khách (đếm Ghi kết quả), đặt bao nhiêu lịch, khách đến, thực thu.", duongDan: "/bao-cao/goi-dien", trangThai: "san_sang" },
       ] },
     ],
@@ -97,7 +97,7 @@ export const MODULE: Module[] = [
     ],
   },
   {
-    ma: "tai-chinh", ten: "Tài chính - Kế toán", duongDan: "/tai-chinh", quyen: ["quy.xem", "baocao.tien", "no.thu", "ky.khoa"],
+    ma: "tai-chinh", ten: "Tài chính - Kế toán", duongDan: "/tai-chinh", quyen: ["quy.xem", "baocao.tien_tong", "no.thu", "ky.khoa"],
     moTa: "Sổ quỹ thu/chi, công nợ, hoá đơn và quyết toán.",
     nhom: [
       { nhan: "Thu / chi", the: [
@@ -107,14 +107,14 @@ export const MODULE: Module[] = [
         { ten: "Khoản chi", moTa: "Ghi nhận khoản chi, chi phí.", duongDan: "/tai-chinh/so-quy?moi=chi", trangThai: "san_sang", quyen: ["quy.ghi"] },
       ] },
       { nhan: "Công nợ", the: [
-        { ten: "Công nợ khách hàng", moTa: "Khách còn nợ theo 6 nhóm tuổi nợ, trạng thái nhắc và tranh chấp.", duongDan: "/tai-chinh/cong-no-khach", trangThai: "san_sang", quyen: ["baocao.tien"] },
-        { ten: "Công nợ & phân bổ doanh thu", moTa: "Từng khách: tổng đơn, đã thu, còn nợ, buổi đã làm, doanh thu đã và chưa phân bổ.", duongDan: "/tai-chinh/cong-no-khach/phan-bo", trangThai: "san_sang", quyen: ["baocao.tien"] },
+        { ten: "Công nợ khách hàng", moTa: "Khách còn nợ theo 6 nhóm tuổi nợ, trạng thái nhắc và tranh chấp.", duongDan: "/tai-chinh/cong-no-khach", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
+        { ten: "Công nợ & phân bổ doanh thu", moTa: "Từng khách: tổng đơn, đã thu, còn nợ, buổi đã làm, doanh thu đã và chưa phân bổ.", duongDan: "/tai-chinh/cong-no-khach/phan-bo", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
         { ten: "Công nợ phải trả nhà cung cấp", moTa: "Công nợ và thanh toán nhà cung cấp.", duongDan: "/kho-mua-sam/cong-no", trangThai: "san_sang", quyen: ["mua.xem"] },
         { ten: "Ngân sách", moTa: "Ngân sách tháng theo phân loại chi, so với đã chi từ sổ quỹ.", duongDan: "/tai-chinh/ngan-sach", trangThai: "san_sang", quyen: ["quy.xem"] },
       ] },
       { nhan: "Hoá đơn", the: [
         { ten: "Danh sách hoá đơn", moTa: "Hoá đơn bán hàng, thu nợ, huỷ.", duongDan: "/hoa-don", trangThai: "san_sang", quyen: ["ban.xem"] },
-        { ten: "Hoá đơn trong ngày", moTa: "Hoá đơn dịch vụ và hoá đơn bán hàng theo ngày, kiểm khách đã lên đủ chưa.", duongDan: "/bao-cao?tab=hoa-don-ngay", trangThai: "san_sang", quyen: ["baocao.tien"] },
+        { ten: "Hoá đơn trong ngày", moTa: "Hoá đơn dịch vụ và hoá đơn bán hàng theo ngày, kiểm khách đã lên đủ chưa.", duongDan: "/bao-cao?tab=hoa-don-ngay", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
         { ten: "Hoá đơn đầu vào", moTa: "Hoá đơn mua vào: theo dõi hoá đơn chưa về, đối chiếu với đơn mua.", duongDan: "/tai-chinh/hoa-don-dau-vao", trangThai: "san_sang", quyen: ["mua.xem"] },
         { ten: "Hoá đơn điện tử", moTa: "Chọn đơn cần xuất, ghi số hoá đơn điện tử bằng tay, xuất Excel.", duongDan: "/tai-chinh/hoa-don-dien-tu", trangThai: "san_sang", quyen: ["ban.xem"] },
       ] },
@@ -122,7 +122,7 @@ export const MODULE: Module[] = [
         { ten: "Bảng tính hoa hồng tháng", moTa: "Chính sách từ 11/2026: tính thử từng người, số Kế toán chốt, ca không tính phí, chốt vào bảng lương.", duongDan: "/hoa-hong/thang", trangThai: "san_sang", quyen: ["luong.xem"] },
         { ten: "Quyết toán hoa hồng", moTa: "Hoa hồng theo tháng, so số hiện tại với số đã chốt trong bảng lương.", duongDan: "/tai-chinh/quyet-toan-hoa-hong", trangThai: "san_sang", quyen: ["luong.xem"] },
         { ten: "Dữ liệu SalonHero (cũ)", moTa: "Hoá đơn và sổ quỹ cũ từ SalonHero theo ngày, đặt cạnh số AMIA OS để Kế toán / Quản lý đối chiếu.", duongDan: "/tai-chinh/du-lieu-salonhero", trangThai: "san_sang", quyen: ["hd.ke_toan"] },
-        { ten: "Đối soát bán hàng", moTa: "Sản phẩm bán so với xuất kho, giá vốn và doanh thu sau huỷ.", duongDan: "/tai-chinh/doi-soat", trangThai: "san_sang", quyen: ["baocao.tien"] },
+        { ten: "Đối soát bán hàng", moTa: "Sản phẩm bán so với xuất kho, giá vốn và doanh thu sau huỷ.", duongDan: "/tai-chinh/doi-soat", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
         { ten: "Khoá kỳ kế toán", moTa: "Khoá/mở kỳ theo tháng, chặn ghi thêm sổ quỹ và công nợ của tháng đã chốt.", duongDan: "/tai-chinh/khoa-ky", trangThai: "san_sang", quyen: ["ky.khoa", "ky.mo_lai"] },
       ] },
     ],
@@ -190,7 +190,7 @@ export const MODULE: Module[] = [
     ],
   },
   {
-    ma: "cai-dat", ten: "Cài đặt", duongDan: "/cai-dat", quyen: ["danhmuc.xem", "nhanvien.quanly", "hethong.phanquyen", "baocao.tien"],
+    ma: "cai-dat", ten: "Cài đặt", duongDan: "/cai-dat", quyen: ["danhmuc.xem", "nhanvien.quanly", "hethong.phanquyen", "baocao.tien_tong"],
     moTa: "Thiết lập cửa hàng, danh mục, hoa hồng, phân quyền.",
     nhom: [
       { nhan: "Thông tin cửa hàng", the: [
@@ -219,7 +219,7 @@ export const MODULE: Module[] = [
         { ten: "Tài khoản & phân quyền", moTa: "Tài khoản đăng nhập, vai trò, quyền riêng từng người.", duongDan: "/nhan-vien", trangThai: "san_sang", quyen: ["hethong.phanquyen"] },
         { ten: "Vai trò & quyền", moTa: "Bảng mỗi vai trò mặc định làm được những gì.", duongDan: "/cai-dat/vai-tro", trangThai: "san_sang", quyen: ["hethong.phanquyen"] },
         { ten: "Chính sách hoa hồng từ 11/2026", moTa: "Tỉ lệ PL05, PL06, danh mục gói thẻ, nhóm hưởng từng người, đơn giá phí trị liệu, giá khuyến mại.", duongDan: "/hoa-hong/chinh-sach/cai-dat", trangThai: "san_sang", quyen: ["hethong.phanquyen"] },
-        { ten: "Cấu hình hoa hồng (đến 10/2026)", moTa: "Tỉ lệ hoa hồng theo loại và vai, kiểu SalonHero — dùng cho các tháng trước 11/2026.", duongDan: "/hoa-hong", trangThai: "san_sang", quyen: ["baocao.tien"] },
+        { ten: "Cấu hình hoa hồng (đến 10/2026)", moTa: "Tỉ lệ hoa hồng theo loại và vai, kiểu SalonHero — dùng cho các tháng trước 11/2026.", duongDan: "/hoa-hong", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
         { ten: "Quy trình phê duyệt", moTa: "Chuỗi người duyệt từng loại đề xuất, ngưỡng tiền, chức danh tài chính. Mọi người xem được, chỉ anh Nam sửa.", duongDan: "/cai-dat/quy-trinh-duyet", trangThai: "san_sang", quyen: ["noibo.dung"] },
       ] },
       { nhan: "Khách hàng & đặt lịch", the: [

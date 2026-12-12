@@ -15,13 +15,13 @@ export const MENU: MucMenu[] = [
   { ten: "Khách hàng", duong_dan: "/khach-hang", icon: Users, nhom: "Hằng ngày", quyen: "khach.xem", moTa: "Hồ sơ, thẻ liệu trình, nhóm, chăm sóc" },
   { ten: "POS / Bán hàng", ngan: "Bán hàng", duong_dan: "/ban-hang", icon: ShoppingBag, nhom: "Hằng ngày", quyen: "ban.tao", moTa: "Thu ngân: dịch vụ, thẻ, sản phẩm; hoá đơn" },
   { ten: "POS / Bán hàng", ngan: "Bán hàng", duong_dan: "/hoa-don", icon: ShoppingBag, nhom: "Hằng ngày", quyen: "ban.xem", moTa: "Danh sách hoá đơn" },
-  { ten: "Tài chính - Kế toán", ngan: "Tài chính", duong_dan: "/tai-chinh", icon: Landmark, nhom: "Vận hành", quyen: ["quy.xem", "baocao.tien", "no.thu"], moTa: "Sổ quỹ, công nợ, hoá đơn, hoa hồng, khoá kỳ" },
+  { ten: "Tài chính - Kế toán", ngan: "Tài chính", duong_dan: "/tai-chinh", icon: Landmark, nhom: "Vận hành", quyen: ["quy.xem", "baocao.tien_tong", "no.thu"], moTa: "Sổ quỹ, công nợ, hoá đơn, hoa hồng, khoá kỳ" },
   { ten: "Kho & Mua sắm", ngan: "Kho", duong_dan: "/kho-mua-sam", icon: Warehouse, nhom: "Vận hành", quyen: ["kho.xem", "phieu.xem"], moTa: "Tồn kho, vật tư cấp theo ca, mua hàng, nhà cung cấp" },
   { ten: "Nhân sự", duong_dan: "/nhan-su", icon: IdCard, nhom: "Vận hành", quyen: ["noibo.dung", "nhanvien.quanly", "hethong.phanquyen"], moTa: "Thu nhập, tài khoản; hồ sơ, chấm công, lương ở MSC OS" },
   { ten: "Văn bản & Hợp đồng", ngan: "Văn bản", duong_dan: "/van-ban", icon: FileText, nhom: "Vận hành", quyen: ["vb.xem"], moTa: "Hợp đồng, quyết định, quy định" },
   { ten: "Báo cáo", duong_dan: "/bao-cao", icon: BarChart3, nhom: "Phát triển", quyen: "baocao.xem", moTa: "Doanh thu, nhân viên, nợ, vật tư" },
   { ten: "Marketing", duong_dan: "/marketing", icon: Megaphone, nhom: "Phát triển", quyen: ["mkt.xem", "lead.xu_ly"], moTa: "Lead, hộp thư, chiến dịch, cộng tác viên, link/QR, báo cáo" },
-  { ten: "Cài đặt", duong_dan: "/cai-dat", icon: Settings, nhom: "Hệ thống", quyen: ["danhmuc.xem", "nhanvien.quanly", "hethong.phanquyen", "baocao.tien"], moTa: "Danh mục, hoa hồng, phân quyền, thiết lập" },
+  { ten: "Cài đặt", duong_dan: "/cai-dat", icon: Settings, nhom: "Hệ thống", quyen: ["danhmuc.xem", "nhanvien.quanly", "hethong.phanquyen", "baocao.tien_tong"], moTa: "Danh mục, hoa hồng, phân quyền, thiết lập" },
 ];
 
 const duQuyen = (nd: CoQuyen, q: Quyen | Quyen[] | null) => q === null || (Array.isArray(q) ? q.some((x) => coQuyen(nd, x)) : coQuyen(nd, q));

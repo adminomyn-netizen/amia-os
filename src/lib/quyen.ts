@@ -35,6 +35,7 @@ export type Quyen =
   | "kho.xem" | "kho.nhap" | "kho.duyet" | "ky.khoa" | "ky.mo_lai"
   | "phieu.xem" | "phieu.chidinh" | "phieu.cap" | "phieu.nhan" | "phieu.doichieu"
   | "baocao.xem" | "baocao.tien" | "baocao.tong"
+  | "baocao.xem_tong" | "baocao.tien_tong" // PHÁI SINH (không lưu, không cấp riêng): có cả xem + tổng / cả tiền + tổng. Để menu, thẻ chức năng (danh sách "một trong các quyền") biểu diễn được "cần cả hai".
   | "quy.xem" | "quy.ghi" | "quy.dao"
   | "mua.xem" | "mua.tao" | "mua.duyet"
   | "viec.tatca" | "dexuat.duyet" | "wiki.sua"
@@ -101,8 +102,10 @@ QUYEN_THEO_VAI_TRO.tu_van = QUYEN_THEO_VAI_TRO.tu_van.filter((q) => q !== "ban.t
  *  Mặc định MỌI vai đang có "Xem báo cáo" hoặc "Xem số tiền" đều có sẵn, nên không ai bị đổi gì. */
 export const AN_TONG = "baocao.an_tong";
 const themTong = (ds: Quyen[], an: boolean): Quyen[] => {
-  if (an) return ds.filter((q) => q !== "baocao.tong");
-  return !ds.includes("baocao.tong") && (ds.includes("baocao.xem") || ds.includes("baocao.tien")) ? [...ds, "baocao.tong"] : ds;
+  const r = ds.filter((q) => q !== "baocao.xem_tong" && q !== "baocao.tien_tong" && !(an && q === "baocao.tong"));
+  if (!an && !r.includes("baocao.tong") && (r.includes("baocao.xem") || r.includes("baocao.tien"))) r.push("baocao.tong");
+  if (r.includes("baocao.tong")) { if (r.includes("baocao.xem")) r.push("baocao.xem_tong"); if (r.includes("baocao.tien")) r.push("baocao.tien_tong"); }
+  return r;
 };
 for (const v of VAI_TRO) QUYEN_THEO_VAI_TRO[v] = themTong(QUYEN_THEO_VAI_TRO[v], false);
 

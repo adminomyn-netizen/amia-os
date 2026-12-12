@@ -22,6 +22,7 @@ const TT: Record<string, { ten: string; kieu: "tot" | "cho" | "loi" | "tram" }> 
 
 export default async function TrangCongNoKhach() {
   const nd = await yeuCauQuyen("baocao.tien");
+  if (!coQuyen(nd, "baocao.tong")) return <p className="text-[14px] text-muc-3">Bạn không có quyền xem mục này (cần quyền xem số tổng).</p>;
   const sua = coQuyen(nd, "no.thu");
   const db = sb(), hom = homNayHCM();
   let q = db.from("hoa_don").select("id, ma, khach_id, chi_nhanh_id, ngay_hd, con_no, tong_phai_thu").eq("trang_thai", "hoan_thanh").gt("con_no", 0).order("ngay_hd").limit(1000);

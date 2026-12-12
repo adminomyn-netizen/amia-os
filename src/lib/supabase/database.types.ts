@@ -14539,6 +14539,22 @@ export type Database = {
           so_lich: number
         }[]
       }
+      bc_doanh_thu_co_cau: {
+        Args: { p_cn?: string; p_den: string; p_tu: string }
+        Returns: {
+          ban_moi: number
+          dat_coc: number
+          dich_vu: number
+          dv_le: number
+          khac: number
+          my_pham: number
+          the_lieu_trinh: number
+          the_tien: number
+          thu_no: number
+          thu_no_trong_ky: number
+          thuc_thu: number
+        }[]
+      }
       bc_doanh_thu_chi_so: {
         Args: { p_cn?: string; p_den: string; p_tu: string }
         Returns: {

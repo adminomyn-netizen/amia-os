@@ -37,7 +37,7 @@ import { BaoCaoNhanVien } from "@/components/bao-cao/BaoCaoNhanVien";
 import { BaoCaoChiTietCa } from "@/components/bao-cao/BaoCaoChiTietCa";
 import { XemKhachMuc } from "@/components/bao-cao/XemKhachMuc";
 import { layDanhSachNo } from "@/lib/bao-cao-no";
-import { gomTheoKy, HANG_KHACH, KIEU_GOM, khoaKy, kieuGom, layDoanhThuChiSo, layCacLanTraNo, layThongKeDungDichVu, layTongKhoanChi, laySanPhamDichVu, LOAI_MUC, LOC_LOAI, type LoaiMuc, soDongTrang, soTrang } from "@/lib/bao-cao-gap";
+import { gomTheoKy, HANG_KHACH, KIEU_GOM, khoaKy, kieuGom, layDoanhThuChiSo, layDoanhThuCoCau, layCacLanTraNo, layThongKeDungDichVu, layTongKhoanChi, laySanPhamDichVu, LOAI_MUC, LOC_LOAI, type LoaiMuc, soDongTrang, soTrang } from "@/lib/bao-cao-gap";
 
 // Danh sách báo cáo, nhóm, mô tả, quyền cần có: ở @/lib/bao-cao-muc (dùng chung với màn chọn báo cáo và API xuất Excel).
 /** Tab có lựa chọn gom số liệu theo kỳ, và cách gom mặc định. */
@@ -174,7 +174,9 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
     noiDung = <>{lc}<BaoCaoDungDichVu loc={loc} coChiNhanh={coChiNhanh} /></>;
   } else if (tab === "doanh-thu") {
     const gom = kieuGom(sp.gom);
-    const [{ data }, cs, { data: dataVi }, kc] = await Promise.all([db.rpc("bc_doanh_thu_ngay", { p_tu: tu, p_den: den, p_cn: cn as string }), layDoanhThuChiSo(db, tu, den, cn), db.rpc("bc_doanh_thu_ngay_vi", { p_tu: tu, p_den: den, p_cn: cn as string }), layTongKhoanChi(db, tu, den, cn)]);
+    const [{ data }, cs, { data: dataVi }, kc, cc] = await Promise.all([db.rpc("bc_doanh_thu_ngay", { p_tu: tu, p_den: den, p_cn: cn as string }), layDoanhThuChiSo(db, tu, den, cn), db.rpc("bc_doanh_thu_ngay_vi", { p_tu: tu, p_den: den, p_cn: cn as string }), layTongKhoanChi(db, tu, den, cn), layDoanhThuCoCau(db, tu, den, cn)]);
+    const phanTram = (x: number) => (cc && cc.thucThu ? `${Math.round((x / cc.thucThu) * 1000) / 10}% thực thu` : "");
+    const noi = (...p: string[]) => p.filter(Boolean).join(" · ") || undefined;
     // Cột ví như báo cáo theo ngày của SalonHero: Momo, VNPay, Shopee Pay, GrabPay, Ví điện tử khác (migration 0199). Ship COD không có cột ở SalonHero, chỉ hiện khi có số.
     const viNgay = new Map((dataVi ?? []).map((r) => [r.ngay, r]));
     const ngayRows = (data ?? []).map((r) => ({ ngay: r.ngay, so_don: Number(r.so_don), doanh_thu: Number(r.doanh_thu), thu_don_moi: Number(r.thu_don_moi), thu_no_cu: Number(r.thu_no_cu), thuc_thu: Number(r.thuc_thu), tien_mat: Number(r.tien_mat), chuyen_khoan: Number(r.chuyen_khoan), quet_the: Number(r.quet_the), tru_the_tien: Number(r.tru_the_tien), momo: Number(viNgay.get(r.ngay)?.momo ?? 0), vnpay: Number(viNgay.get(r.ngay)?.vnpay ?? 0), shopee: Number(viNgay.get(r.ngay)?.shopee ?? 0), grab: Number(viNgay.get(r.ngay)?.grab ?? 0), vi_khac: Number(viNgay.get(r.ngay)?.vi_khac ?? 0), ship_cod: Number(viNgay.get(r.ngay)?.ship_cod ?? 0), no_moi: Number(r.no_moi), so_buoi: Number(r.so_buoi), doanh_thu_buoi: Number(r.doanh_thu_buoi) }));
@@ -215,6 +217,18 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
           { nhan: "Tổng khoản chi", so: tienVN(kc.tong), ghiChu: `Phiếu chi ở Sổ quỹ · tiền mặt ${tienVN(kc.tienMat)} · ngân hàng ${tienVN(kc.nganHang)}` },
           { nhan: "Doanh thu buổi đã làm", so: tienVN(tongDtBuoi), ghiChu: `${soVN(tongBuoi)} buổi trừ thẻ (gồm dòng dùng thẻ SalonHero)` },
         ]} />
+        {cc && (
+          <>
+            <TieuDeMuc>Cơ cấu thực thu · tổng {tienVN(cc.thucThu)}</TieuDeMuc>
+            <HangChiSo muc={[
+              { nhan: "Thu nợ", so: tienVN(cc.thuNo), ghiChu: noi(phanTram(cc.thuNo), `đơn lập trong kỳ ${tienVN(cc.thuNoTrongKy)}`, `đơn kỳ trước ${tienVN(cc.thuNo - cc.thuNoTrongKy)}`) },
+              { nhan: "Thu từ dịch vụ", so: tienVN(cc.dichVu), ghiChu: noi(phanTram(cc.dichVu), `dịch vụ lẻ ${tienVN(cc.dvLe)}`, `thẻ liệu trình ${tienVN(cc.theLieuTrinh)}`, cc.theTien ? `thẻ tiền ${tienVN(cc.theTien)}` : "") },
+              { nhan: "Thu bán mỹ phẩm", so: tienVN(cc.myPham), ghiChu: noi(phanTram(cc.myPham)) },
+              { nhan: "Thu đặt cọc", so: tienVN(cc.datCoc), ghiChu: noi(phanTram(cc.datCoc), "dùng cọc trả đơn sau không tính lại") },
+              ...(cc.khac ? [{ nhan: "Khác", so: tienVN(cc.khac), ghiChu: "Đơn huỷ, sổ dư đầu, đơn không chia được theo dòng" }] : []),
+            ]} />
+          </>
+        )}
         <nav aria-label="Gom số liệu theo" className="mb-3 mt-6 flex gap-2 overflow-x-auto pb-1">
           {KIEU_GOM.map((k) => (
             <Link key={k.ma} href={linkGom(k.ma)} scroll={false} aria-current={gom === k.ma ? "page" : undefined} className={`shrink-0 rounded-nho px-3 py-1.5 text-[13px] ${gom === k.ma ? "bg-nhan text-white" : "border border-vien-dam text-muc-2 hover:bg-giay-tram"}`}>{k.ten}</Link>
@@ -234,7 +248,7 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
             { nhan: "Trừ thẻ tiền", hienThi: (r) => tienVN(r.tru_the_tien), phai: true }, { nhan: "Nợ mới", hienThi: (r) => tienVN(r.no_moi), phai: true }, { nhan: "Buổi làm", hienThi: (r) => r.so_buoi, phai: true },
           ]} />
         <ThanhTrang trang={trangNay} tong={ds.length} moi={soDong} gan={(t) => `/bao-cao?${new URLSearchParams(Object.entries({ ...gocPhanTrang, trang: t ? String(t) : undefined }).filter((e): e is [string, string] => !!e[1])).toString()}`} />
-        <p className="mt-3 text-[12px] text-muc-3">Biểu đồ vẽ cột Thực thu của từng kỳ (cả khoảng ngày đã chọn, không phụ thuộc trang bảng). Doanh số = tổng đơn hoàn thành (gồm cả công nợ) như SalonHero (tiền hàng − giảm giá + VAT + phụ phí + tip) trừ phần thanh toán bằng thẻ tiền. Thực thu = tiền mặt + chuyển khoản + quẹt thẻ + ví điện tử + ship COD; trừ thẻ tiền không phải tiền vào quỹ vì tiền đã vào lúc bán thẻ. “Bán mới” = thu cùng ngày với đơn, “thu nợ” = thu sau ngày đơn. Nợ mới chưa thu = nợ còn lại của các đơn trong kỳ. Gom Tuần tính từ thứ Hai.</p>
+        <p className="mt-3 text-[12px] text-muc-3">Biểu đồ vẽ cột Thực thu của từng kỳ (cả khoảng ngày đã chọn, không phụ thuộc trang bảng). Doanh số = tổng đơn hoàn thành (gồm cả công nợ) như SalonHero (tiền hàng − giảm giá + VAT + phụ phí + tip) trừ phần thanh toán bằng thẻ tiền. Thực thu = tiền mặt + chuyển khoản + quẹt thẻ + ví điện tử + ship COD; trừ thẻ tiền không phải tiền vào quỹ vì tiền đã vào lúc bán thẻ. “Bán mới” = thu cùng ngày với đơn, “thu nợ” = thu sau ngày đơn. Nợ mới chưa thu = nợ còn lại của các đơn trong kỳ. Cơ cấu thực thu: Thu nợ = mọi khoản thu sau ngày lập đơn; phần thu cùng ngày đơn chia vào từng dòng hoá đơn (mỹ phẩm và phần trả lúc chốt lấp trước, như hoa hồng) thành Dịch vụ (dịch vụ lẻ, bán thẻ liệu trình, bán thẻ tiền), Mỹ phẩm, Đặt cọc (thẻ tiền cọc); dùng cọc trả đơn sau là thanh toán thẻ tiền nên không cộng lại. Các ô cộng lại bằng Tổng tiền đã thu. Gom Tuần tính từ thứ Hai.</p>
       </>
     );
   } else if (tab === "nhan-vien") {

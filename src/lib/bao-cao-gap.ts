@@ -98,6 +98,14 @@ export async function layDoanhThuChiSo(db: Db, tu: string, den: string, cn?: str
     noMoiChuaThu: n(r?.no_moi_chua_thu), thuNoTrongKy: n(r?.thu_no_trong_ky), thuNoNgoaiKy: n(r?.thu_no_ngoai_ky), truThe: n(r?.tru_the_tien), soVoucher: n(r?.so_voucher), truVoucher: n(r?.tru_voucher), tip: n(r?.tip), vat: n(r?.vat) };
 }
 
+/** Cơ cấu thực thu (migration 0386): thu nợ / dịch vụ / mỹ phẩm / đặt cọc / khác, cộng lại đúng bằng Thực thu. Hàm chưa có trên DB thì trả null (ẩn khối, không làm hỏng trang). */
+export async function layDoanhThuCoCau(db: Db, tu: string, den: string, cn?: string) {
+  const { data, error } = await db.rpc("bc_doanh_thu_co_cau", { p_tu: tu, p_den: den, p_cn: tuyChon(cn) });
+  if (error || !data?.[0]) return null;
+  const r = data[0], n = (v: unknown) => Number(v ?? 0);
+  return { thucThu: n(r.thuc_thu), thuNo: n(r.thu_no), thuNoTrongKy: n(r.thu_no_trong_ky), datCoc: n(r.dat_coc), myPham: n(r.my_pham), dichVu: n(r.dich_vu), dvLe: n(r.dv_le), theLieuTrinh: n(r.the_lieu_trinh), theTien: n(r.the_tien), khac: n(r.khac) };
+}
+
 /** Ô "Tổng khoản chi" như SalonHero: phiếu chi tay ở Sổ quỹ (tiền mặt + ngân hàng) trong kỳ, bỏ phiếu đã đảo (migration 0290). */
 export async function layTongKhoanChi(db: Db, tu: string, den: string, cn?: string) {
   const { data, error } = await db.rpc("bc_tong_khoan_chi", { p_tu: tu, p_den: den, p_cn: tuyChon(cn) });

@@ -30,6 +30,7 @@ const gon = (x: number) => (x >= 1e6 ? `${(x / 1e6).toLocaleString("vi-VN", { ma
 export default async function TrangKpi({ searchParams }: { searchParams: Promise<{ thang?: string; cn?: string; ngay?: string; nv?: string }> }) {
   const [nd, sp] = await Promise.all([yeuCauNoiBo(), searchParams]);
   if (!coQuyen(nd, "baocao.xem")) return <p className="text-[14px] text-muc-3">Bạn không có quyền xem báo cáo.</p>;
+  if (!coQuyen(nd, "baocao.tong")) return <p className="text-[14px] text-muc-3">Bạn không có quyền xem số tổng của chi nhánh. Số liệu của riêng bạn ở mục “Số liệu của tôi”.</p>;
   const db = sb();
   const hom = homNayHCM(), { nam, thang, khoa } = chonThangKpi(sp.thang, hom);
   const { data: dsCn } = await db.from("chi_nhanh").select("id, ten").order("ten");

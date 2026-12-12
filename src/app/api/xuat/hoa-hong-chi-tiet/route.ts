@@ -1,3 +1,4 @@
+import { coQuyen } from "@/lib/quyen";
 import { kiemQuyen } from "@/lib/auth";
 import { sb } from "@/lib/db";
 import { khoangNgay } from "@/lib/bao-cao";
@@ -11,7 +12,7 @@ const LOAI: Record<string, string> = { dich_vu: "Dịch vụ", san_pham: "Sản 
  *  Cùng hàm với màn Chi tiết (bc_hoa_hong_nv_chi_tiet), tối đa 2.000 dòng / nhân viên. Quyền baocao.tien; ghi nhật ký xuất. */
 export async function GET(req: Request) {
   const nd = await kiemQuyen("baocao.tien");
-  if (!nd) return new Response("Không đủ quyền", { status: 403 });
+  if (!nd || !coQuyen(nd, "baocao.tong")) return new Response("Không đủ quyền", { status: 403 });
   const u = new URL(req.url).searchParams;
   const { tu, den } = khoangNgay(u.get("tu") ?? undefined, u.get("den") ?? undefined);
   const cnQ = u.get("cn") ?? "";

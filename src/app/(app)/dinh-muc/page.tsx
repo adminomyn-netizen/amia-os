@@ -15,7 +15,7 @@ export default async function TrangDinhMuc({ searchParams }: { searchParams: Pro
   const nd = await yeuCauQuyen("danhmuc.xem");
   const { dv: dvId, chua } = await searchParams;
   const sua = coQuyen(nd, "danhmuc.sua");
-  const xemVon = coQuyen(nd, "baocao.tien");
+  const xemVon = coQuyen(nd, "baocao.tien") && coQuyen(nd, "baocao.tong");  // giá vốn / giá nhập vật tư là số tổng (12/12/2026)
   const db = sb();
   const [{ data: dv }, { data: sp }, { data: dem }, { data: nhomDv }] = await Promise.all([
     db.from("dich_vu").select("id, ma, ten, gia, gia_von, nhom_id").eq("hoat_dong", true).order("ma"),

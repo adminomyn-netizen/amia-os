@@ -99,6 +99,8 @@ export default async function TrangChu({ searchParams }: { searchParams: Promise
 async function ThanDieuHanh({ nd, sp, batDau }: { nd: Nd; sp: Sp; batDau: number }) {
   const db = sb(), homNay = homNayHCM(), dauThang = `${homNay.slice(0, 8)}01`;
   const dieuHanh = true;
+  // Số tổng của cả cơ sở (doanh thu ngày, báo cáo sáng): cần cả "Xem báo cáo" lẫn "baocao.tong" (12/12/2026).
+  const xemTong = coQuyen(nd, "baocao.xem") && coQuyen(nd, "baocao.tong");
   // Lãnh đạo không gắn chi nhánh được chọn xem từng chi nhánh (?cn=…) hoặc tất cả. Danh sách chi nhánh nhớ đệm; hỏi cùng lúc với bảng tin.
   const [dsCnTatCa, { data: dsTin }] = await Promise.all([
     dieuHanh && !nd.chiNhanhId ? chiNhanhHoatDong().catch(() => []) : Promise.resolve([]),
@@ -129,11 +131,11 @@ async function ThanDieuHanh({ nd, sp, batDau }: { nd: Nd; sp: Sp; batDau: number
   ] }), () => ({ data: null }));
   const pTopKh = topKhachNho(10, cn ?? null).then((data) => ({ data }), () => ({ data: null }));
   // Ví điện tử / Ship COD tháng này (cơ cấu thu chia theo hình thức như SalonHero, 0199). Không quyền báo cáo thì không chạy.
-  const pVi = khoiDong(coQuyen(nd, "baocao.xem") ? bcDoanhThuNgayViNho(dauThang, homNay, cn ?? null).then((data): { data: typeof data | null } => ({ data })) : Promise.resolve({ data: null }));
+  const pVi = khoiDong(xemTong ? bcDoanhThuNgayViNho(dauThang, homNay, cn ?? null).then((data): { data: typeof data | null } => ({ data })) : Promise.resolve({ data: null }));
   const [canhBao, { data: ban }, { data: dtNgay }, { data: tatCaLich }, { data: dsNo }] = await Promise.all([
     layCanhBao(nd),
     bcNhanVienNho(dauThang, homNay, cn ?? null).then((data) => ({ data })),
-    coQuyen(nd, "baocao.xem") ? bcDoanhThuNgayNho(congThang(dauThang, -1), homNay, cn ?? null).then((data) => ({ data })) : Promise.resolve({ data: null }),
+    xemTong ? bcDoanhThuNgayNho(congThang(dauThang, -1), homNay, cn ?? null).then((data) => ({ data })) : Promise.resolve({ data: null }),
     lq.then((r) => ({ data: r.data ?? [] })),
     no.then((r) => ({ data: r.data ?? [] })),
   ]);
@@ -156,9 +158,9 @@ async function ThanDieuHanh({ nd, sp, batDau }: { nd: Nd; sp: Sp; batDau: number
       {sp["khong-du-quyen"] && <p role="alert" className="rounded-nho bg-canh-bao-nen px-3 py-2.5 text-[14px] text-canh-bao">Vai trò của bạn không mở được trang vừa chọn.</p>}
 
       <BangDieuHanh canhBao={canhBao} tin={tin.map((t) => ({ id: t.id, tieu_de: t.tieu_de, noi_dung: t.noi_dung }))} top={top}
-          so={{ lich: soLich, dangCho, khongDen, hoanThanh: Math.max(0, soLich - dangCho), choXacNhan: demLich("chua_xac_nhan"), dangPhucVu: demLich("dang_phuc_vu"), thuChiTiet: hn ? `doanh thu ${tienVN(Number(hn.doanh_thu))}` : "", tongNo: dsNo.reduce((x, r) => x + Number(r.con_no), 0), khoThap: canhBao.filter((c) => c.ma === "kho").length, leadChua: 0, nhanCn: dsCn, cnDangChon: cn, thuHomNay: coQuyen(nd, "baocao.tien") ? Number(hn?.thuc_thu ?? 0) : null, noMoi: coQuyen(nd, "baocao.tien") ? Number(hn?.no_moi ?? 0) : null }} soLieuNode={<Suspense fallback={<Xuong cao="h-96" nhan="Đang tải số liệu kinh doanh" />}><KhoiSoLieu nd={nd} homNay={homNay} dauThang={dauThang} rows={dtNgay ?? []} ds={ds} canhBao={canhBao} dsNo={dsNo} pKhMoi={pKhMoi} pTk={pTk} pTc={pTc} pNv={pNv} pTopBan={pTopBan} pTopKh={pTopKh} pVi={pVi} />
+          so={{ lich: soLich, dangCho, khongDen, hoanThanh: Math.max(0, soLich - dangCho), choXacNhan: demLich("chua_xac_nhan"), dangPhucVu: demLich("dang_phuc_vu"), thuChiTiet: hn ? `doanh thu ${tienVN(Number(hn.doanh_thu))}` : "", tongNo: dsNo.reduce((x, r) => x + Number(r.con_no), 0), khoThap: canhBao.filter((c) => c.ma === "kho").length, leadChua: 0, nhanCn: dsCn, cnDangChon: cn, thuHomNay: xemTong && coQuyen(nd, "baocao.tien") ? Number(hn?.thuc_thu ?? 0) : null, noMoi: xemTong && coQuyen(nd, "baocao.tien") ? Number(hn?.no_moi ?? 0) : null }} soLieuNode={<Suspense fallback={<Xuong cao="h-96" nhan="Đang tải số liệu kinh doanh" />}><KhoiSoLieu nd={nd} homNay={homNay} dauThang={dauThang} rows={dtNgay ?? []} ds={ds} canhBao={canhBao} dsNo={dsNo} pKhMoi={pKhMoi} pTk={pTk} pTc={pTc} pNv={pNv} pTopBan={pTopBan} pTopKh={pTopKh} pVi={pVi} />
 </Suspense>}
-          baoCaoNode={coQuyen(nd, "baocao.xem") && <Suspense fallback={<BaoCaoNgayDangTai />}><BaoCaoSang cn={cn} tenCn={dsCn.find((c) => c.id === cn)?.ten ?? null} /></Suspense>} />
+          baoCaoNode={xemTong && <Suspense fallback={<BaoCaoNgayDangTai />}><BaoCaoSang cn={cn} tenCn={dsCn.find((c) => c.id === cn)?.ten ?? null} /></Suspense>} />
 
 
       {nd.vaiTro === "ky_thuat" && <BangHieuSuatApp d={await doHieuSuatApp(batDau)} />}
@@ -202,7 +204,7 @@ async function KhoiSoLieu({ nd, homNay, dauThang, rows, ds, canhBao, dsNo, pKhMo
     topSanPham: hangBan("san_pham"),
     topKhach: (topKh ?? []).map((k) => ({ ten: k.ho_ten ?? "Khách", chi: Number(k.chi ?? 0) })),
   };
-  return <BangSoLieu d={soLieu} xemTien={coQuyen(nd, "baocao.tien")} />;
+  return <BangSoLieu d={soLieu} xemTien={coQuyen(nd, "baocao.tien") && coQuyen(nd, "baocao.tong")} />;
 }
 
 /** Thân trang chủ của nhân viên thường: việc đang chờ, hiệu suất của tôi, lịch hôm nay, lối tắt. */

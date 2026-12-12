@@ -66,7 +66,7 @@ export async function chayCongCu(ctx: { nd: NguoiHoi; tinId: string; cuocId: str
       return cat({ ngay, so_luong: data?.length ?? 0, lich: (data ?? []).map((l) => ({ gio: ngayGioVN(l.bat_dau), khach: ten2.get(l.khach_id) ?? "", trang_thai: l.trang_thai })) });
     }
     case "doanh_thu": {
-      if (!coQuyen(nd, "baocao.tien")) return TU_CHOI("xem số tiền doanh thu");
+      if (!coQuyen(nd, "baocao.tien") || !coQuyen(nd, "baocao.tong")) return TU_CHOI("xem số tiền doanh thu");
       const den = NGAY.test(String(tham.den ?? "")) ? String(tham.den) : homNayHCM();
       const tu = NGAY.test(String(tham.tu ?? "")) ? String(tham.tu) : den.slice(0, 8) + "01";
       if (new Date(den).getTime() - new Date(tu).getTime() > 366 * 86_400_000) return JSON.stringify({ loi: "Khoảng thời gian tối đa 366 ngày." });

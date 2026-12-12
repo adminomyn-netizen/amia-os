@@ -1,3 +1,4 @@
+import { coQuyen } from "@/lib/quyen";
 import Link from "next/link";
 import { yeuCauQuyen } from "@/lib/auth";
 import { sb } from "@/lib/db";
@@ -14,6 +15,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** "Chi tiết" hoa hồng của một nhân viên: từng dòng hoá đơn tạo ra doanh số và hoa hồng trong khoảng ngày (tối đa 2.000 dòng gần nhất). */
 export default async function TrangChiTietHoaHong({ searchParams }: { searchParams: Promise<{ nv?: string; tu?: string; den?: string; cn?: string }> }) {
   const nd = await yeuCauQuyen("baocao.tien");
+  if (!coQuyen(nd, "baocao.tong")) return <p className="text-[14px] text-muc-3">Bạn không có quyền xem doanh số tổng.</p>;
   const sp = await searchParams;
   const { tu, den } = khoangNgay(sp.tu, sp.den);
   const cn = nd.chiNhanhId ?? (sp.cn && UUID.test(sp.cn) ? sp.cn : undefined);

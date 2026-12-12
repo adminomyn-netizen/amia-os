@@ -1,12 +1,13 @@
 import ExcelJS from "exceljs";
 import { kiemQuyen } from "@/lib/auth";
+import { coQuyen } from "@/lib/quyen";
 import { sb } from "@/lib/db";
 import { khoangNgay } from "@/lib/bao-cao";
 
 /** Xuất Excel báo cáo doanh thu theo ngày. Chặn quyền ở máy chủ (không chỉ ẩn nút). */
 export async function GET(req: Request) {
   const nd = await kiemQuyen("baocao.tien");
-  if (!nd) return new Response("Không đủ quyền", { status: 403 });
+  if (!nd || !coQuyen(nd, "baocao.tong")) return new Response("Không đủ quyền", { status: 403 });
   const u = new URL(req.url);
   const { tu, den } = khoangNgay(u.searchParams.get("tu") ?? undefined, u.searchParams.get("den") ?? undefined);
   const cn = nd.chiNhanhId ?? (u.searchParams.get("cn") || undefined);

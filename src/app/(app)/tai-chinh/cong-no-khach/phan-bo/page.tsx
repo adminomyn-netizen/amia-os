@@ -1,3 +1,4 @@
+import { coQuyen } from "@/lib/quyen";
 import Link from "next/link";
 import { yeuCauQuyen } from "@/lib/auth";
 import { sb } from "@/lib/db";
@@ -14,6 +15,7 @@ import { docCongNoPhanBo, docLocPhanBo, LOC_PHAN_BO, type DongPhanBo } from "@/l
  *  Bấm tên khách để xem chi tiết từng thẻ liệu trình và từng hoá đơn còn nợ. */
 export default async function TrangCongNoPhanBo({ searchParams }: { searchParams: Promise<{ q?: string; loc?: string; cn?: string; kh?: string }> }) {
   const nd = await yeuCauQuyen("baocao.tien");
+  if (!coQuyen(nd, "baocao.tong")) return <p className="text-[14px] text-muc-3">Bạn không có quyền xem doanh số tổng.</p>;
   const sp = await searchParams;
   const db = sb();
   const loc = docLocPhanBo(sp.loc), q = (sp.q ?? "").trim().slice(0, 80);

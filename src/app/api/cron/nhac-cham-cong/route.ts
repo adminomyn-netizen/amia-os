@@ -69,7 +69,9 @@ export async function GET(req: Request) {
       const { data: moi } = await db.from("tong_hop_hieu_suat").upsert({ loai: k.loai, ky: k.ky, tieu_de: tt.tieuDe, noi_dung: tt.noiDung, chi_tiet: tt.chiTiet }, { onConflict: "loai,ky", ignoreDuplicates: true }).select("id");
       if (moi?.length) {
         // Người xem được số liệu tiền mới nhận; thông báo đẩy ghi đủ số liệu thật của kỳ ngay trong nội dung (không bắt mở app xem).
-        for (const u of await nguoiCoQuyen("baocao.tien", null)) daGui += await gui(u, `tong_hop_${k.loai}`, tt.tieuDe, tt.noiDung, "/bao-cao");
+        // Nội dung có doanh số tổng của cả cơ sở → chỉ gửi người có cả "Xem số tiền" lẫn "baocao.tong".
+        const coTong = new Set(await nguoiCoQuyen("baocao.tong", null));
+        for (const u of (await nguoiCoQuyen("baocao.tien", null)).filter((x) => coTong.has(x))) daGui += await gui(u, `tong_hop_${k.loai}`, tt.tieuDe, tt.noiDung, "/bao-cao");
       }
     }
   }

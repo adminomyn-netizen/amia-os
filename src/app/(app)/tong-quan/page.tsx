@@ -31,7 +31,7 @@ export default async function TongQuan({ searchParams }: { searchParams: Promise
   const cn = nd.chiNhanhId;
   const TAB = [
     { ma: "hom-nay", ten: "Tổng quan", co: true },
-    { ma: "doanh-thu", ten: "Doanh số", co: coQuyen(nd, "baocao.tien") },
+    { ma: "doanh-thu", ten: "Doanh số", co: coQuyen(nd, "baocao.tien") && coQuyen(nd, "baocao.tong") },
     { ma: "khach", ten: "Khách hàng", co: coQuyen(nd, "khach.xem") },
     { ma: "the-no", ten: "Thẻ & công nợ", co: coQuyen(nd, "the.xem") },
     { ma: "kho", ten: "Kho & vật tư", co: coQuyen(nd, "kho.xem") },
@@ -40,7 +40,8 @@ export default async function TongQuan({ searchParams }: { searchParams: Promise
   const tab = TAB.some((t) => t.ma === sp.tab) ? sp.tab! : "hom-nay";
   const coBaoCao = coQuyen(nd, "baocao.xem");
   const ky = docKy(sp.ky);
-  const coTien = coQuyen(nd, "baocao.tien");
+  // Số tiền của cả cơ sở cần cả "Xem số tiền" lẫn "baocao.tong" (12/12/2026).
+  const coTien = coQuyen(nd, "baocao.tien") && coQuyen(nd, "baocao.tong");
   // Tab Doanh thu có bộ kỳ riêng (mặc định Tháng này, thêm Hôm qua / 90 ngày qua / Tùy chỉnh) — chị Lâm 11/11/2026.
   const kyDt = docKyDt(sp.ky);
   const khoangDt = khoangKyDt(kyDt, homNay, sp.tu, sp.den);

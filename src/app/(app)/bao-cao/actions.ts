@@ -12,7 +12,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Nút "Xem danh sách khách" của báo cáo Theo sản phẩm / dịch vụ: khách đã mua / dùng đúng mặt hàng đó trong khoảng ngày (tối đa 300 dòng gần nhất). Chỉ đọc. */
 export async function layKhachCuaMuc(loai: string, ten: string, tu: string, den: string, cn: string): Promise<{ ok: true; rows: KhachCuaMuc[]; tong: number } | { ok?: false; loi: string }> {
   const nd = await kiemQuyen("baocao.tien");
-  if (!nd) return { loi: KHONG_DU_QUYEN };
+  if (!nd || !coQuyen(nd, "baocao.tong")) return { loi: KHONG_DU_QUYEN };
   if (!LOAI.has(loai) || !ten.trim() || ten.length > 300 || !NGAY.test(tu) || !NGAY.test(den) || (cn && !UUID.test(cn))) return { loi: "Yêu cầu không hợp lệ." };
   const chiNhanh = nd.chiNhanhId ?? (cn || undefined);
   const { data, error } = await sb().rpc("bc_khach_cua_muc", { p_loai: loai, p_ten: ten, p_tu: tu, p_den: den, p_cn: tuyChon(chiNhanh), p_gioi_han: 300 });

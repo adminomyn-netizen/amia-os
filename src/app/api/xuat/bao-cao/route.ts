@@ -1,6 +1,7 @@
 import { layDanhSachNo } from "@/lib/bao-cao-no";
 import { kiemQuyen } from "@/lib/auth";
 import { coQuyen } from "@/lib/quyen";
+import { timMucBaoCao } from "@/lib/bao-cao-muc";
 import { sb } from "@/lib/db";
 import { docHet, ngayXuat as ngay, phanHoiExcel, type BangXuat as Bang, type Cot } from "@/lib/xuat-excel";
 import { khoangNgay } from "@/lib/bao-cao";
@@ -17,7 +18,7 @@ import { khoangHoaDonNgay, layHoaDonTrongNgay, tongHoaDonNgay } from "@/lib/bao-
 import { chonNhom, layDatLich, layDungDichVu, layThuNgan, tenKy, tenNguon, TRANG_THAI_LICH } from "@/lib/bao-cao-du-lieu";
 
 /** Xuất Excel cho MỌI tab báo cáo theo bộ lọc đang chọn (tab, từ/đến, chi nhánh, gom kỳ).
- *  Quyền chặn ở máy chủ: cần `baocao.xem`; tab có số tiền cần thêm `baocao.tien` (giống trang). Người gắn chi nhánh chỉ xuất được chi nhánh của mình. */
+ *  Quyền chặn ở máy chủ: cần `baocao.xem`; tab có số tiền cần thêm `baocao.tien`; tab số tổng (doanh số tổng, giá vốn, kho) cần thêm `baocao.tong` (giống trang, cùng bảng ở bao-cao-muc). Người gắn chi nhánh chỉ xuất được chi nhánh của mình. */
 const TAB_KHONG_TIEN = new Set(["dat-lich", "danh-gia", "ti-le-chot", "ton-lo"]);
 export async function GET(req: Request) {
   const nd = await kiemQuyen("baocao.xem");
@@ -25,6 +26,7 @@ export async function GET(req: Request) {
   const u = new URL(req.url);
   const tab = u.searchParams.get("tab") ?? "doanh-thu";
   if (!TAB_KHONG_TIEN.has(tab) && !coQuyen(nd, "baocao.tien")) return new Response("Không đủ quyền xem số tiền", { status: 403 });
+  if (timMucBaoCao(tab)?.can_tong && !coQuyen(nd, "baocao.tong")) return new Response("Không đủ quyền xem số tổng, giá vốn, kho", { status: 403 });
   const { tu, den } = khoangNgay(u.searchParams.get("tu") ?? undefined, u.searchParams.get("den") ?? undefined);
   const cn = nd.chiNhanhId ?? (u.searchParams.get("cn") || undefined);
   const db = sb();
@@ -79,7 +81,7 @@ export async function GET(req: Request) {
       { nhan: "Voucher", khoa: "ten", rong: 30 }, { nhan: "Từ ngày", khoa: "tu", rong: 12 }, { nhan: "Đến ngày", khoa: "den", rong: 12 }, { nhan: "Lượt dùng", khoa: "luot", so: true }, { nhan: "Số khách", khoa: "khach", so: true },
       { nhan: "Tiền giảm", khoa: "giam", tien: true }, { nhan: "Doanh thu đơn", khoa: "thu", tien: true }, { nhan: "Giảm / tiền hàng", khoa: "tl", rong: 16 }, { nhan: "Đã dùng / phát hành", khoa: "dung", rong: 18 }, { nhan: "Đơn huỷ", khoa: "huy", so: true }] });
   } else if (tab === "ti-le-chot") {
-    const ds = await layTiLeChot(db, tu, den, cn), xemTien = coQuyen(nd, "baocao.tien");
+    const ds = await layTiLeChot(db, tu, den, cn), xemTien = coQuyen(nd, "baocao.tien") && coQuyen(nd, "baocao.tong");
     bangs.push({ ten: "Tỉ lệ chốt tư vấn", dong: ds.map((r) => ({ ten: r.ten, so: r.soPhieu, cho: r.choChot, chot: r.chot, khong: r.khongChot, tl: phanTram(r.tiLe), gt: r.tongBaoGiaChot, bg: r.tongBaoGia })), cot: [
       { nhan: "Tư vấn viên", khoa: "ten", rong: 30 }, { nhan: "Số phiếu", khoa: "so", so: true }, { nhan: "Chờ chốt", khoa: "cho", so: true }, { nhan: "Chốt", khoa: "chot", so: true }, { nhan: "Không chốt", khoa: "khong", so: true },
       { nhan: "Tỉ lệ chốt (chốt / tổng phiếu)", khoa: "tl", rong: 26 }, ...(xemTien ? [{ nhan: "Tổng báo giá chốt", khoa: "gt", tien: true }, { nhan: "Tổng báo giá mọi phiếu", khoa: "bg", tien: true }] : [])] });
@@ -126,7 +128,8 @@ export async function GET(req: Request) {
     if (u.searchParams.get("kieu") === "tri-lieu") bangs.push(...bangCaTriLieu(await layCaTriLieu(db, { tu, den, cn }), l, coQuyen(nd, "luong.xem")));
     else { const [ds, nhom] = await Promise.all([layBanChia(db, { tu, den, cn }), layNhomNv(db)]); bangs.push(...bangBanChia(ds, l, { nhom })); }
   } else if (tab === "chi-tiet-ca") {
-    const nv = u.searchParams.get("nv") || undefined;
+    // Không có số tổng thì chỉ xuất dòng của chính mình (cộng cột Tiền hoá đơn sẽ ra doanh số cả cơ sở).
+    const nv = (coQuyen(nd, "baocao.tong") ? u.searchParams.get("nv") : nd.nhanVienId) || undefined;
     const { rows } = await layChiTietCa(db, { tu, den, cn, nv, loai: u.searchParams.get("loai") || undefined, q: u.searchParams.get("q") || undefined }, true);
     bangs.push({ ten: "Chi tiết từng ca", dong: rows.map((r) => ({ ...r, ngay: ngay(r.ngay) })), cot: [
       { nhan: "Ngày", khoa: "ngay", rong: 12 }, { nhan: "Mã hóa đơn", khoa: "maHd", rong: 14 }, { nhan: "Mã thẻ", khoa: "maThe", rong: 12 }, { nhan: "Khách hàng", khoa: "khach", rong: 28 }, { nhan: "Dịch vụ / sản phẩm / thẻ", khoa: "ten", rong: 48 }, { nhan: "Loại", khoa: "tenLoai", rong: 22 }, { nhan: "Số lượng", khoa: "soLuong", so: true },

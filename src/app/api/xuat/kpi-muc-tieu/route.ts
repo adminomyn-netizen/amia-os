@@ -1,3 +1,4 @@
+import { coQuyen } from "@/lib/quyen";
 import { kiemQuyen } from "@/lib/auth";
 import { sb } from "@/lib/db";
 import { homNayHCM } from "@/lib/dinh-dang";
@@ -14,7 +15,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Tải Excel bảng KPI mục tiêu tháng (mọi tháng): tờ 1 mỗi người một dòng (mục tiêu, thực đạt, cơ cấu mỹ phẩm/dịch vụ/thẻ, lịch hẹn, lead) và doanh số từng ngày; tờ 2 "Báo cáo hằng ngày" theo mẫu chị Thuý (các ngày đã đến); tờ 3 "KPI từng nhân viên" theo mẫu chị Lâm (Thực đạt, % đạt, Cần đạt). Cùng số với trang /bao-cao/kpi (dùng chung bộ nhớ đệm). Quyền baocao.xem; từng người chỉ trong phạm vi kinh doanh và theo quyền xem từng người (người không thuộc nhóm đó chỉ có dòng của mình + tổng chi nhánh), lọc ở máy chủ bằng cùng locBangKpi với trang. */
 export async function GET(req: Request) {
   const nd = await kiemQuyen("baocao.xem");
-  if (!nd) return new Response("Không đủ quyền", { status: 403 });
+  if (!nd || !coQuyen(nd, "baocao.tong")) return new Response("Không đủ quyền", { status: 403 });
   const u = new URL(req.url).searchParams;
   const hom = homNayHCM(), { nam, thang, khoa } = chonThangKpi(u.get("thang") ?? undefined, hom);
   const db = sb();

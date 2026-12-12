@@ -112,7 +112,7 @@ export default async function TrangDanhMuc({ searchParams }: { searchParams: Pro
   const sua = coQuyen(nd, "danhmuc.sua");
   const them = sua && coQuyen(nd, "danhmuc.them");
   const quanLy = coQuyen(nd, "nhanvien.quanly");
-  const xemVon = coQuyen(nd, "baocao.tien");
+  const xemVon = coQuyen(nd, "baocao.tien") && coQuyen(nd, "baocao.tong");  // giá vốn / giá nhập vật tư là số tổng (12/12/2026)
   const db = sb();
   const [nhom, dv] = await Promise.all([db.from("dich_vu_nhom").select("*").order("thu_tu"), tab === "goi-the" || tab === "dich-vu" ? db.from("dich_vu").select("*").order("ma") : Promise.resolve({ data: [] })]);
   const nhomLC = (nhom.data ?? []).map((n) => ({ gia_tri: n.id, nhan: n.ten }));

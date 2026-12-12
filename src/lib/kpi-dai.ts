@@ -43,7 +43,7 @@ export type DaiKpi = { bat: false } | {
 
 const tenCnDe = (ds: { id: string; ten: string }[], id: string) => ds.find((c) => c.id === id)?.ten ?? "Chi nhánh";
 
-/** Dải đầu trang cho MỌI người đăng nhập (trừ Nhà đầu tư). Số tiền tuyệt đối của chi nhánh chỉ có khi người xem có quyền baocao.xem (che ở đây, không phải ở giao diện). */
+/** Dải đầu trang cho MỌI người đăng nhập (trừ Nhà đầu tư). Số tiền tuyệt đối của chi nhánh chỉ có khi người xem có quyền baocao.xem VÀ baocao.tong (che ở đây, không phải ở giao diện). */
 export async function layDaiKpi(nd: NguoiDung): Promise<DaiKpi> {
   const tat: DaiKpi = { bat: false };
   if (!BAT_XAC_NHAN_NGAY || nd.phaiDoiMatKhau || nd.vaiTro === "nha_dau_tu") return tat;
@@ -68,7 +68,7 @@ export async function layDaiKpi(nd: NguoiDung): Promise<DaiKpi> {
   const dsPv = phamVi.map((c) => co.get(c)).filter((d): d is DuLieuChiTieu => !!d);
   if (!dsPv.length) return tat;
 
-  const coTien = coQuyen(nd, "baocao.xem");
+  const coTien = coQuyen(nd, "baocao.xem") && coQuyen(nd, "baocao.tong");  // số tiền tuyệt đối của cả chi nhánh = số tổng
   let toi: Extract<DaiKpi, { bat: true }>["toi"] = null;
   for (const d of co.values()) {
     if (!d.coChiTieuThang.includes(nd.nhanVienId)) continue;
@@ -112,14 +112,14 @@ export async function layDaiKpi(nd: NguoiDung): Promise<DaiKpi> {
   const ghiChu = capGhi ? capGhi : nhieu ? (coChiTieu.length ? `Cộng ${coChiTieu.length} chi nhánh có chỉ tiêu tháng này (${coChiTieu.map((d) => tenCn(d.cn)).join(", ")}); chi nhánh chưa đặt chỉ tiêu không tính` : "Chưa chi nhánh nào đặt chỉ tiêu tháng này") : null;
   const mtThangs: Record<number, MucTieuThang>[] = dsPv.map((d) => d.mtThang);
   return {
-    bat: true, checklist, daXem: !!xn.data, coTien, coXemBaoCao: coQuyen(nd, "baocao.xem"),
+    bat: true, checklist, daXem: !!xn.data, coTien, coXemBaoCao: coTien,
     mau: toi ? mucXauNhat(toi.ngay.mau, toi.thang.mau) : mucXauNhat(ngay.mau, thang.mau),
     toi,
     cn: { ten: tenPv, ghiChu, nhieuCn: nhieu, ngay: gonMoc(ngay, coTien), thang: gonMoc(thang, coTien), nam: gonMoc(nam, coTien) },
     namInfo: { nam: dsPv[0].nam, thangHienTai: dsPv[0].thang, soThangChuaDat: thangChuaDat(mtThangs).length, chuaCoChiTieuNam: dsPv.every((d) => d.mtNam.cn == null) },
     xacNhan, cap, capNhan: NHAN_CAP[cap], con, phongToi: raw && cap === "chi_nhanh" ? ((p) => (p ? tomTatPhong(raw, dsPv[0].cn, p) : null))(raw.nv.find((x) => x.id === nd.nhanVienId)?.pbId ?? null) : null, chuaGiao: v && chuaGiaoCuaToi > 0 ? chuaGiaoCuaToi : null, hrefGiao: "/bao-cao/kpi/giao-chi-tieu",
-    href: !toi && coQuyen(nd, "baocao.xem") ? "/bao-cao/kpi/theo-doi" : !toi && v && cap !== "chi_nhanh" ? "/bao-cao/kpi/giao-chi-tieu" : "/so-lieu-cua-toi",
-    hrefNam: coQuyen(nd, "baocao.xem") ? `/bao-cao/kpi/theo-doi?nam=${dsPv[0].nam}#ca-nam` : "/so-lieu-cua-toi?ky=nam",
+    href: !toi && coTien ? "/bao-cao/kpi/theo-doi" : !toi && v && cap !== "chi_nhanh" ? "/bao-cao/kpi/giao-chi-tieu" : "/so-lieu-cua-toi",
+    hrefNam: coTien ? `/bao-cao/kpi/theo-doi?nam=${dsPv[0].nam}#ca-nam` : "/so-lieu-cua-toi?ky=nam",
   };
 }
 

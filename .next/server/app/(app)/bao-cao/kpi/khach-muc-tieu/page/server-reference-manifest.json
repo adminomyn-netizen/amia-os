@@ -1,0 +1,115 @@
+{
+  "node": {
+    "603f5455dc5484f4203ab5036e08eac2ef91d1d816": {
+      "workers": {
+        "app/(app)/bao-cao/kpi/khach-muc-tieu/page": {
+          "moduleId": 899338,
+          "async": false
+        }
+      },
+      "exportedName": "dangKyThongBao",
+      "filename": "src/app/(app)/tai-khoan/thong-bao-actions.ts"
+    },
+    "00130ad8091234d40b55f9261f5289a09a70edaece": {
+      "workers": {
+        "app/(app)/bao-cao/kpi/khach-muc-tieu/page": {
+          "moduleId": 899338,
+          "async": false
+        }
+      },
+      "exportedName": "guiThuThongBao",
+      "filename": "src/app/(app)/tai-khoan/thong-bao-actions.ts"
+    },
+    "4087062961161a2f172fb36a2b7ef2e92aad4f3a5e": {
+      "workers": {
+        "app/(app)/bao-cao/kpi/khach-muc-tieu/page": {
+          "moduleId": 899338,
+          "async": false
+        }
+      },
+      "exportedName": "huyThongBao",
+      "filename": "src/app/(app)/tai-khoan/thong-bao-actions.ts"
+    },
+    "00f920d95f68127f0cd74d6ffbdd48951ac7bf07c8": {
+      "workers": {
+        "app/(app)/bao-cao/kpi/khach-muc-tieu/page": {
+          "moduleId": 899338,
+          "async": false
+        }
+      },
+      "exportedName": "dangXuat",
+      "filename": "src/app/dang-nhap/actions.ts"
+    },
+    "40819e066135ef295f076c99ac5888d61296c70388": {
+      "workers": {
+        "app/(app)/bao-cao/kpi/khach-muc-tieu/page": {
+          "moduleId": 899338,
+          "async": false
+        }
+      },
+      "exportedName": "doiChiNhanhLamViec",
+      "filename": "src/app/(app)/chi-nhanh-lam-viec/actions.ts"
+    },
+    "4073118a1977b24cacb0e9be8678067251276a98a4": {
+      "workers": {
+        "app/(app)/bao-cao/kpi/khach-muc-tieu/page": {
+          "moduleId": 899338,
+          "async": false
+        }
+      },
+      "exportedName": "timChung",
+      "filename": "src/app/(app)/tim-kiem/actions.ts"
+    },
+    "00d44066e05207a26089fce577a07d207230648e38": {
+      "workers": {
+        "app/(app)/bao-cao/kpi/khach-muc-tieu/page": {
+          "moduleId": 899338,
+          "async": false
+        }
+      },
+      "exportedName": "xacNhanDaXem",
+      "filename": "src/app/(app)/so-lieu-cua-toi/actions.ts"
+    },
+    "406a0246b9ac16182baf32c144eeeefa9d873f82b0": {
+      "workers": {
+        "app/(app)/bao-cao/kpi/khach-muc-tieu/page": {
+          "moduleId": 899338,
+          "async": false
+        }
+      },
+      "exportedName": "xacNhanChiTieu",
+      "filename": "src/app/(app)/so-lieu-cua-toi/actions.ts"
+    },
+    "40f81d84a826053cf915a1a7caaea30c7cbe93df17": {
+      "workers": {
+        "app/(app)/bao-cao/kpi/khach-muc-tieu/page": {
+          "moduleId": 899338,
+          "async": false
+        }
+      },
+      "exportedName": "luuKhachMucTieu",
+      "filename": "src/app/(app)/bao-cao/kpi/khach-muc-tieu/actions.ts"
+    },
+    "4066f3b60565155433016445d7d4735ac1abbaaf7e": {
+      "workers": {
+        "app/(app)/bao-cao/kpi/khach-muc-tieu/page": {
+          "moduleId": 899338,
+          "async": false
+        }
+      },
+      "exportedName": "timKhachMucTieu",
+      "filename": "src/app/(app)/bao-cao/kpi/khach-muc-tieu/actions.ts"
+    },
+    "40839450c92c3c6518a74bbf9785cc8fc48cf57bcd": {
+      "workers": {
+        "app/(app)/bao-cao/kpi/khach-muc-tieu/page": {
+          "moduleId": 899338,
+          "async": false
+        }
+      },
+      "exportedName": "xoaKhachMucTieu",
+      "filename": "src/app/(app)/bao-cao/kpi/khach-muc-tieu/actions.ts"
+    }
+  },
+  "edge": {}
+}

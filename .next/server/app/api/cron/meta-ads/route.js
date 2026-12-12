@@ -1,0 +1,12 @@
+var R=require("../../../../chunks/[turbopack]_runtime.js")("server/app/api/cron/meta-ads/route.js")
+R.c("server/chunks/[root-of-the-server]__0ywp56d_cx9pz._.js")
+R.c("server/chunks/src_app_api_cron_meta-ads_route_ts_0-i_izsr8b2dq._.js")
+R.c("server/chunks/node_modules_next_0mfo826eex_a5._.js")
+R.c("server/chunks/node_modules_next_dist_esm_build_templates_app-route_20y66rf3v0kad.js")
+R.c("server/chunks/[root-of-the-server]__0_1r9dcz6349w._.js")
+R.c("server/chunks/node_modules_next_dist_1ay2mbp3uhcgg._.js")
+R.c("server/chunks/src_lib_supabase_admin_ts_0cfteh4lkaqb-._.js")
+R.c("server/chunks/node_modules_next_dist_1x-09pionxr2z._.js")
+R.c("server/chunks/_next-internal_server_app_api_cron_meta-ads_route_actions_mjs_02k0g8gxsv5vn._.js")
+R.m(795613)
+module.exports=R.m(795613).exports

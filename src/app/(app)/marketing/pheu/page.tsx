@@ -64,7 +64,9 @@ export default async function TrangPheuLead({ searchParams }: { searchParams: Pr
   const cdTheoId = new Map((cd ?? []).map((c) => [c.id, c]));
   const idPancake = (cd ?? []).find((c) => c.ma === "pancake-hoi-thoai")?.id;
   // Tư vấn chỉ thấy lead mình phụ trách nên không có chi phí quảng cáo (chi phí chung chia cho lead của một người thì sai).
-  const chiMinh = chiDoanhSoCuaMinh(nd);
+  // Vai khác không có số tổng (Marketing… — chủ phòng khám 12/12/2026) vẫn thấy mọi lead và chi phí quảng cáo, chỉ ẩn thực thu / ROAS (là doanh thu chung).
+  const chiMinh = chiDoanhSoCuaMinh(nd) && nd.vaiTro === "tu_van";
+  const anThu = chiDoanhSoCuaMinh(nd) && !chiMinh;
   const cpKy = chiMinh ? [] : cp.filter((r) => {
     if (r.chien_dich_id === idPancake) return false;
     const c = cdTheoId.get(r.chien_dich_id);
@@ -93,12 +95,12 @@ export default async function TrangPheuLead({ searchParams }: { searchParams: Pr
     { nhan: "Đặt lịch", hienThi: (r) => oBuoc(r.datLich, r.lead), phai: true },
     { nhan: "Đã đến", hienThi: (r) => oBuoc(r.daDen, r.lead), phai: true },
     { nhan: "Mua", hienThi: (r) => oBuoc(r.mua, r.lead), phai: true },
-    { nhan: "Doanh thu thực thu", hienThi: (r) => tienVN(r.doanhThu), phai: true },
+    ...(anThu ? [] : [{ nhan: "Doanh thu thực thu", hienThi: (r: NhomPheu) => tienVN(r.doanhThu), phai: true }]),
     ...(coChi ? [
       { nhan: "Chi phí QC", hienThi: (r: NhomPheu) => tienHoac(r.chiPhi), phai: true },
       { nhan: "CPL", hienThi: (r: NhomPheu) => tienHoac(r.cpl), phai: true },
       { nhan: "Chi phí/khách đến", hienThi: (r: NhomPheu) => tienHoac(r.cpDen), phai: true },
-      { nhan: "ROAS", hienThi: (r: NhomPheu) => (r.roas == null ? "–" : `${r.roas.toLocaleString("vi-VN", { maximumFractionDigits: 2 })}x`), phai: true },
+      ...(anThu ? [] : [{ nhan: "ROAS", hienThi: (r: NhomPheu) => (r.roas == null ? "–" : `${r.roas.toLocaleString("vi-VN", { maximumFractionDigits: 2 })}x`), phai: true }]),
     ] : []),
     { nhan: "Phản hồi đầu (trung vị)", hienThi: (r) => phutDep(r.phanHoiTrungVi), phai: true },
   ];
@@ -112,9 +114,9 @@ export default async function TrangPheuLead({ searchParams }: { searchParams: Pr
     { nhan: "Mua", so: soVN(tong.mua), phu: `${pt(tong.mua, tong.lead)} số lead` },
     { nhan: "Thực thu", so: tienGon(tong.doanhThu), phu: tienVN(tong.doanhThu) },
     { nhan: "Chi phí QC", so: tienGon(tongChi), phu: `CPL ${tienHoac(tong.cpl)}` },
-    { nhan: "Chi phí/khách đến", so: tong.cpDen == null ? "–" : tienGon(tong.cpDen), phu: tong.roas == null ? "ROAS –" : `ROAS ${tong.roas.toLocaleString("vi-VN", { maximumFractionDigits: 2 })}x` },
+    { nhan: "Chi phí/khách đến", so: tong.cpDen == null ? "–" : tienGon(tong.cpDen), phu: anThu ? "" : tong.roas == null ? "ROAS –" : `ROAS ${tong.roas.toLocaleString("vi-VN", { maximumFractionDigits: 2 })}x` },
     { nhan: "Phản hồi đầu", so: phutDep(tong.phanHoiTrungVi), phu: "trung vị từ lúc lead vào" },
-  ].filter((x) => !chiMinh || !x.nhan.startsWith("Chi phí"));
+  ].filter((x) => (!chiMinh || !x.nhan.startsWith("Chi phí")) && (!anThu || x.nhan !== "Thực thu"));
 
   return (
     <div>

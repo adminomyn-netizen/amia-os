@@ -88,8 +88,10 @@ const Hang = ({ i }: { i: number }) => (
   <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-[12px] font-semibold ${i < 3 ? "bg-vang text-[color:var(--chu-tren-vang)]" : "bg-giay-tram text-muc-2"}`}>{i + 1}</span>
 );
 
-/** cuaToi: người chỉ được xem doanh số của mình (tư vấn): ẩn mọi số thực thu chung, bảng người phụ trách lead chỉ còn dòng của mình. */
-export async function BangMkt({ cn, khoang, truoc, homNay, cuaToi }: { cn: string | null; khoang: Khoang; truoc: { tu: string; den: string }; homNay: string; cuaToi?: string | null }) {
+/** cuaToi: tư vấn chỉ được xem doanh số của mình: ẩn mọi số thực thu chung, bảng người phụ trách lead chỉ còn dòng của mình.
+ *  anThu: vai khác không có số tổng (Marketing… — chủ phòng khám 12/12/2026): chỉ ẩn thực thu / ROAS, vẫn thấy đủ lead và người phụ trách. */
+export async function BangMkt({ cn, khoang, truoc, homNay, cuaToi, anThu }: { cn: string | null; khoang: Khoang; truoc: { tu: string; den: string }; homNay: string; cuaToi?: string | null; anThu?: boolean }) {
+  const anTien = !!cuaToi || !!anThu;
   const db = sb();
   const { tu, den } = khoang;
   const motNgay = tu === den;
@@ -209,7 +211,7 @@ export async function BangMkt({ cn, khoang, truoc, homNay, cuaToi }: { cn: strin
         { nhan: "Có hoá đơn", so: dem(t("co_hoa_don")), nay: t("co_hoa_don"), truoc: tt("co_hoa_don"), dd: dem, tot: "len", phu: `${ti(t("co_hoa_don"), nayHL)} lead · ${ti(t("co_hoa_don"), t("khach_den"))} khách đến` },
         { nhan: "Thực thu từ lead", so: tienVN(t("thuc_thu")), nay: t("thuc_thu"), truoc: tt("thuc_thu"), dd: tienGon, tot: "len" },
         { nhan: "ROAS (thực thu / chi phí)", khongSo: tong.chi ? undefined : "chưa có chi phí trong kỳ", so: tong.chi ? `${(t("thuc_thu") / tong.chi).toLocaleString("vi-VN", { maximumFractionDigits: 2 })} lần` : "–", nay: tong.chi ? t("thuc_thu") / tong.chi : 0, truoc: tongTr.chi ? tt("thuc_thu") / tongTr.chi : 0, dd: (n) => `${n.toLocaleString("vi-VN", { maximumFractionDigits: 2 })} lần`, tot: "len" },
-      ] as O[]).filter((m) => !cuaToi || !/^(Thực thu|ROAS)/.test(m.nhan))} />
+      ] as O[]).filter((m) => !anTien || !/^(Thực thu|ROAS)/.test(m.nhan))} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <MucTrang noi tieuDe={`Chi phí quảng cáo ${tieuBd}`}>
@@ -225,7 +227,7 @@ export async function BangMkt({ cn, khoang, truoc, homNay, cuaToi }: { cn: strin
             { nhan: "Lead ghi nhận", so: t("so_lead") }, { nhan: "Lead hợp lệ", so: nayHL }, { nhan: "Đã liên hệ", so: t("da_lien_he") },
             { nhan: "Đặt lịch", so: t("da_dat_lich") }, { nhan: "Khách đến", so: t("khach_den") }, { nhan: "Có hoá đơn", so: t("co_hoa_don") },
           ]} />
-          <p className="mt-3 text-[12px] text-muc-3">Tỉ lệ sau dấu chấm tính trên lead hợp lệ.{!cuaToi && <> Thực thu {tienVN(t("thuc_thu"))} (không tính trừ thẻ tiền).</>}</p>
+          <p className="mt-3 text-[12px] text-muc-3">Tỉ lệ sau dấu chấm tính trên lead hợp lệ.{!anTien && <> Thực thu {tienVN(t("thuc_thu"))} (không tính trừ thẻ tiền).</>}</p>
         </MucTrang>
         <MucTrang noi tieuDe="Cơ cấu lead theo nguồn">
           <BieuDoTron ten="Lead theo nguồn" kieu="vong" nhanTam="lead" trong="Chưa có lead trong khoảng này."
@@ -312,7 +314,7 @@ export async function BangMkt({ cn, khoang, truoc, homNay, cuaToi }: { cn: strin
             { nhan: "Có hoá đơn", phai: true, hienThi: (r) => dem(r.co_hoa_don) },
             { nhan: "Chi phí QC", phai: true, hienThi: (r) => (chiTheoNguon.has(r.nguon_id) ? tienVN(chiTheoNguon.get(r.nguon_id)) : "") },
             { nhan: "Giá / lead", phai: true, hienThi: (r) => (chiTheoNguon.has(r.nguon_id) && r.hop_le > 0 ? tienVN(chia(chiTheoNguon.get(r.nguon_id)!, r.hop_le)) : "") },
-            ...(cuaToi ? [] : [{ nhan: "Thực thu", phai: true, hienThi: (r: Phieu) => tienVN(r.thuc_thu) }]),
+            ...(anTien ? [] : [{ nhan: "Thực thu", phai: true, hienThi: (r: Phieu) => tienVN(r.thuc_thu) }]),
           ]} />
         {chiChung > 0 && <p className="mt-2 text-[12px] text-muc-3">Có {tienVN(chiChung)} chi phí của chiến dịch chưa gắn nguồn lead nên chỉ tính vào tổng.</p>}
       </MucTrang>

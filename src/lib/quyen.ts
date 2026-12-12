@@ -98,27 +98,29 @@ QUYEN_THEO_VAI_TRO.quan_ly = QUYEN_THEO_VAI_TRO.quan_ly.filter((q) => !KHONG_CHO
 // Chị Lâm 11/12/2026: Tư vấn chỉ thấy hoá đơn mình lập (ma trận SalonHero đang cho xem toàn cơ sở).
 QUYEN_THEO_VAI_TRO.tu_van = QUYEN_THEO_VAI_TRO.tu_van.filter((q) => q !== "ban.toan_co_so");
 
-/** "baocao.tong" = xem SỐ TỔNG của cả cơ sở: doanh số tổng, giá mua / giá vốn vật tư, kho (kế toán đề nghị 12/12/2026: cho một tư vấn xem báo cáo nhưng không thấy ba thứ này).
- *  Mặc định MỌI vai đang có "Xem báo cáo" hoặc "Xem số tiền" đều có sẵn, nên không ai bị đổi gì. */
+/** "baocao.tong" = xem SỐ TỔNG của cả cơ sở / chi nhánh: doanh số tổng, giá mua / giá vốn vật tư, kho (kế toán đề nghị 12/12/2026).
+ *  Chủ phòng khám chốt 12/12/2026: chỉ các vai VAI_XEM_TONG mới tự có (mặc định và khi suy cho danh sách riêng cũ). Mọi vai khác (Tư vấn, Bác sĩ, Chuyên viên trị liệu,
+ *  Nhân sự, Marketing, Thủ kho, Nhân viên…) chỉ xem doanh số CÁ NHÂN; chỉ có số tổng khi danh sách riêng ghi rõ "baocao.tong" (màn Phân quyền tích tay). */
+export const VAI_XEM_TONG: readonly VaiTro[] = ["chu", "ky_thuat", "quan_ly", "ke_toan", "thu_ngan", "le_tan", "nha_dau_tu", "chi_xem"];
 export const AN_TONG = "baocao.an_tong";
-const themTong = (ds: Quyen[], an: boolean): Quyen[] => {
+const themTong = (vt: VaiTro, ds: Quyen[], an: boolean): Quyen[] => {
   const r = ds.filter((q) => q !== "baocao.xem_tong" && q !== "baocao.tien_tong" && !(an && q === "baocao.tong"));
-  if (!an && !r.includes("baocao.tong") && (r.includes("baocao.xem") || r.includes("baocao.tien"))) r.push("baocao.tong");
+  if (!an && VAI_XEM_TONG.includes(vt) && !r.includes("baocao.tong") && (r.includes("baocao.xem") || r.includes("baocao.tien"))) r.push("baocao.tong");
   if (r.includes("baocao.tong")) { if (r.includes("baocao.xem")) r.push("baocao.xem_tong"); if (r.includes("baocao.tien")) r.push("baocao.tien_tong"); }
   return r;
 };
-for (const v of VAI_TRO) QUYEN_THEO_VAI_TRO[v] = themTong(QUYEN_THEO_VAI_TRO[v], false);
+for (const v of VAI_TRO) QUYEN_THEO_VAI_TRO[v] = themTong(v, QUYEN_THEO_VAI_TRO[v].filter((q) => VAI_XEM_TONG.includes(v) || q !== "baocao.tong"), false);
 
 export const QUYEN_MAC_DINH = (vt: VaiTro): Quyen[] => QUYEN_THEO_VAI_TRO[vt];
 
 /** Tập quyền thật của một người: Chủ và Kỹ thuật luôn đủ; người khác theo danh sách riêng (nếu Kỹ thuật đã đặt) hoặc mặc định của vai trò.
  *  "hethong.phanquyen" không bao giờ cấp được cho vai trò khác Chủ và Kỹ thuật, dù danh sách riêng có ghi.
- *  "baocao.tong" (số tổng, giá vốn, kho): danh sách riêng đặt từ trước khi có quyền này mà đã có "Xem báo cáo" / "Xem số tiền" thì được coi là có (không ai mất quyền khi cập nhật);
- *  chỉ khi danh sách ghi cờ AN_TONG ("baocao.an_tong", do màn Phân quyền tự ghi khi KHÔNG tích "Xem doanh số tổng…") thì mới không có. */
+ *  "baocao.tong" (số tổng, giá vốn, kho): vai thuộc VAI_XEM_TONG mà danh sách riêng đặt từ trước khi có quyền này đã có "Xem báo cáo" / "Xem số tiền" thì được coi là có,
+ *  trừ khi danh sách ghi cờ AN_TONG ("baocao.an_tong", do màn Phân quyền tự ghi khi KHÔNG tích "Xem doanh số tổng…"). Vai khác chỉ có khi danh sách ghi rõ "baocao.tong". */
 export function quyenHieuLuc(vt: VaiTro, rieng: readonly string[] | null | undefined): Quyen[] {
   if (vt === "ky_thuat" || vt === "chu") return QUYEN_THEO_VAI_TRO[vt];
   const goc = rieng ? TAT_CA.filter((q) => rieng.includes(q)) : QUYEN_THEO_VAI_TRO[vt];
-  return themTong(goc.filter((q) => q !== "hethong.phanquyen"), !!rieng?.includes(AN_TONG));
+  return themTong(vt, goc.filter((q) => q !== "hethong.phanquyen"), !!rieng?.includes(AN_TONG));
 }
 
 export type CoQuyen = { vaiTro: VaiTro; quyen: readonly Quyen[] };
@@ -128,9 +130,9 @@ export const coQuyen = (nd: CoQuyen | null | undefined, q: Quyen) => !!nd && nd.
 export const duocThemGhiChu = (nd: CoQuyen | null | undefined) => coQuyen(nd, "hoso.sua") || (coQuyen(nd, "hoso.xem") && coQuyen(nd, "khach.sua"));
 /** Tư vấn chỉ mở được hoá đơn do chính mình lập: chi tiết, bản in, Excel, ô tìm kiếm (chị Lâm 11/12/2026). Vai khác giữ nguyên như trước. */
 export const chiHoaDonCuaMinh = (nd: CoQuyen) => nd.vaiTro === "tu_van" && !coQuyen(nd, "ban.toan_co_so");
-/** Tư vấn chỉ xem được doanh số của chính mình (chị Lâm 11/12/2026); được cấp riêng số tổng ("baocao.tong", gồm cả người có sẵn "Xem báo cáo" từ trước) thì xem như người khác.
- *  Tư vấn có "Xem báo cáo" + "Xem số tiền" nhưng không có số tổng (12/12/2026) vẫn chỉ thấy doanh số của mình. */
-export const chiDoanhSoCuaMinh = (nd: CoQuyen) => nd.vaiTro === "tu_van" && !coQuyen(nd, "baocao.tong");
+/** Người không có số tổng ("baocao.tong") chỉ xem được doanh số của chính mình (chị Lâm 11/12/2026 cho Tư vấn; chủ phòng khám 12/12/2026 mở cho MỌI vai
+ *  ngoài VAI_XEM_TONG: Bác sĩ, Chuyên viên trị liệu, Nhân sự, Marketing…). Được tích riêng số tổng thì xem như người khác. */
+export const chiDoanhSoCuaMinh = (nd: CoQuyen) => !coQuyen(nd, "baocao.tong");
 export const laVaiTro = (v: unknown): v is VaiTro => (VAI_TRO as readonly unknown[]).includes(v);
 
 /** Ai được bấm "Kết thúc (trả khách)" — bước trừ 1 buổi + ghi doanh thu buổi + ra phiếu vật tư (chị Lâm 11/11/2026: "để chuyên viên trị liệu kết thúc thôi").

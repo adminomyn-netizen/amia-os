@@ -25,7 +25,7 @@ export const NHOM_BAO_CAO: { ma: MaNhomBaoCao; ten: string }[] = [
 ];
 
 export const MUC_BAO_CAO: MucBaoCao[] = [
-  { ma: "doanh-thu", ten: "Doanh số theo ngày", nhom: "doanh-so", moTa: "Thực thu, doanh số, tiền mặt, chuyển khoản, nợ mới theo ngày, tuần, tháng.", goiY: "doanh thu ngay thang", khongTien: true, can_tong: true },
+  { ma: "doanh-thu", ten: "Doanh số theo ngày", nhom: "doanh-so", moTa: "Thực thu, doanh số, tiền mặt, chuyển khoản, nợ mới theo ngày, tuần, tháng.", goiY: "doanh thu ngay thang", can_tong: true },
   { ma: "hoa-don-ngay", ten: "Hoá đơn trong ngày", nhom: "doanh-so", moTa: "Từng hoá đơn dịch vụ, bán hàng trong ngày; kiểm khách đã lên đủ chưa.", can_tong: true },
   { ma: "chi-nhanh", ten: "Theo chi nhánh", nhom: "doanh-so", moTa: "So doanh thu, số đơn, còn nợ giữa các chi nhánh.", can_tong: true },
   { ma: "khach-hang", ten: "Theo khách hàng", nhom: "doanh-so", moTa: "Khách nào mua nhiều nhất, khách mới và khách quay lại.", can_tong: true },

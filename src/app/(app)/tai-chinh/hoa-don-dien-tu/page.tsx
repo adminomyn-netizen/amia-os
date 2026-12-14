@@ -16,10 +16,13 @@ import { LocHoaDonDienTu } from "@/components/hoa-don/LocHoaDonDienTu";
 import { LocNganHangHddt } from "@/components/hoa-don/LocNganHangHddt";
 import { BangCanXuat } from "@/components/hoa-don/BangCanXuat";
 import { NguoiBanTheoChiNhanh } from "./NguoiBanTheoChiNhanh";
+import { SoVatBoSung } from "@/components/hoa-don/SoVatBoSung";
+import { dsKyKhoa } from "@/lib/vat-bo-sung-truy-van";
+import { thangVatBoSung } from "@/lib/vat-bo-sung-thang";
 import { ghiHoaDonDienTu, goHoaDonDienTu, layTenXuat, luuTenXuat, luuKetNoiHoaDonDienTu, ngatKetNoiHoaDonDienTu } from "./actions";
 
 const HIEN_KET_NOI = false;
-const TAB = [{ ma: "can", ten: "Cần xuất" }, { ma: "da", ten: "Đã xuất" }, { ma: "nguoi-ban", ten: "Thông tin người bán" }, { ma: "ket-noi", ten: "Kết nối" }];
+const TAB = [{ ma: "can", ten: "Cần xuất" }, { ma: "da", ten: "Đã xuất" }, { ma: "vat-bo-sung", ten: "VAT bổ sung" }, { ma: "nguoi-ban", ten: "Thông tin người bán" }, { ma: "ket-noi", ten: "Kết nối" }];
 const NUT_XUAT = "h-10 rounded-nho border border-vien-dam px-4 text-[14px] font-medium leading-10 text-muc-2 hover:bg-giay-tram";
 
 export default async function TrangHoaDonDienTu({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -30,14 +33,18 @@ export default async function TrangHoaDonDienTu({ searchParams }: { searchParams
   const duocKetNoi = coQuyen(nd, "hd.vat") && coQuyen(nd, "ky.khoa");
   // Kế toán xuất hoá đơn có chọn lọc, làm thủ công (chị Dung 30/10): ẩn ngăn Kết nối, giữ mã để bật lại khi cần.
   const xemGtgt = coQuyen(nd, "hd.vat");
-  const tab = sp.tab === "nguoi-ban" && xemGtgt ? "nguoi-ban" : loc.tab === "ket-noi" && !(HIEN_KET_NOI && coQuyen(nd, "hd.vat")) ? "can" : loc.tab;
-  const tabCoThe = TAB.filter((t) => (t.ma !== "ket-noi" || (HIEN_KET_NOI && coQuyen(nd, "hd.vat"))) && (t.ma !== "nguoi-ban" || xemGtgt));
+  const tab = sp.tab === "nguoi-ban" && xemGtgt ? "nguoi-ban" : sp.tab === "vat-bo-sung" && xemGtgt ? "vat-bo-sung" : loc.tab === "ket-noi" && !(HIEN_KET_NOI && coQuyen(nd, "hd.vat")) ? "can" : loc.tab;
+  const tabCoThe = TAB.filter((t) => (t.ma !== "ket-noi" || (HIEN_KET_NOI && coQuyen(nd, "hd.vat"))) && ((t.ma !== "nguoi-ban" && t.ma !== "vat-bo-sung") || xemGtgt));
   const hom = homNayHCM();
   let noiDung: React.ReactNode;
   let nutXuat: React.ReactNode = null;
 
   if (tab === "nguoi-ban") {
     noiDung = <NguoiBanTheoChiNhanh nd={nd} />;
+  } else if (tab === "vat-bo-sung") {
+    const ky = thangVatBoSung(sp.thang, hom);
+    noiDung = <SoVatBoSung nd={nd} {...ky} />;
+    nutXuat = <a href={`/api/xuat/vat-bo-sung?thang=${ky.thang}`} download aria-label="Xuất Excel VAT bổ sung" className={NUT_XUAT}>Xuất Excel</a>;
   } else if (tab === "ket-noi") {
     const kn = await docKetNoiHienThi();
     const truong: Truong[] = [
@@ -85,6 +92,7 @@ export default async function TrangHoaDonDienTu({ searchParams }: { searchParams
     const tenK = new Map((k ?? []).map((x) => [x.id, x])), tenNv = new Map((nv ?? []).map((x) => [x.id, x.ho_ten]));
     const khach = (id: string | null) => (id ? tenK.get(id) : undefined);
     const daSua = tab === "can" ? await layDaSuaTen(dong.map((r) => r.id)) : new Set<string>();
+    const kyKhoa = await dsKyKhoa(); // đơn tháng đã khoá sổ: ẩn nút ghi/sửa/gỡ (0388)
     // Hoá đơn GTGT lập trong app (đợt 4): không cho Sửa/Gỡ số bằng tay, thay bằng Xem · In · XML và Huỷ ở màn lập.
     const gtgt = tab === "da" && dong.length ? new Map(((await db.from("hoa_don_gtgt").select("id, hoa_don_id").in("hoa_don_id", dong.map((r) => r.id)).eq("trang_thai", "da_xuat")).data ?? []).map((g) => [g.hoa_don_id, g.id])) : new Map<string | null, string>();
     const tham = new URLSearchParams({ tu: loc.tu, den: loc.den, ...(loc.q ? { q: loc.q } : {}) });
@@ -107,7 +115,7 @@ export default async function TrangHoaDonDienTu({ searchParams }: { searchParams
               dong={dong.map((r) => {
                 const x = khach(r.khach_id);
                 return { id: r.id, ma: r.ma, ngay: ngayVN(r.ngay_hd), khach: r.khach_id ? x?.ho_ten ?? "" : "Khách lẻ", mst: x?.ma_so_thue ?? "", phaiThu: tienVN(r.tong_phai_thu),
-                  lyDo: Number(r.vat_pct) > 0 || Number(r.vat_tien) > 0 ? `Có VAT ${Number(r.vat_pct) > 0 ? `${Number(r.vat_pct)}%` : tienVN(r.vat_tien)}` : "Khách có mã số thuế", thu: thu.has(r.id) ? chuThu(thu.get(r.id)!, tienVN) : [], daSua: daSua.has(r.id) };
+                  lyDo: Number(r.vat_pct) > 0 || Number(r.vat_tien) > 0 ? `Có VAT ${Number(r.vat_pct) > 0 ? `${Number(r.vat_pct)}%` : tienVN(r.vat_tien)}` : "Khách có mã số thuế", thu: thu.has(r.id) ? chuThu(thu.get(r.id)!, tienVN) : [], daSua: daSua.has(r.id), khoa: kyKhoa.has(r.ngay_hd.slice(0, 7)) };
               })} />
           </>
         ) : (
@@ -127,7 +135,7 @@ export default async function TrangHoaDonDienTu({ searchParams }: { searchParams
                   <a href={`/in/hoa-don-gtgt/${r.id}`} target="_blank" rel="noopener" className="text-nhan-dam hover:underline">In</a>
                   <a href={`/api/xuat/hoa-don-gtgt/${gtgt.get(r.id)}`} download className="text-nhan-dam hover:underline">XML</a>
                 </div>
-              ) : duocGhi ? (
+              ) : duocGhi && kyKhoa.has(r.ngay_hd.slice(0, 7)) ? <span className="text-[13px] text-muc-3">Tháng đã khoá sổ</span> : duocGhi ? (
                 <div className="flex flex-wrap justify-end gap-2">
                   <NutHop kieu="chu" nhan="Sửa" tieuDe={`Sửa hoá đơn điện tử của ${r.ma}`} truong={truongGhi} action={ghiHoaDonDienTu} an={{ hoa_don_id: r.id, moi: "0" }}
                     giaTri={{ vat_hd_so: r.vat_hd_so ?? "", vat_hd_ngay: r.vat_hd_ngay ?? r.vat_hd_luc?.slice(0, 10) ?? hom, vat_hd_mau_so: r.vat_hd_mau_so ?? "", vat_hd_ky_hieu: r.vat_hd_ky_hieu ?? "", vat_hd_tra_cuu: r.vat_hd_tra_cuu ?? "" }} />

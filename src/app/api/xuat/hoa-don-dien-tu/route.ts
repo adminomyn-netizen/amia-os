@@ -5,6 +5,7 @@ import { sb } from "@/lib/db";
 import { congNgay, homNayHCM, ngayGioVN, ngayVN } from "@/lib/dinh-dang";
 import { docLocHddt } from "@/lib/hoa-don-dien-tu";
 import { layHet, layHoaDonHddt, layHoaDonTheoIds, layThuTheoDon } from "@/lib/hoa-don-dien-tu-truy-van";
+import { tongVatBoSung } from "@/lib/vat-bo-sung-truy-van";
 import { docIdsChon, gomDonXuat, type DongHangXuat, type KhachXuat, type TuyChinhNguoiMua } from "@/lib/hoa-don-dien-tu-xuat";
 
 const TOI_DA_NGAY = 366, TOI_DA_DONG = 20000;
@@ -43,6 +44,7 @@ async function xuatTheoIds(nd: NonNullable<Awaited<ReturnType<typeof kiemQuyen>>
   const khach = new Map(k.map((x) => [x.id, x])), dongTheoDon = new Map<string, DongHangXuat[]>();
   for (const d of dongHang) (dongTheoDon.get(d.hoa_don_id) ?? dongTheoDon.set(d.hoa_don_id, []).get(d.hoa_don_id)!).push(d);
   const don = hds.map((h) => gomDonXuat(h, h.khach_id ? khach.get(h.khach_id) : undefined, dongTheoDon.get(h.id) ?? [], thu.get(h.id), tuyChinh.get(h.id), tenSua, soVN));
+  const vatThem = await tongVatBoSung(ids);
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet("Dòng hàng");
   ws.columns = [
@@ -63,11 +65,12 @@ async function xuatTheoIds(nd: NonNullable<Awaited<ReturnType<typeof kiemQuyen>>
     { header: "Mã đơn", key: "ma", width: 14 }, { header: "Ngày bán", key: "ngay", width: 12 }, { header: "Khách hàng", key: "kh", width: 24 }, { header: "Người mua (tên xuất)", key: "nm", width: 30 }, { header: "Mã số thuế", key: "mst", width: 16 },
     { header: "Địa chỉ", key: "dc", width: 34 }, { header: "Ngân hàng nhận tiền", key: "nh", width: 30 }, { header: "Tiền hàng", key: "th", width: 14 }, { header: "Giảm giá cả đơn", key: "gd", width: 15 }, { header: "Phụ phí + tip", key: "pp", width: 13 },
     { header: "VAT (%)", key: "vp", width: 9 }, { header: "Tiền VAT", key: "vt", width: 13 }, { header: "Tổng phải thu", key: "tong", width: 15 },
+    { header: "VAT bổ sung (ghi sau khi khoá sổ)", key: "vbs", width: 30 },
   ];
-  for (const d of don) ws2.addRow({ ma: d.ma, ngay: ngayVN(d.ngay), kh: d.khachHoTen, nm: d.nguoiMua, mst: d.mst, dc: d.diaChi, nh: d.nganHang, th: d.tongHang, gd: d.giamDon, pp: d.phuPhiTip, vp: d.vatPct, vt: d.vatTien, tong: d.tongPhaiThu });
+  for (const [i, d] of don.entries()) ws2.addRow({ vbs: vatThem.get(hds[i].id) ?? null, ma: d.ma, ngay: ngayVN(d.ngay), kh: d.khachHoTen, nm: d.nguoiMua, mst: d.mst, dc: d.diaChi, nh: d.nganHang, th: d.tongHang, gd: d.giamDon, pp: d.phuPhiTip, vp: d.vatPct, vt: d.vatTien, tong: d.tongPhaiThu });
   ws2.getColumn("mst").numFmt = "@";
-  for (const c of ["th", "gd", "pp", "vt", "tong"]) ws2.getColumn(c).numFmt = "#,##0";
-  ws2.getRow(1).font = { bold: true }; ws2.views = [{ state: "frozen", ySplit: 1 }]; ws2.autoFilter = { from: "A1", to: "M1" };
+  for (const c of ["th", "gd", "pp", "vt", "tong", "vbs"]) ws2.getColumn(c).numFmt = "#,##0";
+  ws2.getRow(1).font = { bold: true }; ws2.views = [{ state: "frozen", ySplit: 1 }]; ws2.autoFilter = { from: "A1", to: "N1" };
   await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "xuat_excel", doi_tuong: "hoa_don_dien_tu", chi_tiet: { kieu: "da_chon", so_hoa_don: hds.length, bo_qua_ngoai_pham_vi: boQua, so_don_co_ten_sua: don.filter((d) => d.daSuaNguoiMua || d.dong.some((x) => x.daSuaTen)).length, chi_nhanh_id: nd.chiNhanhId } });
   const buf = await wb.xlsx.writeBuffer();
   return new Response(buf as ArrayBuffer, { headers: { "Content-Type": XLSX, "Content-Disposition": `attachment; filename="hoa-don-can-xuat-${homNayHCM()}.xlsx"` } });
@@ -92,22 +95,25 @@ export async function GET(req: Request) {
     theoLo(idsNv, (lo) => db.from("nhan_vien").select("id, ho_ten").in("id", lo)),
   ]);
   const tenK = new Map(k.map((x) => [x.id, x])), tenNv = new Map(nv.map((x) => [x.id, x.ho_ten]));
+  const vatThem = await tongVatBoSung(dong.map((d) => d.id));
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet("Hoá đơn điện tử");
   ws.columns = [
     { header: "Mã hoá đơn bán", key: "ma", width: 15 }, { header: "Ngày bán", key: "ngay", width: 12 }, { header: "Khách hàng", key: "kh", width: 26 }, { header: "Mã số thuế khách", key: "mst", width: 16 },
     { header: "Số hoá đơn điện tử", key: "so", width: 18 }, { header: "Mẫu số", key: "mau", width: 9 }, { header: "Ký hiệu", key: "ky", width: 12 }, { header: "Ngày xuất", key: "nx", width: 12 },
     { header: "Mã / đường dẫn tra cứu", key: "tc", width: 34 }, { header: "Phải thu", key: "phai", width: 14 }, { header: "Người ghi", key: "ng", width: 22 }, { header: "Ghi lúc", key: "luc", width: 17 },
+    { header: "VAT bổ sung (ghi sau khi khoá sổ)", key: "vbs", width: 30 },
   ];
   for (const h of dong) {
     const x = h.khach_id ? tenK.get(h.khach_id) : undefined;
     ws.addRow({ ma: h.ma, ngay: ngayVN(h.ngay_hd), kh: h.khach_id ? x?.ho_ten ?? "" : "Khách lẻ", mst: x?.ma_so_thue ?? "", so: h.vat_hd_so ?? "", mau: h.vat_hd_mau_so ?? "", ky: h.vat_hd_ky_hieu ?? "",
-      nx: ngayVN(h.vat_hd_ngay ?? h.vat_hd_luc?.slice(0, 10) ?? ""), tc: h.vat_hd_tra_cuu ?? "", phai: Number(h.tong_phai_thu), ng: h.vat_hd_nguoi_id ? tenNv.get(h.vat_hd_nguoi_id) ?? "" : "", luc: ngayGioVN(h.vat_hd_luc) });
+      nx: ngayVN(h.vat_hd_ngay ?? h.vat_hd_luc?.slice(0, 10) ?? ""), tc: h.vat_hd_tra_cuu ?? "", phai: Number(h.tong_phai_thu), ng: h.vat_hd_nguoi_id ? tenNv.get(h.vat_hd_nguoi_id) ?? "" : "", luc: ngayGioVN(h.vat_hd_luc), vbs: vatThem.get(h.id) ?? null });
   }
   ws.getRow(1).font = { bold: true };
   ws.views = [{ state: "frozen", ySplit: 1 }];
-  ws.autoFilter = { from: "A1", to: "L1" };
+  ws.autoFilter = { from: "A1", to: "M1" };
   ws.getColumn("J").numFmt = "#,##0";
+  ws.getColumn("vbs").numFmt = "#,##0";
   await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "xuat_excel", doi_tuong: "hoa_don_dien_tu", chi_tiet: { tu: loc.tu, den: loc.den, q: loc.q, chi_nhanh_id: nd.chiNhanhId, so_dong: dong.length } });
   const buf = await wb.xlsx.writeBuffer();
   return new Response(buf as ArrayBuffer, { headers: { "Content-Type": XLSX, "Content-Disposition": `attachment; filename="hoa-don-dien-tu-${loc.tu}-${loc.den}.xlsx"` } });

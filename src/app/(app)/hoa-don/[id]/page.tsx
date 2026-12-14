@@ -13,12 +13,14 @@ import { HangChiSo } from "@/components/ui/HangChiSo";
 import { MucTrang } from "@/components/ui/MucTrang";
 import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
 import { NutHop } from "@/components/ui/BieuMau";
-import { dieuChinhNo, ghiNhanVat, huyHoaDon, huyLanTraNo, luuDanhGia, moLaiHoaDon, boSuaHoaDonForm, thuNo, xacNhanKeToan, boXacNhanKeToan } from "../actions";
+import { dieuChinhNo, ghiNhanVat, ghiVatBoSung, huyHoaDon, huyLanTraNo, luuDanhGia, moLaiHoaDon, boSuaHoaDonForm, thuNo, xacNhanKeToan, boXacNhanKeToan } from "../actions";
 import { maPhieuThu } from "@/lib/phieu-thu";
 import { luuDanhGiaSauDieuTri } from "../sau-dieu-tri-actions";
 import { KET_QUA_DG, LY_DO_KHONG_HAI_LONG, truongSauDieuTri } from "@/lib/sau-dieu-tri";
 import { DanhGiaNhanVien } from "@/components/hoa-don/DanhGiaNhanVien";
 import { TRANG_THAI_HD } from "@/lib/loc-hoa-don";
+import { duocGhiVatBoSung, thangKhoaSo } from "@/lib/vat-bo-sung";
+import { kyDaKhoa, layVatBoSungCuaDon } from "@/lib/vat-bo-sung-truy-van";
 
 export default async function ChiTietHoaDon({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ moi?: string }> }) {
   const nd = await yeuCauQuyen("ban.xem");
@@ -85,6 +87,10 @@ export default async function ChiTietHoaDon({ params, searchParams }: { params: 
   const coDichVu = (dong ?? []).some((d) => d.loai === "dich_vu");
   const { data: dgSdt } = h.trang_thai === "hoan_thanh" && h.khach_id && coDichVu && !h.la_so_du_dau ? await db.from("danh_gia_sau_dieu_tri").select("*").eq("hoa_don_id", id).maybeSingle() : { data: null };
   const hienSdt = h.trang_thai === "hoan_thanh" && !!h.khach_id && coDichVu && !h.la_so_du_dau;
+  // Tháng đã khoá sổ: không ghi/sửa HĐ VAT của đơn; chênh VAT ghi vào sổ VAT bổ sung theo ngày ghi (0388).
+  const [kyKhoa, vatThem] = h.trang_thai === "hoan_thanh" ? await Promise.all([kyDaKhoa(h.ngay_hd), layVatBoSungCuaDon(id)]) : [false, []];
+  const tongVatThem = vatThem.reduce((s, d) => s + Number(d.chenh), 0);
+  const chenhVN = (n: number) => `${n < 0 ? "− " : "+ "}${tienVN(Math.abs(n))}`;
   const { data: lichDg } = hienSdt && !dgSdt && h.lich_hen_id ? await db.from("danh_gia_sau_dieu_tri").select("id").eq("lich_hen_id", h.lich_hen_id).maybeSingle() : { data: null };
   // Đơn nhập từ SalonHero: người lập là tài khoản hệ thống, người làm thật nằm ở tên thu ngân đã hoàn tất đơn. Đơn tạo ở AMIA: chốt ngay khi lập nên người hoàn thành là người lập.
   const nguoiLap = (h.la_lich_su ? h.thu_ngan_ten : tenNv.get(h.nguoi_lap_id)) ?? "";
@@ -289,11 +295,39 @@ export default async function ChiTietHoaDon({ params, searchParams }: { params: 
               <p className={h.vat_hd_luc ? "text-nhan-dam" : "text-muc-3"}>
                 {h.vat_hd_luc ? `Đã có hoá đơn${h.vat_hd_so ? ` số ${h.vat_hd_so}` : ""}${h.vat_hd_ky_hieu ? `, ký hiệu ${h.vat_hd_ky_hieu}` : ""} · ghi nhận ${ngayGioVN(h.vat_hd_luc)}${h.vat_hd_nguoi_id ? ` bởi ${tenNv.get(h.vat_hd_nguoi_id) ?? ""}` : ""}` : "Chưa có hoá đơn VAT."}
               </p>
-              {coQuyen(nd, "hd.vat") && (
+              {!kyKhoa && coQuyen(nd, "hd.vat") && (
                 <NutHop kieu="chu" nhan={h.vat_hd_luc ? "Sửa thông tin HĐ VAT" : "Ghi nhận đã xuất HĐ VAT"} tieuDe="Hoá đơn VAT" moTa="Ghi số và ký hiệu hoá đơn VAT đã xuất cho đơn này. Xoá trống số hoá đơn rồi lưu nếu đã ghi nhầm." an={{ hoa_don_id: id }}
                   giaTri={{ vat_hd_so: h.vat_hd_so ?? "", vat_hd_ky_hieu: h.vat_hd_ky_hieu ?? "" }} truong={[{ ten: "vat_hd_so", nhan: "Số hoá đơn VAT", loai: "chu" }, { ten: "vat_hd_ky_hieu", nhan: "Ký hiệu hoá đơn", loai: "chu", goiY: "Ví dụ 1C26TAA" }]} action={ghiNhanVat} />
               )}
             </div>
+            {kyKhoa && <p className="mt-2 text-[13px] text-muc-3">{thangKhoaSo(h.ngay_hd)}: không ghi, sửa hay gỡ hoá đơn VAT của đơn này. VAT phải kê khác đi thì ghi VAT bổ sung, tính vào kỳ ngày ghi.</p>}
+            {vatThem.length > 0 && (
+              <div className="mt-3 border-t border-vien pt-3 text-[13.5px]">
+                <p className="font-medium text-muc">VAT bổ sung: {chenhVN(tongVatThem)}</p>
+                <ul className="mt-1 space-y-1 text-muc-2">
+                  {vatThem.map((d) => (
+                    <li key={d.id} className="[overflow-wrap:anywhere]">
+                      <span className="tabular-nums">{ngayVN(d.ngay)} · {chenhVN(Number(d.chenh))}</span>
+                      {d.so_chung_tu ? ` · chứng từ ${d.so_chung_tu}${d.ky_hieu ? `, ký hiệu ${d.ky_hieu}` : ""}` : ""} · {d.ly_do} · {tenNv.get(d.nguoi_id) ?? ""}
+                    </li>
+                  ))}
+                </ul>
+                {!kyKhoa && <p className="mt-2 rounded-nho bg-canh-bao-nen px-3 py-2 text-[13px] text-canh-bao">Tháng của đơn đã mở lại mà vẫn còn VAT bổ sung đã ghi. Sửa hoặc huỷ đơn thì rà các dòng này để khỏi tính trùng.</p>}
+              </div>
+            )}
+            {kyKhoa && !h.la_so_du_dau && duocGhiVatBoSung(nd) && (
+              <div className="mt-3">
+                <NutHop kieu="phu" nhan="Ghi VAT bổ sung" tieuDe="Ghi VAT bổ sung" an={{ hoa_don_id: id }} action={ghiVatBoSung}
+                  moTa={`${vatThem.length ? `Đơn này đã ghi ${vatThem.length} dòng, tổng ${chenhVN(tongVatThem)}. ` : ""}Chỉ nhập phần chênh. Số này tính vào kỳ hôm nay, không đổi tiền hoá đơn, công nợ, sổ quỹ. Đã ghi thì không sửa, không xoá; ghi nhầm thì ghi một dòng ngược lại.`}
+                  truong={[
+                    { ten: "huong", nhan: "Kê", loai: "chon", batBuoc: true, luaChon: [{ gia_tri: "tang", nhan: "Kê thêm VAT" }, { gia_tri: "giam", nhan: "Kê giảm VAT" }] },
+                    { ten: "so_tien", nhan: "Số tiền VAT chênh", loai: "tien", batBuoc: true },
+                    { ten: "so_chung_tu", nhan: "Số hoá đơn điều chỉnh / chứng từ", loai: "chu" },
+                    { ten: "ky_hieu", nhan: "Ký hiệu", loai: "chu" },
+                    { ten: "ly_do", nhan: "Lý do", loai: "nhieu_dong", batBuoc: true },
+                  ]} />
+              </div>
+            )}
           </MucTrang>
         )}
         {h.so_khach > 1 && (

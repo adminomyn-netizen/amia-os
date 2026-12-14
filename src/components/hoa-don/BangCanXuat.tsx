@@ -14,6 +14,8 @@ export type DongCanXuat = {
   thu: string[];
   /** Đã có tên sửa riêng cho bảng xuất. */
   daSua: boolean;
+  /** Tháng của đơn đã khoá sổ: không ghi số, không sửa tên. */
+  khoa?: boolean;
 };
 const O_TICK = "h-4 w-4 cursor-pointer accent-[var(--nhan)]";
 
@@ -52,8 +54,9 @@ export function BangCanXuat({ lapGtgt = false, dong, duocGhi, truongGhi, ngayHom
           { nhan: "", hienThi: (r) => (duocGhi || lapGtgt ? (
             <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
               {lapGtgt && <Link href={`/tai-chinh/hoa-don-dien-tu/lap/${r.id}`} className="text-[13.5px] font-medium text-nhan-dam hover:underline">Lập HĐ GTGT</Link>}
-              {duocGhi && <SuaTenXuat hoaDonId={r.id} ma={r.ma} daSua={r.daSua} lay={layTen} luu={luuTen} />}
-              {duocGhi && <NutHop kieu="chu" nhan="Ghi số hoá đơn điện tử" tieuDe={`Ghi số hoá đơn điện tử cho ${r.ma}`} moTa="Nhập số hoá đơn đã xuất ở phần mềm của nhà cung cấp." truong={truongGhi} action={ghiAction} an={{ hoa_don_id: r.id, moi: "1" }} giaTri={{ vat_hd_ngay: ngayHomNay }} />}
+              {duocGhi && r.khoa && <span className="text-[13px] text-muc-3">Tháng đã khoá sổ</span>}
+              {duocGhi && !r.khoa && <SuaTenXuat hoaDonId={r.id} ma={r.ma} daSua={r.daSua} lay={layTen} luu={luuTen} />}
+              {duocGhi && !r.khoa && <NutHop kieu="chu" nhan="Ghi số hoá đơn điện tử" tieuDe={`Ghi số hoá đơn điện tử cho ${r.ma}`} moTa="Nhập số hoá đơn đã xuất ở phần mềm của nhà cung cấp." truong={truongGhi} action={ghiAction} an={{ hoa_don_id: r.id, moi: "1" }} giaTri={{ vat_hd_ngay: ngayHomNay }} />}
             </div>
           ) : null) },
         ]} />

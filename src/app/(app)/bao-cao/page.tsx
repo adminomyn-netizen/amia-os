@@ -36,6 +36,7 @@ import { LocNo } from "@/components/bao-cao/LocNo";
 import { BaoCaoNhanVien } from "@/components/bao-cao/BaoCaoNhanVien";
 import { BaoCaoChiTietCa } from "@/components/bao-cao/BaoCaoChiTietCa";
 import { XemKhachMuc } from "@/components/bao-cao/XemKhachMuc";
+import { layVatBoSungTrongKy } from "@/lib/vat-bo-sung-truy-van";
 import { layDanhSachNo } from "@/lib/bao-cao-no";
 import { gomTheoKy, HANG_KHACH, KIEU_GOM, khoaKy, kieuGom, layDoanhThuChiSo, layDoanhThuCoCau, layCacLanTraNo, layThongKeDungDichVu, layTongKhoanChi, laySanPhamDichVu, LOAI_MUC, LOC_LOAI, type LoaiMuc, soDongTrang, soTrang } from "@/lib/bao-cao-gap";
 
@@ -174,7 +175,7 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
     noiDung = <>{lc}<BaoCaoDungDichVu loc={loc} coChiNhanh={coChiNhanh} /></>;
   } else if (tab === "doanh-thu") {
     const gom = kieuGom(sp.gom);
-    const [{ data }, cs, { data: dataVi }, kc, cc] = await Promise.all([db.rpc("bc_doanh_thu_ngay", { p_tu: tu, p_den: den, p_cn: cn as string }), layDoanhThuChiSo(db, tu, den, cn), db.rpc("bc_doanh_thu_ngay_vi", { p_tu: tu, p_den: den, p_cn: cn as string }), layTongKhoanChi(db, tu, den, cn), layDoanhThuCoCau(db, tu, den, cn)]);
+    const [{ data }, cs, { data: dataVi }, kc, cc, vatBoSung] = await Promise.all([db.rpc("bc_doanh_thu_ngay", { p_tu: tu, p_den: den, p_cn: cn as string }), layDoanhThuChiSo(db, tu, den, cn), db.rpc("bc_doanh_thu_ngay_vi", { p_tu: tu, p_den: den, p_cn: cn as string }), layTongKhoanChi(db, tu, den, cn), layDoanhThuCoCau(db, tu, den, cn), layVatBoSungTrongKy(tu, den, cn)]);
     const phanTram = (x: number) => (cc && cc.thucThu ? `${Math.round((x / cc.thucThu) * 1000) / 10}% thực thu` : "");
     const noi = (...p: string[]) => p.filter(Boolean).join(" · ") || undefined;
     // Cột ví như báo cáo theo ngày của SalonHero: Momo, VNPay, Shopee Pay, GrabPay, Ví điện tử khác (migration 0199). Ship COD không có cột ở SalonHero, chỉ hiện khi có số.
@@ -214,6 +215,7 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
           { nhan: `Trừ voucher (số lượng: ${cs.soVoucher})`, so: tienVN(cs.truVoucher) },
           { nhan: "Tổng tiền tip", so: tienVN(cs.tip) },
           { nhan: "Tổng thuế (VAT)", so: tienVN(cs.vat) },
+          { nhan: "VAT bổ sung (ghi trong kỳ)", so: tienVN(vatBoSung.reduce((s, d) => s + Number(d.chenh), 0)), ghiChu: `${vatBoSung.length} dòng cho hoá đơn tháng đã khoá sổ, không cộng vào ô trên` },
           { nhan: "Tổng khoản chi", so: tienVN(kc.tong), ghiChu: `Phiếu chi ở Sổ quỹ · tiền mặt ${tienVN(kc.tienMat)} · ngân hàng ${tienVN(kc.nganHang)}` },
           { nhan: "Doanh thu buổi đã làm", so: tienVN(tongDtBuoi), ghiChu: `${soVN(tongBuoi)} buổi trừ thẻ (gồm dòng dùng thẻ SalonHero)` },
         ]} />

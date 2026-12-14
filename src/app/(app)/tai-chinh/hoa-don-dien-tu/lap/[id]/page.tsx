@@ -5,6 +5,8 @@ import { coQuyen } from "@/lib/quyen";
 import { ngayGioVN, ngayVN, tienVN } from "@/lib/dinh-dang";
 import { HINH_THUC_TT, LOAI_NGUOI_MUA, soHienThi, THUE_SUAT, thieuNguoiBan } from "@/lib/hoa-don-gtgt";
 import { layDuLieuGtgt } from "@/lib/hoa-don-gtgt-may-chu";
+import { thangKhoaSo } from "@/lib/vat-bo-sung";
+import { kyDaKhoa } from "@/lib/vat-bo-sung-truy-van";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
 import { NutHop, type Truong } from "@/components/ui/BieuMau";
@@ -39,6 +41,7 @@ export default async function LapHoaDonGtgt({ params }: { params: Promise<{ id: 
     { ten: "ghi_chu", nhan: "Ghi chú trên hoá đơn", loai: "nhieu_dong" },
   ];
   const trangThai = x ? "da_xuat" : "nhap";
+  const kyKhoa = await kyDaKhoa(d.hd.ngay_hd); // tháng đã khoá sổ: không xuất, không huỷ (0291, 0388)
   return (
     <div>
       <TieuDeNoi quayLai={{ href: "/tai-chinh/hoa-don-dien-tu", nhan: "Hoá đơn điện tử" }} tieuDe={`Hoá đơn GTGT · ${d.hd.ma}`} phu={`${d.tenChiNhanh} · Hoá đơn bán ngày ${ngayVN(d.hd.ngay_hd)} · Khách phải trả ${tienVN(Number(d.hd.tong_phai_thu))}`}>
@@ -52,7 +55,7 @@ export default async function LapHoaDonGtgt({ params }: { params: Promise<{ id: 
         {x ? <NhanTrangThai kieu="tot">Đã xuất · số {soHienThi(x.so)} · ký hiệu {x.mau_so}{x.ky_hieu} · {ngayGioVN(x.xuat_luc)}</NhanTrangThai>
           : d.ghiSoTay ? <NhanTrangThai kieu="cho">Đã ghi số hoá đơn điện tử làm tay ({d.hd.vat_hd_ky_hieu ?? ""} {d.hd.vat_hd_so ?? ""}) — không lập trong app</NhanTrangThai>
           : <NhanTrangThai kieu="cho">Nháp{d.coNhap ? " (đã lưu thông tin người mua)" : ""}</NhanTrangThai>}
-        {ghi && !x && !d.ghiSoTay && (
+        {ghi && !kyKhoa && !x && !d.ghiSoTay && (
           <>
             <NutHop kieu="phu" nhan="Thông tin người mua" tieuDe="Khởi tạo hoá đơn GTGT" moTa="Như hộp tạo hoá đơn điện tử của SalonHero. Lưu nháp, chưa cấp số." truong={truong} action={luuNhapGtgt} an={{ hoa_don_id: d.hd.id }} rong nhanLuu="Lưu nháp"
               giaTri={{ loai: m.loai, mst: m.mst, cccd: m.cccd, ten_don_vi: m.ten_don_vi, dia_chi: m.dia_chi, ho_ten: m.ho_ten, dien_thoai: m.dien_thoai, email: m.email, thue_suat: d.thueSuat, hinh_thuc_tt: d.hinhThuc, ghi_chu: d.noiDung.ghi_chu }} />
@@ -62,7 +65,8 @@ export default async function LapHoaDonGtgt({ params }: { params: Promise<{ id: 
             )}
           </>
         )}
-        {ghi && x && <NutHop kieu="chu" nguy nhan="Huỷ hoá đơn GTGT" tieuDe="Huỷ hoá đơn GTGT" xacNhan={`Huỷ hoá đơn số ${soHienThi(x.so)}? Số này giữ nguyên (không cấp lại), hoá đơn bán quay về "Cần xuất" và mở khoá sửa.`} truong={[{ ten: "ly_do", nhan: "Lý do huỷ", loai: "nhieu_dong", batBuoc: true }]} action={huyGtgt} an={{ hoa_don_id: d.hd.id }} nhanLuu="Huỷ hoá đơn" />}
+        {ghi && !kyKhoa && x && <NutHop kieu="chu" nguy nhan="Huỷ hoá đơn GTGT" tieuDe="Huỷ hoá đơn GTGT" xacNhan={`Huỷ hoá đơn số ${soHienThi(x.so)}? Số này giữ nguyên (không cấp lại), hoá đơn bán quay về "Cần xuất" và mở khoá sửa.`} truong={[{ ten: "ly_do", nhan: "Lý do huỷ", loai: "nhieu_dong", batBuoc: true }]} action={huyGtgt} an={{ hoa_don_id: d.hd.id }} nhanLuu="Huỷ hoá đơn" />}
+        {kyKhoa && <span className="text-[13px] text-muc-3">{thangKhoaSo(d.hd.ngay_hd)}: không xuất, không huỷ hoá đơn GTGT của đơn này.</span>}
       </section>
 
       {!x && thieu.length > 0 && (

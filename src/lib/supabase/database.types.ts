@@ -638,6 +638,45 @@ export type Database = {
         }
         Relationships: []
       }
+      hoa_don_vat_bo_sung: {
+        Row: {
+          chenh: number
+          chi_nhanh_id: string
+          hoa_don_id: string
+          id: string
+          ky_hieu: string | null
+          ly_do: string
+          ngay: string
+          nguoi_id: string
+          so_chung_tu: string | null
+          tao_luc: string
+        }
+        Insert: {
+          chenh: number
+          chi_nhanh_id: string
+          hoa_don_id: string
+          id?: string
+          ky_hieu?: string | null
+          ly_do: string
+          ngay: string
+          nguoi_id: string
+          so_chung_tu?: string | null
+          tao_luc?: string
+        }
+        Update: {
+          chenh?: number
+          chi_nhanh_id?: string
+          hoa_don_id?: string
+          id?: string
+          ky_hieu?: string | null
+          ly_do?: string
+          ngay?: string
+          nguoi_id?: string
+          so_chung_tu?: string | null
+          tao_luc?: string
+        }
+        Relationships: []
+      }
       hoa_don_xuat_dong: {
         Row: {
           hoa_don_dong_id: string
@@ -14591,6 +14630,18 @@ export type Database = {
           tru_voucher: number
           vat: number
         }[]
+      }
+      ghi_vat_bo_sung: {
+        Args: {
+          p_chenh: number
+          p_cn: string
+          p_hoa_don: string
+          p_ky_hieu: string
+          p_ly_do: string
+          p_nguoi: string
+          p_so_ct: string
+        }
+        Returns: string
       }
       hddt_huy: {
         Args: { p_cn: string; p_id: string; p_ly_do: string; p_nguoi: string }

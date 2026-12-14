@@ -11,6 +11,9 @@ import { homNayHCM } from "@/lib/dinh-dang";
 import { lapPhieuThuNo } from "@/lib/thu-no";
 import { kiemTaiKhoanKhoan, loaiViKhoanThu, PHUONG_THUC_TIEN } from "@/lib/ban-hang";
 import { chuanTenNganHang, coNganHang } from "@/lib/ngan-hang-ten";
+import { coGtgtDangXuat } from "@/lib/hoa-don-gtgt-may-chu";
+import { duocGhiVatBoSung, thangKhoaSo } from "@/lib/vat-bo-sung";
+import { kyDaKhoa } from "@/lib/vat-bo-sung-truy-van";
 
 type KQ = { ok?: true; loi?: string };
 const PT_THU_NO = PHUONG_THUC_TIEN.map((p) => p.gia_tri);
@@ -106,15 +109,34 @@ export async function ghiNhanVat(fd: FormData): Promise<KQ> {
   const soHd = chuoi(fd, "vat_hd_so").trim().slice(0, 30);
   const kyHieu = chuoi(fd, "vat_hd_ky_hieu").trim().slice(0, 20);
   const db = sb();
-  const { data: h } = await db.from("hoa_don").select("trang_thai, chi_nhanh_id, vat_hd_so").eq("id", id).maybeSingle();
+  const { data: h } = await db.from("hoa_don").select("trang_thai, chi_nhanh_id, ngay_hd, vat_hd_so").eq("id", id).maybeSingle();
   if (!h || (nd.chiNhanhId && h.chi_nhanh_id !== nd.chiNhanhId)) return { loi: "Không tìm thấy hoá đơn." };
   if (h.trang_thai !== "hoan_thanh") return { loi: "Chỉ ghi nhận hoá đơn VAT cho hoá đơn đã hoàn thành." };
+  if (await kyDaKhoa(h.ngay_hd)) return { loi: `${thangKhoaSo(h.ngay_hd)}, không ghi, sửa hay gỡ hoá đơn VAT được. Chênh VAT thì ghi ở "VAT bổ sung".` };
+  if (await coGtgtDangXuat(id)) return { loi: "Số này do app cấp khi xuất hoá đơn GTGT, không sửa/gỡ tay được. Mở Lập HĐ GTGT › Huỷ hoá đơn GTGT nếu cần." };
   const { error } = await db.from("hoa_don").update(soHd
     ? { vat_hd_so: soHd, vat_hd_ky_hieu: kyHieu || null, vat_hd_luc: new Date().toISOString(), vat_hd_nguoi_id: nd.nhanVienId }
     : { vat_hd_so: null, vat_hd_ky_hieu: null, vat_hd_luc: null, vat_hd_nguoi_id: null, vat_hd_ngay: null, vat_hd_mau_so: null, vat_hd_tra_cuu: null }).eq("id", id);
   if (!error) await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: soHd ? "ghi_hd_vat" : "go_hd_vat", doi_tuong: "hoa_don", doi_tuong_id: id, chi_tiet: { truoc: h.vat_hd_so, sau: soHd || null, ky_hieu: kyHieu || null } });
   revalidatePath(`/hoa-don/${id}`);
   revalidatePath("/hoa-don");
+  return error ? { loi: thongBaoLoi(error) } : { ok: true };
+}
+
+/** Tháng của hoá đơn đã khoá sổ mà VAT phải kê khác: giữ nguyên tháng đó, ghi phần chênh vào kỳ hôm nay (0388). Chỉ ghi thêm; không đổi tiền hoá đơn, công nợ, sổ quỹ. */
+export async function ghiVatBoSung(fd: FormData): Promise<KQ> {
+  const nd = await kiemQuyen("hd.vat");
+  if (!nd || !duocGhiVatBoSung(nd)) return { loi: KHONG_DU_QUYEN };
+  const id = chuoi(fd, "hoa_don_id");
+  const huong = chuoi(fd, "huong"), tienChenh = Math.round(so(fd, "so_tien"));
+  if (huong !== "tang" && huong !== "giam") return { loi: "Chọn kê thêm hay kê giảm." };
+  if (!(tienChenh > 0)) return { loi: "Nhập số tiền VAT chênh lớn hơn 0." };
+  const soCt = chuoi(fd, "so_chung_tu"), kyHieu = chuoi(fd, "ky_hieu"), lyDo = chuoi(fd, "ly_do");
+  if (soCt.length > 30 || kyHieu.length > 20) return { loi: "Số chứng từ tối đa 30 ký tự, ký hiệu tối đa 20 ký tự." };
+  if (!lyDo || lyDo.length > 500) return { loi: "Ghi lý do (tối đa 500 ký tự)." };
+  const { error } = await sb().rpc("ghi_vat_bo_sung", { p_hoa_don: id, p_chenh: huong === "giam" ? -tienChenh : tienChenh, p_so_ct: soCt, p_ky_hieu: kyHieu, p_ly_do: lyDo, p_nguoi: nd.nhanVienId, p_cn: nd.chiNhanhId as string });
+  revalidatePath(`/hoa-don/${id}`);
+  revalidatePath("/tai-chinh/hoa-don-dien-tu");
   return error ? { loi: thongBaoLoi(error) } : { ok: true };
 }
 

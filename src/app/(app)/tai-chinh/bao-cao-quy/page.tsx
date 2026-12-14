@@ -19,7 +19,7 @@ export default async function TrangBaoCaoQuy({ searchParams }: { searchParams: P
   const nd = await yeuCauQuyen("quy.xem");
   const sp = await searchParams;
   const db = sb();
-  const { tu, den } = khoangNgay(sp.tu, sp.den);
+  const { tu, den, homNay } = khoangNgay(sp.tu, sp.den);
   const { data: dsCn } = await db.from("chi_nhanh").select("id, ten").eq("hoat_dong", true).order("thu_tu").order("ma");
   const cn = nd.chiNhanhId ?? (sp.cn || dsCn?.[0]?.id);
   if (!cn) return <div className="text-muc-2">Chưa có chi nhánh.</div>;
@@ -43,7 +43,7 @@ export default async function TrangBaoCaoQuy({ searchParams }: { searchParams: P
       <LocBaoCao goc="/tai-chinh/bao-cao-quy" tu={tu} den={den} chiNhanh={nd.chiNhanhId ? undefined : (dsCn ?? []).map((c) => ({ gia_tri: c.id, nhan: c.ten }))} cn={cn} />
       {chuaNhap.length > 0 && (
         <div className="mb-4 rounded-lg border border-vien bg-giay-tram px-4 py-3 text-[14px] text-muc-2">
-          Chưa nhập <b>số dư đầu kỳ</b> cho: {chuaNhap.map((q) => q.ten).join(", ")}. Tồn quỹ đang tính từ 0 nên có thể lệch so với tiền thật.{sua ? " Nhập ở mục Số dư đầu kỳ cuối trang." : " Nhờ kế toán trưởng nhập."}
+          Chưa nhập <b>số dư đầu kỳ và ngày bắt đầu</b> cho: {chuaNhap.map((q) => q.ten).join(", ")}. Tồn quỹ đang cộng dồn từ dòng đầu tiên (số dư đầu 0) nên có thể lệch so với tiền thật.{sua ? " Nhập ở mục Số dư đầu kỳ cuối trang." : " Nhờ kế toán trưởng nhập."}
         </div>
       )}
       <HangChiSo muc={[{ nhan: "Tồn đầu kỳ", so: tienVN(tonDau) }, { nhan: "Tổng thu", so: tienVN(sumTong((r) => r.tongThu)) }, { nhan: "Tổng chi", so: tienVN(sumTong((r) => r.tongChi)) }, { nhan: "Tồn cuối kỳ", so: tienVN(tonCuoi) }]} />
@@ -76,13 +76,13 @@ export default async function TrangBaoCaoQuy({ searchParams }: { searchParams: P
       </div>
 
       <h2 className="nhan-muc mb-2 mt-9">Số dư đầu kỳ của quỹ</h2>
-      <p className="mb-3 text-[13px] text-muc-3">Tiền có sẵn trong quỹ trước khi bắt đầu ghi sổ trên phần mềm. Đổi số này làm đổi tồn quỹ mọi ngày sau, nên phải ghi lý do và được lưu nhật ký.</p>
+      <p className="mb-3 text-[13px] text-muc-3">Chọn ngày bắt đầu chạy phần mềm và nhập tiền có trong quỹ đầu ngày đó. Từ đó tồn quỹ = số dư đầu kỳ + thu − chi từ ngày đó; các dòng trước ngày đó chỉ để xem, không tính. Đổi số hoặc ngày làm đổi tồn quỹ mọi ngày sau (kể cả tháng đã khoá sổ), nên phải ghi lý do và được lưu nhật ký.</p>
       <div className="grid gap-3 sm:grid-cols-2">
         {quy.map((q) => (
           <div key={q.id} className="flex items-center justify-between gap-3 rounded-lg border border-vien bg-nen px-4 py-3">
-            <div><div className="text-muc">{q.ten}</div><div className="mt-0.5 text-[13px] text-muc-3">{tienVN(q.so_du_dau)} · <NhanTrangThai kieu={q.da_nhap_so_du ? "tot" : "cho"}>{q.da_nhap_so_du ? "Đã nhập" : "Chưa nhập"}</NhanTrangThai></div></div>
-            {sua && <NutHop kieu="chu" nhan="Đặt số dư" tieuDe={`Số dư đầu kỳ · ${q.ten}`} action={datSoDuDauQuy} an={{ id: q.id }} giaTri={{ so_du: q.so_du_dau }} nhanLuu="Lưu"
-              truong={[{ ten: "so_du", nhan: "Số dư đầu kỳ (đ)", loai: "tien", batBuoc: true, rong: true }, { ten: "ly_do", nhan: "Lý do / căn cứ (biên bản kiểm quỹ, sao kê…)", loai: "nhieu_dong", batBuoc: true, rong: true }]} />}
+            <div><div className="text-muc">{q.ten}</div><div className="mt-0.5 text-[13px] text-muc-3">{tienVN(q.so_du_dau)}{q.ngay_bat_dau ? ` · từ ngày ${ngayVN(q.ngay_bat_dau)}` : " · chưa đặt ngày"} · <NhanTrangThai kieu={q.da_nhap_so_du ? "tot" : "cho"}>{q.da_nhap_so_du ? "Đã nhập" : "Chưa nhập"}</NhanTrangThai></div></div>
+            {sua && <NutHop kieu="chu" nhan="Đặt số dư" tieuDe={`Số dư đầu kỳ · ${q.ten}`} action={datSoDuDauQuy} an={{ id: q.id }} giaTri={{ so_du: q.so_du_dau, ngay_bat_dau: q.ngay_bat_dau ?? homNay }} nhanLuu="Lưu"
+              truong={[{ ten: "ngay_bat_dau", nhan: "Ngày bắt đầu (số dư tính đầu ngày này)", loai: "ngay", batBuoc: true }, { ten: "so_du", nhan: "Số dư đầu kỳ (đ)", loai: "tien", batBuoc: true }, { ten: "ly_do", nhan: "Lý do / căn cứ (biên bản kiểm quỹ, sao kê…)", loai: "nhieu_dong", batBuoc: true, rong: true }]} />}
           </div>
         ))}
       </div>

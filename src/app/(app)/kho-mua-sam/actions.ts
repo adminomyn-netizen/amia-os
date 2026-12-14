@@ -173,7 +173,7 @@ export async function thanhToanNcc(fd: FormData): Promise<KQ> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(ngay) || ngay > homNayHCM()) return { loi: "Ngày thanh toán không được ở tương lai." };
   const { data: quy } = await sb().from("quy").select("id, chi_nhanh_id").eq("id", chuoi(fd, "quy_id")).eq("hoat_dong", true).maybeSingle();
   if (!quy || (nd.chiNhanhId && quy.chi_nhanh_id !== nd.chiNhanhId)) return { loi: "Chọn quỹ hợp lệ." };
-  const { error } = await sb().rpc("thanh_toan_ncc", { p_ncc: chuoi(fd, "ncc_id"), p_quy: quy.id, p_so_tien: tien, p_ngay: ngay, p_ghi_chu: chuoi(fd, "ghi_chu"), p_nguoi: nd.nhanVienId });
+  const { error } = await sb().rpc("thanh_toan_ncc", { p_ncc: chuoi(fd, "ncc_id"), p_quy: quy.id, p_so_tien: tien, p_ngay: ngay, p_ghi_chu: chuoi(fd, "ghi_chu"), p_nguoi: nd.nhanVienId, ...(chuoi(fd, "loai_thu_chi_id") ? { p_loai_thu_chi: chuoi(fd, "loai_thu_chi_id") } : {}) }); // khoản công nợ NCC; bỏ trống = công nợ mua vật tư
   if (error) return { loi: thongBaoLoi(error) };
   lamMoi();
   revalidatePath("/tai-chinh/so-quy");

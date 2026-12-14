@@ -21,7 +21,7 @@ export function LocSoQuy({ goc, loai, pl, nh, nganHang, da, q, phanLoai, quyKia 
         <input value={chu} onChange={(e) => setChu(e.target.value)} placeholder="Tìm mã, nội dung, người nộp / nhận" aria-label="Tìm trong sổ quỹ" className={`${O_NHAP} w-64`} />
         <button type="submit" className={`${NUT_PHU} h-10 shrink-0`}>Tìm kiếm</button>
       </form>
-      <Gat nhan="Hiện phiếu đã đảo" giaTriMacDinh={da} onDoi={(b) => dat("da", b ? "1" : "")} />
+      <Gat nhan="Hiện phiếu đã đảo, dòng trước đầu kỳ" giaTriMacDinh={da} onDoi={(b) => dat("da", b ? "1" : "")} />
     </>
   );
 }

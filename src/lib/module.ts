@@ -103,6 +103,7 @@ export const MODULE: Module[] = [
       { nhan: "Thu / chi", the: [
         { ten: "Sổ quỹ", moTa: "Tiền mặt và ngân hàng: thu/chi, chuyển quỹ, số dư, xuất Excel.", duongDan: "/tai-chinh/so-quy", trangThai: "san_sang", quyen: ["quy.xem"] },
         { ten: "Báo cáo quỹ ngày", moTa: "Mỗi ngày từng quỹ: tồn đầu, thu, chi theo bảy nhóm khoản, tồn cuối. Thay sheet Báo cáo quỹ ngày trên Lark.", duongDan: "/tai-chinh/bao-cao-quy", trangThai: "san_sang", quyen: ["quy.xem"] },
+        { ten: "Báo cáo dòng tiền tháng", moTa: "Chi thực tế trong tháng theo Hạng mục › Khoản và chi nhánh, có tổng từng hạng mục, xuất Excel.", duongDan: "/tai-chinh/dong-tien", trangThai: "san_sang", quyen: ["quy.xem"] },
         { ten: "Khoản thu", moTa: "Ghi nhận khoản thu ngoài hoá đơn.", duongDan: "/tai-chinh/so-quy?moi=thu", trangThai: "san_sang", quyen: ["quy.ghi"] },
         { ten: "Khoản chi", moTa: "Ghi nhận khoản chi, chi phí.", duongDan: "/tai-chinh/so-quy?moi=chi", trangThai: "san_sang", quyen: ["quy.ghi"] },
       ] },
@@ -110,7 +111,7 @@ export const MODULE: Module[] = [
         { ten: "Công nợ khách hàng", moTa: "Khách còn nợ theo 6 nhóm tuổi nợ, trạng thái nhắc và tranh chấp.", duongDan: "/tai-chinh/cong-no-khach", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
         { ten: "Công nợ & phân bổ doanh thu", moTa: "Từng khách: tổng đơn, đã thu, còn nợ, buổi đã làm, doanh thu đã và chưa phân bổ.", duongDan: "/tai-chinh/cong-no-khach/phan-bo", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
         { ten: "Công nợ phải trả nhà cung cấp", moTa: "Công nợ và thanh toán nhà cung cấp.", duongDan: "/kho-mua-sam/cong-no", trangThai: "san_sang", quyen: ["mua.xem"] },
-        { ten: "Ngân sách", moTa: "Ngân sách tháng theo phân loại chi, so với đã chi từ sổ quỹ.", duongDan: "/tai-chinh/ngan-sach", trangThai: "san_sang", quyen: ["quy.xem"] },
+        { ten: "Ngân sách", moTa: "Ngân sách tháng theo khoản chi, so với đã chi từ sổ quỹ.", duongDan: "/tai-chinh/ngan-sach", trangThai: "san_sang", quyen: ["quy.xem"] },
       ] },
       { nhan: "Hoá đơn", the: [
         { ten: "Danh sách hoá đơn", moTa: "Hoá đơn bán hàng, thu nợ, huỷ.", duongDan: "/hoa-don", trangThai: "san_sang", quyen: ["ban.xem"] },

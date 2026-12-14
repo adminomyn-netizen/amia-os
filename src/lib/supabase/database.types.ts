@@ -4571,13 +4571,14 @@ export type Database = {
         Relationships: []
       }
       quy_so_du_nhat_ky: {
-        Row: { id: string; ly_do: string; luc: string; nguoi_id: string; quy_id: string; sau: number; truoc: number }
-        Insert: { id?: string; ly_do: string; luc?: string; nguoi_id: string; quy_id: string; sau: number; truoc: number }
-        Update: { id?: string; ly_do?: string; luc?: string; nguoi_id?: string; quy_id?: string; sau?: number; truoc?: number }
+        Row: { ngay_sau: string | null; ngay_truoc: string | null; id: string; ly_do: string; luc: string; nguoi_id: string; quy_id: string; sau: number; truoc: number }
+        Insert: { ngay_sau?: string | null; ngay_truoc?: string | null; id?: string; ly_do: string; luc?: string; nguoi_id: string; quy_id: string; sau: number; truoc: number }
+        Update: { ngay_sau?: string | null; ngay_truoc?: string | null; id?: string; ly_do?: string; luc?: string; nguoi_id?: string; quy_id?: string; sau?: number; truoc?: number }
         Relationships: []
       }
       de_xuat: {
         Row: {
+          loai_thu_chi_id: string | null
           khoan_chi: string | null
           hinh_thuc_chi: string | null
           phan_loai_vat: string | null
@@ -4616,6 +4617,7 @@ export type Database = {
           trang_thai: string
         }
         Insert: {
+          loai_thu_chi_id?: string | null
           khoan_chi?: string | null
           hinh_thuc_chi?: string | null
           phan_loai_vat?: string | null
@@ -4654,6 +4656,7 @@ export type Database = {
           trang_thai?: string
         }
         Update: {
+          loai_thu_chi_id?: string | null
           khoan_chi?: string | null
           hinh_thuc_chi?: string | null
           phan_loai_vat?: string | null
@@ -9754,6 +9757,9 @@ export type Database = {
       }
       loai_thu_chi: {
         Row: {
+          hang_muc: string | null
+          ma: string | null
+          thay_bang_id: string | null
           nhom: string | null
           he_thong: boolean
           hoat_dong: boolean
@@ -9763,6 +9769,9 @@ export type Database = {
           thu_tu: number
         }
         Insert: {
+          hang_muc?: string | null
+          ma?: string | null
+          thay_bang_id?: string | null
           nhom?: string | null
           he_thong?: boolean
           hoat_dong?: boolean
@@ -9772,6 +9781,9 @@ export type Database = {
           thu_tu?: number
         }
         Update: {
+          hang_muc?: string | null
+          ma?: string | null
+          thay_bang_id?: string | null
           nhom?: string | null
           he_thong?: boolean
           hoat_dong?: boolean
@@ -12015,6 +12027,7 @@ export type Database = {
       }
       quy: {
         Row: {
+          ngay_bat_dau: string | null
           chi_nhanh_id: string
           da_nhap_so_du: boolean
           hoat_dong: boolean
@@ -12025,6 +12038,7 @@ export type Database = {
           ten: string
         }
         Insert: {
+          ngay_bat_dau?: string | null
           chi_nhanh_id: string
           da_nhap_so_du?: boolean
           hoat_dong?: boolean
@@ -12035,6 +12049,7 @@ export type Database = {
           ten: string
         }
         Update: {
+          ngay_bat_dau?: string | null
           chi_nhanh_id?: string
           da_nhap_so_du?: boolean
           hoat_dong?: boolean
@@ -15349,6 +15364,10 @@ export type Database = {
         Args: { p_chi_nhanh: string; p_den: string; p_tu: string }
         Returns: { huong: string; ngay: string; nhom: string | null; quy_id: string; tien: number }[]
       }
+      chi_thuc_te_theo_khoan: {
+        Args: { p_cn?: string; p_den: string; p_tu: string }
+        Returns: { chi_nhanh_id: string; loai_thu_chi_id: string | null; so_phieu: number; tien: number }[]
+      }
       chi_theo_de_xuat: {
         Args: {
           p_bo_qua_kiem?: boolean
@@ -15839,6 +15858,7 @@ export type Database = {
       thanh_toan_ncc: {
         Args: {
           p_ghi_chu: string
+          p_loai_thu_chi?: string
           p_ncc: string
           p_ngay: string
           p_nguoi: string

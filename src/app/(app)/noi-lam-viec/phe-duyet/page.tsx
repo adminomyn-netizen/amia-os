@@ -15,6 +15,7 @@ import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
 import { NutHop, type Truong } from "@/components/ui/BieuMau";
 import { buocHienTai, kiemTraDuyet, moTaNguoiDuyet, soTienBangChu, type BuocDuyet } from "@/lib/quy-trinh-duyet";
 import { coNguoiGiuChucDanhFn, taiBuocDeXuat } from "@/lib/quy-trinh-duyet-server";
+import { luaChonKhoan, nhanKhoan } from "@/lib/danh-muc-chi";
 import { duyetDeXuat, tuChoiDeXuat, traVeBoSungDeXuat, chiTheoDeXuat, lapDonMuaTuDeXuat, luuButToanDeXuat, dongHoSoDeXuat } from "../actions";
 import { duyetDonMua, tuChoiDonMua } from "@/app/(app)/kho-mua-sam/actions";
 import { duyetPhieuHr, tuChoiPhieuHr } from "@/app/(app)/nhan-su/actions";
@@ -70,7 +71,7 @@ export default async function TrangPheDuyet({ searchParams }: { searchParams: Pr
     db.from("nhan_vien").select("id, ho_ten, chi_nhanh_id, chuc_danh_tai_chinh"), db.from("chi_nhanh").select("id, ten"),
     chi ? db.from("quy").select("id, ten, chi_nhanh_id").eq("hoat_dong", true).order("ten") : Promise.resolve({ data: [] }),
     lapDon ? db.from("nha_cung_cap").select("id, ten").eq("hoat_dong", true).order("ten") : Promise.resolve({ data: [] }),
-    chi ? db.from("loai_thu_chi").select("id, ten").eq("huong", "chi").eq("he_thong", false).eq("hoat_dong", true).order("thu_tu") : Promise.resolve({ data: [] }),
+    chi ? db.from("loai_thu_chi").select("id, ten, hang_muc, thu_tu, hoat_dong").eq("huong", "chi").eq("he_thong", false) : Promise.resolve({ data: [] }),
   ]);
   const { data: tkKt } = chi ? await db.from("tai_khoan_ke_toan").select("so_hieu, ten").eq("hoat_dong", true).order("so_hieu") : { data: [] as { so_hieu: string; ten: string }[] };
   const buocTheoDx = await taiBuocDeXuat((dx ?? []).map((r) => r.id));
@@ -136,10 +137,11 @@ export default async function TrangPheDuyet({ searchParams }: { searchParams: Pr
               nut.push(<NutHop key="t" kieu="chu" nguy nhan="Từ chối" tieuDe="Từ chối" truong={lyDo("Lý do từ chối")} action={r.nguon === "dx" ? tuChoiDeXuat : r.nguon === "hr" ? tuChoiPhieuHr : tuChoiDonMua} an={r.nguon === "dm" ? { don_id: r.id } : { id: r.id }} nhanLuu="Từ chối" />);
             }
             if (choThucHien(r) && r.loaiDx !== "mua_sam") {
-              const cnId = (dx ?? []).find((x) => x.id === r.id)?.chi_nhanh_id;
-              nut.push(<NutHop key="c" kieu="chu" nhan={r.loaiDx === "hoan_ung" ? "Thực hiện" : "Chi tiền"} tieuDe={`${r.loaiDx === "hoan_ung" ? "Thực hiện hoàn ứng" : "Chi tiền"} · ${r.ma}`} moTa={r.loaiDx === "hoan_ung" ? `${r.tieuDe} — chi thực tế ${tienVN(r.tien)}. Hệ thống so với khoản tạm ứng gốc: thiếu thì chi thêm, thừa thì thu lại vào quỹ, bằng nhau thì chỉ đóng.` : `${r.tieuDe} — ${tienVN(r.tien)}. Ghi một dòng chi vào sổ quỹ. Người duyệt không tự chi cùng đề xuất (trừ Kỹ thuật).`} action={chiTheoDeXuat} an={{ id: r.id }} giaTri={{ ngay: hom }} nhanLuu={r.loaiDx === "hoan_ung" ? "Thực hiện" : "Chi tiền"}
+              const goc = (dx ?? []).find((x) => x.id === r.id), cnId = goc?.chi_nhanh_id;
+              const khoanDx = goc?.loai_thu_chi_id ? (ltc ?? []).find((l) => l.id === goc.loai_thu_chi_id) ?? null : null;
+              nut.push(<NutHop key="c" kieu="chu" nhan={r.loaiDx === "hoan_ung" ? "Thực hiện" : "Chi tiền"} tieuDe={`${r.loaiDx === "hoan_ung" ? "Thực hiện hoàn ứng" : "Chi tiền"} · ${r.ma}`} moTa={r.loaiDx === "hoan_ung" ? `${r.tieuDe} — chi thực tế ${tienVN(r.tien)}. Hệ thống so với khoản tạm ứng gốc: thiếu thì chi thêm, thừa thì thu lại vào quỹ, bằng nhau thì chỉ đóng.` : `${r.tieuDe} — ${tienVN(r.tien)}.${goc?.loai_thu_chi_id ? ` Khoản chi: ${khoanDx ? nhanKhoan(khoanDx) : goc.khoan_chi ?? ""} (lấy theo đề xuất).` : ""} Ghi một dòng chi vào sổ quỹ. Người duyệt không tự chi cùng đề xuất (trừ Kỹ thuật).`} action={chiTheoDeXuat} an={{ id: r.id }} giaTri={{ ngay: hom }} nhanLuu={r.loaiDx === "hoan_ung" ? "Thực hiện" : "Chi tiền"}
                 truong={[{ ten: "quy_id", nhan: "Chi từ quỹ", loai: "chon", batBuoc: true, luaChon: (quy ?? []).filter((q) => q.chi_nhanh_id === cnId).map((q) => ({ gia_tri: q.id, nhan: q.ten })) },
-                  ...(r.loaiDx === "hoan_ung" || r.loaiDx === "hoan_khach" ? [] : [{ ten: "loai_thu_chi_id", nhan: "Phân loại chi", loai: "chon" as const, batBuoc: true, luaChon: (ltc ?? []).map((l) => ({ gia_tri: l.id, nhan: l.ten })) }]), { ten: "ngay", nhan: "Ngày chi", loai: "ngay" },
+                  ...(r.loaiDx === "hoan_ung" || r.loaiDx === "hoan_khach" || goc?.loai_thu_chi_id ? [] : [{ ten: "loai_thu_chi_id", nhan: "Khoản chi", loai: "chon" as const, batBuoc: true, luaChon: luaChonKhoan(ltc ?? []) }]), { ten: "ngay", nhan: "Ngày chi", loai: "ngay" },
                   ...(r.loaiDx !== "hoan_ung" && r.loaiDx !== "hoan_khach" && (nd.vaiTro === "ky_thuat" || coQuyen(nd, "ky.khoa")) ? [{ ten: "chap_nhan_vuot", nhan: "Chấp nhận nếu khoản chi vượt ngân sách tháng", loai: "gat" as const }] : [])]} />);
             }
             if (choThucHien(r) && r.loaiDx === "mua_sam") {

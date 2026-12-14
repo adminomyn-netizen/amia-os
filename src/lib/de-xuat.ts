@@ -14,8 +14,6 @@ export const TT_VIEC: Record<string, { ten: string; kieu: "tot" | "cho" | "loi" 
 };
 export const UU_TIEN: Record<string, string> = { thap: "Thấp", thuong: "Thường", cao: "Cao" };
 
-/** Danh mục "Khoản chi / Nhóm ngân sách chi" của phiếu Lark (Base FIN-RPO, bảng 5.2). */
-export const KHOAN_CHI = ["Mua hàng", "Hành chính", "Nhân sự", "Marketing – tiếp thị", "Pháp lý", "Thuế", "Đầu tư máy móc thiết bị", "Sửa chữa máy móc thiết bị", "Vận chuyển", "Hoàn tiền trả khách hàng", "Dịch vụ khách hàng", "Phần mềm – ứng dụng công nghệ", "Nộp phí quản lý", "Tài sản", "Công cụ dụng cụ", "Chuyển tiền nội bộ khác chi nhánh", "Công đoàn", "Khác"];
 export const HINH_THUC_CHI: Record<string, string> = { chuyen_khoan: "Chuyển khoản", tien_mat: "Tiền mặt", tien_mat_quy: "Tiền mặt quỹ" };
 export const PHAN_LOAI_VAT: Record<string, string> = { co_vat: "Có hoá đơn VAT", khong_vat: "Không có hoá đơn VAT", chua_ro: "Chưa biết rõ" };
 

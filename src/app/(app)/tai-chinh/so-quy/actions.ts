@@ -5,6 +5,7 @@ import { kiemQuyen, KHONG_DU_QUYEN } from "@/lib/auth";
 import { sb, thongBaoLoi } from "@/lib/db";
 import { bat, chuoi, chuoiHoacNull, so } from "@/lib/form";
 import { homNayHCM } from "@/lib/dinh-dang";
+import { TEN_HANG_MUC } from "@/lib/danh-muc-chi";
 
 type KQ = { ok?: true; loi?: string };
 const TOI_DA = 100_000_000_000;
@@ -91,14 +92,18 @@ export async function luuLoaiThuChi(fd: FormData): Promise<KQ> {
   if (!(await kiemQuyen("quy.ghi"))) return { loi: KHONG_DU_QUYEN };
   const id = chuoi(fd, "id"), ten = chuoi(fd, "ten");
   if (!ten) return { loi: "Nhập tên phân loại." };
+  const hm = chuoi(fd, "hang_muc");
+  if (hm && !TEN_HANG_MUC[hm]) return { loi: "Hạng mục chi không hợp lệ." };
   const db = sb();
   if (id) {
-    const { data: cu } = await db.from("loai_thu_chi").select("he_thong").eq("id", id).maybeSingle();
+    const { data: cu } = await db.from("loai_thu_chi").select("he_thong, huong").eq("id", id).maybeSingle();
     if (!cu || cu.he_thong) return { loi: "Phân loại của hệ thống không sửa được." };
-    const { error } = await db.from("loai_thu_chi").update({ ten, hoat_dong: bat(fd, "hoat_dong"), nhom: chuoi(fd, "nhom") || null }).eq("id", id);
+    if (hm && cu.huong !== "chi") return { loi: "Chỉ khoản chi mới thuộc hạng mục chi." };
+    const { error } = await db.from("loai_thu_chi").update({ ten, hoat_dong: bat(fd, "hoat_dong"), nhom: chuoi(fd, "nhom") || null, hang_muc: hm || null }).eq("id", id);
     return error ? { loi: error.code === "23505" ? "Đã có phân loại trùng tên." : thongBaoLoi(error) } : xong();
   }
   const huong = chuoi(fd, "huong") === "thu" ? "thu" : "chi";
-  const { error } = await db.from("loai_thu_chi").insert({ ten, huong, thu_tu: 50, nhom: chuoi(fd, "nhom") || (huong === "thu" ? "Thu nội bộ" : "Chi nội bộ") });
+  if (hm && huong !== "chi") return { loi: "Chỉ khoản chi mới thuộc hạng mục chi." };
+  const { error } = await db.from("loai_thu_chi").insert({ ten, huong, thu_tu: 150, hang_muc: hm || null, nhom: chuoi(fd, "nhom") || (huong === "thu" ? "Thu nội bộ" : "Chi nội bộ") });
   return error ? { loi: error.code === "23505" ? "Đã có phân loại trùng tên." : thongBaoLoi(error) } : xong();
 }

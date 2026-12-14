@@ -13,6 +13,8 @@ import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
 import { NutHop, type Truong } from "@/components/ui/BieuMau";
 import { LocSoQuy } from "@/components/tai-chinh/LocSoQuy";
 import { LocBaoCao } from "@/components/bao-cao/LocBaoCao";
+import { HANG_MUC_CHI, luaChonKhoan, TEN_HANG_MUC } from "@/lib/danh-muc-chi";
+import { soDuChay } from "@/lib/so-quy-du";
 import { chuyenQuy, daoPhieu, ghiNapRut, ghiThuChi, luuLoaiThuChi } from "./actions";
 
 const TAB = [{ ma: "tien-mat", ten: "Sổ quỹ tiền mặt" }, { ma: "ngan-hang", ten: "Sổ quỹ ngân hàng" }, { ma: "loai", ten: "Phân loại thu/chi" }];
@@ -38,7 +40,7 @@ export default async function TrangSoQuy({ searchParams }: { searchParams: Promi
   const goc = "/tai-chinh/so-quy";
   const them = `${sp.tu ? `&tu=${sp.tu}` : ""}${sp.den ? `&den=${sp.den}` : ""}${sp.cn ? `&cn=${sp.cn}` : ""}`;
   const quyMacDinh = quyHienTai[0]?.id ?? luaQuy[0]?.gia_tri ?? "";
-  const luaLoai = (h: "thu" | "chi") => (loaiTC ?? []).filter((l) => l.huong === h && l.hoat_dong && !l.he_thong).map((l) => ({ gia_tri: l.id, nhan: l.ten }));
+  const luaLoai = (h: "thu" | "chi") => (h === "chi" ? luaChonKhoan((loaiTC ?? []).filter((l) => l.huong === "chi" && !l.he_thong)) : (loaiTC ?? []).filter((l) => l.huong === h && l.hoat_dong && !l.he_thong).map((l) => ({ gia_tri: l.id, nhan: l.ten })));
   const chung: Truong[] = [
     { ten: "quy_id", nhan: "Quỹ", loai: "chon", luaChon: luaQuy, batBuoc: true }, { ten: "so_tien", nhan: "Số tiền", loai: "tien", batBuoc: true },
     { ten: "ngay", nhan: "Ngày", loai: "ngay", batBuoc: true }, { ten: "doi_tuong", nhan: "Người nộp / người nhận", loai: "chu" }, { ten: "nguoi_nhan", nhan: "Người nhận tiền", loai: "chu" }, { ten: "noi_dung", nhan: "Nội dung", loai: "chu", batBuoc: true, rong: true },
@@ -59,7 +61,7 @@ export default async function TrangSoQuy({ searchParams }: { searchParams: Promi
 
   let noiDung: React.ReactNode;
   if (tab === "loai") {
-    const truong: Truong[] = [{ ten: "huong", nhan: "Loại", loai: "chon", luaChon: [{ gia_tri: "thu", nhan: "Thu vào" }, { gia_tri: "chi", nhan: "Chi ra" }], chiKhiTao: true, batBuoc: true }, { ten: "ten", nhan: "Tên phân loại", loai: "chu", batBuoc: true, rong: true }, { ten: "nhom", nhan: "Nhóm trên Báo cáo quỹ ngày", loai: "chon", rong: true, luaChon: ["Thu từ khách", "Thu nội bộ", "Thu từ đối tác - NCC", "Thu tài chính", "Chi cho khách", "Chi đối tác - NCC", "Chi nội bộ"].map((n) => ({ gia_tri: n, nhan: n })) }, { ten: "hoat_dong", nhan: "Đang dùng", loai: "gat" }];
+    const truong: Truong[] = [{ ten: "huong", nhan: "Loại", loai: "chon", luaChon: [{ gia_tri: "thu", nhan: "Thu vào" }, { gia_tri: "chi", nhan: "Chi ra" }], chiKhiTao: true, batBuoc: true }, { ten: "ten", nhan: "Tên phân loại / khoản", loai: "chu", batBuoc: true, rong: true }, { ten: "hang_muc", nhan: "Hạng mục chi (bỏ trống với khoản thu)", loai: "chon", rong: true, luaChon: [{ gia_tri: "", nhan: "Không thuộc hạng mục" }, ...HANG_MUC_CHI.map((h) => ({ gia_tri: h.ma, nhan: h.ten }))] }, { ten: "nhom", nhan: "Nhóm trên Báo cáo quỹ ngày", loai: "chon", rong: true, luaChon: ["Thu từ khách", "Thu nội bộ", "Thu từ đối tác - NCC", "Thu tài chính", "Chi cho khách", "Chi đối tác - NCC", "Chi nội bộ"].map((n) => ({ gia_tri: n, nhan: n })) }, { ten: "hoat_dong", nhan: "Đang dùng", loai: "gat" }];
     noiDung = (
       <>
         {ghi && <div className="mb-4"><NutHop nhan="Thêm phân loại" tieuDe="Thêm phân loại thu/chi" truong={truong} action={luuLoaiThuChi} giaTri={{ huong: "chi", hoat_dong: true }} /></div>}
@@ -67,8 +69,9 @@ export default async function TrangSoQuy({ searchParams }: { searchParams: Promi
           cot={[
             { nhan: "Phân loại", chinh: true, hienThi: (r) => <span className="text-muc">{r.ten}</span> },
             { nhan: "Loại", hienThi: (r) => <NhanTrangThai kieu={r.huong === "thu" ? "tot" : "loi"}>{r.huong === "thu" ? "Thu vào" : "Chi ra"}</NhanTrangThai> },
+            { nhan: "Hạng mục", hienThi: (r) => (r.hang_muc ? TEN_HANG_MUC[r.hang_muc] ?? "" : "") },
             { nhan: "Ghi chú", hienThi: (r) => (r.he_thong ? "Hệ thống tự ghi, không sửa" : r.hoat_dong ? "" : "Ngừng dùng") },
-            { nhan: "", hienThi: (r) => (ghi && !r.he_thong ? <NutHop kieu="chu" nhan="Sửa" tieuDe="Sửa phân loại" truong={truong.filter((t) => t.ten !== "huong")} action={luuLoaiThuChi} giaTri={{ id: r.id, ten: r.ten, nhom: r.nhom ?? "", hoat_dong: r.hoat_dong }} /> : null) },
+            { nhan: "", hienThi: (r) => (ghi && !r.he_thong ? <NutHop kieu="chu" nhan="Sửa" tieuDe="Sửa phân loại" truong={truong.filter((t) => t.ten !== "huong")} action={luuLoaiThuChi} giaTri={{ id: r.id, ten: r.ten, nhom: r.nhom ?? "", hang_muc: r.hang_muc ?? "", hoat_dong: r.hoat_dong }} /> : null) },
           ]} />
       </>
     );
@@ -81,9 +84,10 @@ export default async function TrangSoQuy({ searchParams }: { searchParams: Promi
     if (loiTong || loiDong) console.error("[so-quy]", loiTong?.message ?? loiDong?.message);
     const t = tong?.[0];
     const dau = Number(t?.dau ?? 0);
-    const tatCa = (dong ?? []).reduce<(NonNullable<typeof dong>[number] & { du: number })[]>((acc, r) => { acc.push({ ...r, du: (acc.length ? acc[acc.length - 1].du : dau) + Number(r.bien_dong) }); return acc; }, []);
+    const batDau = new Map(quyHienTai.map((q) => [q.id, q.ngay_bat_dau]));
+    const tatCa = soDuChay(dong ?? [], dau, batDau);
     let ds = tatCa;
-    if (sp.da !== "1") ds = ds.filter((r) => !r.da_dao && r.nguon !== "dao_phieu");
+    if (sp.da !== "1") ds = ds.filter((r) => r.tinh);
     if (sp.loai === "chuyen-di" || sp.loai === "chuyen-den") ds = ds.filter((r) => r.nguon === "chuyen_quy" && r.loai === (sp.loai === "chuyen-di" ? "rut" : "nap"));
     else if (sp.loai === "nap" || sp.loai === "rut") ds = ds.filter((r) => r.loai === sp.loai && r.nguon !== "chuyen_quy");
     else if (sp.loai) ds = ds.filter((r) => r.loai === sp.loai);
@@ -123,20 +127,21 @@ export default async function TrangSoQuy({ searchParams }: { searchParams: Promi
               { nhan: "Loại", hienThi: (r) => { const n = NHAN_LOAI[r.loai ?? ""]; if (!n) return null; const quyKia = tab === "ngan-hang" ? "quỹ tiền mặt" : "quỹ ngân hàng"; return <NhanTrangThai kieu={n.kieu}>{r.nguon === "chuyen_quy" ? (r.loai === "rut" ? `Chuyển sang ${quyKia}` : `Nhận từ ${quyKia}`) : n.ten}</NhanTrangThai>; } },
               { nhan: "Phân loại", hienThi: (r) => r.loai_thu_chi ?? "" },
               ...(tab === "ngan-hang" ? [{ nhan: "Ngân hàng", hienThi: (r: { ngan_hang: string | null }) => r.ngan_hang ?? "" }] : []),
-              { nhan: "Nội dung", chinh: true, hienThi: (r) => <span className="text-muc">{r.noi_dung}{r.doi_tuong && r.sh_id == null ? <span className="text-muc-3"> · {r.doi_tuong}</span> : null}{r.da_dao ? <span className="text-muc-3"> · đã đảo</span> : null}</span> },
+              { nhan: "Nội dung", chinh: true, hienThi: (r) => <span className="text-muc">{r.noi_dung}{r.doi_tuong && r.sh_id == null ? <span className="text-muc-3"> · {r.doi_tuong}</span> : null}{r.da_dao ? <span className="text-muc-3"> · đã đảo</span> : null}{r.truocDauKy ? <span className="text-muc-3"> · trước ngày đầu kỳ, không tính</span> : null}</span> },
               { nhan: "Người nhận tiền", hienThi: (r) => r.nguoi_nhan ?? "" },
-              { nhan: "Số tiền", phai: true, hienThi: (r) => <span className={Number(r.bien_dong) < 0 ? "text-loi" : "text-nhan-dam"}>{Number(r.bien_dong) < 0 ? "−" : "+"}{soVN(r.so_tien)}</span> },
+              { nhan: "Thu", phai: true, hienThi: (r) => (Number(r.bien_dong) > 0 ? <span className={r.tinh ? "text-nhan-dam" : "text-muc-3 line-through"}>{soVN(r.so_tien)}</span> : null) },
+              { nhan: "Chi", phai: true, hienThi: (r) => (Number(r.bien_dong) < 0 ? <span className={r.tinh ? "text-loi" : "text-muc-3 line-through"}>{soVN(r.so_tien)}</span> : null) },
               { nhan: "Số dư", phai: true, hienThi: (r) => soVN(r.du) },
               { nhan: "", hienThi: (r) => (dao && r.sua_duoc && r.sh_id == null && !r.da_dao && r.nguon !== "dao_phieu" ? <NutHop kieu="chu" nguy nhan="Đảo phiếu" tieuDe="Đảo phiếu" xacNhan={`Ghi dòng ngược chiều để huỷ ${r.ma}. Phiếu gốc vẫn còn trong sổ.`} truong={[{ ten: "ly_do", nhan: "Lý do", loai: "chu", batBuoc: true, rong: true }]} action={daoPhieu} an={{ id: r.id ?? "" }} nhanLuu="Đảo phiếu" /> : null) },
             ]} />
         </div>
-        {ds.length === 0 ? null : <p className="mt-3 text-[12px] text-muc-3">Số dư chạy tính từ tồn đầu kỳ {tienVN(dau)}. Tiền khách trả (tiền mặt vào quỹ tiền mặt; chuyển khoản, quẹt thẻ, ví điện tử vào quỹ ngân hàng; trừ thẻ tiền và Ship COD không tính) tự vào sổ quỹ.</p>}
+        {ds.length === 0 ? null : <p className="mt-3 text-[12px] text-muc-3">Số dư chạy tính từ tồn đầu kỳ {tienVN(dau)}; phiếu đã đảo, dòng đảo và dòng trước ngày đầu kỳ của quỹ không tính. Tiền khách trả (tiền mặt vào quỹ tiền mặt; chuyển khoản, quẹt thẻ, ví điện tử vào quỹ ngân hàng; trừ thẻ tiền và Ship COD không tính) tự vào sổ quỹ.</p>}
       </>
     );
   }
   return (
     <div>
-      <TieuDeNoi quayLai={{ href: "/tai-chinh", nhan: "Tài chính - Kế toán" }} tieuDe="Sổ quỹ thu/chi" phu="Tiền mặt và ngân hàng: thu, chi, nạp, rút, chuyển quỹ. Tồn quỹ cộng dồn từ ngày đầu dùng (như SalonHero, không có số dư đầu). Dòng đã ghi chỉ đảo được, không sửa hay xoá.">{nutGhi}</TieuDeNoi>
+      <TieuDeNoi quayLai={{ href: "/tai-chinh", nhan: "Tài chính - Kế toán" }} tieuDe="Sổ quỹ thu/chi" phu="Tiền mặt và ngân hàng: thu, chi, nạp, rút, chuyển quỹ. Tồn quỹ = số dư đầu kỳ tại ngày bắt đầu của quỹ + các dòng từ ngày đó (đặt ở Báo cáo quỹ ngày; quỹ chưa đặt ngày thì cộng dồn từ dòng đầu tiên). Dòng đã ghi chỉ đảo được, không sửa hay xoá.">{nutGhi}</TieuDeNoi>
       <Tab muc={TAB} dang={tab} goc={goc} them={them} />
       {noiDung}
     </div>

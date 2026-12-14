@@ -3,7 +3,8 @@ import { yeuCauNoiBo } from "@/lib/auth";
 import { coQuyen } from "@/lib/quyen";
 import { sb } from "@/lib/db";
 import { ngayVN, tienVN, ngayCuaIso } from "@/lib/dinh-dang";
-import { LOAI_DX, TT_DX, KHOAN_CHI, HINH_THUC_CHI, PHAN_LOAI_VAT } from "@/lib/de-xuat";
+import { LOAI_DX, TT_DX, HINH_THUC_CHI, PHAN_LOAI_VAT } from "@/lib/de-xuat";
+import { luaChonKhoan } from "@/lib/danh-muc-chi";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { Tab } from "@/components/ui/Tab";
 import { Bang } from "@/components/ui/Table";
@@ -34,10 +35,11 @@ export default async function TrangDeXuat({ searchParams }: { searchParams: Prom
   let q = db.from("de_xuat").select("*").eq("loai", loai).order("tao_luc", { ascending: false }).limit(200);
   if (!tatCa) q = q.eq("nguoi_gui_id", nd.nhanVienId);
   else if (nd.chiNhanhId) q = q.eq("chi_nhanh_id", nd.chiNhanhId);
-  const [{ data: dx }, { data: nv }, { data: cn }, { data: tuCu }, { data: hoanDa }] = await Promise.all([
+  const [{ data: dx }, { data: nv }, { data: cn }, { data: tuCu }, { data: hoanDa }, { data: khoan }] = await Promise.all([
     q, db.from("nhan_vien").select("id, ho_ten"), db.from("chi_nhanh").select("id, ten").eq("hoat_dong", true).order("thu_tu").order("ma"),
     loai === "hoan_ung" ? db.from("de_xuat").select("id, ma, tieu_de, so_tien").eq("loai", "tam_ung").eq("loai_tam_ung", "chi_phi").eq("trang_thai", "da_thuc_hien").eq("nguoi_gui_id", nd.nhanVienId) : Promise.resolve({ data: [] }),
     loai === "hoan_ung" ? db.from("de_xuat").select("de_xuat_goc_id").eq("loai", "hoan_ung").not("trang_thai", "in", "(tu_choi,huy)") : Promise.resolve({ data: [] }),
+    loai === "thanh_toan" || loai === "tam_ung" ? db.from("loai_thu_chi").select("id, ten, hang_muc, thu_tu, hoat_dong").eq("huong", "chi").eq("he_thong", false).eq("hoat_dong", true) : Promise.resolve({ data: [] }),
   ]);
   const buocTheoDx = await taiBuocDeXuat((dx ?? []).map((r) => r.id));
   const daHoan = new Set((hoanDa ?? []).map((x) => x.de_xuat_goc_id));
@@ -51,7 +53,7 @@ export default async function TrangDeXuat({ searchParams }: { searchParams: Prom
     ...(loai === "tam_ung" || loai === "hoan_ung" ? [] : [{ ten: "doi_tuong", nhan: loai === "mua_sam" ? "Nhà cung cấp dự kiến" : "Trả cho", loai: "chu" as const }]),
     ...(nd.chiNhanhId ? [] : [{ ten: "chi_nhanh_id", nhan: "Chi nhánh", loai: "chon" as const, luaChon: (cn ?? []).map((c) => ({ gia_tri: c.id, nhan: c.ten })), batBuoc: true }]),
     ...(loai === "thanh_toan" || loai === "tam_ung" ? [
-      { ten: "khoan_chi", nhan: "Khoản chi", loai: "chon" as const, batBuoc: true, luaChon: KHOAN_CHI.map((k) => ({ gia_tri: k, nhan: k })) },
+      { ten: "loai_thu_chi_id", nhan: "Khoản chi (Hạng mục › Khoản)", loai: "chon" as const, batBuoc: true, rong: true, luaChon: luaChonKhoan(khoan ?? []) },
       { ten: "hinh_thuc_chi", nhan: "Hình thức thanh toán", loai: "chon" as const, batBuoc: true, luaChon: Object.entries(HINH_THUC_CHI).map(([gia_tri, nhan]) => ({ gia_tri, nhan })) },
     ] : []),
     ...(loai === "thanh_toan" ? [{ ten: "phan_loai_vat", nhan: "Phân loại chi phí (hoá đơn VAT)", loai: "chon" as const, luaChon: Object.entries(PHAN_LOAI_VAT).map(([gia_tri, nhan]) => ({ gia_tri, nhan })) }] : []),

@@ -205,12 +205,20 @@ export async function guiDeXuat(fd: FormData): Promise<KQ> {
     if (g && g.loai_tam_ung !== "chi_phi") return { loi: "Tạm ứng lương được trừ vào kỳ lương, không cần hoàn ứng." };
     if (!g || g.loai !== "tam_ung" || g.trang_thai !== "da_thuc_hien" || g.nguoi_gui_id !== nd.nhanVienId) return { loi: "Chọn khoản tạm ứng chi phí đã chi của chính bạn." };
   }
+  // Khoản chi: cùng danh mục với phiếu chi sổ quỹ (loai_thu_chi có hạng mục). Lưu id + tên (tên để hiển thị như trước).
+  let khoan: { id: string; ten: string } | null = null;
+  if (chuoi(fd, "loai_thu_chi_id")) {
+    const { data: k } = await db.from("loai_thu_chi").select("id, ten").eq("id", chuoi(fd, "loai_thu_chi_id")).eq("huong", "chi").eq("he_thong", false).eq("hoat_dong", true).not("hang_muc", "is", null).maybeSingle();
+    if (!k) return { loi: "Chọn khoản chi trong danh mục." };
+    khoan = k;
+  } else if (loai === "thanh_toan" || loai === "tam_ung") return { loi: "Chọn khoản chi." };
+  if (loaiTamUng === "luong") khoan = (await db.from("loai_thu_chi").select("id, ten").eq("ma", "luong").maybeSingle()).data ?? khoan; // tạm ứng lương luôn vào khoản Lương
   const { data: moi, error } = await db.from("de_xuat").insert({
     ma: await dem("de_xuat", "DX"), loai, tieu_de: tieuDe, noi_dung: chuoiHoacNull(fd, "noi_dung"), so_tien: tien,
     doi_tuong: loai === "tam_ung" || loai === "hoan_ung" ? null : chuoiHoacNull(fd, "doi_tuong"), chi_nhanh_id: cn, nguoi_gui_id: nd.nhanVienId, han_duyet: chuoiHoacNull(fd, "han_duyet"),
     ngay_can_chi: chuoiHoacNull(fd, "ngay_can_chi"), de_xuat_goc_id: goc, loai_tam_ung: loaiTamUng,
     bo_phan: chuoiHoacNull(fd, "bo_phan"), so_tai_khoan: chuoiHoacNull(fd, "so_tai_khoan"), chu_tai_khoan: chuoiHoacNull(fd, "chu_tai_khoan"), ngan_hang: chuoiHoacNull(fd, "ngan_hang"), link_dinh_kem: chuoiHoacNull(fd, "link_dinh_kem"),
-    khoan_chi: chuoiHoacNull(fd, "khoan_chi"), hinh_thuc_chi: hinhThuc || null, phan_loai_vat: vat || null, hang_muc: hangMuc,
+    khoan_chi: khoan?.ten ?? null, loai_thu_chi_id: khoan?.id ?? null, hinh_thuc_chi: hinhThuc || null, phan_loai_vat: vat || null, hang_muc: hangMuc,
   }).select("id").single();
   if (error || !moi) return { loi: error?.code === "23505" ? "Khoản tạm ứng này đã có hoàn ứng." : thongBaoLoi(error) };
   // Chép chuỗi bước duyệt theo quy trình đang áp dụng. Lỗi thì rút lại đề xuất, tránh đề xuất không ai duyệt được.
@@ -379,10 +387,11 @@ export async function chiTheoDeXuat(fd: FormData): Promise<KQ> {
   if (!d) return { loi: "Không tìm thấy đề xuất." };
   const ngay = chuoi(fd, "ngay") || homNayHCM();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(ngay) || ngay > homNayHCM()) return { loi: "Ngày chi không được ở tương lai." };
-  const canLoai = d.loai !== "hoan_khach" && d.loai !== "hoan_ung";
+  // Đề xuất đã có khoản chi thì phiếu chi lấy luôn khoản đó (hàm DB cũng ưu tiên khoản của đề xuất); đề xuất cũ chưa có khoản thì người chi chọn.
+  const canLoai = d.loai !== "hoan_khach" && d.loai !== "hoan_ung" && !d.loai_thu_chi_id;
   if (!chuoi(fd, "quy_id") || (canLoai && !chuoi(fd, "loai_thu_chi_id"))) return { loi: "Chọn quỹ và phân loại chi." };
   // Khoản chi vượt ngân sách tháng: chỉ người có quyền Khoá kỳ (hoặc Kỹ thuật) được tick "chấp nhận vượt" để chi tiếp.
-  const loaiChi = chuoi(fd, "loai_thu_chi_id");
+  const loaiChi = d.loai_thu_chi_id ?? chuoi(fd, "loai_thu_chi_id");
   if (loaiChi && d.so_tien && d.loai !== "hoan_khach" && d.loai !== "hoan_ung") {
     const vuot = await vuotNganSach({ ngay, loaiThuChiId: loaiChi, chiNhanhId: d.chi_nhanh_id, soTien: Number(d.so_tien) });
     const choQua = (nd.vaiTro === "ky_thuat" || coQuyen(nd, "ky.khoa")) && bat(fd, "chap_nhan_vuot");

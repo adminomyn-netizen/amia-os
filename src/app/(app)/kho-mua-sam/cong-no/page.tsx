@@ -9,6 +9,7 @@ import { HangChiSo } from "@/components/ui/HangChiSo";
 import { Bang } from "@/components/ui/Table";
 import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
 import { NutHop } from "@/components/ui/BieuMau";
+import { KHOAN_CONG_NO_NCC } from "@/lib/danh-muc-chi";
 import { thanhToanNcc } from "../actions";
 
 const NHAN_LOAI: Record<string, string> = { hoa_don: "Nhận hàng (phát sinh nợ)", thanh_toan: "Thanh toán", dieu_chinh: "Điều chỉnh" };
@@ -22,9 +23,10 @@ export default async function TrangCongNo({ searchParams }: { searchParams: Prom
   const tong = co.reduce((s, r) => s + Number(r.con_no), 0);
   const dangXem = chon ? (ds ?? []).find((r) => r.ncc_id === chon) : undefined;
   const ghi = coQuyen(nd, "quy.ghi");
-  const [{ data: so }, { data: quy }] = await Promise.all([
+  const [{ data: so }, { data: quy }, { data: khoanNcc }] = await Promise.all([
     dangXem ? db.from("ncc_so_cai").select("*").eq("ncc_id", dangXem.ncc_id ?? "").order("id", { ascending: false }).limit(200) : Promise.resolve({ data: [] }),
     ghi ? (nd.chiNhanhId ? db.from("quy").select("id, ten").eq("hoat_dong", true).eq("chi_nhanh_id", nd.chiNhanhId) : db.from("quy").select("id, ten").eq("hoat_dong", true)) : Promise.resolve({ data: [] }),
+    ghi ? db.from("loai_thu_chi").select("id, ten, ma").in("ma", [...KHOAN_CONG_NO_NCC]) : Promise.resolve({ data: [] }),
   ]);
   return (
     <div>
@@ -46,8 +48,8 @@ export default async function TrangCongNo({ searchParams }: { searchParams: Prom
             <h2 className="text-[17px] font-semibold text-muc">Sổ công nợ · {dangXem.ten} <NhanTrangThai kieu={Number(dangXem.con_no) > 0 ? "cho" : "tot"}>{Number(dangXem.con_no) > 0 ? `Còn nợ ${tienVN(dangXem.con_no)}` : "Đã thanh toán hết"}</NhanTrangThai></h2>
             {ghi && Number(dangXem.con_no) > 0 && (
               <NutHop nhan="Thanh toán" tieuDe={`Thanh toán ${dangXem.ten}`} moTa={`Đang nợ ${tienVN(dangXem.con_no)}. Tiền sẽ ghi chi vào quỹ bạn chọn.`} action={thanhToanNcc} an={{ ncc_id: dangXem.ncc_id ?? "" }}
-                truong={[{ ten: "quy_id", nhan: "Chi từ quỹ", loai: "chon", luaChon: (quy ?? []).map((q) => ({ gia_tri: q.id, nhan: q.ten })), batBuoc: true }, { ten: "so_tien", nhan: "Số tiền", loai: "tien", batBuoc: true }, { ten: "ngay", nhan: "Ngày", loai: "ngay", batBuoc: true }, { ten: "ghi_chu", nhan: "Ghi chú", loai: "chu", rong: true }]}
-                giaTri={{ ngay: homNayHCM(), so_tien: Number(dangXem.con_no), quy_id: quy?.[0]?.id ?? "" }} />
+                truong={[{ ten: "quy_id", nhan: "Chi từ quỹ", loai: "chon", luaChon: (quy ?? []).map((q) => ({ gia_tri: q.id, nhan: q.ten })), batBuoc: true }, { ten: "loai_thu_chi_id", nhan: "Khoản chi", loai: "chon", batBuoc: true, luaChon: KHOAN_CONG_NO_NCC.map((m) => (khoanNcc ?? []).find((k) => k.ma === m)).filter((k) => !!k).map((k) => ({ gia_tri: k.id, nhan: `III. Thanh toán mua hàng › ${k.ten}` })) }, { ten: "so_tien", nhan: "Số tiền", loai: "tien", batBuoc: true }, { ten: "ngay", nhan: "Ngày", loai: "ngay", batBuoc: true }, { ten: "ghi_chu", nhan: "Ghi chú", loai: "chu", rong: true }]}
+                giaTri={{ ngay: homNayHCM(), so_tien: Number(dangXem.con_no), quy_id: quy?.[0]?.id ?? "", loai_thu_chi_id: (khoanNcc ?? []).find((k) => k.ma === "tt_cn_vat_tu")?.id ?? "" }} />
             )}
           </div>
           <Bang noi duLieu={so ?? []} khoa={(r) => String(r.id)} trong="Chưa có giao dịch."

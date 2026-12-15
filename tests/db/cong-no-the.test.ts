@@ -244,6 +244,15 @@ describe("tiền đặt cọc", () => {
   });
 });
 
+describe("danh sách cần thu thêm", () => {
+  it("chỉ thẻ đang bị cảnh báo, đơn cũ lên đầu", async () => {
+    const j = (await mot<{ j: { the: { canh: string | null; ngay_cap: string } }[] }>(`select cong_no_canh_bao() as j`)).j;
+    expect(j.length).toBeGreaterThan(0);
+    expect(j.every((r) => r.the.canh)).toBe(true);
+    expect(j.map((r) => r.the.ngay_cap)).toEqual(j.map((r) => r.the.ngay_cap).sort());
+  });
+});
+
 describe("báo cáo tổng hợp", () => {
   it("tổng còn nợ bằng Σ con_no, từng chi nhánh; mỗi khách: nợ gắn thẻ + nợ khác = còn nợ", async () => {
     await don(await khach(), "2026-12-01", [{ loai: "goi_the", ref: GOI, gia: 10_000_000 }], 0, { cn: CN2 });

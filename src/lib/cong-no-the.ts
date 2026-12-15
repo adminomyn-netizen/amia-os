@@ -35,6 +35,14 @@ export async function docTongHopCongNo(db: ReturnType<typeof sb>, o: LocCongNo):
   return data as unknown as TongHopCongNo;
 }
 
+export type DongCanhBao = { khach_ma: string | null; ho_ten: string; chi_nhanh: string | null; tu_salonhero: boolean; the: TheCongNo };
+
+export async function docCanhBaoCongNo(db: ReturnType<typeof sb>, cn?: string | null): Promise<DongCanhBao[]> {
+  const { data, error } = await db.rpc("cong_no_canh_bao", { p_cn: cn || undefined });
+  if (error) throw new Error(`Không đọc được danh sách cảnh báo công nợ: ${error.message}`);
+  return data as unknown as DongCanhBao[];
+}
+
 /** Câu cảnh báo thu ngân cho một thẻ. */
 export function chuCanhBao(t: TheCongNo): string {
   const no = tienVN(Math.round(t.e_dong ?? 0));

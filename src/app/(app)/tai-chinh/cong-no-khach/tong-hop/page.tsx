@@ -38,6 +38,7 @@ export default async function TrangTongHopCongNo({ searchParams }: { searchParam
       <TieuDeNoi quayLai={{ href: "/tai-chinh/cong-no-khach", nhan: "Công nợ khách hàng" }} tieuDe="Tổng hợp công nợ & tiền cọc"
         phu={`Mỗi khách một dòng, số dư tính đến ${ngayVN(kq.den)}${tu ? `, phát sinh từ ${ngayVN(tu)}` : ""}. Bấm tên khách để xem chi tiết từng gói.`}>
         <NutXuatExcel loai="cong-no-tong-hop" ten="tổng hợp công nợ" tham={{ tu, den, cn: cn ?? undefined }} />
+        <NutXuatExcel loai="cong-no-canh-bao" ten="danh sách thẻ cần thu thêm" nhan="Xuất thẻ cần thu thêm" tham={{ cn: cn ?? undefined }} />
       </TieuDeNoi>
 
       <form action="/tai-chinh/cong-no-khach/tong-hop" className="mb-5 flex flex-wrap items-end gap-2.5">

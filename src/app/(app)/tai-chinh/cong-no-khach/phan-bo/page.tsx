@@ -129,7 +129,7 @@ function ChiTietKhach({ ct, dongRa }: { ct: Awaited<ReturnType<typeof docChiTiet
     <section className="mt-6 rounded-nho border border-vien-dam bg-giay-sang p-4" aria-label="Chi tiết khách">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-[15px] font-semibold text-muc-1">Chi tiết: {ct.ten} {ct.maKh && <span className="font-normal text-muc-3">· {ct.maKh}</span>}</h2>
-        <div className="flex gap-4 text-[13px]"><Link href={`/khach-hang/${ct.kh}`} className="text-nhan-dam hover:underline">Hồ sơ khách</Link><Link href={dongRa} scroll={false} className="text-muc-3 hover:underline">Đóng</Link></div>
+        <div className="flex gap-4 text-[13px]"><Link href={`/tai-chinh/cong-no-khach/chi-tiet?khach=${ct.kh}`} className="text-nhan-dam hover:underline">Xem theo mẫu kế toán</Link><Link href={`/khach-hang/${ct.kh}`} className="text-nhan-dam hover:underline">Hồ sơ khách</Link><Link href={dongRa} scroll={false} className="text-muc-3 hover:underline">Đóng</Link></div>
       </div>
       <p className="mb-2 text-[13px] font-semibold text-muc-2">Thẻ liệu trình ({ct.the.length})</p>
       <Bang<TheCT> duLieu={ct.the} khoa={(r) => r.id} trong="Khách chưa có thẻ liệu trình."

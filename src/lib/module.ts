@@ -110,6 +110,7 @@ export const MODULE: Module[] = [
       { nhan: "Công nợ", the: [
         { ten: "Công nợ khách hàng", moTa: "Khách còn nợ theo 6 nhóm tuổi nợ, trạng thái nhắc và tranh chấp.", duongDan: "/tai-chinh/cong-no-khach", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
         { ten: "Công nợ & phân bổ doanh thu", moTa: "Từng khách: tổng đơn, đã thu, còn nợ, buổi đã làm, doanh thu đã và chưa phân bổ.", duongDan: "/tai-chinh/cong-no-khach/phan-bo", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
+        { ten: "Công nợ theo gói & tiền cọc", moTa: "Mẫu kế toán: từng gói đã thu, còn phải thu, buổi đã làm và còn; sổ tiền đặt cọc.", duongDan: "/tai-chinh/cong-no-khach/tong-hop", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
         { ten: "Công nợ phải trả nhà cung cấp", moTa: "Công nợ và thanh toán nhà cung cấp.", duongDan: "/kho-mua-sam/cong-no", trangThai: "san_sang", quyen: ["mua.xem"] },
         { ten: "Ngân sách", moTa: "Ngân sách tháng theo khoản chi, so với đã chi từ sổ quỹ.", duongDan: "/tai-chinh/ngan-sach", trangThai: "san_sang", quyen: ["quy.xem"] },
       ] },

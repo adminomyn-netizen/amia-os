@@ -1,0 +1,59 @@
+import type { sb } from "@/lib/db";
+import { soVN, tienVN } from "@/lib/dinh-dang";
+
+/** Công nợ theo gói và sổ tiền cọc theo mẫu kế toán (RPC cong_no_chi_tiet, cong_no_tong_hop, migration 0390). Dùng chung cho màn hình và xuất Excel. */
+export type TheCongNo = {
+  the_id: string; ma: string | null; ngay_cap: string; ten: string | null; hoa_don_id: string | null; hoa_don_ma: string | null;
+  tach: boolean; so_the: number | null; c: number | null; d: number | null; xoa: number | null; e: number | null;
+  f: number; g: number | null; h: number; i: number | null; j: number; k: number | null;
+  e_dong: number | null; canh: "tu_buoi" | "qua_tien" | "lam_het" | null; buoi_canh: number | null;
+};
+export type DongCocTho = { ngay: string; kieu: "dat" | "tru" | "dieu_chinh"; loai: string; so_tien: number; ma_the: string | null; hoa_don_ma: string | null; ghi_chu: string | null };
+export type ChiTietCongNo = {
+  khach: { id: string; ma: string | null; ho_ten: string } | null; den: string;
+  the: TheCongNo[]; con_no: number; no_khac: number;
+  coc: { dau_ky: number; dong: DongCocTho[]; thu_hoi_du: number };
+};
+type SoTongHop = { c: number; d: number; xoa: number; e: number; i: number; k: number; no_khac: number; con_no: number; coc_dau: number; coc_dat: number; coc_tru: number; coc_dc: number; coc_con: number };
+export type DongTongHop = SoTongHop & { khach_id: string; ma: string | null; ho_ten: string; khong_tach: number; canh: number };
+export type TongHopCongNo = { den: string; so_khach: number; tong: SoTongHop; dong: DongTongHop[] };
+
+export type LocCongNo = { cn?: string | null; tu?: string; den?: string };
+const NGAY = /^\d{4}-\d{2}-\d{2}$/;
+export const docNgay = (v?: string | null) => (v && NGAY.test(v) && !Number.isNaN(Date.parse(v)) ? v : undefined);
+export const laUuid = (v?: string | null): v is string => !!v && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+
+export async function docChiTietCongNo(db: ReturnType<typeof sb>, khach: string, o: LocCongNo): Promise<ChiTietCongNo> {
+  const { data, error } = await db.rpc("cong_no_chi_tiet", { p_khach: khach, p_cn: o.cn || undefined, p_tu: o.tu, p_den: o.den });
+  if (error) throw new Error(`Không đọc được công nợ của khách: ${error.message}`);
+  return data as unknown as ChiTietCongNo;
+}
+
+export async function docTongHopCongNo(db: ReturnType<typeof sb>, o: LocCongNo): Promise<TongHopCongNo> {
+  const { data, error } = await db.rpc("cong_no_tong_hop", { p_cn: o.cn || undefined, p_tu: o.tu, p_den: o.den });
+  if (error) throw new Error(`Không đọc được tổng hợp công nợ: ${error.message}`);
+  return data as unknown as TongHopCongNo;
+}
+
+/** Câu cảnh báo thu ngân cho một thẻ. */
+export function chuCanhBao(t: TheCongNo): string {
+  const no = tienVN(Math.round(t.e_dong ?? 0));
+  if (t.canh === "tu_buoi") return (t.buoi_canh ?? 0) <= t.h ? `Đã làm quá tiền trả từ buổi thứ ${soVN(t.buoi_canh ?? 0)}, còn nợ ${no}` : `Từ buổi thứ ${soVN(t.buoi_canh ?? 0)} phải thu thêm, còn nợ ${no}`;
+  if (t.canh === "qua_tien") return `Đã làm quá tiền trả, còn nợ ${no}`;
+  if (t.canh === "lam_het") return `Đã làm hết buổi, còn nợ ${no}`;
+  return "";
+}
+
+export type DongCoc = { ngay: string; dienGiai: string; dat: number; tru: number; dc: number };
+
+export function dongCoc(x: DongCocTho): DongCoc {
+  const hd = x.hoa_don_ma ? ` · ${x.hoa_don_ma}` : "";
+  const ten = x.kieu === "tru" ? (x.so_tien < 0 ? "Hoàn lại tiền đã trừ cọc" : "Trừ cọc") : x.kieu === "dieu_chinh" ? "Điều chỉnh" : x.so_tien < 0 ? "Huỷ / sửa hoá đơn đặt cọc" : "Đặt cọc";
+  return { ngay: x.ngay, dienGiai: `${ten}${hd}${x.ma_the ? ` · thẻ ${x.ma_the}` : ""}`, dat: x.kieu === "dat" ? x.so_tien : 0, tru: x.kieu === "tru" ? x.so_tien : 0, dc: x.kieu === "dieu_chinh" ? x.so_tien : 0 };
+}
+
+export function tongCoc(c: ChiTietCongNo["coc"]) {
+  const dong = c.dong.map(dongCoc);
+  const dat = dong.reduce((s, x) => s + x.dat, 0), tru = dong.reduce((s, x) => s + x.tru, 0), dc = dong.reduce((s, x) => s + x.dc, 0);
+  return { dong, dat, tru, dc, con: c.dau_ky + dat - tru + dc };
+}

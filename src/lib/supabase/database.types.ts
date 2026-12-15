@@ -14386,6 +14386,14 @@ export type Database = {
           so_lan_lien_he: number
         }[]
       }
+      cong_no_chi_tiet: {
+        Args: { p_cn?: string; p_den?: string; p_khach: string; p_tu?: string }
+        Returns: Json
+      }
+      cong_no_tong_hop: {
+        Args: { p_cn?: string; p_den?: string; p_tu?: string }
+        Returns: Json
+      }
       ds_ngoai_le_mkt: {
         Args: { p_cn?: string; p_ngay?: number }
         Returns: Json

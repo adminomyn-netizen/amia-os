@@ -3,6 +3,7 @@ import { MOC_HH_PHAN_MEM, NHOM_HH_BAN } from "@/lib/cs-hoa-hong";
 import { unstable_cache } from "next/cache";
 import { sb } from "@/lib/db";
 import { congNgay } from "@/lib/dinh-dang";
+import type { TyLeDong } from "@/lib/hoa-hong-ngay";
 import { docHet } from "@/lib/xuat-excel";
 import {
   buoiMoiDonVi, docCauHinh, doanhSoTelesale, giaXetTuGoi, nguoiChot, doanhThuGiaSan, heSoTran, hoaHongGiamDoc, hoaHongMarketing, khoaTen, NHAN_KHOAN_BAN, phanLoaiDong, thuongGianTiep,
@@ -45,6 +46,8 @@ export type BangThang = {
   chot: { luc: string; soNguoi: number; tong: number } | null;
   mocPhanMem: string | null;
   goi: DongGoiTho[];
+  /** mức hoa hồng bán đang xét của từng dòng có tiền thu, để trang cá nhân chia theo ngày thu */
+  tyLeDong: Record<string, TyLeDong>;
 };
 
 export { MOC_HH_PHAN_MEM };
@@ -113,6 +116,11 @@ async function tinh(nam: number, thang: number, den: string, caThang = false): P
       buoiDonVi: buoiDv(d), nhap: nhapGoi.get(d.dongId) ?? null,
     };
   });
+
+  const tyLeDong: BangThang["tyLeDong"] = Object.fromEntries(dong.map((d) => {
+    const khoan: KhoanBan = d.khachMoi && d.khachNguon === "tu_van" ? "khach_moi_tkt" : phanLoaiDong(d, g).khoan;
+    return [d.dongId, { tl: tiLeKhoanBan(khoan, cfg), nhan: NHAN_KHOAN_BAN[khoan], ngayHd: dongTho.get(d.dongId)!.ngay, nguoi: nguoiChot(d.nguoi).map((p) => ({ nv: p.nv, tl: p.tl })) }];
+  }));
 
   // Số chi nhánh: phần mềm tính, kế toán ghi đè được bằng số chốt
   const ghiDe = new Map((tcnKq.data ?? []).map((x) => [x.chi_nhanh_id, x]));
@@ -230,11 +238,12 @@ async function tinh(nam: number, thang: number, den: string, caThang = false): P
     canhBao: { dongChuaGia: chuaGia.length, dsChuaGia: chuaGia.reduce((s, d) => s + d.tt, 0), nguoiDatChuaKhop },
     chot, mocPhanMem: moc && moc > tu ? moc : null,
     goi,
+    tyLeDong,
   };
 }
 
 /** Giữ 5 phút dùng chung cho mọi người xem (trang cá nhân của từng nhân viên chỉ lọc lại, không tính lại). Lưu / chốt thì gọi revalidateTag. */
-const tinhNho = unstable_cache(tinh, ["cs-hh-thang-v3"], { revalidate: 300, tags: ["cs-hh-thang"] });
+const tinhNho = unstable_cache(tinh, ["cs-hh-thang-v4"], { revalidate: 300, tags: ["cs-hh-thang"] });
 
 /** `caThang`: tính đủ cả tháng, bỏ mốc phần mềm bắt đầu trả. Chỉ để xem trong file tháng; bảng tính và Chốt vẫn theo mốc. */
 export async function layBangThang(nam: number, thang: number, homNay: string, moi = false, caThang = false) {

@@ -14818,6 +14818,10 @@ export type Database = {
           tt: number
         }[]
       }
+      bc_hh_ban_ngay: {
+        Args: { p_den: string; p_nv: string; p_tu: string }
+        Returns: Json
+      }
       bc_cs_hh_dong_hh: {
         Args: { p_cn?: string; p_den: string; p_tu: string }
         Returns: {

@@ -4,6 +4,9 @@ import { yeuCauNoiBo } from "@/lib/auth";
 import { sb } from "@/lib/db";
 import { homNayHCM } from "@/lib/dinh-dang";
 import { chonThang, layBangThang, NHOM_HH, type NhomHh } from "@/lib/cs-hoa-hong-tai";
+import { NHOM_HH_BAN } from "@/lib/cs-hoa-hong";
+import { gopTheoNgay, type DongThuNgay } from "@/lib/hoa-hong-ngay";
+import { BangHoaHongNgay } from "@/components/hoa-hong/cs/BangHoaHongNgay";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { ChiTietNguoi } from "@/components/hoa-hong/cs/ChiTietNguoi";
 import { DaiLienKet, OSo, The, tien } from "@/components/hoa-hong/cs/KhoiCs";
@@ -29,6 +32,14 @@ export default async function TrangThuNhapCuaToi({ searchParams }: { searchParam
   const luongCong = Math.round(lcb * soCong / chuan * heSoTv), anCa = Math.ceil(soCong * Number(dk?.an_ca_ngay ?? 0) / 1000) * 1000;
   const phuCap = Math.round(Number(dk?.dong_phuc_cap ?? 0) / chuan * soCong) + Math.round(Number(dk?.nha_o_cap ?? 0) / chuan * soCong);
   const tong = luongCong + anCa + phuCap + r.tong;
+  const duocHhBan = NHOM_HH_BAN.includes(r.nhom ?? "");
+  const thuNgay = duocHhBan ? await db.rpc("bc_hh_ban_ngay", { p_tu: b.tu, p_den: b.den, p_nv: nd.nhanVienId }) : null;
+  const theoNgay = gopTheoNgay({
+    nv: nd.nhanVienId, duocHhBan, tuTra: b.mocPhanMem ?? b.tu, tyLe: b.tyLeDong,
+    thu: (thuNgay?.data ?? []) as DongThuNgay[],
+    ca: [...b.phi.ca, ...b.phi.caChuaGia.map((c) => ({ ...c, tien: 0, chuaGia: true }))],
+    heSo: { bac_si: b.phi.bs.heSo, tri_lieu: b.phi.tlv.heSo },
+  });
   return (
     <div>
       <TieuDeNoi icon={Wallet} tieuDe="Thu nhập tạm tính của tôi" so={`${String(thang).padStart(2, "0")}/${nam}`}
@@ -46,6 +57,7 @@ export default async function TrangThuNhapCuaToi({ searchParams }: { searchParam
         <OSo nhan="Ăn ca, phụ cấp" so={tien(anCa + phuCap)} phu="theo công đến hôm nay" />
         <OSo nhan="Hoa hồng, thưởng, phí trị liệu" so={tien(r.tong)} phu={r.nhom ? NHOM_HH[r.nhom] : "chưa xếp nhóm hưởng"} />
       </div>
+      {(duocHhBan || theoNgay.ngay.length > 0) && <BangHoaHongNgay x={theoNgay} hom={hom} loi={!!thuNgay?.error} />}
       <ChiTietNguoi r={r} b={b} />
       <The icon={Info} mau="dat" tieuDe="Cách đọc số này">
         <ul className="space-y-1.5 text-[13px] leading-relaxed text-muc-2">

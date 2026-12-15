@@ -4615,6 +4615,12 @@ export type Database = {
         Update: { hoat_dong?: boolean; nhom?: string; so_hieu?: string; ten?: string }
         Relationships: []
       }
+      tai_khoan_so_du_nhat_ky: {
+        Row: { ngay_sau: string | null; ngay_truoc: string | null; id: string; ly_do: string; luc: string; nguoi_id: string; tai_khoan_id: string; sau: number; truoc: number }
+        Insert: { ngay_sau?: string | null; ngay_truoc?: string | null; id?: string; ly_do: string; luc?: string; nguoi_id: string; tai_khoan_id: string; sau: number; truoc: number }
+        Update: { ngay_sau?: string | null; ngay_truoc?: string | null; id?: string; ly_do?: string; luc?: string; nguoi_id?: string; tai_khoan_id?: string; sau?: number; truoc?: number }
+        Relationships: []
+      }
       quy_so_du_nhat_ky: {
         Row: { ngay_sau: string | null; ngay_truoc: string | null; id: string; ly_do: string; luc: string; nguoi_id: string; quy_id: string; sau: number; truoc: number }
         Insert: { ngay_sau?: string | null; ngay_truoc?: string | null; id?: string; ly_do: string; luc?: string; nguoi_id: string; quy_id: string; sau: number; truoc: number }
@@ -12284,6 +12290,7 @@ export type Database = {
           sh_ma: string | null
           sh_nguoi_tao: string | null
           so_tien: number
+          tai_khoan_id: string | null
           tao_luc: string
         }
         Insert: {
@@ -12305,6 +12312,7 @@ export type Database = {
           sh_ma?: string | null
           sh_nguoi_tao?: string | null
           so_tien: number
+          tai_khoan_id?: string | null
           tao_luc?: string
         }
         Update: {
@@ -12326,6 +12334,7 @@ export type Database = {
           sh_ma?: string | null
           sh_nguoi_tao?: string | null
           so_tien?: number
+          tai_khoan_id?: string | null
           tao_luc?: string
         }
         Relationships: [
@@ -12427,11 +12436,14 @@ export type Database = {
           chu_tai_khoan: string
           dung_chuyen_khoan: boolean
           dung_quet_the: boolean
+          da_nhap_so_du: boolean
           ghi_chu: string | null
           hoat_dong: boolean
           id: string
           mac_dinh: boolean
           ngan_hang: string
+          ngay_bat_dau: string | null
+          so_du_dau: number
           so_tai_khoan: string
           tao_luc: string
         }
@@ -12440,11 +12452,14 @@ export type Database = {
           chu_tai_khoan: string
           dung_chuyen_khoan?: boolean
           dung_quet_the?: boolean
+          da_nhap_so_du?: boolean
           ghi_chu?: string | null
           hoat_dong?: boolean
           id?: string
           mac_dinh?: boolean
           ngan_hang: string
+          ngay_bat_dau?: string | null
+          so_du_dau?: number
           so_tai_khoan: string
           tao_luc?: string
         }
@@ -12453,11 +12468,14 @@ export type Database = {
           chu_tai_khoan?: string
           dung_chuyen_khoan?: boolean
           dung_quet_the?: boolean
+          da_nhap_so_du?: boolean
           ghi_chu?: string | null
           hoat_dong?: boolean
           id?: string
           mac_dinh?: boolean
           ngan_hang?: string
+          ngay_bat_dau?: string | null
+          so_du_dau?: number
           so_tai_khoan?: string
           tao_luc?: string
         }
@@ -14192,6 +14210,7 @@ export type Database = {
           quy_id: string | null
           sh_id: number | null
           so_tien: number | null
+          tai_khoan_id: string | null
           sua_duoc: boolean | null
           tao_luc: string | null
         }
@@ -15883,6 +15902,7 @@ export type Database = {
         Returns: number
       }
       so_quy_nhap_sh: { Args: { p_dong: Json; p_nguoi: string }; Returns: number }
+      so_quy_theo_tai_khoan: { Args: { p_den: string; p_tu: string }; Returns: Json }
       so_quy_tong: {
         Args: { p_den: string; p_quy: string[]; p_tu: string }
         Returns: {

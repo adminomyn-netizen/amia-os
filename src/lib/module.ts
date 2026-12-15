@@ -102,6 +102,7 @@ export const MODULE: Module[] = [
     nhom: [
       { nhan: "Thu / chi", the: [
         { ten: "Sổ quỹ", moTa: "Tiền mặt và ngân hàng: thu/chi, chuyển quỹ, số dư, xuất Excel.", duongDan: "/tai-chinh/so-quy", trangThai: "san_sang", quyen: ["quy.xem"] },
+        { ten: "Sổ quỹ theo tài khoản", moTa: "Mỗi tài khoản ngân hàng một dòng: đầu kỳ, thu, chi, cuối kỳ; nhập số dư đầu từng tài khoản, đối chiếu với sổ quỹ.", duongDan: "/tai-chinh/so-quy-tai-khoan", trangThai: "san_sang", quyen: ["quy.xem"] },
         { ten: "Báo cáo quỹ ngày", moTa: "Mỗi ngày từng quỹ: tồn đầu, thu, chi theo bảy nhóm khoản, tồn cuối. Thay sheet Báo cáo quỹ ngày trên Lark.", duongDan: "/tai-chinh/bao-cao-quy", trangThai: "san_sang", quyen: ["quy.xem"] },
         { ten: "Báo cáo dòng tiền tháng", moTa: "Chi thực tế trong tháng theo Hạng mục › Khoản và chi nhánh, có tổng từng hạng mục, xuất Excel.", duongDan: "/tai-chinh/dong-tien", trangThai: "san_sang", quyen: ["quy.xem"] },
         { ten: "Khoản thu", moTa: "Ghi nhận khoản thu ngoài hoá đơn.", duongDan: "/tai-chinh/so-quy?moi=thu", trangThai: "san_sang", quyen: ["quy.ghi"] },

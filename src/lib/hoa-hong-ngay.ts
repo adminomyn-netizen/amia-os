@@ -13,8 +13,9 @@ export function gopTheoNgay(x: {
   nv: string;
   /** người thuộc nhóm được hưởng hoa hồng bán */
   duocHhBan: boolean;
-  /** hoá đơn / ca trước ngày này đã tính tay, không tính tiền (mốc phần mềm) */
-  tuTra: string;
+  /** mốc phần mềm nằm TRONG tháng (BangThang.mocPhanMem): hoá đơn / ca trước ngày này đã tính tay, không tính tiền.
+   *  null = tháng không có mốc: hoá đơn tháng trước khách trả trong tháng này vẫn tính, như bảng tháng. */
+  tuTra: string | null;
   thu: DongThuNgay[];
   tyLe: Record<string, TyLeDong>;
   ca: CaNgay[];
@@ -28,7 +29,7 @@ export function gopTheoNgay(x: {
   };
   if (x.duocHhBan) for (const t of x.thu) {
     const d = x.tyLe[t.dong_id];
-    if (!d || d.ngayHd < x.tuTra) continue;
+    if (!d || (x.tuTra && d.ngayHd < x.tuTra)) continue;
     const phan = d.nguoi.filter((p) => p.nv === x.nv).reduce((s, p) => s + p.tl, 0);
     if (!phan) continue;
     const thu = Number(t.tt) * phan / 100, hh = thu * d.tl, r = lay(t.ngay);
@@ -36,7 +37,7 @@ export function gopTheoNgay(x: {
     r.ban.push({ dongId: t.dong_id, maHd: t.ma_hd, khach: t.khach ?? "Khách lẻ", ten: t.ten, nhan: d.nhan, thu, tl: d.tl, hh });
   }
   for (const c of x.ca) {
-    if (c.nv !== x.nv || c.ngay < x.tuTra) continue;
+    if (c.nv !== x.nv || (x.tuTra && c.ngay < x.tuTra)) continue;
     const phi = c.chuaGia ? 0 : c.tien * x.heSo[c.doiTuong], r = lay(c.ngay);
     r.phi += phi;
     r.ca.push({ dongId: c.dongId, maHd: c.maHd, khach: c.khach, ten: c.ten, soDv: c.soDv, phi, chuaGia: !!c.chuaGia });

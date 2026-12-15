@@ -86,6 +86,11 @@ describe("gopTheoNgay", () => {
     expect([r.hhBan, r.phi, r.tong]).toEqual([350_000, 50_000, 400_000]);
   });
 
+  it("tháng không có mốc phần mềm: hoá đơn tháng trước khách trả trong tháng này vẫn tính", () => {
+    const r = gopTheoNgay({ nv: NV, duocHhBan: true, tuTra: null, tyLe, thu: [t("cu", "2026-12-03", 1_000_000)], ca: [], heSo: { bac_si: 1, tri_lieu: 1 } });
+    expect(r.hhBan).toBe(50_000);
+  });
+
   it("không thuộc nhóm hưởng hoa hồng bán thì chỉ còn phí", () => {
     const r = gopTheoNgay({ nv: NV, duocHhBan: false, tuTra: "2026-11-17", tyLe, thu: [t("d1", "2026-12-03", 10_000_000)], ca: [ca], heSo: { bac_si: 1, tri_lieu: 1 } });
     expect([r.hhBan, r.phi]).toEqual([0, 100_000]);

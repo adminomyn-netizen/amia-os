@@ -35,7 +35,7 @@ export default async function TrangThuNhapCuaToi({ searchParams }: { searchParam
   const duocHhBan = NHOM_HH_BAN.includes(r.nhom ?? "");
   const thuNgay = duocHhBan ? await db.rpc("bc_hh_ban_ngay", { p_tu: b.tu, p_den: b.den, p_nv: nd.nhanVienId }) : null;
   const theoNgay = gopTheoNgay({
-    nv: nd.nhanVienId, duocHhBan, tuTra: b.mocPhanMem ?? b.tu, tyLe: b.tyLeDong,
+    nv: nd.nhanVienId, duocHhBan, tuTra: b.mocPhanMem, tyLe: b.tyLeDong,
     thu: (thuNgay?.data ?? []) as DongThuNgay[],
     ca: [...b.phi.ca, ...b.phi.caChuaGia.map((c) => ({ ...c, tien: 0, chuaGia: true }))],
     heSo: { bac_si: b.phi.bs.heSo, tri_lieu: b.phi.tlv.heSo },

@@ -638,6 +638,12 @@ export type Database = {
         }
         Relationships: []
       }
+      khoa_api_ngoai: {
+        Row: { bat: boolean; dung_lan_cuoi: string | null; hash: string; id: string; pham_vi: string[]; tao_luc: string; ten: string }
+        Insert: { bat?: boolean; dung_lan_cuoi?: string | null; hash: string; id?: string; pham_vi?: string[]; tao_luc?: string; ten: string }
+        Update: { bat?: boolean; dung_lan_cuoi?: string | null; hash?: string; id?: string; pham_vi?: string[]; tao_luc?: string; ten?: string }
+        Relationships: []
+      }
       hoa_don_vat_bo_sung: {
         Row: {
           chenh: number
@@ -15924,6 +15930,7 @@ export type Database = {
       the_gan_nhat: { Args: { p_ids: string[] }; Returns: { ngay: string; the_id: string }[] }
       dem_the_sap_het_han: { Args: { p_cn?: string; p_hom?: string }; Returns: Json }
       khach_gan_den: { Args: { p_cn?: string; p_den?: string; p_lim?: number; p_off?: number; p_q?: string; p_tu?: string }; Returns: { hd_id: string; hd_ma: string; khach_id: string; ngay: string; tien: number }[] }
+      msc_khach_den_ngay: { Args: { p_den: string; p_tu: string }; Returns: { chi_nhanh_id: string; khach_den: number; khach_le: number; ngay: string | null }[] }
       khach_gan_den_tong: { Args: { p_cn?: string; p_den?: string; p_q?: string; p_tu?: string }; Returns: number }
       khach_gan_den_het: { Args: { p_cn?: string }; Returns: { hd_ma: string; khach_id: string; ngay: string; tien: number }[] }
       thong_ke_khach_ngay: { Args: { p_den?: string; p_so_ngay?: number }; Returns: Json }

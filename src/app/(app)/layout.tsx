@@ -42,7 +42,7 @@ export default async function KhungUngDung({ children }: { children: React.React
   const mucNgang = sapXepNgang(dsMuc.map((m) => ({ ten: m.ten, ngan: m.ngan ?? m.ten, duong_dan: m.duong_dan, nhom: m.nhom, moTa: m.moTa, con: chucNangCon(nd, m.duong_dan), dem: 0 })));
   const mdCD = moduleTheoMa("cai-dat");
   const caiDat = nd.phaiDoiMatKhau || !mdCD || !coMotQuyen(nd, mdCD.quyen) ? [] : mdCD.nhom
-    .map((g) => ({ nhan: g.nhan, the: g.the.filter((t) => coMotQuyen(nd, t.quyen)).map((t) => ({ ten: t.ten, moTa: t.moTa, duongDan: t.duongDan })) }))
+    .map((g) => ({ nhan: g.thuMuc ? `${g.thuMuc} · ${g.nhan}` : g.nhan, the: g.the.filter((t) => coMotQuyen(nd, t.quyen)).map((t) => ({ ten: t.ten, moTa: t.moTa, duongDan: t.duongDan })) }))
     .filter((g) => g.the.length > 0);
   const chiNhanh = nd.chiNhanhId ? (dsChiNhanh.find((c) => c.id === nd.chiNhanhId)?.ten ?? null) : null;
   // Vai trò theo từng chi nhánh: người được vào ≥ 2 chi nhánh thì bảng tài khoản có nút "Chọn" đổi chi nhánh làm việc.

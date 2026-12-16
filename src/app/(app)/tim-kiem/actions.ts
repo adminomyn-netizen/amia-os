@@ -28,7 +28,7 @@ export async function timChung(tu: string): Promise<KqTim[]> {
     if (!coMotQuyen(nd, md.quyen)) continue;
     for (const g of md.nhom) for (const the of g.the) {
       if (!the.duongDan || !coMotQuyen(nd, the.quyen)) continue;
-      if (bo(the.ten).includes(b) || bo(the.moTa).includes(b)) trang.push({ ten: the.ten, phu: `${md.ten} · ${g.nhan}`, href: the.duongDan });
+      if (bo(the.ten).includes(b) || bo(the.moTa).includes(b)) trang.push({ ten: the.ten, phu: `${md.ten} · ${g.thuMuc ? `${g.thuMuc} · ` : ""}${g.nhan}`, href: the.duongDan });
     }
   }
   const thay = new Set<string>();

@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Boxes, Briefcase, ChevronRight, FilePenLine, IdCard, Landmark, Megaphone, Settings, ShoppingBag, Users } from "lucide-react";
+import { Boxes, Briefcase, ChevronRight, FilePenLine, Folder, FolderOpen, IdCard, Landmark, Megaphone, Settings, ShoppingBag, Users } from "lucide-react";
 import { layNguoiDungDangNhap } from "@/lib/auth";
-import { moduleTheoMa, NHAN_TRANG_THAI, type The, type TrangThaiThe } from "@/lib/module";
+import { moduleTheoMa, NHAN_TRANG_THAI, type NhomThe, type The, type TrangThaiThe } from "@/lib/module";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
 import { BieuTuongChucNang } from "@/components/layout/bieu-tuong";
@@ -19,24 +19,50 @@ export async function TrangModule({ ma }: { ma: string }) {
   const nhom = m.nhom
     .map((g) => ({ ...g, the: g.the.filter((t) => coMot(nd, t.quyen)) }))
     .filter((g) => g.the.length > 0);
+  // Nhóm có thuMuc gom thành thư mục mẹ (bấm mới mở), giữ đúng thứ tự xuất hiện; nhóm không có thuMuc hiện như cũ.
+  type Khoi = { loai: "nhom"; g: NhomThe } | { loai: "thu-muc"; ten: string; nhom: NhomThe[] };
+  const khoi: Khoi[] = [];
+  for (const g of nhom) {
+    const cu = g.thuMuc ? khoi.find((k) => k.loai === "thu-muc" && k.ten === g.thuMuc) : undefined;
+    if (cu && cu.loai === "thu-muc") cu.nhom.push(g);
+    else if (g.thuMuc) khoi.push({ loai: "thu-muc", ten: g.thuMuc, nhom: [g] });
+    else khoi.push({ loai: "nhom", g });
+  }
   return (
     <div>
       <TieuDeNoi icon={ICON_MODULE[m.ma]} tieuDe={m.ten} phu={m.moTa} so={`${nhom.reduce((a, g) => a + g.the.length, 0)} chức năng`} />
       <div className="space-y-9">
-        {nhom.map((g) => (
-          <section key={g.nhan} aria-labelledby={`nhom-${g.nhan}`}>
-            <div className="mb-3.5 flex items-center gap-3">
-              <h2 id={`nhom-${g.nhan}`} className="nhan-muc shrink-0">{g.nhan}</h2>
-              <span aria-hidden className="h-px flex-1 bg-vien" />
-              <span className="shrink-0 text-[12px] text-muc-3">{g.the.length} chức năng</span>
+        {khoi.map((k) => k.loai === "nhom" ? <NhomChucNang key={k.g.nhan} g={k.g} /> : (
+          <details key={k.ten} className="the-noi the-noi-thap group">
+            <summary className="flex cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
+              <Folder strokeWidth={1.7} className="h-[21px] w-[21px] shrink-0 text-nhan-dam group-open:hidden" aria-hidden />
+              <FolderOpen strokeWidth={1.7} className="hidden h-[21px] w-[21px] shrink-0 text-nhan-dam group-open:block" aria-hidden />
+              <h2 className="flex-1 text-[16px] font-semibold text-muc">{k.ten}</h2>
+              <span className="shrink-0 text-[12px] text-muc-3">{k.nhom.reduce((a, g) => a + g.the.length, 0)} chức năng</span>
+              <ChevronRight strokeWidth={1.7} className="h-[18px] w-[18px] shrink-0 text-muc-3 transition-transform group-open:rotate-90" aria-hidden />
+            </summary>
+            <div className="space-y-7 border-t border-vien p-4">
+              {k.nhom.map((g) => <NhomChucNang key={g.nhan} g={g} />)}
             </div>
-            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {g.the.map((t) => <li key={t.ten}><TheChucNang the={t} /></li>)}
-            </ul>
-          </section>
+          </details>
         ))}
       </div>
     </div>
+  );
+}
+
+function NhomChucNang({ g }: { g: NhomThe }) {
+  return (
+    <section aria-label={g.thuMuc ? `${g.thuMuc} · ${g.nhan}` : g.nhan}>
+      <div className="mb-3.5 flex items-center gap-3">
+        <h3 className="nhan-muc shrink-0">{g.nhan}</h3>
+        <span aria-hidden className="h-px flex-1 bg-vien" />
+        <span className="shrink-0 text-[12px] text-muc-3">{g.the.length} chức năng</span>
+      </div>
+      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {g.the.map((t) => <li key={t.ten}><TheChucNang the={t} /></li>)}
+      </ul>
+    </section>
   );
 }
 

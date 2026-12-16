@@ -3,7 +3,7 @@ import Link from "next/link";
 /** Một báo cáo công nợ duy nhất (chị Dung 16/12): 2 tab cùng một mục menu. */
 const TAB = [
   { ma: "hoa-don", ten: "Hoá đơn còn nợ · đánh giá · ghi chú kế toán", href: "/tai-chinh/cong-no-khach" },
-  { ma: "khach", ten: "Theo khách · phân bổ doanh thu", href: "/tai-chinh/cong-no-khach/phan-bo" },
+  { ma: "khach", ten: "Công nợ từng khách hàng · phân bổ doanh thu", href: "/tai-chinh/cong-no-khach/phan-bo" },
 ] as const;
 
 export const TIEU_DE_CONG_NO = "Công nợ khách hàng & phân bổ doanh thu";

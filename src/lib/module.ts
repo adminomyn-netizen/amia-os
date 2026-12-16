@@ -114,7 +114,7 @@ export const MODULE: Module[] = [
         // Tạm ẩn theo chị Dung 16/12 (quỹ chỉ giữ Sổ theo dõi quỹ chi tiết + báo cáo gửi Sếp): { ten: "Sổ quỹ theo tài khoản", moTa: "Mỗi tài khoản ngân hàng một dòng: đầu kỳ, thu, chi, cuối kỳ; nhập số dư đầu từng tài khoản, đối chiếu với sổ quỹ.", duongDan: "/tai-chinh/so-quy-tai-khoan", trangThai: "san_sang", quyen: ["quy.xem"] },
       ] },
       { thuMuc: "Công nợ phải thu", nhan: "Báo cáo", the: [
-        { ten: "Công nợ khách hàng & phân bổ doanh thu", moTa: "Một báo cáo 2 tab: từng hoá đơn còn nợ (tuổi nợ, đánh giá đã dùng so với đã trả, ghi chú kế toán) và theo khách (đã thu, buổi đã làm, doanh thu đã/chưa phân bổ).", duongDan: "/tai-chinh/cong-no-khach", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
+        { ten: "Công nợ khách hàng & phân bổ doanh thu", moTa: "Một báo cáo 2 tab: (1) từng hoá đơn còn nợ (tuổi nợ, đánh giá, ghi chú kế toán); (2) công nợ phải thu từng khách hàng — bấm tên khách xem chi tiết (đã thu, buổi đã làm, doanh thu đã/chưa phân bổ).", duongDan: "/tai-chinh/cong-no-khach", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
         { ten: "Công nợ theo gói & tiền cọc", moTa: "Mẫu kế toán: từng gói đã thu, còn phải thu, buổi đã làm và còn; sổ tiền đặt cọc.", duongDan: "/tai-chinh/cong-no-khach/tong-hop", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
       ] },
       { thuMuc: "Hoá đơn", nhan: "Nhập liệu", the: [

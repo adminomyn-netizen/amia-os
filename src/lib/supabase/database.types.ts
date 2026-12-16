@@ -3906,6 +3906,30 @@ export type Database = {
           },
         ]
       }
+      cong_no_ghi_chu_kt: {
+        Row: {
+          cap_nhat_luc: string
+          hoa_don_id: string
+          nguoi_id: string | null
+          phuong_an: string | null
+          thuc_te: string | null
+        }
+        Insert: {
+          cap_nhat_luc?: string
+          hoa_don_id: string
+          nguoi_id?: string | null
+          phuong_an?: string | null
+          thuc_te?: string | null
+        }
+        Update: {
+          cap_nhat_luc?: string
+          hoa_don_id?: string
+          nguoi_id?: string | null
+          phuong_an?: string | null
+          thuc_te?: string | null
+        }
+        Relationships: []
+      }
       cong_no_khach_xu_ly: {
         Row: {
           cap_nhat_luc: string
@@ -14412,6 +14436,20 @@ export type Database = {
       cong_no_canh_bao_khach: {
         Args: { p_khach: string[] }
         Returns: Json
+      }
+      cong_no_danh_gia: {
+        Args: { p_ids: string[] }
+        Returns: {
+          buoi_cuoi: string | null
+          chua_thay_the: string | null
+          co_the: boolean
+          dung_goc: number
+          hd_cuoi: string | null
+          hoa_don_id: string
+          the_thu_hoi_het: boolean
+          the_txt: string | null
+          tong_dong: number
+        }[]
       }
       cong_no_chi_tiet: {
         Args: { p_cn?: string; p_den?: string; p_khach: string; p_tu?: string }

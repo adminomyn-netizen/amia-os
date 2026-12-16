@@ -1,4 +1,5 @@
 import { kiemQuyen } from "@/lib/auth";
+import { docDanhGiaNo, NHAN_DANH_GIA } from "@/lib/cong-no-danh-gia";
 import { chiDoanhSoCuaMinh, coQuyen, type Quyen } from "@/lib/quyen";
 import { sb } from "@/lib/db";
 import { congNgay, homNayHCM } from "@/lib/dinh-dang";
@@ -86,21 +87,24 @@ export async function GET(req: Request) {
     bangs.push({ ten: `Quyết toán ${String(m).padStart(2, "0")}-${y}`, dong, cot: [{ nhan: "Nhân viên", khoa: "ten", rong: 34 }, { nhan: "Doanh số", khoa: "doanh", tien: true }, { nhan: "Hoa hồng hiện tại", khoa: "hh", tien: true }, { nhan: "Đã chốt trong lương", khoa: "chot", tien: true }, { nhan: "Lệch", khoa: "lech", tien: true }] });
     tenTep = `quyet-toan-hoa-hong-${thang}`; chiTiet.thang = thang;
   } else if (loai === "cong-no-khach") {
-    const [{ data: xl }, { data: ch }, { data: nv }] = await Promise.all([db.from("cong_no_khach_xu_ly").select("*"), db.from("cau_hinh").select("gia_tri").eq("khoa", "no_khach.han_ngay").maybeSingle(), db.from("nhan_vien").select("id, ho_ten")]);
-    const hd = await docHet((a, b) => { let q = db.from("hoa_don").select("id, ma, khach_id, ngay_hd, con_no, tong_phai_thu").eq("trang_thai", "hoan_thanh").gt("con_no", 0).order("ngay_hd").order("id"); if (nd.chiNhanhId) q = q.eq("chi_nhanh_id", nd.chiNhanhId); return q.range(a, b); });
+    const [{ data: xl }, { data: ch }, { data: nv }, { data: gcs }] = await Promise.all([db.from("cong_no_khach_xu_ly").select("*"), db.from("cau_hinh").select("gia_tri").eq("khoa", "no_khach.han_ngay").maybeSingle(), db.from("nhan_vien").select("id, ho_ten"), db.from("cong_no_ghi_chu_kt").select("*")]);
+    const hd = await docHet((a, b) => { let q = db.from("hoa_don").select("id, ma, khach_id, ngay_hd, con_no, tong_phai_thu, da_thu").eq("trang_thai", "hoan_thanh").gt("con_no", 0).order("ngay_hd").order("id"); if (nd.chiNhanhId) q = q.eq("chi_nhanh_id", nd.chiNhanhId); return q.range(a, b); });
     const ids = [...new Set(hd.map((h) => h.khach_id).filter(Boolean))] as string[];
     const ks: { id: string; ho_ten: string }[] = [];
     for (let i = 0; i < ids.length; i += 300) ks.push(...((await db.from("khach_hang").select("id, ho_ten").in("id", ids.slice(i, i + 300))).data ?? []));
     const khach = new Map(ks.map((k) => [k.id, k.ho_ten])), xuLy = new Map((xl ?? []).map((x) => [x.hoa_don_id, x])), ten = new Map((nv ?? []).map((n) => [n.id, n.ho_ten]));
     const han = Number(ch?.gia_tri ?? 20);
+    const danhGia = await docDanhGiaNo(db, hd), ghiChuKt = new Map((gcs ?? []).map((g) => [g.hoa_don_id, g]));
     const dong = hd.map((h) => {
       const denHan = congNgay(h.ngay_hd, han), tuoi = hom > denHan ? Math.round((new Date(`${hom}T00:00:00Z`).getTime() - new Date(`${denHan}T00:00:00Z`).getTime()) / 86400000) : 0;
       const nhom = tuoi === 0 ? NHOM_NO[0] : NHOM_NO.find((n, i) => i > 0 && tuoi <= n.den) ?? NHOM_NO[5];
       const x = xuLy.get(h.id);
-      return { ma: h.ma, ngay: ngay(h.ngay_hd), khach: h.khach_id ? khach.get(h.khach_id) ?? "" : "Khách lẻ", tong: Number(h.tong_phai_thu), no: Number(h.con_no), denHan: ngay(denHan), tuoi, nhom: nhom.ten, tt: x ? TT_NO[x.trang_thai] ?? x.trang_thai : "", nguoi: x?.nguoi_phu_trach_id ? ten.get(x.nguoi_phu_trach_id) ?? "" : "", hen: ngay(x?.hen_tra), gc: x?.ghi_chu ?? "" };
+      return { ma: h.ma, ngay: ngay(h.ngay_hd), khach: h.khach_id ? khach.get(h.khach_id) ?? "" : "Khách lẻ", tong: Number(h.tong_phai_thu), no: Number(h.con_no), denHan: ngay(denHan), tuoi, nhom: nhom.ten, tt: x ? TT_NO[x.trang_thai] ?? x.trang_thai : "", nguoi: x?.nguoi_phu_trach_id ? ten.get(x.nguoi_phu_trach_id) ?? "" : "", hen: ngay(x?.hen_tra), gc: x?.ghi_chu ?? "",
+        thu: Number(h.da_thu), dung: danhGia.get(h.id)?.dung ?? "", dg: danhGia.has(h.id) ? NHAN_DANH_GIA[danhGia.get(h.id)!.kieu].ten : "", dgct: [danhGia.get(h.id)?.nhan, danhGia.get(h.id)?.chiTiet].filter(Boolean).join(" "), tt_kt: ghiChuKt.get(h.id)?.thuc_te ?? "", pa_kt: ghiChuKt.get(h.id)?.phuong_an ?? "" };
     }).sort((a, b) => b.tuoi - a.tuoi);
-    bangs.push({ ten: "Công nợ khách hàng", dong, cot: [{ nhan: "Hoá đơn", khoa: "ma", rong: 16 }, { nhan: "Ngày", khoa: "ngay", rong: 12 }, { nhan: "Khách", khoa: "khach", rong: 28 }, { nhan: "Tổng phải thu", khoa: "tong", tien: true }, { nhan: "Còn nợ", khoa: "no", tien: true },
-      { nhan: "Đến hạn", khoa: "denHan", rong: 12 }, { nhan: "Tuổi nợ (ngày)", khoa: "tuoi", so: true }, { nhan: "Nhóm tuổi nợ", khoa: "nhom", rong: 16 }, { nhan: "Trạng thái xử lý", khoa: "tt", rong: 18 }, { nhan: "Người phụ trách", khoa: "nguoi", rong: 22 }, { nhan: "Hẹn trả", khoa: "hen", rong: 12 }, { nhan: "Ghi chú", khoa: "gc", rong: 40 }] });
+    bangs.push({ ten: "Công nợ khách hàng", dong, cot: [{ nhan: "Hoá đơn", khoa: "ma", rong: 16 }, { nhan: "Ngày", khoa: "ngay", rong: 12 }, { nhan: "Khách", khoa: "khach", rong: 28 }, { nhan: "Tổng phải thu", khoa: "tong", tien: true }, { nhan: "Đã thu", khoa: "thu", tien: true }, { nhan: "Còn nợ", khoa: "no", tien: true },
+      { nhan: "Đến hạn", khoa: "denHan", rong: 12 }, { nhan: "Tuổi nợ (ngày)", khoa: "tuoi", so: true }, { nhan: "Nhóm tuổi nợ", khoa: "nhom", rong: 16 }, { nhan: "Trạng thái xử lý", khoa: "tt", rong: 18 }, { nhan: "Người phụ trách", khoa: "nguoi", rong: 22 }, { nhan: "Hẹn trả", khoa: "hen", rong: 12 }, { nhan: "Ghi chú", khoa: "gc", rong: 40 },
+      { nhan: "Đã dùng (ước tính)", khoa: "dung", tien: true, boTrong: true }, { nhan: "Đánh giá", khoa: "dg", rong: 26 }, { nhan: "Chi tiết đánh giá (dùng so với đã trả, thẻ)", khoa: "dgct", rong: 70 }, { nhan: "Thực tế nợ (Kế toán)", khoa: "tt_kt", rong: 40 }, { nhan: "Phương án xử lý (Kế toán)", khoa: "pa_kt", rong: 40 }] });
     tenTep = `cong-no-khach-${hom}`;
   } else if (loai === "cong-no-phan-bo") {
     const q = (u.searchParams.get("q") ?? "").trim().slice(0, 80), locPb = u.searchParams.get("loc") ?? undefined;

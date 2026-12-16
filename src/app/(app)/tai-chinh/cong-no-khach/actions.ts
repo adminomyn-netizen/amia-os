@@ -25,3 +25,16 @@ export async function capNhatXuLyNo(fd: FormData): Promise<KQ> {
   revalidatePath("/tai-chinh", "layout");
   return { ok: true };
 }
+
+/** Ghi chú kế toán của một hoá đơn còn nợ: thực tế nợ (gọi khách, khách nói gì) và phương án xử lý. Chỉ ghi chú, không đổi số nợ. */
+export async function capNhatGhiChuKt(fd: FormData): Promise<KQ> {
+  const nd = await kiemQuyen("no.thu");
+  if (!nd) return { loi: KHONG_DU_QUYEN };
+  const db = sb();
+  const { data: hd } = await db.from("hoa_don").select("id, chi_nhanh_id").eq("id", chuoi(fd, "hoa_don_id")).maybeSingle();
+  if (!hd || (nd.chiNhanhId && hd.chi_nhanh_id !== nd.chiNhanhId)) return { loi: "Hoá đơn không thuộc chi nhánh của bạn." };
+  const { error } = await db.from("cong_no_ghi_chu_kt").upsert({ hoa_don_id: hd.id, thuc_te: chuoiHoacNull(fd, "thuc_te"), phuong_an: chuoiHoacNull(fd, "phuong_an"), nguoi_id: nd.nhanVienId, cap_nhat_luc: new Date().toISOString() }, { onConflict: "hoa_don_id" });
+  if (error) return { loi: thongBaoLoi(error) };
+  revalidatePath("/tai-chinh", "layout");
+  return { ok: true };
+}

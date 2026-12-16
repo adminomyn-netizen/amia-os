@@ -10,7 +10,7 @@ import { TabCongNo } from "../TabCongNo";
 import { chuCanhBao, docChiTietCongNo, docNgay, laUuid, tongCoc, type ChiTietCongNo, type TheCongNo } from "@/lib/cong-no-the";
 
 /** Báo cáo 1 của Kế toán (chị Dung 15/12/2026): chi tiết công nợ một khách theo từng gói, kèm sổ tiền đặt cọc. */
-export default async function TrangChiTietCongNo({ searchParams }: { searchParams: Promise<{ khach?: string; tu?: string; den?: string; cn?: string }> }) {
+export default async function TrangChiTietCongNo({ searchParams }: { searchParams: Promise<{ khach?: string; tu?: string; den?: string; cn?: string; q?: string }> }) {
   const nd = await yeuCauQuyen("baocao.tien");
   if (!coQuyen(nd, "baocao.tong")) return <p className="text-[14px] text-muc-3">Bạn không có quyền xem doanh số tổng.</p>;
   const sp = await searchParams;
@@ -30,6 +30,12 @@ export default async function TrangChiTietCongNo({ searchParams }: { searchParam
         <NutXuatExcel loai="cong-no-chi-tiet" ten="chi tiết công nợ" tham={{ khach: sp.khach, tu, den, cn: cn ?? undefined }} />
       </TieuDeNoi>
       <TabCongNo dang="khach" />
+
+      <form action="/tai-chinh/cong-no-khach/phan-bo" className="mb-3 flex flex-wrap gap-2.5">
+        <input name="q" defaultValue={sp.q ?? ""} placeholder="Tìm khách khác: tên, mã, số điện thoại" className="h-11 w-full max-w-xs rounded-nho border border-vien-dam bg-giay-sang px-3 text-[14px] outline-none focus:border-nhan" />
+        {cn && <input type="hidden" name="cn" value={cn} />}
+        <button className="h-11 rounded-nho border border-vien-dam px-4 text-[14px] text-muc-2 hover:bg-giay-tram">Tìm</button>
+      </form>
 
       <form action="/tai-chinh/cong-no-khach/chi-tiet" className="mb-5 flex flex-wrap items-end gap-2.5">
         <input type="hidden" name="khach" value={sp.khach} />

@@ -1,5 +1,6 @@
 import { coQuyen } from "@/lib/quyen";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { yeuCauQuyen } from "@/lib/auth";
 import { sb } from "@/lib/db";
 import { ngayVN, soVN, tienVN } from "@/lib/dinh-dang";
@@ -27,6 +28,8 @@ export default async function TrangCongNoPhanBo({ searchParams }: { searchParams
     docCongNoPhanBo(db, { cn, q, loc }),
     nd.chiNhanhId ? Promise.resolve({ data: [] as { id: string; ten: string }[] }) : db.from("chi_nhanh").select("id, ten").order("thu_tu").order("ma"),
   ]);
+  // Chị Dung 16/12: tìm ra đúng 1 khách thì mở thẳng Báo cáo 1 (mẫu kế toán), không phải bấm chọn khách.
+  if (q && !sp.kh && kq.dong.length === 1) redirect(`/tai-chinh/cong-no-khach/chi-tiet?khach=${kq.dong[0].khach_id}&q=${encodeURIComponent(q)}${sp.cn ? `&cn=${encodeURIComponent(sp.cn)}` : ""}`);
   const t = kq.tong;
   const tham = (them: Record<string, string | undefined>) => {
     const u = new URLSearchParams();

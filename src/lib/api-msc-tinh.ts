@@ -120,7 +120,7 @@ export const LOAI_THU_CHI_KHACH = [
   { loai: "khach_quet_the", huong: "thu", nhan: "Khách quẹt thẻ (hoá đơn trong ngày)" },
   { loai: "khach_vi_dien_tu", huong: "thu", nhan: "Khách trả bằng ví điện tử (hoá đơn trong ngày)" },
   { loai: "tien_coc", huong: "thu", nhan: "Tiền cọc (hoá đơn chỉ gồm gói cọc), mọi hình thức" },
-  { loai: "tra_no_cu", huong: "thu", nhan: "Khách trả nợ cũ (hoá đơn lập trước ngày thu), mọi hình thức" },
+  { loai: "tra_no_cu", huong: "thu", nhan: "Khách trả nợ cũ (hoá đơn lập từ tháng trước), mọi hình thức; nợ đơn cùng tháng tính vào tiền khách trả theo hình thức" },
   { loai: "dao_khoan_thu", huong: "chi", nhan: "Đảo một khoản thu đã ghi (sửa hoá đơn, ghi sai ngày/tài khoản, huỷ lần trả nợ); dao_cua_id trỏ dòng thu gốc, dòng thu đúng được ghi lại riêng" },
   { loai: "hoan_khach", huong: "chi", nhan: "Hoàn tiền cho khách, gồm hoàn do huỷ hoá đơn đã thu (AMIA không tách hai trường hợp này)" },
 ] as const;
@@ -151,7 +151,7 @@ export function anhXaThuChiKhach(dong: DongThanhToanDb[], o: { chiNhanhMa: Recor
     let loai: LoaiThuChiKhach;
     if (d.loai === "hoan") loai = d.dao_cua_id ? "dao_khoan_thu" : "hoan_khach";
     else if (o.hoaDonChiCoc.has(d.hoa_don_id)) loai = "tien_coc";
-    else if (h && h.ngay_hd < d.ngay) loai = "tra_no_cu";
+    else if (h && h.ngay_hd.slice(0, 7) < d.ngay.slice(0, 7)) loai = "tra_no_cu";  // Kế toán trưởng 16/12/2026: chỉ nợ của THÁNG TRƯỚC; nợ đơn cùng tháng tính như tiền khách trả
     else loai = LOAI_THEO_HINH_THUC[d.phuong_thuc];
     ra.push({
       id: d.id, ngay: d.ngay, huong: d.loai === "thu" ? "thu" : "chi", loai, hinh_thuc: d.phuong_thuc, quy_loai: quy,

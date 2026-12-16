@@ -74,7 +74,7 @@ describe("thu chi khách", () => {
       tt({ id: "b", so_phieu: 2 }),
       tt({ id: "c", phuong_thuc: "quet_the", so_phieu: 3 }),
       tt({ id: "d", hoa_don_id: "hcoc", so_phieu: 4 }),
-      tt({ id: "e", hoa_don: hd("2026-12-01"), so_phieu: 5 }),
+      tt({ id: "e", hoa_don: hd("2026-11-28"), so_phieu: 5 }),
       tt({ id: "f", loai: "hoan", dao_cua_id: "b", so_phieu: 6 }),
       tt({ id: "g", so_phieu: 7, tai_khoan_id: "tk2" }),
       tt({ id: "h", loai: "hoan", phuong_thuc: "tien_mat", so_tien: 200, so_phieu: 8 }),
@@ -96,6 +96,8 @@ describe("thu chi khách", () => {
     expect(r[0]).toEqual({ id: "a", ngay: "2026-12-13", huong: "thu", loai: "khach_tra_tien_mat", hinh_thuc: "tien_mat", quy_loai: "tien_mat", tai_khoan_id: null, chi_nhanh_ma: "VINH", so_tien: 500, ma_hoa_don: "HD000001", ten_khach: "Khách A", so_phieu: 1, dao_cua_id: null });
     expect(anhXaThuChiKhach([tt({ id: "z", hoa_don: { ...hd("2026-12-13"), khach_hang: null } })], { chiNhanhMa: {}, hoaDonChiCoc: new Set() })[0].ten_khach).toBeNull();
     expect(r[5].dao_cua_id).toBe("b");
+    // Nợ của đơn CÙNG THÁNG (lập 01/12, trả 13/12) = tiền khách trả theo hình thức, không phải trả nợ cũ (Kế toán trưởng 16/12/2026)
+    expect(anhXaThuChiKhach([tt({ id: "y", hoa_don: hd("2026-12-01") })], { chiNhanhMa: {}, hoaDonChiCoc: new Set() })[0].loai).toBe("khach_chuyen_khoan");
     // Chỉ đúng các trường này (không SĐT, ghi chú, nhân viên)
     for (const x of r) expect(Object.keys(x).sort()).toEqual(["chi_nhanh_ma", "dao_cua_id", "hinh_thuc", "huong", "id", "loai", "ma_hoa_don", "ngay", "quy_loai", "so_phieu", "so_tien", "tai_khoan_id", "ten_khach"]);
     expect(tongThuChiKhach(r)).toEqual([

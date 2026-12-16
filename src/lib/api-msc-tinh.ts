@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 
 /**
- * Phần tính thuần (có test) của cổng API chỉ đọc cho MSC Group: /api/msc/tong-hop.
+ * Phần tính thuần (có test) của cổng API chỉ đọc cho MSC Group: /api/msc/tong-hop và /api/msc/thu-chi-khach.
  * Không đụng CSDL. Ghép số đã tính sẵn từ các hàm báo cáo của AMIA thành JSON CHỈ có số tổng hợp: không tên/SĐT/mã khách, không tên nhân viên.
  */
 
@@ -94,3 +94,86 @@ export function ghepTongHop(o: {
   };
 }
 export type TongHopMsc = ReturnType<typeof ghepTongHop>;
+
+// ───────────── /api/msc/thu-chi-khach: từng khoản tiền liên quan khách trong một ngày (cho sổ quỹ noibo) ─────────────
+
+export const PHAM_VI_THU_CHI_KHACH = "msc.thu_chi_khach";
+
+/** Đọc ?ngay=YYYY-MM-DD. Thiếu ⇒ hôm nay (giờ VN). Không cho ngày sau hôm nay. */
+export function docNgay(q: string | null, hom: string): { ok: true; ngay: string } | { ok: false; loi: string } {
+  if (!q) return { ok: true, ngay: hom };
+  if (!hopLe(q)) return { ok: false, loi: "ngay phải có dạng YYYY-MM-DD." };
+  if (q > hom) return { ok: false, loi: "ngay không được sau hôm nay." };
+  return { ok: true, ngay: q };
+}
+
+/** ?theo=ngay_thu (mặc định: ngày ghi sổ của khoản tiền) | ngay_nhap (ngày bấm ghi trên AMIA, giờ VN — bắt dòng ghi lùi ngày). */
+export function docTheo(q: string | null): "ngay_thu" | "ngay_nhap" | null {
+  if (!q || q === "ngay_thu") return "ngay_thu";
+  return q === "ngay_nhap" ? "ngay_nhap" : null;
+}
+
+/** Danh mục loai trả ra. Thứ tự xét cho dòng thu: cọc → trả nợ cũ → theo hình thức. */
+export const LOAI_THU_CHI_KHACH = [
+  { loai: "khach_tra_tien_mat", huong: "thu", nhan: "Khách trả tiền mặt (hoá đơn trong ngày)" },
+  { loai: "khach_chuyen_khoan", huong: "thu", nhan: "Khách chuyển khoản (hoá đơn trong ngày)" },
+  { loai: "khach_quet_the", huong: "thu", nhan: "Khách quẹt thẻ (hoá đơn trong ngày)" },
+  { loai: "khach_vi_dien_tu", huong: "thu", nhan: "Khách trả bằng ví điện tử (hoá đơn trong ngày)" },
+  { loai: "tien_coc", huong: "thu", nhan: "Tiền cọc (hoá đơn chỉ gồm gói cọc), mọi hình thức" },
+  { loai: "tra_no_cu", huong: "thu", nhan: "Khách trả nợ cũ (hoá đơn lập trước ngày thu), mọi hình thức" },
+  { loai: "dao_khoan_thu", huong: "chi", nhan: "Đảo một khoản thu đã ghi (sửa hoá đơn, ghi sai ngày/tài khoản, huỷ lần trả nợ); dao_cua_id trỏ dòng thu gốc, dòng thu đúng được ghi lại riêng" },
+  { loai: "hoan_khach", huong: "chi", nhan: "Hoàn tiền cho khách, gồm hoàn do huỷ hoá đơn đã thu (AMIA không tách hai trường hợp này)" },
+] as const;
+export type LoaiThuChiKhach = (typeof LOAI_THU_CHI_KHACH)[number]["loai"];
+
+/** Dòng thanh_toan đọc từ DB (chỉ cột cần, KHÔNG ghi_chu/nguoi_id/ngan_hang). */
+export type DongThanhToanDb = {
+  id: string; ngay: string; loai: string; phuong_thuc: string; so_tien: number | string;
+  tai_khoan_id: string | null; dao_cua_id: string | null; so_phieu: number | string | null; hoa_don_id: string;
+  hoa_don: { ma: string | null; sh_ma: string | null; ngay_hd: string; chi_nhanh_id: string | null } | null;
+};
+const HINH_THUC_QUY: Record<string, "tien_mat" | "ngan_hang"> = { tien_mat: "tien_mat", chuyen_khoan: "ngan_hang", quet_the: "ngan_hang", vi_dien_tu: "ngan_hang" };
+const LOAI_THEO_HINH_THUC: Record<string, LoaiThuChiKhach> = { tien_mat: "khach_tra_tien_mat", chuyen_khoan: "khach_chuyen_khoan", quet_the: "khach_quet_the", vi_dien_tu: "khach_vi_dien_tu" };
+
+/**
+ * Ánh xạ dòng thanh_toan → dòng API. Bỏ thẻ tiền (the_tien: trừ số dư thẻ, không phải tiền vào quỹ) và ship_cod (sổ quỹ AMIA cũng bỏ, 0306),
+ * cùng mọi hình thức lạ. so_tien luôn dương; huong cho biết cộng (thu) hay trừ (chi): ròng = Σthu − Σchi.
+ */
+export function anhXaThuChiKhach(dong: DongThanhToanDb[], o: { chiNhanhMa: Record<string, string>; hoaDonChiCoc: Set<string> }) {
+  const ra: {
+    id: string; ngay: string; huong: "thu" | "chi"; loai: LoaiThuChiKhach; hinh_thuc: string; quy_loai: "tien_mat" | "ngan_hang";
+    tai_khoan_id: string | null; chi_nhanh_ma: string | null; so_tien: number; ma_hoa_don: string | null; so_phieu: number | null; dao_cua_id: string | null;
+  }[] = [];
+  for (const d of dong) {
+    const quy = HINH_THUC_QUY[d.phuong_thuc];
+    if (!quy || (d.loai !== "thu" && d.loai !== "hoan")) continue;
+    const h = d.hoa_don;
+    let loai: LoaiThuChiKhach;
+    if (d.loai === "hoan") loai = d.dao_cua_id ? "dao_khoan_thu" : "hoan_khach";
+    else if (o.hoaDonChiCoc.has(d.hoa_don_id)) loai = "tien_coc";
+    else if (h && h.ngay_hd < d.ngay) loai = "tra_no_cu";
+    else loai = LOAI_THEO_HINH_THUC[d.phuong_thuc];
+    ra.push({
+      id: d.id, ngay: d.ngay, huong: d.loai === "thu" ? "thu" : "chi", loai, hinh_thuc: d.phuong_thuc, quy_loai: quy,
+      tai_khoan_id: quy === "ngan_hang" ? d.tai_khoan_id ?? null : null,
+      chi_nhanh_ma: h?.chi_nhanh_id ? o.chiNhanhMa[h.chi_nhanh_id] ?? null : null,
+      so_tien: so(d.so_tien), ma_hoa_don: h ? h.sh_ma || h.ma || null : null,
+      so_phieu: d.so_phieu == null ? null : so(d.so_phieu), dao_cua_id: d.dao_cua_id ?? null,
+    });
+  }
+  return ra.sort((a, b) => (a.so_phieu ?? 0) - (b.so_phieu ?? 0) || a.id.localeCompare(b.id));
+}
+export type DongThuChiKhach = ReturnType<typeof anhXaThuChiKhach>[number];
+
+/** Tổng để đối soát: ròng theo chi nhánh × quỹ (Σthu − Σchi). */
+export function tongThuChiKhach(dong: DongThuChiKhach[]) {
+  const m = new Map<string, { chi_nhanh_ma: string | null; quy_loai: string; thu: number; chi: number; rong: number }>();
+  for (const d of dong) {
+    const k = `${d.chi_nhanh_ma}|${d.quy_loai}`;
+    const t = m.get(k) ?? { chi_nhanh_ma: d.chi_nhanh_ma, quy_loai: d.quy_loai, thu: 0, chi: 0, rong: 0 };
+    if (d.huong === "thu") t.thu += d.so_tien; else t.chi += d.so_tien;
+    t.rong = t.thu - t.chi;
+    m.set(k, t);
+  }
+  return [...m.values()].sort((a, b) => `${a.chi_nhanh_ma}${a.quy_loai}`.localeCompare(`${b.chi_nhanh_ma}${b.quy_loai}`));
+}

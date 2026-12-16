@@ -15456,6 +15456,10 @@ export type Database = {
         Args: { p_chi_nhanh: string; p_den: string; p_tu: string }
         Returns: { huong: string; ngay: string; nhom: string | null; quy_id: string; tien: number }[]
       }
+      bao_cao_quy_theo_tai_khoan: {
+        Args: { p_chi_nhanh: string; p_den: string; p_tu: string }
+        Returns: { huong: string; nhom: string | null; quy_id: string; tai_khoan_id: string | null; tien: number }[]
+      }
       chi_thuc_te_theo_khoan: {
         Args: { p_cn?: string; p_den: string; p_tu: string }
         Returns: { chi_nhanh_id: string; loai_thu_chi_id: string | null; so_phieu: number; tien: number }[]

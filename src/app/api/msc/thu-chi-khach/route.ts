@@ -14,7 +14,8 @@ export const maxDuration = 60;
  *
  * Xác thực: Authorization: Bearer <khoá MSC> — bảng khoa_api_ngoai (0389), khoá phải bật và có phạm vi "msc.thu_chi_khach". KHÔNG dùng CRON_SECRET.
  * Mỗi lần gọi hợp lệ ghi nhat_ky_truy_cap (hanh_dong api_msc_doc) và cập nhật dung_lan_cuoi. Không nhớ đệm.
- * KHÔNG trả tên/SĐT/mã khách, ghi chú, tên nhân viên, tên/số tài khoản ngân hàng. Chỉ mã hoá đơn, số phiếu thu, id tài khoản (uuid).
+ * Có trả TÊN KHÁCH (ten_khach, chuỗi hoặc null = khách lẻ): kế toán chốt 16/12/2026, lý do sổ quỹ MSC chỉ người có quyền quỹ xem được.
+ * KHÔNG trả SĐT, mã khách, ghi chú, bệnh án, tên nhân viên, tên/số tài khoản ngân hàng. Ngoài tên khách chỉ có mã hoá đơn, số phiếu thu, id tài khoản (uuid).
  *
  * NGUỒN: bảng thanh_toan (sổ thu tiền khách, CHỈ THÊM DÒNG — trigger chặn sửa/xoá). id = thanh_toan.id: ỔN ĐỊNH, noibo dùng để chống nạp trùng.
  *  • Sửa hoá đơn đã chốt / ghi sai ngày / ghi sai tài khoản / huỷ lần trả nợ: AMIA ghi một dòng ĐẢO (loai hoan, dao_cua_id = id dòng thu gốc,
@@ -41,7 +42,7 @@ async function docThuChi(ngay: string, theo: "ngay_thu" | "ngay_nhap") {
   const dong: DongThanhToanDb[] = [];
   for (let tu = 0; ; tu += TRANG) {
     let q = db.from("thanh_toan")
-      .select("id, ngay, loai, phuong_thuc, so_tien, tai_khoan_id, dao_cua_id, so_phieu, hoa_don_id, hoa_don(ma, sh_ma, ngay_hd, chi_nhanh_id)")
+      .select("id, ngay, loai, phuong_thuc, so_tien, tai_khoan_id, dao_cua_id, so_phieu, hoa_don_id, hoa_don(ma, sh_ma, ngay_hd, chi_nhanh_id, khach_hang!hoa_don_khach_id_fkey(ho_ten))")
       .in("phuong_thuc", HINH_THUC);
     q = theo === "ngay_thu" ? q.eq("ngay", ngay) : q.gte("tao_luc", `${ngay}T00:00:00+07:00`).lt("tao_luc", `${congNgay(ngay, 1)}T00:00:00+07:00`);
     const { data, error } = await q.order("id").range(tu, tu + TRANG - 1);

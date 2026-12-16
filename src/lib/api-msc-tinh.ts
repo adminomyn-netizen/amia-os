@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 
 /**
  * Phần tính thuần (có test) của cổng API chỉ đọc cho MSC Group: /api/msc/tong-hop và /api/msc/thu-chi-khach.
- * Không đụng CSDL. Ghép số đã tính sẵn từ các hàm báo cáo của AMIA thành JSON CHỈ có số tổng hợp: không tên/SĐT/mã khách, không tên nhân viên.
+ * Không đụng CSDL. tong-hop: CHỈ số tổng hợp, không tên/SĐT/mã khách, không tên nhân viên. thu-chi-khach: từng khoản tiền, có tên khách (sổ quỹ MSC chỉ người có quyền quỹ xem), không SĐT/mã khách/ghi chú/nhân viên.
  */
 
 export const PHAM_VI_TONG_HOP = "msc.tong_hop";
@@ -126,11 +126,11 @@ export const LOAI_THU_CHI_KHACH = [
 ] as const;
 export type LoaiThuChiKhach = (typeof LOAI_THU_CHI_KHACH)[number]["loai"];
 
-/** Dòng thanh_toan đọc từ DB (chỉ cột cần, KHÔNG ghi_chu/nguoi_id/ngan_hang). */
+/** Dòng thanh_toan đọc từ DB (chỉ cột cần, KHÔNG ghi_chu/nguoi_id/ngan_hang). Tên khách lấy qua hoa_don → khach_hang (chỉ ho_ten). */
 export type DongThanhToanDb = {
   id: string; ngay: string; loai: string; phuong_thuc: string; so_tien: number | string;
   tai_khoan_id: string | null; dao_cua_id: string | null; so_phieu: number | string | null; hoa_don_id: string;
-  hoa_don: { ma: string | null; sh_ma: string | null; ngay_hd: string; chi_nhanh_id: string | null } | null;
+  hoa_don: { ma: string | null; sh_ma: string | null; ngay_hd: string; chi_nhanh_id: string | null; khach_hang?: { ho_ten: string | null } | null } | null;
 };
 const HINH_THUC_QUY: Record<string, "tien_mat" | "ngan_hang"> = { tien_mat: "tien_mat", chuyen_khoan: "ngan_hang", quet_the: "ngan_hang", vi_dien_tu: "ngan_hang" };
 const LOAI_THEO_HINH_THUC: Record<string, LoaiThuChiKhach> = { tien_mat: "khach_tra_tien_mat", chuyen_khoan: "khach_chuyen_khoan", quet_the: "khach_quet_the", vi_dien_tu: "khach_vi_dien_tu" };
@@ -142,7 +142,7 @@ const LOAI_THEO_HINH_THUC: Record<string, LoaiThuChiKhach> = { tien_mat: "khach_
 export function anhXaThuChiKhach(dong: DongThanhToanDb[], o: { chiNhanhMa: Record<string, string>; hoaDonChiCoc: Set<string> }) {
   const ra: {
     id: string; ngay: string; huong: "thu" | "chi"; loai: LoaiThuChiKhach; hinh_thuc: string; quy_loai: "tien_mat" | "ngan_hang";
-    tai_khoan_id: string | null; chi_nhanh_ma: string | null; so_tien: number; ma_hoa_don: string | null; so_phieu: number | null; dao_cua_id: string | null;
+    tai_khoan_id: string | null; chi_nhanh_ma: string | null; so_tien: number; ma_hoa_don: string | null; ten_khach: string | null; so_phieu: number | null; dao_cua_id: string | null;
   }[] = [];
   for (const d of dong) {
     const quy = HINH_THUC_QUY[d.phuong_thuc];
@@ -157,7 +157,7 @@ export function anhXaThuChiKhach(dong: DongThanhToanDb[], o: { chiNhanhMa: Recor
       id: d.id, ngay: d.ngay, huong: d.loai === "thu" ? "thu" : "chi", loai, hinh_thuc: d.phuong_thuc, quy_loai: quy,
       tai_khoan_id: quy === "ngan_hang" ? d.tai_khoan_id ?? null : null,
       chi_nhanh_ma: h?.chi_nhanh_id ? o.chiNhanhMa[h.chi_nhanh_id] ?? null : null,
-      so_tien: so(d.so_tien), ma_hoa_don: h ? h.sh_ma || h.ma || null : null,
+      so_tien: so(d.so_tien), ma_hoa_don: h ? h.sh_ma || h.ma || null : null, ten_khach: h?.khach_hang?.ho_ten?.trim() || null,
       so_phieu: d.so_phieu == null ? null : so(d.so_phieu), dao_cua_id: d.dao_cua_id ?? null,
     });
   }

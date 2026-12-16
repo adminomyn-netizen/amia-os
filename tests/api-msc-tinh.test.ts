@@ -63,7 +63,7 @@ describe("thu chi khách", () => {
     expect(docTheo("x")).toBeNull();
   });
 
-  const hd = (ngay_hd: string) => ({ ma: "HD000001", sh_ma: null, ngay_hd, chi_nhanh_id: "cn1" });
+  const hd = (ngay_hd: string) => ({ ma: "HD000001", sh_ma: null, ngay_hd, chi_nhanh_id: "cn1", khach_hang: { ho_ten: " Khách A " } });
   const tt = (o: Partial<DongThanhToanDb> & { id: string }): DongThanhToanDb => ({
     ngay: "2026-12-13", loai: "thu", phuong_thuc: "chuyen_khoan", so_tien: 1000, tai_khoan_id: "tk1", dao_cua_id: null, so_phieu: 1, hoa_don_id: "h1", hoa_don: hd("2026-12-13"), ...o,
   });
@@ -93,10 +93,11 @@ describe("thu chi khách", () => {
       ["h", "hoan_khach", "chi", "tien_mat"],
       ["k", "khach_vi_dien_tu", "thu", "ngan_hang"],
     ]);
-    expect(r[0]).toEqual({ id: "a", ngay: "2026-12-13", huong: "thu", loai: "khach_tra_tien_mat", hinh_thuc: "tien_mat", quy_loai: "tien_mat", tai_khoan_id: null, chi_nhanh_ma: "VINH", so_tien: 500, ma_hoa_don: "HD000001", so_phieu: 1, dao_cua_id: null });
+    expect(r[0]).toEqual({ id: "a", ngay: "2026-12-13", huong: "thu", loai: "khach_tra_tien_mat", hinh_thuc: "tien_mat", quy_loai: "tien_mat", tai_khoan_id: null, chi_nhanh_ma: "VINH", so_tien: 500, ma_hoa_don: "HD000001", ten_khach: "Khách A", so_phieu: 1, dao_cua_id: null });
+    expect(anhXaThuChiKhach([tt({ id: "z", hoa_don: { ...hd("2026-12-13"), khach_hang: null } })], { chiNhanhMa: {}, hoaDonChiCoc: new Set() })[0].ten_khach).toBeNull();
     expect(r[5].dao_cua_id).toBe("b");
-    // Không lọt trường nhạy cảm nào
-    for (const x of r) expect(Object.keys(x).sort()).toEqual(["chi_nhanh_ma", "dao_cua_id", "hinh_thuc", "huong", "id", "loai", "ma_hoa_don", "ngay", "quy_loai", "so_phieu", "so_tien", "tai_khoan_id"]);
+    // Chỉ đúng các trường này (không SĐT, ghi chú, nhân viên)
+    for (const x of r) expect(Object.keys(x).sort()).toEqual(["chi_nhanh_ma", "dao_cua_id", "hinh_thuc", "huong", "id", "loai", "ma_hoa_don", "ngay", "quy_loai", "so_phieu", "so_tien", "tai_khoan_id", "ten_khach"]);
     expect(tongThuChiKhach(r)).toEqual([
       { chi_nhanh_ma: "VINH", quy_loai: "ngan_hang", thu: 6000, chi: 1000, rong: 5000 },
       { chi_nhanh_ma: "VINH", quy_loai: "tien_mat", thu: 500, chi: 200, rong: 300 },

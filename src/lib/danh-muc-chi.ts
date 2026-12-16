@@ -5,6 +5,7 @@ export const HANG_MUC_CHI = [
   { ma: "cho_vay", ten: "II. Cho vay" },
   { ma: "thanh_toan_mua_hang", ten: "III. Thanh toán mua hàng" },
   { ma: "trich_loi_nhuan", ten: "IV. Trích lợi nhuận" },
+  { ma: "cong_doan", ten: "V. Chi công đoàn" },  // Kế toán trưởng 16/12/2026: hạng mục riêng, không thuộc chi phí, vẫn lên dòng tiền tháng
 ] as const;
 export const TEN_HANG_MUC: Record<string, string> = Object.fromEntries(HANG_MUC_CHI.map((h) => [h.ma, h.ten]));
 const THU_TU_HM: Record<string, number> = Object.fromEntries(HANG_MUC_CHI.map((h, i) => [h.ma, i]));

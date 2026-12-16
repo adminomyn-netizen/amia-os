@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { QUYEN_THEO_VAI_TRO, VAI_TRO, coQuyen, quyenHieuLuc, type Quyen, type VaiTro } from "../../src/lib/quyen";
+import { CHI_KE_TOAN, QUYEN_THEO_VAI_TRO, VAI_TRO, coQuyen, quyenHieuLuc, type Quyen, type VaiTro } from "../../src/lib/quyen";
 import { QUYEN_TU_SH, VAI_SH_CUA_AMIA } from "../../src/lib/quyen-salonhero";
 import { SH_MA_TRAN, SH_VAI } from "../../src/lib/quyen-salonhero-du-lieu";
 
@@ -19,6 +19,8 @@ describe("AMIA = SalonHero, từng ô", () => {
     it(`${amia} ⇔ ${sh}: mọi quyền có ánh xạ bằng đúng SalonHero (bật khi có BẤT KỲ khoá bật)`, () => {
       for (const [q, khoa] of Object.entries(QUYEN_TU_SH) as [Quyen, string[]][]) {
         const sh_co = khoa.some((k) => SH_MA_TRAN[sh][k] === true);
+        // Ngoại lệ Kế toán trưởng 16/12/2026: sửa / huỷ hoá đơn đã chốt chỉ vai Kế toán (cùng Chủ, Kỹ thuật), dù SalonHero bật cho vai khác.
+        if (CHI_KE_TOAN.includes(q) && !["ke_toan", "chu", "ky_thuat"].includes(amia)) { expect(coQuyen(nguoi(amia), q), `${amia} ${q}`).toBe(false); continue; }
         expect(coQuyen(nguoi(amia), q), `${amia} ${q} (${khoa.join("|")})`).toBe(sh_co);
       }
     });

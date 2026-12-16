@@ -140,8 +140,8 @@ export default async function ChiTietHoaDon({ params, searchParams }: { params: 
   const nutNo = (r: NonNullable<typeof lsNo>[number]) => (
     <span className="flex flex-wrap justify-end gap-2">
       {r.loai === "tra_no" && !r.da_huy && coQuyen(nd, "no.thu") && <Link href={`/in/phieu-thu/${r.ref}`} target="_blank" className="text-[12px] font-medium text-nhan-dam hover:underline">In phiếu thu</Link>}
-      {r.la_cuoi && h.la_lich_su && coQuyen(nd, "no.thu") && <span className="text-[12px] text-muc-3" title={KHOA_SH}>Huỷ: khoá tới 15/11</span>}
-      {r.la_cuoi && !h.la_lich_su && coQuyen(nd, "no.thu") && (
+      {r.la_cuoi && h.la_lich_su && coQuyen(nd, "ban.huy") && <span className="text-[12px] text-muc-3" title={KHOA_SH}>Huỷ: khoá tới 15/11</span>}
+      {r.la_cuoi && !h.la_lich_su && coQuyen(nd, "ban.huy") && (
         <NutHop kieu="chu" nguy nhan="Huỷ" tieuDe={r.loai === "xoa_no" ? "Huỷ lần xoá nợ" : "Huỷ lần trả nợ"} an={{ hoa_don_id: id, ref: r.ref }} nhanLuu="Huỷ dòng này"
           moTa={r.loai === "xoa_no" ? `Nợ ${tienVN(r.so_tien)} được tính lại cho khách.` : `Ghi dòng hoàn ${tienVN(r.so_tien)} cùng ngày ${ngayVN(r.ngay)}, cùng hình thức để sổ quỹ và báo cáo về như chưa thu. Dòng gốc vẫn còn trong sổ.`}
           truong={[{ ten: "ly_do", nhan: "Lý do (không bắt buộc)", loai: "chu", rong: true }]} action={huyLanTraNo} />

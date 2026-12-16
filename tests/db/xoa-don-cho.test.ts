@@ -68,13 +68,13 @@ describe("Xoá đơn nháp ở Chờ thanh toán", () => {
     const a = await import("../../src/app/(app)/ban-hang/actions");
     expect(await a.xoaDonCho(NHAP_A)).toEqual({ ok: true });
   });
-  it("Quản lý (ban.sua, không ban.huy) xoá được đơn nháp của người khác (chị Lâm 10/11/2026)", async () => {
-    nguoiDung = ta(VINH, ["ban.tao", "ban.sua"], "nv-b");
+  it("Quản lý (không còn ban.sua / ban.huy từ 16/12) vẫn xoá được đơn nháp của người khác (chị Lâm 10/11/2026)", async () => {
+    nguoiDung = { ...ta(VINH, ["ban.tao"], "nv-b"), vaiTro: "quan_ly" };
     const a = await import("../../src/app/(app)/ban-hang/actions");
     expect(await a.xoaDonCho(NHAP_A)).toEqual({ ok: true });
     const { QUYEN_THEO_VAI_TRO } = await import("../../src/lib/quyen");
     const duoc = (v: keyof typeof QUYEN_THEO_VAI_TRO) => QUYEN_THEO_VAI_TRO[v].includes("ban.huy") || QUYEN_THEO_VAI_TRO[v].includes("ban.sua");
-    expect([duoc("quan_ly"), duoc("ke_toan"), duoc("chu"), duoc("thu_ngan"), duoc("tu_van"), duoc("ktv")]).toEqual([true, true, true, false, false, false]);
+    expect([duoc("quan_ly"), duoc("ke_toan"), duoc("chu"), duoc("thu_ngan"), duoc("tu_van"), duoc("ktv")]).toEqual([false, true, true, false, false, false]);
   });
   it("khoá chi nhánh: đơn chi nhánh khác coi như không có", async () => {
     nguoiDung = ta(VINH, ["ban.tao", "ban.huy"]);

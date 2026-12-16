@@ -109,6 +109,10 @@ const themTong = (vt: VaiTro, ds: Quyen[], an: boolean): Quyen[] => {
   if (r.includes("baocao.tong")) { if (r.includes("baocao.xem")) r.push("baocao.xem_tong"); if (r.includes("baocao.tien")) r.push("baocao.tien_tong"); }
   return r;
 };
+// Kế toán trưởng 16/12/2026: "thu ngân hoặc những bộ phận khác cấm không được tự sửa hoặc hủy, mà phải thông qua kế toán".
+// Sửa (mở lại về nháp) / huỷ hoá đơn đã chốt: chỉ vai Kế toán (cùng Chủ, Kỹ thuật). Quản lý, Nhà đầu tư… bỏ, kể cả khi danh sách quyền riêng có ghi.
+export const CHI_KE_TOAN: readonly Quyen[] = ["ban.sua", "ban.huy"];
+for (const v of VAI_TRO) if (v !== "ke_toan" && v !== "chu" && v !== "ky_thuat") QUYEN_THEO_VAI_TRO[v] = QUYEN_THEO_VAI_TRO[v].filter((q) => !CHI_KE_TOAN.includes(q));
 for (const v of VAI_TRO) QUYEN_THEO_VAI_TRO[v] = themTong(v, QUYEN_THEO_VAI_TRO[v].filter((q) => VAI_XEM_TONG.includes(v) || q !== "baocao.tong"), false);
 
 export const QUYEN_MAC_DINH = (vt: VaiTro): Quyen[] => QUYEN_THEO_VAI_TRO[vt];
@@ -120,7 +124,7 @@ export const QUYEN_MAC_DINH = (vt: VaiTro): Quyen[] => QUYEN_THEO_VAI_TRO[vt];
 export function quyenHieuLuc(vt: VaiTro, rieng: readonly string[] | null | undefined): Quyen[] {
   if (vt === "ky_thuat" || vt === "chu") return QUYEN_THEO_VAI_TRO[vt];
   const goc = rieng ? TAT_CA.filter((q) => rieng.includes(q)) : QUYEN_THEO_VAI_TRO[vt];
-  return themTong(vt, goc.filter((q) => q !== "hethong.phanquyen"), !!rieng?.includes(AN_TONG));
+  return themTong(vt, goc.filter((q) => q !== "hethong.phanquyen" && (vt === "ke_toan" || !CHI_KE_TOAN.includes(q))), !!rieng?.includes(AN_TONG));
 }
 
 export type CoQuyen = { vaiTro: VaiTro; quyen: readonly Quyen[] };

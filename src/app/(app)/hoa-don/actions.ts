@@ -259,7 +259,7 @@ export async function dieuChinhNo(fd: FormData): Promise<KQ> {
 /** "Huỷ trả nợ" (SalonHero revertPaymentDebt): chỉ dòng cuối của lịch sử nợ, cả lần trả nợ lẫn lần xoá nợ. Quyền như thu nợ (thu ngân, quản lý, kế toán, chủ).
  *  Lần trả nợ được huỷ bằng dòng hoàn cùng ngày, cùng hình thức (sổ cái chỉ thêm, dòng gốc vẫn còn). */
 export async function huyLanTraNo(fd: FormData): Promise<KQ> {
-  const nd = await kiemQuyen("no.thu");
+  const nd = await kiemQuyen("ban.huy");  // Kế toán trưởng 16/12/2026: thu ngân không tự huỷ, phải qua kế toán (trước đây quyền như thu nợ)
   if (!nd) return { loi: KHONG_DU_QUYEN };
   const id = chuoi(fd, "hoa_don_id");
   const db = sb();

@@ -514,7 +514,8 @@ export async function xoaDonNhap(id: string): Promise<{ ok: true } | { ok?: fals
 
 /** Xoá đơn nháp của NGƯỜI KHÁC: quyền huỷ hoá đơn (ban.huy: Chủ, Kế toán) hoặc sửa hoá đơn đã chốt (ban.sua: thêm Quản lý).
  *  Chị Lâm 10/11/2026: "quản lý được xóa đơn nháp của người khác nhé". Không cấp ban.huy cho Quản lý vì ban.huy còn là huỷ hoá đơn ĐÃ CHỐT. */
-const xoaNhapNguoiKhac = (nd: Parameters<typeof coQuyen>[0]) => coQuyen(nd, "ban.huy") || coQuyen(nd, "ban.sua");
+// 16/12/2026: Quản lý không còn ban.sua (chỉ Kế toán) nhưng vẫn giữ quyền xoá đơn nháp người khác (chị Lâm 10/11) — đơn nháp chưa thu tiền.
+const xoaNhapNguoiKhac = (nd: Parameters<typeof coQuyen>[0]) => coQuyen(nd, "ban.huy") || coQuyen(nd, "ban.sua") || nd?.vaiTro === "quan_ly";
 
 /** Nút "Xoá" ở khung Chờ thanh toán / Đơn nháp (chị Lâm 10/11/2026: "xoá đơn chứ em").
  *  SalonHero: đơn chờ là DRAFT, bỏ bằng "Huỷ đơn" (quyền pos.void: Chủ, Kế toán, Nhà đầu tư) có hỏi lại + ô lý do. AMIA: người lập xoá được đơn nháp của mình,
@@ -544,7 +545,7 @@ export async function xoaDonCho(id: string, lyDo?: string): Promise<{ ok: true }
 export async function boSuaHoaDon(id: string): Promise<{ ok: true; ma: string } | { ok?: false; loi: string }> {
   const nd = await kiemQuyen("ban.tao");
   if (!nd) return { loi: KHONG_DU_QUYEN };
-  if (!coQuyen(nd, "ban.sua") && !coQuyen(nd, "ban.huy")) return { loi: "Chỉ người có quyền sửa hoặc huỷ hoá đơn (Quản lý, Kế toán, Chủ) mới bỏ sửa được." };
+  if (!coQuyen(nd, "ban.sua") && !coQuyen(nd, "ban.huy")) return { loi: "Chỉ người có quyền sửa hoặc huỷ hoá đơn (Kế toán, Chủ) mới bỏ sửa được." };
   if (!UUID_RE.test(id)) return { loi: "Hoá đơn không hợp lệ." };
   const db = sb();
   const { data: h } = await db.from("hoa_don").select("chi_nhanh_id, ma").eq("id", id).maybeSingle();

@@ -113,10 +113,8 @@ export const MODULE: Module[] = [
         { ten: "Báo cáo dòng tiền tháng", moTa: "Chi thực tế trong tháng theo Hạng mục › Khoản và chi nhánh, có tổng từng hạng mục, xuất Excel.", duongDan: "/tai-chinh/dong-tien", trangThai: "san_sang", quyen: ["quy.xem"] },
         // Tạm ẩn theo chị Dung 16/12 (quỹ chỉ giữ Sổ theo dõi quỹ chi tiết + báo cáo gửi Sếp): { ten: "Sổ quỹ theo tài khoản", moTa: "Mỗi tài khoản ngân hàng một dòng: đầu kỳ, thu, chi, cuối kỳ; nhập số dư đầu từng tài khoản, đối chiếu với sổ quỹ.", duongDan: "/tai-chinh/so-quy-tai-khoan", trangThai: "san_sang", quyen: ["quy.xem"] },
       ] },
-      { thuMuc: "Công nợ phải thu", nhan: "Nhập liệu", the: [
-        { ten: "Công nợ khách hàng", moTa: "Khách còn nợ theo 6 nhóm tuổi nợ, trạng thái nhắc và tranh chấp.", duongDan: "/tai-chinh/cong-no-khach", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
-      ] },
       { thuMuc: "Công nợ phải thu", nhan: "Báo cáo", the: [
+        { ten: "Công nợ khách hàng", moTa: "Khách còn nợ theo 6 nhóm tuổi nợ, đánh giá đã dùng so với đã trả, ghi chú kế toán.", duongDan: "/tai-chinh/cong-no-khach", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
         { ten: "Công nợ & phân bổ doanh thu", moTa: "Từng khách: tổng đơn, đã thu, còn nợ, buổi đã làm, doanh thu đã và chưa phân bổ.", duongDan: "/tai-chinh/cong-no-khach/phan-bo", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
         { ten: "Công nợ theo gói & tiền cọc", moTa: "Mẫu kế toán: từng gói đã thu, còn phải thu, buổi đã làm và còn; sổ tiền đặt cọc.", duongDan: "/tai-chinh/cong-no-khach/tong-hop", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
       ] },

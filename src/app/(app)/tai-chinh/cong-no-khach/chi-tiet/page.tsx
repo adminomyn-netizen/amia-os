@@ -6,6 +6,7 @@ import { ngayVN, soVN, tienVN } from "@/lib/dinh-dang";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { Bang } from "@/components/ui/Table";
 import { NutXuatExcel } from "@/components/ui/NutXuatExcel";
+import { TabCongNo } from "../TabCongNo";
 import { chuCanhBao, docChiTietCongNo, docNgay, laUuid, tongCoc, type ChiTietCongNo, type TheCongNo } from "@/lib/cong-no-the";
 
 /** Báo cáo 1 của Kế toán (chị Dung 15/12/2026): chi tiết công nợ một khách theo từng gói, kèm sổ tiền đặt cọc. */
@@ -13,8 +14,8 @@ export default async function TrangChiTietCongNo({ searchParams }: { searchParam
   const nd = await yeuCauQuyen("baocao.tien");
   if (!coQuyen(nd, "baocao.tong")) return <p className="text-[14px] text-muc-3">Bạn không có quyền xem doanh số tổng.</p>;
   const sp = await searchParams;
-  const quayLai = { href: "/tai-chinh/cong-no-khach/tong-hop", nhan: "Tổng hợp công nợ" };
-  if (!laUuid(sp.khach)) return <div><TieuDeNoi quayLai={quayLai} tieuDe="Chi tiết công nợ theo khách" phu="Chọn khách ở bảng tổng hợp để xem chi tiết." /></div>;
+  const quayLai = { href: "/tai-chinh/cong-no-khach/phan-bo", nhan: "Công nợ từng khách hàng" };
+  if (!laUuid(sp.khach)) return <div><TieuDeNoi quayLai={quayLai} tieuDe="Chi tiết công nợ theo khách" phu="Chọn khách ở tab Công nợ từng khách hàng để xem chi tiết." /><TabCongNo dang="khach" /></div>;
   const db = sb();
   const tu = docNgay(sp.tu), den = docNgay(sp.den);
   const cn = nd.chiNhanhId ?? (laUuid(sp.cn) ? sp.cn : null);
@@ -28,6 +29,7 @@ export default async function TrangChiTietCongNo({ searchParams }: { searchParam
       <TieuDeNoi quayLai={quayLai} tieuDe={`Công nợ: ${kq.khach?.ho_ten ?? "khách"}`} phu={`${kq.khach?.ma ?? ""} · số dư tính đến ${ngayVN(kq.den)}${tu ? `, phát sinh từ ${ngayVN(tu)}` : ""}`}>
         <NutXuatExcel loai="cong-no-chi-tiet" ten="chi tiết công nợ" tham={{ khach: sp.khach, tu, den, cn: cn ?? undefined }} />
       </TieuDeNoi>
+      <TabCongNo dang="khach" />
 
       <form action="/tai-chinh/cong-no-khach/chi-tiet" className="mb-5 flex flex-wrap items-end gap-2.5">
         <input type="hidden" name="khach" value={sp.khach} />

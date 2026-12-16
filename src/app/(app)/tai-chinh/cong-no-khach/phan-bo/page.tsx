@@ -77,7 +77,7 @@ export default async function TrangCongNoPhanBo({ searchParams }: { searchParams
       <div className="mt-6" />
       <Bang<DongPhanBo> noi duLieu={kq.dong} khoa={(r) => r.khach_id} trong="Không có khách nào khớp bộ lọc."
         cot={[
-          { nhan: "Khách", chinh: true, hienThi: (r) => <div><Link href={tham({ kh: r.khach_id })} scroll={false} className="text-nhan-dam hover:underline">{r.ho_ten}</Link><div className="text-[12.5px] text-muc-3">{r.ma} · {soVN(r.so_hd)} hoá đơn</div></div> },
+          { nhan: "Khách", chinh: true, hienThi: (r) => <div><Link href={`/tai-chinh/cong-no-khach/chi-tiet?khach=${r.khach_id}${cn ? `&cn=${cn}` : ""}`} className="text-nhan-dam hover:underline">{r.ho_ten}</Link><div className="text-[12.5px] text-muc-3">{r.ma} · {soVN(r.so_hd)} hoá đơn · <Link href={tham({ kh: r.khach_id })} scroll={false} className="hover:underline">phân bổ</Link></div></div> },
           { nhan: "Tổng đơn", phai: true, hienThi: (r) => tienVN(r.tong_don) },
           { nhan: "Đã thu", phai: true, hienThi: (r) => <div>{tienVN(r.da_thu)}{r.xoa_no > 0 && <div className="text-[12.5px] text-muc-3">xoá nợ {tienVN(r.xoa_no)}</div>}</div> },
           { nhan: "Còn nợ", phai: true, hienThi: (r) => <span className={r.con_no > 0 ? "font-semibold text-canh-bao" : "text-muc-3"}>{tienVN(r.con_no)}</span> },

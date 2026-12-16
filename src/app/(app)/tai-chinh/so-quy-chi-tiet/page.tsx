@@ -5,7 +5,6 @@ import { sb } from "@/lib/db";
 import { khoangNgay } from "@/lib/bao-cao";
 import { ngayVN, soVN, tienVN } from "@/lib/dinh-dang";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
-import { HangChiSo } from "@/components/ui/HangChiSo";
 import { NutHop } from "@/components/ui/BieuMau";
 import { LocBaoCao } from "@/components/bao-cao/LocBaoCao";
 import { luaChonSoQuy, taiSoChiTiet, type SoChiTiet } from "@/lib/so-quy-chi-tiet";
@@ -24,7 +23,7 @@ export default async function TrangSoQuyChiTiet({ searchParams }: { searchParams
   const db = sb();
   const luaChon = await luaChonSoQuy(db, nd.chiNhanhId);
   const chon = luaChon.find((l) => l.gia_tri === sp.nhom)?.gia_tri ?? luaChon[0]?.gia_tri ?? "";
-  const dau = <TieuDeNoi quayLai={{ href: "/tai-chinh", nhan: "Tài chính - Kế toán" }} tieuDe="Sổ theo dõi quỹ chi tiết" phu="Chọn khoảng ngày và một quỹ (tiền mặt, hoặc từng tài khoản ngân hàng): sổ ra dòng Đầu kỳ, từng phiếu thu/chi theo ngày và tồn sau mỗi phiếu. Đầu kỳ phần mềm tự tính; lần đầu chạy thì nhập số dư đầu kỳ và ngày bắt đầu." />;
+  const dau = <TieuDeNoi quayLai={{ href: "/tai-chinh", nhan: "Tài chính - Kế toán" }} tieuDe="Sổ theo dõi quỹ chi tiết" phu="Chọn ngày và quỹ, xem sổ hoặc xuất Excel." />;
   const loc = <LocBaoCao goc={GOC} tu={tu} den={den} nhom={chon} cacNhom={luaChon.length ? luaChon : [{ gia_tri: "", nhan: "Chưa có quỹ" }]} />;
 
   let so: SoChiTiet | null = null;
@@ -50,8 +49,7 @@ export default async function TrangSoQuyChiTiet({ searchParams }: { searchParams
           {so.ten} chưa nhập <b>số dư đầu kỳ và ngày bắt đầu</b>, nên Đầu kỳ đang cộng dồn từ dòng đầu tiên và có thể lệch thực tế. {sua ? nutDau : "Nhờ kế toán trưởng nhập."}
         </div>
       )}
-      <HangChiSo muc={[{ nhan: "Đầu kỳ", so: tienVN(so.dau) }, { nhan: "Tổng thu", so: tienVN(so.thu) }, { nhan: "Tổng chi", so: tienVN(so.chi) }, { nhan: "Cuối kỳ", so: tienVN(so.cuoi), ghiChu: "Đầu kỳ + thu − chi" }]} />
-      <div className="mt-5 flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <a href={`/api/xuat/so-quy-chi-tiet?nhom=${chon}&tu=${tu}&den=${den}`} className="h-10 rounded-nho border border-vien-dam px-4 text-[14px] font-medium leading-10 text-muc-2 hover:bg-giay-tram">Xuất Excel</a>
         {g.daNhap && <span className="text-[13px] text-muc-3">Số dư đầu kỳ {tienVN(g.soDuDau)} từ ngày {ngayVN(g.ngayBatDau)}. {nutDau}</span>}
       </div>

@@ -264,3 +264,39 @@ describe("báo cáo tổng hợp", () => {
     }
   });
 });
+
+describe("cảnh báo thu ngân theo khách (0400)", () => {
+  type KQ = { khach_id: string; the: { ma: string; canh: string | null; buoi_canh: number | null }[]; khong_tach: number; no_khac: number };
+  const canhBao = async (ids: string[]) => (await mot<{ j: KQ[] }>(`select cong_no_canh_bao_khach($1::uuid[]) as j`, [ids])).j;
+
+  it("một lượt nhiều khách: khách bị cảnh báo có thẻ, khách đã trả đủ thì thẻ rỗng; giữ thứ tự", async () => {
+    const no = await khach(), du = await khach(), khongCoThe = await khach();
+    const h = await don(no, "2026-11-20", [{ loai: "goi_the", ref: GOI, gia: 10_000_000 }], 3_000_000);
+    const [the] = await theCua(h);
+    await lam(the.id, "2026-11-21", 4);
+    await don(du, "2026-11-20", [{ loai: "goi_the", ref: GOI, gia: 10_000_000 }], 10_000_000);
+    const r = await canhBao([du, no, khongCoThe]);
+    expect(r.map((x) => x.khach_id)).toEqual([du, no, khongCoThe]);
+    expect(r[0]).toMatchObject({ the: [], khong_tach: 0, no_khac: 0 });
+    expect(r[1].the.map((t) => [t.canh, t.buoi_canh])).toEqual([["tu_buoi", 4]]);
+    expect(r[2]).toMatchObject({ the: [], khong_tach: 0, no_khac: 0 });
+    // Cùng kết quả với cong_no_chi_tiet của riêng khách đó.
+    expect((await ct(no)).the.filter((t) => t.canh).map((t) => t.ma)).toEqual(r[1].the.map((t) => t.ma));
+  });
+
+  it("thẻ không tách được theo hoá đơn: báo số thẻ và nợ không gắn được vào thẻ nào", async () => {
+    const kh = await khach();
+    const h = await don(kh, "2026-11-20", [{ loai: "goi_the", ref: GOI, gia: 10_000_000 }], 1_000_000);
+    const [the] = await theCua(h);
+    await q(`update the_khach set hoa_don_dong_id = null, ngay_cap = '2026-11-21' where id=$1`, [the.id]);
+    const [r] = await canhBao([kh]);
+    expect(r).toMatchObject({ the: [], khong_tach: 1, no_khac: 9_000_000 });
+    expect(r.no_khac).toBe((await ct(kh)).no_khac);
+  });
+
+  it("danh sách rỗng hoặc rỗng khách: trả mảng rỗng; quá 60 khách thì chỉ lấy 60", async () => {
+    expect(await canhBao([])).toEqual([]);
+    const nhieu = Array.from({ length: 65 }, (_, i) => u(900 + i));
+    expect((await canhBao(nhieu)).length).toBe(60);
+  });
+});

@@ -11,6 +11,8 @@ import { batDauLam, huyLuotCho, suaLuotCho, traLaiThuNgan, xongBuoiCho } from "@
 import type { BuoiCho, QuyTrinhKhach } from "@/lib/buoi-cho-lam";
 import { BuocQuyTrinh } from "@/components/the/BuocQuyTrinh";
 import { ngayVN } from "@/lib/dinh-dang";
+import { KhungCanhBaoThuThem } from "@/components/cong-no/KhungCanhBaoThuThem";
+import type { CanhBaoThuThem } from "@/lib/cong-no-canh-bao";
 
 const NHAN: Record<string, { chu: string; kieu: "tot" | "cho" | "loi" | "tram" }> = {
   cho_lam: { chu: "Chờ làm", kieu: "cho" }, dang_lam: { chu: "Đang làm", kieu: "tot" }, xong: { chu: "Đã làm xong", kieu: "tram" },
@@ -31,7 +33,7 @@ function NutBatDau({ id, qt, onDoi }: { id: string; qt?: QuyTrinhKhach; onDoi?: 
 }
 
 /** Một khách chờ làm: thông tin thu ngân chuyển + các nút của chuyên viên trị liệu. */
-function TheKhach({ r, nhanVien, bacSi, thaoTac, ketThuc, coLienKetThe, qt, hienQt, dvCuaThe, theThayThe, onDoi, anKhach, inChung }: { r: BuoiCho; nhanVien: LuaChon[]; bacSi: LuaChon[]; thaoTac: boolean; /** Bấm được Kết thúc (chỉ chuyên viên trị liệu / Chủ). */ ketThuc: boolean; coLienKetThe: boolean; /** Quy trình hôm nay của khách (gộp mọi lượt). */ qt?: QuyTrinhKhach; /** Lượt này hiện khối quy trình (chỉ một lượt mỗi khách). */ hienQt?: boolean;
+function TheKhach({ canhBao, r, nhanVien, bacSi, thaoTac, ketThuc, coLienKetThe, qt, hienQt, dvCuaThe, theThayThe, onDoi, anKhach, inChung }: { r: BuoiCho; nhanVien: LuaChon[]; bacSi: LuaChon[]; thaoTac: boolean; /** Bấm được Kết thúc (chỉ chuyên viên trị liệu / Chủ). */ ketThuc: boolean; coLienKetThe: boolean; /** Quy trình hôm nay của khách (gộp mọi lượt). */ qt?: QuyTrinhKhach; /** Lượt này hiện khối quy trình (chỉ một lượt mỗi khách). */ hienQt?: boolean; /** Cảnh báo thu ngân của khách (0400), chỉ truyền cho một lượt mỗi khách. */ canhBao?: CanhBaoThuThem | null;
   /** Dịch vụ đổi được của thẻ: có thì hiện nút "Sửa dịch vụ / người làm". */ dvCuaThe?: (theId: string) => LuaChon[]; /** Thẻ chọn thay khi thẻ của lượt đã thu hồi. */ theThayThe?: (r: BuoiCho) => LuaChon[]; onDoi?: () => Promise<void> | void; /** Ẩn tên khách (đã biết khách, vd Hoá đơn dịch vụ). */ anKhach?: boolean; /** Các lượt của khách để in chung một phiếu (chỉ lượt đại diện, khách có từ 2 dịch vụ). */ inChung?: string[] }) {
   const [kq, setKq] = useState<KetQuaBuoi | null>(null);
   const mo = r.trangThai === "cho_lam" || r.trangThai === "dang_lam";
@@ -106,15 +108,17 @@ function TheKhach({ r, nhanVien, bacSi, thaoTac, ketThuc, coLienKetThe, qt, hien
         {inChung && !anKhach && <Link href={`/in/phieu-lam-nhieu?ids=${inChung.join(",")}`} target="_blank" className="text-[13px] font-semibold text-nhan-dam hover:underline">In 1 phiếu chung ({inChung.length} dịch vụ)</Link>}
       </p>}
       {kq && <p className="mt-2"><BaoPhieuBuoi phieu={kq} /></p>}
+      {canhBao && mo && <KhungCanhBaoThuThem cb={canhBao} />}
     </li>
   );
 }
 
 /** Danh sách khách thu ngân đã chuyển cho chuyên viên trị liệu. `thaoTac(r)` = người đang xem bấm được nút của dòng đó. */
-export function KhachChoLam({ ds, nhanVien, bacSi, thaoTacIds, ketThuc, coLienKetThe = true, trong, quyTrinh, dvCuaThe, theThayThe, onDoi, gon }: {
+export function KhachChoLam({ ds, nhanVien, bacSi, thaoTacIds, ketThuc, coLienKetThe = true, trong, quyTrinh, dvCuaThe, theThayThe, onDoi, gon, canhBao }: {
   ds: BuoiCho[]; nhanVien: LuaChon[]; bacSi: LuaChon[]; /** id các lượt người đang xem thao tác được. */ thaoTacIds: string[]; /** Người đang xem bấm được Kết thúc (duocKetThucBuoi). */ ketThuc: boolean; coLienKetThe?: boolean; trong?: string;
   /** Quy trình hôm nay theo khách (0322). */ quyTrinh?: Record<string, QuyTrinhKhach>;
   /** Hoá đơn dịch vụ ở Thu ngân: sửa dòng, tải lại sau mỗi thao tác, một cột, ẩn tên khách. */ dvCuaThe?: (theId: string) => LuaChon[]; theThayThe?: (r: BuoiCho) => LuaChon[]; onDoi?: () => Promise<void> | void; gon?: boolean;
+  /** Cảnh báo thu ngân theo mã khách (0400). Có khi công tắc bật và người xem có quyền no.thu; không có = không hiện. */ canhBao?: Record<string, CanhBaoThuThem>;
 }) {
   if (!ds.length) return <p className="rounded-hop border border-dashed border-vien-dam px-4 py-6 text-center text-[14px] text-muc-3">{trong ?? "Chưa có khách nào được chuyển."}</p>;
   const cho = new Set(thaoTacIds);
@@ -128,6 +132,6 @@ export function KhachChoLam({ ds, nhanVien, bacSi, thaoTacIds, ketThuc, coLienKe
   const gonChung = gon ? chung(ds[0].khachId) : undefined;
   return <>
     {gonChung && <Link href={`/in/phieu-lam-nhieu?ids=${gonChung.join(",")}`} target="_blank" className="nut-vang mb-3 flex h-10 items-center justify-center rounded-nho px-4 text-[14px] font-medium">In 1 phiếu chung cho {gonChung.length} dịch vụ</Link>}
-    <ul className={gon ? "grid gap-3" : "grid gap-3 lg:grid-cols-2"}>{ds.map((r) => <TheKhach key={r.id} r={r} nhanVien={nhanVien} bacSi={bacSi} thaoTac={cho.has(r.id)} ketThuc={ketThuc} coLienKetThe={coLienKetThe} qt={quyTrinh?.[r.khachId]} hienQt={hienO.get(r.khachId) === r.id} dvCuaThe={dvCuaThe} theThayThe={theThayThe} onDoi={onDoi} anKhach={gon} inChung={hienO.get(r.khachId) === r.id ? chung(r.khachId) : undefined} />)}</ul>
+    <ul className={gon ? "grid gap-3" : "grid gap-3 lg:grid-cols-2"}>{ds.map((r) => <TheKhach key={r.id} r={r} nhanVien={nhanVien} bacSi={bacSi} thaoTac={cho.has(r.id)} ketThuc={ketThuc} coLienKetThe={coLienKetThe} qt={quyTrinh?.[r.khachId]} hienQt={hienO.get(r.khachId) === r.id} canhBao={hienO.get(r.khachId) === r.id ? canhBao?.[r.khachId] : undefined} dvCuaThe={dvCuaThe} theThayThe={theThayThe} onDoi={onDoi} anKhach={gon} inChung={hienO.get(r.khachId) === r.id ? chung(r.khachId) : undefined} />)}</ul>
   </>;
 }

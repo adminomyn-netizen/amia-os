@@ -21,6 +21,8 @@ import { chuyenTriLieu } from "../the/cho-lam/actions";
 import { NutBuoi } from "@/components/the/NutBuoi";
 import { doiTrangThaiLich, duyetYeuCauOnline, ganNhomKhachMoi, khungGioTrong, luuLichHen, thongTinKhachDatLich, tuChoiYeuCauOnline } from "./actions";
 import { XacNhanDen } from "@/components/lich-hen/XacNhanDen";
+import { KhungCanhBaoThuThem } from "@/components/cong-no/KhungCanhBaoThuThem";
+import { canhBaoChoNguoiDung } from "@/lib/cong-no-canh-bao-nd";
 import { XemLich } from "@/components/lich-hen/XemLich";
 import { luuKhach } from "../khach-hang/actions";
 import { LocNguon } from "@/components/lich-hen/LocNguon";
@@ -43,6 +45,8 @@ const NHAN_PHIEU: Record<string, string> = { cho_cap: "Phiếu chờ cấp", da_
 const KIEU_XEM = [{ ma: "cho", nhan: "Vị trí chỗ" }, { ma: "nv", nhan: "Nhân viên" }, { ma: "gio", nhan: "Thời gian" }] as const;
 const DAT = /^\d{4}-\d{2}-\d{2}$/;
 const TOI_DA_THEO_O = 5;
+/** Trạng thái lịch hiện cảnh báo thu ngân: sắp cho khách vào làm (0400). */
+const CAN_CANH_BAO = ["da_xac_nhan", "cho_phuc_vu"];
 const MAU_VONG = ["bg-sac-xanh-nen text-sac-xanh", "bg-sac-luc-nen text-sac-luc", "bg-sac-cam-nen text-sac-cam", "bg-sac-tim-nen text-sac-tim", "bg-sac-hong-nen text-sac-hong"];
 
 type Sp = { ngay?: string; tu?: string; den?: string; cn?: string; khach?: string; nguon?: string; nv?: string; cho?: string; kieu?: string; q?: string; tt?: string; lich?: string; loai?: string; chuadong?: string };
@@ -141,6 +145,9 @@ export default async function TrangLichHen({ searchParams }: { searchParams: Pro
   // Chi tiết chỉ cần cho cột phải (lịch của ngày đang chọn).
   const idsN = lichNgayRong.map((l) => l.id), idsKN = [...new Set(lichNgayRong.map((l) => l.khach_id))];
   const shIds = lichNgayRong.map((l) => l.hoa_don_sh_id).filter((x): x is number => x != null);
+  // Cảnh báo thu ngân (0400): lúc cho khách vào làm (đã xác nhận → Khách đã đến, chờ phục vụ → Mở ca). Chạy song song với các truy vấn chi tiết bên dưới.
+  // Công tắc tắt / không có quyền no.thu thì trả rỗng, không gọi RPC.
+  const canhBaoLo = canhBaoChoNguoiDung(nd, lichNgayRong.filter((l) => CAN_CANH_BAO.includes(l.trang_thai)).map((l) => l.khach_id));
   const [ks, ld, ph, the, hd, nhom, { data: lichSuMo }] = await Promise.all([
     theoLo(idsK, (lo) => db.rpc("khach_cho_lich", { p_ids: lo })), // hàm riêng thay cho view v_khach_hang (nặng): cùng 6 cột, cùng luật hạng
     theoLo(idsN, (lo) => db.from("lich_hen_dich_vu").select("lich_id, dich_vu_id").in("lich_id", lo)),
@@ -163,6 +170,7 @@ export default async function TrangLichHen({ searchParams }: { searchParams: Pro
   const homLich = (l: { trang_thai: string }) => !["huy", "khong_den"].includes(l.trang_thai);
   const lichNgay = !qThuong ? lichNgayRong : lich.filter((l) => ngayCuaIso(l.bat_dau) === ngay);
   const nhomCua = (id: string) => nhom.filter((x) => x.lich_id === id);
+  const canhBaoKhach = await canhBaoLo;
   const tenNv = new Map((nv ?? []).map((n) => [n.id, n.ho_ten]));
   const tenDv = new Map((dv ?? []).map((d) => [d.id, d.ten]));
   const nvLC = luaChonNhanVien((nv ?? []).filter((n) => n.vai_tro !== "nha_dau_tu"));
@@ -347,6 +355,7 @@ export default async function TrangLichHen({ searchParams }: { searchParams: Pro
         <div className="mt-4 space-y-3 border-t border-vien pt-3">
           {sua && <div className="flex flex-wrap items-center gap-2.5">{nutSua(l, k, dvIds, "chinh")}<NutInLich mau={mauInLich} tieuDe={`Lịch hẹn #${maLich}`} phu={cnLC.find((c) => c.gia_tri === l.chi_nhanh_id)?.nhan} dong={[["Khách hàng", k?.ho_ten ?? ""], ["Điện thoại", k?.dien_thoai ?? ""], ["Mã khách", k?.ma ?? ""], ["Trạng thái", TT[l.trang_thai].nhan], ["Loại lịch", nhanLoaiLich(l.loai_lich)],
             ...dong.map(([n, v]): [string, string] => [n, typeof v === "string" ? v : ""]), ...nhomCua(l.id).map((x): [string, string] => [x.ten, [(x.dich_vu_ids ?? []).map((d) => tenDv.get(d)).filter(Boolean).join(", "), x.nhan_vien_id ? tenNv.get(x.nhan_vien_id) ?? "" : "", x.phong ?? ""].filter(Boolean).join(" · ")]), ["Hoá đơn", hoaDon ? `#${hoaDon.sh_ma ?? hoaDon.ma}` : ""]].filter(([, v]) => v) as [string, string][]} /></div>}
+          {CAN_CANH_BAO.includes(l.trang_thai) && <KhungCanhBaoThuThem cb={canhBaoKhach.get(l.khach_id)} />}
           {hanhDong(l, k, dvIds, true)}
         </div>
         {quanLy && (

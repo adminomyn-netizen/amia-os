@@ -14,10 +14,12 @@ export type QuyDinh = {
   cocPct: number; cocTatToanNgay: number; cocNhacNgay: number[]; cocBaoLuuNgay: number; chanCocKhongLich: boolean;
   baoLuuNgay: number; baoLuuNhacNgay: number[]; nguDongNgay: number; giuLichPhut: number;
   xuatChiQuanTri: boolean;
+  /** Công tắc cong_no.canh_bao_thu_ngan (0400): cảnh báo thu ngân thẻ làm quá tiền đã trả. Mặc định 0 = tắt. Chỉ cảnh báo, không chặn. */
+  canhBaoThuNgan: boolean;
 };
 const KHOA = ["no_khach.han_ngay", "no.nhom2_tu_ngay", "no.nhom3_tu_ngay", "no.nhom4_tu_ngay", "no.khoa_dat_lich_nhom3", "no.tra_truoc_toi_thieu_pct", "no.no_toi_da_khach_dau_pct", "no.chan_chot_thieu_tra_truoc",
   "ban.chan_duoi_gia_toi_thieu", "suc_khoe.chan_chot_don_thieu", "suc_khoe.chan_thai_ky", "buoi.chan_ket_thuc_thieu_anh_lich", "coc.toi_thieu_pct", "coc.tat_toan_ngay", "coc.nhac_ngay", "coc.bao_luu_ngay", "coc.chan_khi_khong_lich",
-  "the.bao_luu_ngay", "the.bao_luu_nhac_ngay", "khach.ngu_dong_ngay", "lich.giu_lich_phut", "xuat.chi_quan_tri"];
+  "the.bao_luu_ngay", "the.bao_luu_nhac_ngay", "khach.ngu_dong_ngay", "lich.giu_lich_phut", "xuat.chi_quan_tri", "cong_no.canh_bao_thu_ngan"];
 
 export async function docQuyDinh(): Promise<QuyDinh> {
   const { data } = await sb().from("cau_hinh").select("khoa, gia_tri").in("khoa", KHOA);
@@ -33,7 +35,7 @@ export async function docQuyDinh(): Promise<QuyDinh> {
     chanKetThucThieuAnhLich: bat("buoi.chan_ket_thuc_thieu_anh_lich"),
     cocPct: so("coc.toi_thieu_pct", 30), cocTatToanNgay: so("coc.tat_toan_ngay", 14), cocNhacNgay: docDanhSachSo(m.get("coc.nhac_ngay"), [7, 12, 14]), cocBaoLuuNgay: so("coc.bao_luu_ngay", 30), chanCocKhongLich: bat("coc.chan_khi_khong_lich"),
     baoLuuNgay: so("the.bao_luu_ngay", 90), baoLuuNhacNgay: docDanhSachSo(m.get("the.bao_luu_nhac_ngay"), [14, 7]), nguDongNgay: so("khach.ngu_dong_ngay", 90), giuLichPhut: so("lich.giu_lich_phut", 15),
-    xuatChiQuanTri: bat("xuat.chi_quan_tri"),
+    xuatChiQuanTri: bat("xuat.chi_quan_tri"), canhBaoThuNgan: bat("cong_no.canh_bao_thu_ngan"),
   };
 }
 

@@ -14409,6 +14409,10 @@ export type Database = {
         Args: { p_cn?: string }
         Returns: Json
       }
+      cong_no_canh_bao_khach: {
+        Args: { p_khach: string[] }
+        Returns: Json
+      }
       cong_no_chi_tiet: {
         Args: { p_cn?: string; p_den?: string; p_khach: string; p_tu?: string }
         Returns: Json

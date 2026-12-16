@@ -13,12 +13,14 @@ import { ngayVN, tienVN } from "@/lib/dinh-dang";
 import { GioChon } from "@/components/ui/GioChon";
 import { gtGoiY, chiaDeuTi, chiaDoanhThuNguoiHuong, chiaNoTheoDong, giamTheoPct, NHOM_GT, type NguonGt, giaDong, GIA_SUA_TOI_DA, GIOI_HAN_VOUCHER, hienOThuNgan, LOAI_SUA_GIA, KENH_MAN_HINH_KHACH, khopMuc, lamTron, LOAI_VI, PHUONG_THUC, NHAN_PHUONG_THUC, nhanKhoanThu, HINH_THUC_NHANH, viTriNhanh, datTienNhanh, dienPhanCon, dsLuaChonNhan, luaChonCuaKhoan, apLuaChonNhan, nganHangChonSan, qrThuNgan, tinhDon, tinhTraLai, tinhGiamVoucher, TOI_DA_NGUOI_HUONG, VAI, type DonChoKhach, type DongDon, type KhoanThu, type MucBan, type TaiKhoanNhan, type Vai, type SuaHoaDon } from "@/lib/ban-hang";
 import { ChonKhach, type KhachChon } from "@/components/khach/ChonKhach";
+import { KhungCanhBaoThuThem } from "@/components/cong-no/KhungCanhBaoThuThem";
+import type { CanhBaoThuThem } from "@/lib/cong-no-canh-bao";
 import type { VoucherTim } from "@/lib/voucher";
 import { HopVoucher } from "./HopVoucher";
 import { CHU_IN, PHUONG_THUC_EN, type DuLieuIn, type NgonNguIn } from "@/components/cai-dat/BanInHoaDon";
 import { nhanVienDongTamTinh, thanhToanTamTinh } from "@/lib/in-hoa-don";
 import { docSoTien } from "@/lib/phieu-thu";
-import type { chotDonBanHang, dsDonCho, dsDonNhap, dsVoucher, layDiemKhach, layTheKhach, layTheTien, layVoucher, luuDonNhap, timKhach, xoaDonNhap, xoaDonCho, boSuaHoaDon, DonNhapRut } from "@/app/(app)/ban-hang/actions";
+import type { canhBaoThuThemKhach, chotDonBanHang, dsDonCho, dsDonNhap, dsVoucher, layDiemKhach, layTheKhach, layTheTien, layVoucher, luuDonNhap, timKhach, xoaDonNhap, xoaDonCho, boSuaHoaDon, DonNhapRut } from "@/app/(app)/ban-hang/actions";
 import { luaChonNhanVien } from "@/lib/lua-chon-nhan-vien";
 import { BaoPhieuBuoi, NutBuoi, type KetQuaBuoi } from "@/components/the/NutBuoi";
 import { ChonDvDaMua } from "./ChonDvDaMua";
@@ -48,7 +50,7 @@ const khoaDong = (d: { loai: string; ref: string }) => `${d.loai}:${d.ref}`;
 
 type PropsPos = {
   muc: MucBan[]; nhanVien: Nv[]; khachBanDau: KhachChon | null; dongBanDau: DongDon[]; chiNhanhId: string; chiNhanh: { id: string; ten: string }[]; khoaChiNhanh: boolean; lichId: string | null; /** Số khách của lịch nhóm (Thanh toán ngay từ lịch nhiều khách). */ soKhachLich?: number; choGiam?: boolean; choTip?: boolean; thuNgan?: string; nguonLich?: string; /** Phòng / chỗ ghi ở lịch hẹn của đơn (chỉ hiển thị). */ viTriLich?: string; taiKhoanNhan?: TaiKhoanNhan[];
-  tim: typeof timKhach; layThe: typeof layTheTien; choThanhToan?: number | null; denNgay?: string; layDiem: typeof layDiemKhach; layTheKh: typeof layTheKhach; chot: typeof chotDonBanHang; voucher: typeof layVoucher; dsVoucher: typeof dsVoucher; luuNhap: typeof luuDonNhap; dsNhap: typeof dsDonNhap; xoaNhap: typeof xoaDonNhap; /** Nút Xoá ở Đơn nháp / Chờ thanh toán (hỏi lại + lý do, ghi nhật ký). */ xoaCho?: typeof xoaDonCho; /** Bỏ sửa hoá đơn đã mở lại. */ boSua?: typeof boSuaHoaDon; nhapBanDau?: DonNhapRut[];
+  tim: typeof timKhach; layThe: typeof layTheTien; choThanhToan?: number | null; denNgay?: string; layDiem: typeof layDiemKhach; layTheKh: typeof layTheKhach; /** Có khi công tắc cong_no.canh_bao_thu_ngan bật và người dùng có quyền no.thu (0400); không có = không gọi, không hiện. */ canhBaoThu?: typeof canhBaoThuThemKhach; chot: typeof chotDonBanHang; voucher: typeof layVoucher; dsVoucher: typeof dsVoucher; luuNhap: typeof luuDonNhap; dsNhap: typeof dsDonNhap; xoaNhap: typeof xoaDonNhap; /** Nút Xoá ở Đơn nháp / Chờ thanh toán (hỏi lại + lý do, ghi nhật ký). */ xoaCho?: typeof xoaDonCho; /** Bỏ sửa hoá đơn đã mở lại. */ boSua?: typeof boSuaHoaDon; nhapBanDau?: DonNhapRut[];
   /** Đang sửa một hoá đơn đã chốt (đã mở lại về nháp): chỉ áp vào đơn đầu tiên. */ suaHd?: SuaHoaDon | null;
   /** "Chờ thanh toán": đơn đang xử lý của chi nhánh. */ dsCho?: typeof dsDonCho;
   /** Có quyền sửa danh mục: hiện ô "Tạo thẻ / dịch vụ / sản phẩm mới" cuối lưới như SalonHero. */ taoMoi?: boolean;
@@ -467,7 +469,7 @@ function GuiTheMoi({ theMoi, layTheKh, buoi, muc, nhanVien, truBuoiTrucTiep }: P
   );
 }
 
-function DonPos({ suaHd, nguonGt = [], buoi, truBuoiTrucTiep, muc, nhanVien, khachBanDau, dongBanDau, chiNhanhId, chiNhanh, khoaChiNhanh, lichId: lichGoc, soKhachLich, choGiam = true, choTip = true, thuNgan = "", nguonLich = "", viTriLich = "", taiKhoanNhan = [], taoMoi = false, tim, layThe, layDiem, layTheKh, chot, voucher, dsVoucher: dsVc, luuNhap, xoaNhap, k, kieu, nhapDau, khoiPhuc: kp, cnNho, onLuuTam, onChonCn, onNhap, dauTien, dangXem, onDonChoKhach, onDoi, onXong, onHuy }: PropsPos & {
+function DonPos({ suaHd, nguonGt = [], buoi, truBuoiTrucTiep, muc, nhanVien, khachBanDau, dongBanDau, chiNhanhId, chiNhanh, khoaChiNhanh, lichId: lichGoc, soKhachLich, choGiam = true, choTip = true, thuNgan = "", nguonLich = "", viTriLich = "", taiKhoanNhan = [], taoMoi = false, tim, layThe, layDiem, layTheKh, canhBaoThu, chot, voucher, dsVoucher: dsVc, luuNhap, xoaNhap, k, kieu, nhapDau, khoiPhuc: kp, cnNho, onLuuTam, onChonCn, onNhap, dauTien, dangXem, onDonChoKhach, onDoi, onXong, onHuy }: PropsPos & {
   k: number; kieu: KieuDon; nhapDau?: DonNhapRut;
   /** Đơn mở lại từ bộ nhớ tạm của trình duyệt (chưa lưu nháp). */ khoiPhuc?: DonLuuTam; /** Chi nhánh người dùng chọn lần trước (nhớ 30 ngày). */ cnNho?: string | null;
   onLuuTam?: (k: number, t: TabLuu | null) => void; onChonCn?: (id: string) => void; onNhap: () => void; dauTien: boolean; dangXem: boolean; onDonChoKhach: (d: DonChoKhach) => void; onDoi: (k: number, ten: string, soDong: number) => void; onXong: (kq: { id: string; ma: string; datLichKhach?: string | null; guiCv?: string; theMoi?: { khachId: string; ids: string[] } }) => void; onHuy: (p: { nhapId: string | null; suaMa?: string }) => void;
@@ -547,6 +549,14 @@ function DonPos({ suaHd, nguonGt = [], buoi, truBuoiTrucTiep, muc, nhanVien, kha
   const [noTay, setNoTay] = useState<{ khoa: string; ds: number[] } | null>(null);
 
   const tuMuc = useMemo(() => new Map(muc.map((m) => [khoaDong({ loai: m.loai, ref: m.id }), m])), [muc]);
+  // Cảnh báo thu ngân (0400): chỉ gọi khi máy chủ truyền hàm xuống (công tắc bật + quyền no.thu). Lỗi / không có gì thì không hiện.
+  const [canhBao, setCanhBao] = useState<CanhBaoThuThem | null>(null);
+  useEffect(() => {
+    if (!khach || !canhBaoThu) return;
+    let con = true;
+    canhBaoThu(khach.id).then((r) => con && setCanhBao(r)).catch(() => {});
+    return () => { con = false; };
+  }, [khach, canhBaoThu, taiLaiThe]);
   useEffect(() => {
     if (!khach) return;
     let con = true;
@@ -747,6 +757,7 @@ function DonPos({ suaHd, nguonGt = [], buoi, truBuoiTrucTiep, muc, nhanVien, kha
           <Chon ariaLabel="Chi nhánh bán" luaChon={chiNhanh.map((c) => ({ gia_tri: c.id, nhan: c.ten }))} giaTri={cnId} onDoi={(id) => { setCnId(id); setVc(null); onChonCn?.(id); }} trong="Chọn chi nhánh" voHieu={khoaChiNhanh} />
         </div>
         <ChonKhach tuFocus={kieu === "dich_vu" && !dauTien} khach={khach} onDoi={(k) => { setKhach(k); setDiemNhap(""); setVc(null); setThu((t) => t.filter((x) => x.phuong_thuc !== "the_tien")); }} tim={tim} />
+        {khach && canhBao?.khachId === khach.id && <KhungCanhBaoThuThem cb={canhBao} />}
         {/* Đơn làm dịch vụ: dịch vụ đã mua còn buổi đứng ngay dưới ô khách — tick nhiều dịch vụ / nhiều thẻ, gửi chuyên viên trị liệu một lần (chị Thuý / chị Lâm 11/11/2026). */}
         {kieu === "dich_vu" && <ChonDvDaMua key={khach?.id ?? ""} khach={!!khach} coQuyen={!!buoi} nhanVien={nvLC} bacSi={bacSiLC} lichId={lichId ?? undefined} dvMuc={dvMuc}
           the={theKhach ? theKhach.the.filter((t) => t.loai === "lan" && t.buoiCon > 0).map((t) => ({ id: t.id, goiId: t.goiId, ten: t.ten, ma: t.ma, han: t.han, buoiCon: t.buoiCon, buoiTong: t.buoiTong, dichVu: t.dichVu.filter((d) => dvMuc.some((x) => x.gia_tri === d)), lanTruoc: t.lanTruoc })) : null}

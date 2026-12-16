@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { kiemQuyen, KHONG_DU_QUYEN } from "@/lib/auth";
 import { sb, thongBaoLoi } from "@/lib/db";
 import { bat, chuoi, so } from "@/lib/form";
+import { docQuyDinh } from "@/lib/quy-dinh";
 import { dongThietLapKhac, layThietLapKhac, loiThietLapKhac, type CheDoThue } from "@/lib/thiet-lap-khac";
 
 type KQ = { ok?: true; loi?: string };
@@ -23,6 +24,20 @@ export async function luuThietLapKhac(fd: FormData): Promise<KQ> {
   const { error } = await db.from("cau_hinh").upsert(dongThietLapKhac(moi), { onConflict: "khoa" });
   if (error) return { loi: thongBaoLoi(error) };
   await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "sua_thiet_lap_khac", doi_tuong: "cau_hinh", chi_tiet: { truoc: cu, sau: moi } });
+  revalidatePath("/cai-dat/thiet-lap-khac");
+  return { ok: true };
+}
+
+/** Bật / tắt cảnh báo công nợ cho thu ngân (cau_hinh cong_no.canh_bao_thu_ngan, 0400). Chỉ Chủ / Kỹ thuật; nhật ký ghi giá trị trước và sau. Chỉ cảnh báo, không chặn. */
+export async function luuCanhBaoThuNgan(fd: FormData): Promise<KQ> {
+  const nd = await kiemQuyen("hethong.phanquyen");
+  if (!nd) return { loi: KHONG_DU_QUYEN };
+  const moi = bat(fd, "bat");
+  const db = sb();
+  const cu = (await docQuyDinh()).canhBaoThuNgan;
+  const { error } = await db.from("cau_hinh").upsert({ khoa: "cong_no.canh_bao_thu_ngan", gia_tri: moi ? "1" : "0", ghi_chu: "1 = thu ngân thấy khung cảnh báo thẻ làm quá tiền đã trả (chỉ cảnh báo, không chặn). 0 = tắt." }, { onConflict: "khoa" });
+  if (error) return { loi: thongBaoLoi(error) };
+  await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "sua_canh_bao_thu_ngan", doi_tuong: "cau_hinh", chi_tiet: { truoc: cu, sau: moi } });
   revalidatePath("/cai-dat/thiet-lap-khac");
   return { ok: true };
 }

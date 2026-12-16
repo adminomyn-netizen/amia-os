@@ -7,7 +7,8 @@ import { ShoppingBag } from "lucide-react";
 import { Pos } from "@/components/ban-hang/Pos";
 import { gtGoiY, hienThuNgan, nhomNguonGt, type DongDon, type MucBan, type NguonGt, type SuaHoaDon, type TaiKhoanNhan } from "@/lib/ban-hang";
 import { thucHienBuoi } from "../the/actions";
-import { chotDonBanHang, dsDonCho, dsDonNhap, dsVoucher, layDiemKhach, layTheKhach, layTheTien, layVoucher, luuDonNhap, timKhach, xoaDonNhap, xoaDonCho, boSuaHoaDon } from "./actions";
+import { canhBaoThuNganDangBat } from "@/lib/cong-no-canh-bao-nd";
+import { canhBaoThuThemKhach, chotDonBanHang, dsDonCho, dsDonNhap, dsVoucher, layDiemKhach, layTheKhach, layTheTien, layVoucher, luuDonNhap, timKhach, xoaDonNhap, xoaDonCho, boSuaHoaDon } from "./actions";
 
 import { nhanNguon } from "@/lib/lich-hen";
 import { docNhomLich } from "@/lib/lich-hen-nhom-may-chu";
@@ -125,12 +126,14 @@ export default async function TrangBanHang({ searchParams }: { searchParams: Pro
   // Không bao giờ để trống "Chi nhánh bán" (chị Lâm 11/11/2026): chỉ còn một chi nhánh hoạt động (Vinh) thì chọn sẵn chi nhánh đó;
   // nhiều chi nhánh thì trình duyệt lấy chi nhánh người dùng chọn lần trước.
   const chiNhanhId = nd.chiNhanhId ?? cnLich ?? khach?.chi_nhanh_id ?? ((cn ?? []).length === 1 ? cn![0].id : "");
+  // Cảnh báo thu ngân (0400): công tắc tắt hoặc không có quyền no.thu thì không truyền hàm xuống, màn hình không gọi gì.
+  const canhBaoThu = (await canhBaoThuNganDangBat(nd)) ? canhBaoThuThemKhach : undefined;
   return (
     <>
       {/* Điện thoại: đầu trang đã ghi "POS / Bán hàng", bỏ khối tiêu đề lớn để danh mục lên sớm. */}
       <div className="max-lg:hidden"><TieuDeNoi tieuDe="Bán hàng" icon={ShoppingBag} phu="Mở nhiều đơn cùng lúc, chọn khách, thêm dịch vụ, thẻ hoặc sản phẩm, đổi điểm thưởng, ghi người hưởng, thu tiền rồi chốt đơn." /></div>
       <Pos nguoiId={nd.userId} muc={muc} nhanVien={(nv ?? []).map((n) => ({ id: n.id, ten: n.ho_ten, vaiTro: n.vai_tro }))} khachBanDau={khach} choThanhToan={choThanhToan} denNgay={homNayHCM()} dongBanDau={dongBanDau} chiNhanhId={chiNhanhId} chiNhanh={cn ?? []} khoaChiNhanh={!!nd.chiNhanhId} choGiam={coQuyen(nd, "ban.giamgia")} choTip={coQuyen(nd, "ban.tip")} lichId={lichDung} soKhachLich={suaHd ? undefined : soKhachLich} thuNgan={nd.hoTen} nguonLich={nguonLich} viTriLich={viTriLich} taiKhoanNhan={taiKhoanNhan}
-        tim={timKhach} layThe={layTheTien} layDiem={layDiemKhach} layTheKh={layTheKhach} chot={chotDonBanHang} buoi={thucHienBuoi} truBuoiTrucTiep={duocTruBuoiTrucTiep(nd)} voucher={layVoucher} dsVoucher={dsVoucher} luuNhap={luuDonNhap} dsNhap={dsDonNhap} dsCho={dsDonCho} nguonGt={nguonGt} taoMoi={coQuyen(nd, "danhmuc.sua")} xoaNhap={xoaDonNhap} xoaCho={xoaDonCho} boSua={boSuaHoaDon} nhapBanDau={nhapBanDau} suaHd={suaHd} />
+        tim={timKhach} layThe={layTheTien} layDiem={layDiemKhach} layTheKh={layTheKhach} canhBaoThu={canhBaoThu} chot={chotDonBanHang} buoi={thucHienBuoi} truBuoiTrucTiep={duocTruBuoiTrucTiep(nd)} voucher={layVoucher} dsVoucher={dsVoucher} luuNhap={luuDonNhap} dsNhap={dsDonNhap} dsCho={dsDonCho} nguonGt={nguonGt} taoMoi={coQuyen(nd, "danhmuc.sua")} xoaNhap={xoaDonNhap} xoaCho={xoaDonCho} boSua={boSuaHoaDon} nhapBanDau={nhapBanDau} suaHd={suaHd} />
     </>
   );
 }

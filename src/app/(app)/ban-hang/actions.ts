@@ -13,6 +13,8 @@ import { guiChoNhanVien } from "@/lib/push";
 import { tenGonNv } from "@/lib/ten-nv";
 import { docQuyDinh, duocBoQuaChan } from "@/lib/quy-dinh";
 import { lichSapToiCuaKhach, taoPhieuCocSauChot } from "@/lib/phieu-coc";
+import { canhBaoChoNguoiDung } from "@/lib/cong-no-canh-bao-nd";
+import type { CanhBaoThuThem } from "@/lib/cong-no-canh-bao";
 import { duoiGiaToiThieu, kiemTraTraTruoc } from "@/lib/quy-dinh-tinh";
 import { chuanMaVoucher, dsVoucherThuNgan, giamTheoDong, timVoucher, type VoucherTim } from "@/lib/voucher";
 
@@ -42,6 +44,17 @@ async function khachTrongPhamVi(chiNhanhId: string | null, khachId: string) {
   if (!chiNhanhId) return true;
   const { data } = await sb().from("khach_hang").select("chi_nhanh_id").eq("id", khachId).maybeSingle();
   return !!data && data.chi_nhanh_id === chiNhanhId;
+}
+
+/** Khung cảnh báo thu ngân khi chọn khách (mục 1.4 công nợ): thẻ đang làm quá tiền đã trả. Chỉ cảnh báo, không chặn. Công tắc cong_no.canh_bao_thu_ngan tắt hoặc thiếu quyền no.thu: trả null, không gọi RPC. */
+export async function canhBaoThuThemKhach(khachId: string): Promise<CanhBaoThuThem | null> {
+  const nd = await kiemQuyen("ban.tao");
+  if (!nd || !/^[0-9a-f-]{36}$/i.test(khachId)) return null;
+  if (nd.chiNhanhId) {
+    const { data: k } = await sb().from("khach_hang").select("chi_nhanh_id").eq("id", khachId).maybeSingle();
+    if (!k || k.chi_nhanh_id !== nd.chiNhanhId) return null;
+  }
+  return (await canhBaoChoNguoiDung(nd, [khachId])).get(khachId) ?? null;
 }
 
 /** Cột "Thẻ khách đang có" + hạng khách của màn Thu ngân (như SalonHero): thẻ liệu trình và thẻ tiền còn dùng được, kèm buổi/số dư/hạn. Người bị khoá chi nhánh chỉ xem khách cùng chi nhánh. */

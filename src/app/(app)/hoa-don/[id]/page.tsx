@@ -21,6 +21,8 @@ import { DanhGiaNhanVien } from "@/components/hoa-don/DanhGiaNhanVien";
 import { TRANG_THAI_HD } from "@/lib/loc-hoa-don";
 import { duocGhiVatBoSung, thangKhoaSo } from "@/lib/vat-bo-sung";
 import { kyDaKhoa, layVatBoSungCuaDon } from "@/lib/vat-bo-sung-truy-van";
+import { KhungCanhBaoThuThem } from "@/components/cong-no/KhungCanhBaoThuThem";
+import { canhBaoChoNguoiDung } from "@/lib/cong-no-canh-bao-nd";
 
 export default async function ChiTietHoaDon({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ moi?: string }> }) {
   const nd = await yeuCauQuyen("ban.xem");
@@ -176,6 +178,8 @@ export default async function ChiTietHoaDon({ params, searchParams }: { params: 
   const congNo = soCongNo.reduce((a, r) => a + (r.no ?? 0), 0), congTra = soCongNo.reduce((a, r) => a + (r.tra ?? 0), 0);
   const conNoSo = h.trang_thai === "huy" ? 0 : Number(h.con_no);
 
+  // Cảnh báo thu ngân (0400): hoá đơn chưa huỷ của khách có tên. Công tắc tắt / không có quyền no.thu thì rỗng, không gọi RPC.
+  const canhBaoKhach = h.khach_id && h.trang_thai !== "huy" ? (await canhBaoChoNguoiDung(nd, [h.khach_id])).get(h.khach_id) : undefined;
   return (
     <>
       <TieuDeNoi tieuDe={h.ma} phu={<span className="flex flex-wrap items-center gap-2"><NhanTrangThai kieu={t.kieu}>{t.nhan}</NhanTrangThai><span>{ngayVN(h.ngay_hd)}{h.tao_luc ? ` ${gioVN(h.tao_luc)}` : ""} · lập bởi {nguoiLap}</span>{k && <Link href={`/khach-hang/${k.id}`} className="font-medium text-nhan-dam hover:underline">{k.ho_ten} · {k.ma}</Link>}{k?.dien_thoai && <a href={`tel:${k.dien_thoai}`} className="tabular-nums text-muc-2 hover:underline">{k.dien_thoai}</a>}</span>}>
@@ -221,6 +225,7 @@ export default async function ChiTietHoaDon({ params, searchParams }: { params: 
       {h.la_lich_su && h.trang_thai === "hoan_thanh" && (coQuyen(nd, "ban.sua") || coQuyen(nd, "no.xoa") || coQuyen(nd, "no.thu")) && <p className="mb-5 rounded-nho bg-giay-tram px-3 py-2.5 text-[13px] text-muc-2">{KHOA_SH} Sửa hoá đơn, điều chỉnh nợ và huỷ lần trả nợ của đơn này làm ở SalonHero; từ 15/11 làm ngay tại đây.</p>}
       {moi === "1" && <p role="status" className="mb-5 rounded-nho bg-nhan-nhat px-3 py-2.5 text-[14px] text-nhan-dam">Đã chốt đơn {h.ma}.</p>}
       {h.trang_thai === "huy" && <p className="mb-5 rounded-nho bg-loi-nen px-3 py-2.5 text-[14px] text-loi">Đã huỷ ngày {ngayGioVN(h.huy_luc)}. Lý do: {h.ly_do_huy}</p>}
+      <KhungCanhBaoThuThem cb={canhBaoKhach} />
       <HangChiSo muc={[{ nhan: "Tiền hàng", so: tienVN(h.tong_hang) }, { nhan: "Phải thu", so: tienVN(h.tong_phai_thu) }, { nhan: "Đã thu", so: tienVN(h.da_thu) }, { nhan: "Còn nợ", so: tienVN(h.trang_thai === "huy" ? 0 : h.con_no) }]} />
       <div className="mt-6 space-y-5">
         <MucTrang noi tieuDe="Thông tin hoá đơn">

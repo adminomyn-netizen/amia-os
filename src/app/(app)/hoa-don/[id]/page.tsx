@@ -142,8 +142,8 @@ export default async function ChiTietHoaDon({ params, searchParams }: { params: 
   const nutNo = (r: NonNullable<typeof lsNo>[number]) => (
     <span className="flex flex-wrap justify-end gap-2">
       {r.loai === "tra_no" && !r.da_huy && coQuyen(nd, "no.thu") && <Link href={`/in/phieu-thu/${r.ref}`} target="_blank" className="text-[12px] font-medium text-nhan-dam hover:underline">In phiếu thu</Link>}
-      {r.la_cuoi && h.la_lich_su && coQuyen(nd, "ban.huy") && <span className="text-[12px] text-muc-3" title={KHOA_SH}>Huỷ: khoá tới 15/11</span>}
-      {r.la_cuoi && !h.la_lich_su && coQuyen(nd, "ban.huy") && (
+      {r.la_cuoi && h.la_lich_su && r.loai !== "xoa_no" && coQuyen(nd, "ban.huy") && <span className="text-[12px] text-muc-3" title={KHOA_SH}>Huỷ: khoá tới 15/11</span>}
+      {r.la_cuoi && (!h.la_lich_su || r.loai === "xoa_no") && coQuyen(nd, "ban.huy") && (
         <NutHop kieu="chu" nguy nhan="Huỷ" tieuDe={r.loai === "xoa_no" ? "Huỷ lần xoá nợ" : "Huỷ lần trả nợ"} an={{ hoa_don_id: id, ref: r.ref }} nhanLuu="Huỷ dòng này"
           moTa={r.loai === "xoa_no" ? `Nợ ${tienVN(r.so_tien)} được tính lại cho khách.` : `Ghi dòng hoàn ${tienVN(r.so_tien)} cùng ngày ${ngayVN(r.ngay)}, cùng hình thức để sổ quỹ và báo cáo về như chưa thu. Dòng gốc vẫn còn trong sổ.`}
           truong={[{ ten: "ly_do", nhan: "Lý do (không bắt buộc)", loai: "chu", rong: true }]} action={huyLanTraNo} />
@@ -197,8 +197,7 @@ export default async function ChiTietHoaDon({ params, searchParams }: { params: 
             truong={[{ ten: "phuong_thuc", nhan: "Phương thức", loai: "chon", luaChon: luaChonTheTien.length ? [...PHUONG_THUC_TIEN, { gia_tri: "the_tien", nhan: "Thẻ tiền / tiền cọc" }] : PHUONG_THUC_TIEN, batBuoc: true }, { ten: "the_id", nhan: "Chọn thẻ", loai: "chon", luaChon: luaChonTheTien, batBuoc: true, rong: true, hienKhi: { ten: "phuong_thuc", la: ["the_tien"] } }, { ten: "loai_vi", nhan: "Loại ví", loai: "chon", luaChon: LOAI_VI, batBuoc: true, hienKhi: { ten: "phuong_thuc", la: ["vi_dien_tu"] } },
               { ten: "tai_khoan_id", nhan: "Tài khoản nhận", loai: "chon", luaChon: luaChonTaiKhoanForm((dsTk ?? []).filter((x) => x.hoat_dong), h.chi_nhanh_id), batBuoc: true, rong: true, hienKhi: { ten: "phuong_thuc", la: ["chuyen_khoan", "quet_the"] } }, { ten: "so_tien", nhan: "Số tiền thu", loai: "tien", batBuoc: true }, { ten: "ngay", nhan: "Ngày thu", loai: "ngay" }, { ten: "ghi_chu", nhan: "Ghi chú", loai: "chu", rong: true }]} action={thuNo} />
         )}
-        {coNo && h.la_lich_su && coQuyen(nd, "no.xoa") && <button type="button" disabled title={KHOA_SH} className="h-10 cursor-not-allowed rounded-nho border border-vien px-4 text-[14px] font-medium text-muc-3">Điều chỉnh nợ (khoá)</button>}
-        {coNo && !h.la_lich_su && coQuyen(nd, "no.xoa") && (
+        {coNo && coQuyen(nd, "no.xoa") && (
           <NutHop kieu="phu" nhan="Điều chỉnh nợ" tieuDe="Điều chỉnh nợ (xoá nợ)" moTa={`Nợ hiện tại ${tienVN(h.con_no)}. Nhập số nợ mới (nhỏ hơn nợ hiện tại; 0 = xoá hết). Phần chênh ghi là "Xoá nợ", không vào sổ quỹ.`} an={{ hoa_don_id: id }} giaTri={{ no_moi: 0 }} nhanLuu="Lưu điều chỉnh"
             truong={[{ ten: "no_moi", nhan: "Số nợ mới", loai: "tien", batBuoc: true }, { ten: "ly_do", nhan: "Lý do điều chỉnh nợ", loai: "nhieu_dong", batBuoc: true }]} action={dieuChinhNo} />
         )}
@@ -222,7 +221,7 @@ export default async function ChiTietHoaDon({ params, searchParams }: { params: 
             truong={[{ ten: "ly_do", nhan: "Lý do huỷ", loai: "nhieu_dong", batBuoc: true }]} action={huyHoaDon} />
         )}
       </TieuDeNoi>
-      {h.la_lich_su && h.trang_thai === "hoan_thanh" && (coQuyen(nd, "ban.sua") || coQuyen(nd, "no.xoa") || coQuyen(nd, "no.thu")) && <p className="mb-5 rounded-nho bg-giay-tram px-3 py-2.5 text-[13px] text-muc-2">{KHOA_SH} Sửa hoá đơn, điều chỉnh nợ và huỷ lần trả nợ của đơn này làm ở SalonHero; từ 15/11 làm ngay tại đây.</p>}
+      {h.la_lich_su && h.trang_thai === "hoan_thanh" && (coQuyen(nd, "ban.sua") || coQuyen(nd, "no.xoa") || coQuyen(nd, "no.thu")) && <p className="mb-5 rounded-nho bg-giay-tram px-3 py-2.5 text-[13px] text-muc-2">Đơn chuyển từ SalonHero: không sửa hoá đơn hay huỷ lần trả nợ cũ ở đây được. Điều chỉnh nợ (xoá nợ) và huỷ lần xoá nợ làm ngay tại đây.</p>}
       {moi === "1" && <p role="status" className="mb-5 rounded-nho bg-nhan-nhat px-3 py-2.5 text-[14px] text-nhan-dam">Đã chốt đơn {h.ma}.</p>}
       {h.trang_thai === "huy" && <p className="mb-5 rounded-nho bg-loi-nen px-3 py-2.5 text-[14px] text-loi">Đã huỷ ngày {ngayGioVN(h.huy_luc)}. Lý do: {h.ly_do_huy}</p>}
       <KhungCanhBaoThuThem cb={canhBaoKhach} />

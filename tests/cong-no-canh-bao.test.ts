@@ -22,8 +22,11 @@ describe("dungCanhBao", () => {
     expect(r.dong[1].chu).toMatch(/^Đã làm hết buổi, còn nợ /);
     expect(r.khongTach).toBe("");
   });
-  it("thẻ không xác định mà khách còn nợ: câu riêng", () => {
-    const r = dungCanhBao(kq({ khong_tach: 1, no_khac: 9_000_000 }))!;
+  it("nợ không tách được: mặc định tạm tắt, chưa soát", () => {
+    expect(dungCanhBao(kq({ khong_tach: 1, no_khac: 9_000_000 }))).toBeNull();
+  });
+  it("thẻ không xác định mà khách còn nợ: câu riêng (khi bật)", () => {
+    const r = dungCanhBao(kq({ khong_tach: 1, no_khac: 9_000_000 }), true)!;
     expect(r.dong).toEqual([]);
     expect(r.khongTach).toMatch(/^Khách còn nợ .*, không tách được theo thẻ$/);
   });

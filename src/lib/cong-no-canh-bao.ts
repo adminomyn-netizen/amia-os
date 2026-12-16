@@ -16,11 +16,14 @@ export type KetQuaCanhBaoKhach = { khach_id: string; the: TheCongNo[]; khong_tac
 /** Tối đa khách mỗi lượt gọi (khớp 0400). */
 export const TOI_DA_KHACH_CANH_BAO = 60;
 
+/** Dòng "nợ không tách được theo thẻ": TẠM TẮT (16/12) vì nhóm nợ này (gồm cả mỹ phẩm, dịch vụ lẻ) chưa được Kế toán soát; chỉ nhắc thẻ trong danh sách 0391 đã soát. */
+export const HIEN_NO_KHONG_TACH = false;
+
 /** Một khách từ kết quả RPC → khung cảnh báo; null khi không có gì để nhắc. */
-export function dungCanhBao(r: KetQuaCanhBaoKhach): CanhBaoThuThem | null {
+export function dungCanhBao(r: KetQuaCanhBaoKhach, hienKhongTach = HIEN_NO_KHONG_TACH): CanhBaoThuThem | null {
   const dong = (r.the ?? []).filter((t) => t.canh).map((t) => ({ ma: t.ma ?? "", ten: t.ten ?? "", chu: chuCanhBao(t) }));
   const noKhac = Math.round(Number(r.no_khac) || 0);
-  const khongTach = Number(r.khong_tach) > 0 && noKhac > 0 ? `Khách còn nợ ${tienVN(noKhac)}, không tách được theo thẻ` : "";
+  const khongTach = hienKhongTach && Number(r.khong_tach) > 0 && noKhac > 0 ? `Khách còn nợ ${tienVN(noKhac)}, không tách được theo thẻ` : "";
   return dong.length || khongTach ? { khachId: r.khach_id, dong, khongTach } : null;
 }
 

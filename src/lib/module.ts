@@ -105,7 +105,7 @@ export const MODULE: Module[] = [
         { ten: "Sổ theo dõi quỹ chi tiết", moTa: "Chọn ngày và một quỹ (tiền mặt hoặc từng tài khoản ngân hàng): đầu kỳ, từng phiếu thu/chi, tồn, cuối kỳ; xuất Excel.", duongDan: "/tai-chinh/so-quy-chi-tiet", trangThai: "san_sang", quyen: ["quy.xem"] },
         // Tạm ẩn theo chị Dung 16/12 (quỹ chỉ giữ Sổ theo dõi quỹ chi tiết + báo cáo gửi Sếp): { ten: "Sổ quỹ theo tài khoản", moTa: "Mỗi tài khoản ngân hàng một dòng: đầu kỳ, thu, chi, cuối kỳ; nhập số dư đầu từng tài khoản, đối chiếu với sổ quỹ.", duongDan: "/tai-chinh/so-quy-tai-khoan", trangThai: "san_sang", quyen: ["quy.xem"] },
         { ten: "Báo cáo quỹ ngày", moTa: "Mỗi ngày từng quỹ: tồn đầu, thu, chi theo bảy nhóm khoản, tồn cuối. Thay sheet Báo cáo quỹ ngày trên Lark.", duongDan: "/tai-chinh/bao-cao-quy", trangThai: "san_sang", quyen: ["quy.xem"] },
-        // Tạm ẩn theo chị Dung 16/12 (quỹ chỉ giữ Sổ theo dõi quỹ chi tiết + báo cáo gửi Sếp): { ten: "Báo cáo dòng tiền tháng", moTa: "Chi thực tế trong tháng theo Hạng mục › Khoản và chi nhánh, có tổng từng hạng mục, xuất Excel.", duongDan: "/tai-chinh/dong-tien", trangThai: "san_sang", quyen: ["quy.xem"] },
+        { ten: "Báo cáo dòng tiền tháng", moTa: "Chi thực tế trong tháng theo Hạng mục › Khoản và chi nhánh, có tổng từng hạng mục, xuất Excel.", duongDan: "/tai-chinh/dong-tien", trangThai: "san_sang", quyen: ["quy.xem"] },
         { ten: "Khoản thu", moTa: "Ghi nhận khoản thu ngoài hoá đơn.", duongDan: "/tai-chinh/so-quy?moi=thu", trangThai: "san_sang", quyen: ["quy.ghi"] },
         { ten: "Khoản chi", moTa: "Ghi nhận khoản chi, chi phí.", duongDan: "/tai-chinh/so-quy?moi=chi", trangThai: "san_sang", quyen: ["quy.ghi"] },
       ] },

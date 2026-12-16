@@ -8,6 +8,9 @@ import { Bang } from "@/components/ui/Table";
 import { HangChiSo } from "@/components/ui/HangChiSo";
 import { NutXuatExcel } from "@/components/ui/NutXuatExcel";
 import { NHAN_TINH_TRANG_THE } from "@/lib/the-loc";
+import { docDanhGiaNo, NHAN_DANH_GIA, type DanhGiaNo } from "@/lib/cong-no-danh-gia";
+import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
+import { TabCongNo, TIEU_DE_CONG_NO } from "../TabCongNo";
 import { docCongNoPhanBo, docLocPhanBo, LOC_PHAN_BO, type DongPhanBo } from "@/lib/cong-no-phan-bo";
 
 /** Báo cáo công nợ phải thu & phân bổ doanh thu theo khách (yêu cầu chị Dung 08/12/2026).
@@ -35,10 +38,11 @@ export default async function TrangCongNoPhanBo({ searchParams }: { searchParams
 
   return (
     <div>
-      <TieuDeNoi quayLai={{ href: "/tai-chinh/cong-no-khach", nhan: "Công nợ khách hàng" }} tieuDe="Công nợ & phân bổ doanh thu theo khách"
+      <TieuDeNoi quayLai={{ href: "/tai-chinh", nhan: "Tài chính" }} tieuDe={TIEU_DE_CONG_NO}
         phu="Mỗi khách: tổng đơn đã mua, đã thu, còn nợ, số buổi đã làm, doanh thu đã phân bổ cho các buổi đã làm và doanh thu chưa phân bổ (buổi khách đã mua nhưng chưa làm).">
         <NutXuatExcel loai="cong-no-phan-bo" ten="công nợ và phân bổ doanh thu" tham={{ q: q || undefined, loc, cn: sp.cn || undefined }} />
       </TieuDeNoi>
+      <TabCongNo dang="khach" />
 
       <form action="/tai-chinh/cong-no-khach/phan-bo" className="mb-5 flex flex-wrap gap-2.5">
         <input name="q" defaultValue={q} placeholder="Tìm tên, mã khách, số điện thoại" className="h-11 w-full max-w-xs rounded-nho border border-vien-dam bg-giay-sang px-3 text-[14px] outline-none focus:border-nhan" />
@@ -99,11 +103,11 @@ export default async function TrangCongNoPhanBo({ searchParams }: { searchParams
 }
 
 type TheCT = { id: string; ma: string | null; ten: string; hd: { id: string; ma: string; ngay: string } | null; tong: number; con: number; gia: number; tinh_trang: string; han: string | null };
-type NoCT = { id: string; ma: string; ngay_hd: string; tong_phai_thu: number; con_no: number };
+type NoCT = { id: string; ma: string; ngay_hd: string; tong_phai_thu: number; da_thu: number; con_no: number; dg?: DanhGiaNo; gc?: { thuc_te: string | null; phuong_an: string | null } };
 
 async function docChiTiet(db: ReturnType<typeof sb>, kh: string, cn: string | null) {
   let qt = db.from("v_the_khach").select("id, ma, goi_id, hoa_don_dong_id, so_buoi_tong, so_buoi_con, gia_tri_buoi, tinh_trang, trang_thai, han_dung, ngay_cap").eq("khach_id", kh).eq("loai", "lan").neq("trang_thai", "thu_hoi").order("ngay_cap", { ascending: false }).limit(300);
-  let qn = db.from("hoa_don").select("id, ma, ngay_hd, tong_phai_thu, con_no").eq("khach_id", kh).eq("trang_thai", "hoan_thanh").gt("con_no", 0).order("ngay_hd").limit(200);
+  let qn = db.from("hoa_don").select("id, ma, ngay_hd, tong_phai_thu, da_thu, con_no").eq("khach_id", kh).eq("trang_thai", "hoan_thanh").gt("con_no", 0).order("ngay_hd").limit(200);
   if (cn) { qt = qt.eq("chi_nhanh_id", cn); qn = qn.eq("chi_nhanh_id", cn); }
   const [{ data: the }, { data: no }, { data: khach }] = await Promise.all([qt, qn, db.from("khach_hang").select("ho_ten, ma").eq("id", kh).maybeSingle()]);
   const dongIds = [...new Set((the ?? []).map((t) => t.hoa_don_dong_id).filter(Boolean))] as string[];
@@ -119,7 +123,13 @@ async function docChiTiet(db: ReturnType<typeof sb>, kh: string, cn: string | nu
     const d = t.hoa_don_dong_id ? mDong.get(t.hoa_don_dong_id) : undefined, h = d ? mHd.get(d.hoa_don_id) : undefined;
     return { id: t.id ?? "", ma: t.ma, ten: (t.goi_id && mGoi.get(t.goi_id)) || d?.ten || "Thẻ liệu trình", hd: h ? { id: h.id, ma: h.ma, ngay: h.ngay_hd } : null, tong: Number(t.so_buoi_tong ?? 0), con: Number(t.so_buoi_con ?? 0), gia: Number(t.gia_tri_buoi ?? 0), tinh_trang: t.tinh_trang ?? "", han: t.han_dung };
   });
-  return { kh, ten: khach?.ho_ten ?? "khách", maKh: khach?.ma ?? "", the: dsThe, no: (no ?? []) as NoCT[] };
+  const dsNo = (no ?? []) as NoCT[];
+  if (dsNo.length) {
+    const [dg, { data: gc }] = await Promise.all([docDanhGiaNo(db, dsNo), db.from("cong_no_ghi_chu_kt").select("hoa_don_id, thuc_te, phuong_an").in("hoa_don_id", dsNo.map((n) => n.id))]);
+    const mGc = new Map((gc ?? []).map((g) => [g.hoa_don_id, g]));
+    for (const n of dsNo) { n.dg = dg.get(n.id); n.gc = mGc.get(n.id); }
+  }
+  return { kh, ten: khach?.ho_ten ?? "khách", maKh: khach?.ma ?? "", the: dsThe, no: dsNo };
 }
 
 function ChiTietKhach({ ct, dongRa }: { ct: Awaited<ReturnType<typeof docChiTiet>>; dongRa: string }) {
@@ -148,6 +158,8 @@ function ChiTietKhach({ ct, dongRa }: { ct: Awaited<ReturnType<typeof docChiTiet
           { nhan: "Ngày", hienThi: (r) => ngayVN(r.ngay_hd) },
           { nhan: "Tổng phải thu", phai: true, hienThi: (r) => tienVN(r.tong_phai_thu) },
           { nhan: "Còn nợ", phai: true, hienThi: (r) => <span className="font-semibold text-canh-bao">{tienVN(r.con_no)}</span> },
+          { nhan: "Đánh giá (dùng so với đã trả)", hienThi: (r) => (r.dg ? <div className="max-w-[360px]"><NhanTrangThai kieu={NHAN_DANH_GIA[r.dg.kieu].kieu}>{NHAN_DANH_GIA[r.dg.kieu].ten}</NhanTrangThai><div className="mt-1 text-[12.5px] text-muc-2">{r.dg.nhan}</div>{r.dg.chiTiet && <div className="text-[12.5px] text-muc-3">{r.dg.chiTiet}</div>}</div> : null) },
+          { nhan: "Ghi chú kế toán", hienThi: (r) => (r.gc ? <div className="max-w-[320px] text-[12.5px]">{r.gc.thuc_te && <div className="whitespace-pre-line text-muc-2"><b>Thực tế:</b> {r.gc.thuc_te}</div>}{r.gc.phuong_an && <div className="whitespace-pre-line text-muc-2"><b>Phương án:</b> {r.gc.phuong_an}</div>}</div> : <span className="text-[12.5px] text-muc-3">—</span>) },
         ]} />
     </section>
   );

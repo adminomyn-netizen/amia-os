@@ -13,6 +13,7 @@ import { docQuyDinh } from "@/lib/quy-dinh";
 import { nhomNoTheoQuaHan, TEN_NHOM_NO, VIEC_NHOM_NO, type NhomNo } from "@/lib/quy-dinh-tinh";
 import { docDanhGiaNo, NHAN_DANH_GIA } from "@/lib/cong-no-danh-gia";
 import { capNhatGhiChuKt, capNhatXuLyNo } from "./actions";
+import { TabCongNo, TIEU_DE_CONG_NO } from "./TabCongNo";
 
 /** 6 nhóm tuổi nợ và người phụ trách theo quy trình thu nợ (tuổi nợ tính từ ngày kế tiếp ngày đến hạn). */
 const NHOM = [
@@ -58,10 +59,10 @@ export default async function TrangCongNoKhach() {
   ];
   return (
     <div>
-      <TieuDeNoi quayLai={{ href: "/tai-chinh", nhan: "Tài chính" }} tieuDe="Công nợ khách hàng" phu={<>Hạn tất toán {han} ngày kể từ ngày hoá đơn (đang chờ xác nhận). Tuổi nợ tính từ ngày kế tiếp ngày đến hạn. Khách khiếu nại thì chuyển “tranh chấp”, không tự xoá hay giảm nợ.</>}>
-        <Link href="/tai-chinh/cong-no-khach/phan-bo" className="h-10 rounded-nho border border-vien-dam px-4 text-[14px] font-medium leading-10 text-muc-2 hover:bg-giay-tram">Công nợ & phân bổ theo khách</Link>
+      <TieuDeNoi quayLai={{ href: "/tai-chinh", nhan: "Tài chính" }} tieuDe={TIEU_DE_CONG_NO} phu={<>Hạn tất toán {han} ngày kể từ ngày hoá đơn (đang chờ xác nhận). Tuổi nợ tính từ ngày kế tiếp ngày đến hạn. Khách khiếu nại thì chuyển “tranh chấp”, không tự xoá hay giảm nợ.</>}>
         <NutXuatExcel loai="cong-no-khach" ten="công nợ khách hàng" />
       </TieuDeNoi>
+      <TabCongNo dang="hoa-don" />
       <p className="mb-2 text-[13.5px] font-semibold text-muc-1">Nhóm nợ theo quy định (1–4)</p>
       <HangChiSo muc={([1, 2, 3, 4] as NhomNo[]).map((n) => ({ nhan: TEN_NHOM_NO[n], so: tienVN(tongNhom(n)), ghiChu: `${demKhach(n)} khách · ${VIEC_NHOM_NO[n]}` }))} />
       <p className="mt-2 text-[13px] text-muc-3">Nhóm theo hoá đơn nặng nhất của khách. Mốc (ngày quá hạn) sửa ở bảng cấu hình: nhóm 2 từ {qd.mocNo.nhom2} ngày, nhóm 3 từ {qd.mocNo.nhom3} ngày, nhóm 4 từ {qd.mocNo.nhom4} ngày. {biKhoa} khách đang ở nhóm 3–4: khoá đặt lịch mới đang {qd.khoaLichNhom3 ? <b>BẬT</b> : "TẮT (chỉ cảnh báo trên hồ sơ khách)"}.</p>

@@ -86,7 +86,7 @@ export default async function TrangBaoCaoQuy({ searchParams }: { searchParams: P
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-[12px] text-muc-3">Tồn từng tài khoản xem ở <a className="underline" href={`/tai-chinh/so-quy-tai-khoan?tu=${tu}&den=${den}`}>Sổ quỹ theo tài khoản ngân hàng</a>.</p>
+      <p className="mt-2 text-[12px] text-muc-3">Tồn từng tài khoản xem ở <a className="underline" href={`/tai-chinh/so-quy-tai-khoan?tu=${tu}&den=${den}`}>Sổ quỹ theo tài khoản ngân hàng</a>; từng phiếu của một tài khoản xem ở <a className="underline" href={`/tai-chinh/so-quy-chi-tiet?tu=${tu}&den=${den}`}>Sổ theo dõi quỹ chi tiết</a>.</p>
 
       <h2 className="nhan-muc mb-2 mt-6">Theo ngày</h2>
       <div className="overflow-x-auto rounded-lg border border-vien bg-nen">

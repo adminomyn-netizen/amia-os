@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { yeuCauQuyen } from "@/lib/auth";
 import { coQuyen } from "@/lib/quyen";
 import { sb } from "@/lib/db";
@@ -78,7 +77,7 @@ export default async function TrangSoQuyChiTiet({ searchParams }: { searchParams
           </tbody>
         </table>
       </div>
-      <p className="mt-3 text-[12px] text-muc-3">Thu gồm tiền khách trả và phiếu thu, nạp tiền, nhận chuyển quỹ; chi gồm phiếu chi, hoàn tiền khách, rút tiền, chuyển quỹ đi. Phiếu đã đảo và dòng đảo không hiện. Tiền thẻ tiền và Ship COD không vào quỹ. Xem tổng mọi tài khoản ở <Link className="underline" href={`/tai-chinh/so-quy-tai-khoan?tu=${tu}&den=${den}`}>Sổ quỹ theo tài khoản</Link>.</p>
+      <p className="mt-3 text-[12px] text-muc-3">Thu gồm tiền khách trả và phiếu thu, nạp tiền, nhận chuyển quỹ; chi gồm phiếu chi, hoàn tiền khách, rút tiền, chuyển quỹ đi. Phiếu đã đảo và dòng đảo không hiện. Tiền thẻ tiền và Ship COD không vào quỹ.</p>
     </div>
   );
 }

@@ -104,6 +104,7 @@ export const MODULE: Module[] = [
         { ten: "Sổ quỹ", moTa: "Tiền mặt và ngân hàng: thu/chi, chuyển quỹ, số dư, xuất Excel.", duongDan: "/tai-chinh/so-quy", trangThai: "san_sang", quyen: ["quy.xem"] },
         { ten: "Khoản thu", moTa: "Ghi nhận khoản thu ngoài hoá đơn.", duongDan: "/tai-chinh/so-quy?moi=thu", trangThai: "san_sang", quyen: ["quy.ghi"] },
         { ten: "Khoản chi", moTa: "Ghi nhận khoản chi, chi phí.", duongDan: "/tai-chinh/so-quy?moi=chi", trangThai: "san_sang", quyen: ["quy.ghi"] },
+        { ten: "Ngân sách", moTa: "Ngân sách tháng theo khoản chi, so với đã chi từ sổ quỹ.", duongDan: "/tai-chinh/ngan-sach", trangThai: "san_sang", quyen: ["quy.xem"] },
       ] },
       { nhan: "Quỹ · Báo cáo", the: [
         { ten: "Sổ theo dõi quỹ chi tiết", moTa: "Chọn ngày và một quỹ (tiền mặt hoặc từng tài khoản ngân hàng): đầu kỳ, từng phiếu thu/chi, tồn, cuối kỳ; xuất Excel.", duongDan: "/tai-chinh/so-quy-chi-tiet", trangThai: "san_sang", quyen: ["quy.xem"] },
@@ -111,18 +112,21 @@ export const MODULE: Module[] = [
         { ten: "Báo cáo dòng tiền tháng", moTa: "Chi thực tế trong tháng theo Hạng mục › Khoản và chi nhánh, có tổng từng hạng mục, xuất Excel.", duongDan: "/tai-chinh/dong-tien", trangThai: "san_sang", quyen: ["quy.xem"] },
         // Tạm ẩn theo chị Dung 16/12 (quỹ chỉ giữ Sổ theo dõi quỹ chi tiết + báo cáo gửi Sếp): { ten: "Sổ quỹ theo tài khoản", moTa: "Mỗi tài khoản ngân hàng một dòng: đầu kỳ, thu, chi, cuối kỳ; nhập số dư đầu từng tài khoản, đối chiếu với sổ quỹ.", duongDan: "/tai-chinh/so-quy-tai-khoan", trangThai: "san_sang", quyen: ["quy.xem"] },
       ] },
-      { nhan: "Công nợ", the: [
+      { nhan: "Công nợ · Nhập liệu", the: [
         { ten: "Công nợ khách hàng", moTa: "Khách còn nợ theo 6 nhóm tuổi nợ, trạng thái nhắc và tranh chấp.", duongDan: "/tai-chinh/cong-no-khach", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
+        { ten: "Công nợ phải trả nhà cung cấp", moTa: "Công nợ và thanh toán nhà cung cấp.", duongDan: "/kho-mua-sam/cong-no", trangThai: "san_sang", quyen: ["mua.xem"] },
+      ] },
+      { nhan: "Công nợ · Báo cáo", the: [
         { ten: "Công nợ & phân bổ doanh thu", moTa: "Từng khách: tổng đơn, đã thu, còn nợ, buổi đã làm, doanh thu đã và chưa phân bổ.", duongDan: "/tai-chinh/cong-no-khach/phan-bo", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
         { ten: "Công nợ theo gói & tiền cọc", moTa: "Mẫu kế toán: từng gói đã thu, còn phải thu, buổi đã làm và còn; sổ tiền đặt cọc.", duongDan: "/tai-chinh/cong-no-khach/tong-hop", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
-        { ten: "Công nợ phải trả nhà cung cấp", moTa: "Công nợ và thanh toán nhà cung cấp.", duongDan: "/kho-mua-sam/cong-no", trangThai: "san_sang", quyen: ["mua.xem"] },
-        { ten: "Ngân sách", moTa: "Ngân sách tháng theo khoản chi, so với đã chi từ sổ quỹ.", duongDan: "/tai-chinh/ngan-sach", trangThai: "san_sang", quyen: ["quy.xem"] },
       ] },
-      { nhan: "Hoá đơn", the: [
-        { ten: "Danh sách hoá đơn", moTa: "Hoá đơn bán hàng, thu nợ, huỷ.", duongDan: "/hoa-don", trangThai: "san_sang", quyen: ["ban.xem"] },
-        { ten: "Hoá đơn trong ngày", moTa: "Hoá đơn dịch vụ và hoá đơn bán hàng theo ngày, kiểm khách đã lên đủ chưa.", duongDan: "/bao-cao?tab=hoa-don-ngay", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
+      { nhan: "Hoá đơn · Nhập liệu", the: [
         { ten: "Hoá đơn đầu vào", moTa: "Hoá đơn mua vào: theo dõi hoá đơn chưa về, đối chiếu với đơn mua.", duongDan: "/tai-chinh/hoa-don-dau-vao", trangThai: "san_sang", quyen: ["mua.xem"] },
         { ten: "Hoá đơn điện tử", moTa: "Chọn đơn cần xuất, ghi số hoá đơn điện tử bằng tay, xuất Excel.", duongDan: "/tai-chinh/hoa-don-dien-tu", trangThai: "san_sang", quyen: ["ban.xem"] },
+      ] },
+      { nhan: "Hoá đơn · Báo cáo", the: [
+        { ten: "Danh sách hoá đơn", moTa: "Hoá đơn bán hàng, thu nợ, huỷ.", duongDan: "/hoa-don", trangThai: "san_sang", quyen: ["ban.xem"] },
+        { ten: "Hoá đơn trong ngày", moTa: "Hoá đơn dịch vụ và hoá đơn bán hàng theo ngày, kiểm khách đã lên đủ chưa.", duongDan: "/bao-cao?tab=hoa-don-ngay", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
       ] },
       { nhan: "Quyết toán & kế toán", the: [
         { ten: "Bảng tính hoa hồng tháng", moTa: "Chính sách từ 11/2026: tính thử từng người, số Kế toán chốt, ca không tính phí, chốt vào bảng lương.", duongDan: "/hoa-hong/thang", trangThai: "san_sang", quyen: ["luong.xem"] },

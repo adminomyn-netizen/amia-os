@@ -150,3 +150,22 @@ export function chuNguonCoc(n: NguonCoc): string {
   const kem = tt.length && Number(n.da_thu ?? 0) > Number(n.gia_coc) ? ` (HĐ có cả món khác, cọc ${soTien(Number(n.gia_coc))})` : "";
   return `${n.ma_the}: ${ngayNgan(n.ngay_hd)} · ${tien}${kem} · ${n.hd_ma}${n.ghi_chu ? ` (${n.ghi_chu.slice(0, 80)})` : ""}`;
 }
+
+/** Chị Dung 17/12 16:25: báo cáo "Tổng hợp đặt cọc – công nợ – dư nợ net từng khách hàng" theo form file Excel chị gửi.
+ *  Dư nợ net = Tổng nợ − Cọc còn lại (dương: khách còn nợ ròng; âm: công ty đang giữ tiền cọc của khách). */
+export const PHAN_LOAI_NET = ["Chỉ có nợ", "Còn nợ ròng sau cấn cọc", "Cọc lớn hơn nợ", "Cọc cấn đủ nợ", "Chỉ có cọc (giữ tiền khách)"] as const;
+export const duNoNet = (r: SoTongHop) => r.con_no - r.coc_con;
+export function ketLuanNet(r: SoTongHop): (typeof PHAN_LOAI_NET)[number] {
+  if (r.coc_con <= 0) return "Chỉ có nợ";
+  if (r.con_no <= 0) return "Chỉ có cọc (giữ tiền khách)";
+  const n = duNoNet(r);
+  return n > 0 ? "Còn nợ ròng sau cấn cọc" : n < 0 ? "Cọc lớn hơn nợ" : "Cọc cấn đủ nợ";
+}
+/** Chỉ khách còn cọc hoặc còn nợ, xếp theo dư nợ net giảm dần (khách nợ ròng nhiều nhất lên đầu). */
+export const dongNet = <T extends SoTongHop>(dong: T[]) => dong.filter((r) => r.coc_con > 0 || r.con_no > 0).sort((a, b) => duNoNet(b) - duNoNet(a));
+export function tomTatNet(dong: SoTongHop[]) {
+  const l = dongNet(dong);
+  const nhom = PHAN_LOAI_NET.map((ten) => { const g = l.filter((r) => ketLuanNet(r) === ten); return { ten, so_khach: g.length, coc: g.reduce((s, r) => s + r.coc_con, 0), no: g.reduce((s, r) => s + r.con_no, 0), net: g.reduce((s, r) => s + duNoNet(r), 0) }; });
+  return { coKhachCoc: l.filter((r) => r.coc_con > 0).length, coKhachNo: l.filter((r) => r.con_no > 0).length, soKhach: l.length,
+    coc: l.reduce((s, r) => s + r.coc_con, 0), no: l.reduce((s, r) => s + r.con_no, 0), net: l.reduce((s, r) => s + duNoNet(r), 0), nhom };
+}

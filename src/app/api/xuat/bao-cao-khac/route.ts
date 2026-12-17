@@ -8,7 +8,7 @@ import { NHAN_NGUON, TRANG_THAI_KHACH } from "@/lib/khach";
 import { docNoTheoHoaDon } from "@/lib/cong-no-hoa-don";
 import { docHet, ngayXuat as ngay, phanHoiExcel, type BangXuat } from "@/lib/xuat-excel";
 import { docCongNoPhanBo } from "@/lib/cong-no-phan-bo";
-import { chuCanhBao, chuGiaoDich, chuThuHoaDon, nhomTuoiNo, tuoiNo, docCanhBaoCongNo, docChiTietCongNo, docThuTheoHoaDon, docNgay, docTongHopCongNo, laUuid, tongCoc, docNguonCoc, chuNguonCoc } from "@/lib/cong-no-the";
+import { chuCanhBao, chuGiaoDich, chuThuHoaDon, nhomTuoiNo, tuoiNo, docCanhBaoCongNo, docChiTietCongNo, docThuTheoHoaDon, docNgay, docTongHopCongNo, laUuid, tongCoc, docNguonCoc, chuNguonCoc, dongNet, duNoNet, ketLuanNet, tomTatNet } from "@/lib/cong-no-the";
 import { docLocDungThe, thamSoDiaChi, thamSoRpc } from "@/lib/khach-dung-the";
 import { nhanHanThe } from "@/lib/danh-muc";
 import { chuDoiTuongXuat, NHAN_LOAI, NHAN_VAI, TIEU_DE_NHAP, TIEU_DE_TEN_MUC } from "@/lib/hoa-hong-nhap";
@@ -136,9 +136,9 @@ export async function GET(req: Request) {
     const xemTh = u.searchParams.get("xem");
     const cotTh: BangXuat["cot"] = [{ nhan: "Mã khách", khoa: "ma", rong: 16 }, { nhan: "Khách", khoa: "ho_ten", rong: 28 }, { nhan: "Phải thu (giá trị gói)", khoa: "c", tien: true }, { nhan: "Đã thu", khoa: "d", tien: true }, { nhan: "Đã xoá nợ", khoa: "xoa", tien: true }, { nhan: "Còn phải thu (gói)", khoa: "e", tien: true }, { nhan: "Nợ ngoài thẻ", khoa: "no_khac", tien: true }, { nhan: "Tổng còn phải thu", khoa: "con_no", tien: true }, { nhan: "Giá trị đã làm", khoa: "i", tien: true }, { nhan: "Giá trị buổi còn", khoa: "k", tien: true }, { nhan: "Cọc đầu kỳ", khoa: "coc_dau", tien: true }, { nhan: "Đặt cọc", khoa: "coc_dat", tien: true }, { nhan: "Trừ cọc", khoa: "coc_tru", tien: true }, { nhan: "Điều chỉnh cọc", khoa: "coc_dc", tien: true }, { nhan: "Cọc còn lại", khoa: "coc_con", tien: true }];
     const laCoc = (k: string) => k.startsWith("coc_");
-    let dongTh: Record<string, unknown>[] = xemTh === "coc" ? kq.dong.filter((r) => r.coc_dau || r.coc_dat || r.coc_tru || r.coc_dc || r.coc_con) : kq.dong;
+    let dongTh: Record<string, unknown>[] = xemTh === "coc" ? kq.dong.filter((r) => r.coc_dau || r.coc_dat || r.coc_tru || r.coc_dc || r.coc_con) : xemTh === "net" ? dongNet(kq.dong).map((r) => ({ ...r, net: duNoNet(r), ket_luan: ketLuanNet(r) })) : kq.dong;
     let cotNo: BangXuat["cot"] = [];
-    if (xemTh === "coc") {
+    if (xemTh === "coc" || xemTh === "net") {
       // Chị Dung 17/12 15:55: ghi rõ cọc ngày nào, hình thức gì, hoá đơn gốc (thẻ 0đ = không thu tiền).
       const nguon = await docNguonCoc(db, nd.chiNhanhId ?? (laUuid(u.searchParams.get("cn")) ? u.searchParams.get("cn") : null));
       dongTh = dongTh.map((r) => ({ ...r, nguon_coc: (nguon.get(String(r.khach_id)) ?? []).map(chuNguonCoc).join("; ") }));
@@ -158,9 +158,32 @@ export async function GET(req: Request) {
         xl: noi(l, (h) => (h.xl ? [TT_NO[h.xl.trang_thai] ?? h.xl.trang_thai, h.xl.nguoi_phu_trach_id && nvTen.get(h.xl.nguoi_phu_trach_id), h.xl.hen_tra && `hẹn ${ngay(h.xl.hen_tra)}`, h.xl.ghi_chu].filter(Boolean).join(", ") : h.nhom.chu)) }; });
       cotNo = [{ nhan: "Đến hạn / tuổi nợ", khoa: "tuoi_no", rong: 44 }, { nhan: "Đánh giá (dùng so với đã trả)", khoa: "dg", rong: 60 }, { nhan: "Ghi chú kế toán", khoa: "gc_kt", rong: 50 }, { nhan: "Xử lý", khoa: "xl", rong: 40 }];
     }
+    if (xemTh === "net") {
+      // Chị Dung 17/12 16:25: theo form "Tong_hop_coc_no_net_tung_khach" — sheet Tóm tắt + sheet Từng khách.
+      const tt = tomTatNet(kq.dong);
+      bangs.push({ ten: "Tóm tắt", cot: [{ nhan: "Chỉ tiêu", khoa: "ten", rong: 46 }, { nhan: "Số khách", khoa: "so_khach", so: true }, { nhan: "Cọc còn lại", khoa: "coc", tien: true }, { nhan: "Tổng nợ", khoa: "no", tien: true }, { nhan: "Dư nợ net", khoa: "net", tien: true }], dong: [
+        { ten: "1. Tổng cọc còn lại (khách đang gửi cọc)", so_khach: tt.coKhachCoc, coc: tt.coc },
+        { ten: "2. Tổng nợ phải thu (gói + ngoài thẻ)", so_khach: tt.coKhachNo, no: tt.no },
+        { ten: "3. DƯ NỢ NET toàn công ty (2 − 1)", so_khach: tt.soKhach, net: tt.net },
+        { ten: "" }, { ten: "Phân loại theo từng khách" },
+        ...tt.nhom, { ten: "Cộng", so_khach: tt.soKhach, coc: tt.coc, no: tt.no, net: tt.net },
+        { ten: "" },
+        { ten: "Cách đọc: Dư nợ net = Tổng nợ − Cọc còn lại. Dương: khách còn nợ ròng. Âm: công ty đang giữ tiền cọc lớn hơn nợ." },
+        { ten: "Khách vừa có cọc vừa có nợ: Ban giám đốc / Kế toán trưởng xác nhận trước khi cấn trừ cọc vào nợ trên sổ." },
+        { ten: "Cọc còn lại = Cọc đầu kỳ + Đặt cọc − Trừ cọc + Điều chỉnh. Tổng nợ = Còn phải thu (gói) + Nợ ngoài thẻ." },
+      ] });
+      bangs.push({ ten: "Từng khách", dong: [...dongTh.map((r, i) => ({ ...r, stt: i + 1 })), { ho_ten: "Tổng", ...Object.fromEntries(["coc_dau", "coc_dat", "coc_tru", "coc_dc", "coc_con", "e", "no_khac", "con_no", "net"].map((k) => [k, dongTh.reduce((t, r) => t + Number(r[k] ?? 0), 0)])) }], cot: [
+        { nhan: "STT", khoa: "stt", so: true, rong: 6 }, { nhan: "Mã khách", khoa: "ma", rong: 16 }, { nhan: "Khách", khoa: "ho_ten", rong: 28 },
+        { nhan: "Cọc đầu kỳ", khoa: "coc_dau", tien: true }, { nhan: "Đặt cọc trong kỳ", khoa: "coc_dat", tien: true }, { nhan: "Trừ cọc trong kỳ", khoa: "coc_tru", tien: true }, { nhan: "Điều chỉnh cọc", khoa: "coc_dc", tien: true }, { nhan: "CỌC CÒN LẠI", khoa: "coc_con", tien: true },
+        { nhan: "Còn phải thu (gói)", khoa: "e", tien: true }, { nhan: "Nợ ngoài thẻ", khoa: "no_khac", tien: true }, { nhan: "TỔNG NỢ", khoa: "con_no", tien: true }, { nhan: "DƯ NỢ NET (Nợ − Cọc)", khoa: "net", tien: true }, { nhan: "Kết luận", khoa: "ket_luan", rong: 26 },
+        ...cotNo.filter((c) => c.khoa !== "nguon_coc"), { nhan: "Chi tiết cọc (ngày · hình thức · hoá đơn gốc)", khoa: "nguon_coc", rong: 80 },
+      ] });
+      tenTep = `coc-no-net-tung-khach-${kq.den}`; Object.assign(chiTiet, { tu, den: kq.den, xem: "net" });
+    } else {
     bangs.push({ ten: xemTh === "coc" ? "Tổng hợp đặt cọc" : "Tổng hợp công nợ", dong: [...dongTh, { ...kq.tong, ho_ten: "Tổng" }],
       cot: xemTh === "coc" ? [...cotTh.filter((c) => !c.tien || laCoc(c.khoa)), ...cotNo] : [...(xemTh === "cong-no" ? cotTh.filter((c) => !laCoc(c.khoa)) : cotTh), ...cotNo] });
     tenTep = `${xemTh === "coc" ? "dat-coc" : "cong-no"}-tong-hop-${kq.den}`; Object.assign(chiTiet, { tu, den: kq.den });
+    }
   } else if (loai === "cong-no-canh-bao") {
     const ds = await docCanhBaoCongNo(db, nd.chiNhanhId ?? (laUuid(u.searchParams.get("cn")) ? u.searchParams.get("cn") : null));
     bangs.push({ ten: "Cần thu thêm", dong: ds.map((r) => ({ ngay: ngay(r.the.ngay_cap), nguon: r.tu_salonhero ? "SalonHero" : "AMIA OS", cn: r.chi_nhanh ?? "", ma: r.khach_ma ?? "", khach: r.ho_ten, goi: r.the.ten ?? "", the: r.the.ma ?? "", hd: r.the.hoa_don_ma ?? "", f: r.the.f, h: r.the.h, no: Math.round(r.the.e_dong ?? 0), canh: chuCanhBao(r.the), soat: "" })),

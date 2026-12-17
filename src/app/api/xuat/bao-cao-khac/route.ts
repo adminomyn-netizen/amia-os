@@ -128,7 +128,7 @@ export async function GET(req: Request) {
     const coc = tongCoc(kq.coc);
     if (xemCt !== "cong-no") bangs.push({ ten: "Tiền đặt cọc", dong: [{ ten: "Số dư đầu", dat: kq.coc.dau_ky }, ...coc.dong.map((x) => ({ ngay: ngay(x.ngay), ten: x.dienGiai, dat: x.dat || "", tru: x.tru || "", dc: x.dc || "" })), { ten: "Tổng", dat: kq.coc.dau_ky + coc.dat, tru: coc.tru, dc: coc.dc }, { ten: "Còn lại", dat: coc.con }],
       cot: [{ nhan: "Ngày", khoa: "ngay", rong: 12 }, { nhan: "Diễn giải", khoa: "ten", rong: 52 }, { nhan: "Tiền đặt cọc", khoa: "dat", tien: true }, { nhan: "Tiền trừ cọc", khoa: "tru", tien: true }, { nhan: "Điều chỉnh", khoa: "dc", tien: true }] });
-    tenTep = `${xemCt === "coc" ? "dat-coc" : "cong-no"}-chi-tiet-${kq.khach?.ma ?? "khach"}-${kq.den}`; Object.assign(chiTiet, { khach, tu, den: kq.den });
+    tenTep = `${xemCt === "coc" ? "dat-coc" : xemCt === "ca" ? "cong-no-dat-coc" : "cong-no"}-chi-tiet-${kq.khach?.ma ?? "khach"}-${kq.den}`; Object.assign(chiTiet, { khach, tu, den: kq.den });
   } else if (loai === "cong-no-tong-hop") {
     const tu = docNgay(u.searchParams.get("tu")), den = docNgay(u.searchParams.get("den"));
     const kq = await docTongHopCongNo(db, { cn: nd.chiNhanhId ?? (laUuid(u.searchParams.get("cn")) ? u.searchParams.get("cn") : null), tu, den });

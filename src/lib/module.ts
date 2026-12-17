@@ -118,8 +118,7 @@ export const MODULE: Module[] = [
         // Chị Dung 17/12: 4 báo cáo riêng thay cho "Công nợ theo gói & tiền cọc" gộp.
         { ten: "Công nợ tổng hợp tất cả khách", moTa: "Mỗi khách một dòng: giá trị gói, đã thu, còn phải thu (cả nợ ngoài thẻ), giá trị đã làm và buổi còn; xuất Excel.", duongDan: "/tai-chinh/cong-no-khach/tong-hop?xem=cong-no", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
         { ten: "Đặt cọc tổng hợp tất cả khách", moTa: "Mỗi khách có cọc một dòng: cọc đầu kỳ, đặt cọc, trừ cọc, điều chỉnh, cọc còn lại; xuất Excel.", duongDan: "/tai-chinh/cong-no-khach/tong-hop?xem=coc", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
-        { ten: "Chi tiết công nợ từng khách", moTa: "Tìm một khách: từng gói đã thu, còn phải thu, buổi đã làm và còn, cảnh báo cần thu thêm; xuất Excel.", duongDan: "/tai-chinh/cong-no-khach/chi-tiet?xem=cong-no", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
-        { ten: "Đặt cọc từng khách", moTa: "Tìm một khách: số dư cọc đầu, từng lần đặt cọc và trừ cọc, cọc còn lại; xuất Excel.", duongDan: "/tai-chinh/cong-no-khach/chi-tiet?xem=coc", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
+        { ten: "Chi tiết công nợ & đặt cọc từng khách", moTa: "Tìm một khách, xem trên 1 màn hình: bảng công nợ từng gói (đã thu, trừ cọc, còn phải thu, buổi còn, cảnh báo) và bảng đặt cọc (số dư đầu, đặt, trừ, còn lại); xuất Excel.", duongDan: "/tai-chinh/cong-no-khach/chi-tiet?xem=ca", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
       ] },
       { thuMuc: "Hoá đơn", nhan: "Nhập liệu", the: [
         { ten: "Hoá đơn đầu vào", moTa: "Hoá đơn mua vào: theo dõi hoá đơn chưa về, đối chiếu với đơn mua.", duongDan: "/tai-chinh/hoa-don-dau-vao", trangThai: "san_sang", quyen: ["mua.xem"] },

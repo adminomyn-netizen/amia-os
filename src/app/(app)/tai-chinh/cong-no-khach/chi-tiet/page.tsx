@@ -15,12 +15,13 @@ export default async function TrangChiTietCongNo({ searchParams }: { searchParam
   if (!coQuyen(nd, "baocao.tong")) return <p className="text-[14px] text-muc-3">Bạn không có quyền xem doanh số tổng.</p>;
   const sp = await searchParams;
   // xem: "cong-no" = Chi tiết công nợ từng khách; "coc" = Đặt cọc từng khách (chị Dung 17/12: 4 báo cáo riêng); trống = cả hai phần như cũ.
-  const xem = sp.xem === "coc" || sp.xem === "cong-no" ? sp.xem : undefined;
-  const quayLai = xem ? { href: `/tai-chinh/cong-no-khach/tong-hop?xem=${xem}`, nhan: xem === "coc" ? "Đặt cọc tổng hợp" : "Công nợ tổng hợp" } : { href: "/tai-chinh/cong-no-khach/phan-bo", nhan: "Công nợ từng khách hàng" };
+  // "ca" (chị Dung 17/12 14:04): gộp Chi tiết công nợ + Đặt cọc từng khách vào 1 màn hình, 2 bảng.
+  const xem = sp.xem === "coc" || sp.xem === "cong-no" || sp.xem === "ca" ? sp.xem : undefined;
+  const quayLai = xem ? { href: `/tai-chinh/cong-no-khach/tong-hop?xem=${xem === "coc" ? "coc" : "cong-no"}`, nhan: xem === "coc" ? "Đặt cọc tổng hợp" : "Công nợ tổng hợp" } : { href: "/tai-chinh/cong-no-khach/phan-bo", nhan: "Công nợ từng khách hàng" };
   const db = sb();
   const tu = docNgay(sp.tu), den = docNgay(sp.den);
   const cn = nd.chiNhanhId ?? (laUuid(sp.cn) ? sp.cn : null);
-  const tenBc = xem === "coc" ? "Đặt cọc" : "Công nợ";
+  const tenBc = xem === "coc" ? "Đặt cọc" : xem === "ca" ? "Công nợ & đặt cọc" : "Công nợ";
   const q = (sp.q ?? "").replace(/[,()%*\\]/g, " ").trim().slice(0, 60);
   const oTim = (
     <form action="/tai-chinh/cong-no-khach/chi-tiet" className="mb-3 flex flex-wrap gap-2.5">
@@ -37,7 +38,7 @@ export default async function TrangChiTietCongNo({ searchParams }: { searchParam
     const den2 = (id: string) => { const u = new URLSearchParams({ khach: id }); if (xem) u.set("xem", xem); if (cn) u.set("cn", cn); return `/tai-chinh/cong-no-khach/chi-tiet?${u}`; };
     return (
       <div>
-        <TieuDeNoi quayLai={quayLai} tieuDe={xem === "coc" ? "Đặt cọc từng khách" : "Chi tiết công nợ từng khách"} phu="Gõ tên, mã hoặc số điện thoại rồi bấm vào khách để xem báo cáo." />
+        <TieuDeNoi quayLai={quayLai} tieuDe={xem === "coc" ? "Đặt cọc từng khách" : xem === "ca" ? "Chi tiết công nợ & đặt cọc từng khách" : "Chi tiết công nợ từng khách"} phu="Gõ tên, mã hoặc số điện thoại rồi bấm vào khách để xem báo cáo." />
         {!xem && <TabCongNo dang="khach" />}
         {oTim}
         {q.length >= 2 && ((ds ?? []).length
@@ -55,7 +56,7 @@ export default async function TrangChiTietCongNo({ searchParams }: { searchParam
   return (
     <div>
       <TieuDeNoi quayLai={quayLai} tieuDe={`${tenBc}: ${kq.khach?.ho_ten ?? "khách"}`} phu={`${kq.khach?.ma ?? ""} · số dư tính đến ${ngayVN(kq.den)}${tu ? `, phát sinh từ ${ngayVN(tu)}` : ""}`}>
-        <NutXuatExcel loai="cong-no-chi-tiet" ten={xem === "coc" ? "đặt cọc của khách" : "chi tiết công nợ"} tham={{ khach: sp.khach, tu, den, cn: cn ?? undefined, xem }} />
+        <NutXuatExcel loai="cong-no-chi-tiet" ten={xem === "coc" ? "đặt cọc của khách" : xem === "ca" ? "công nợ và đặt cọc" : "chi tiết công nợ"} tham={{ khach: sp.khach, tu, den, cn: cn ?? undefined, xem }} />
       </TieuDeNoi>
       {!xem && <TabCongNo dang="khach" />}
 

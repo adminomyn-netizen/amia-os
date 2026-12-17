@@ -30,7 +30,7 @@ export default async function TrangTongHopCongNo({ searchParams }: { searchParam
   const loc = tim ? nguon.filter((r) => r.ho_ten.toLocaleLowerCase("vi").includes(tim) || (r.ma ?? "").toLocaleLowerCase("vi").includes(tim)) : nguon;
   const lienKet = (khach: string) => {
     const u = new URLSearchParams({ khach });
-    if (xem) u.set("xem", xem);
+    if (xem) u.set("xem", "ca"); // chị Dung 17/12: bấm khách thì xem chung công nợ + đặt cọc trên 1 màn hình
     if (tu) u.set("tu", tu);
     if (den) u.set("den", den);
     if (cn) u.set("cn", cn);

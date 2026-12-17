@@ -29,6 +29,44 @@ export async function docChiTietCongNo(db: ReturnType<typeof sb>, khach: string,
   return data as unknown as ChiTietCongNo;
 }
 
+/** Chị Dung 17/12: tách Đã thu của từng hoá đơn thành tiền thật (TM/CK/quẹt) và tiền trừ thẻ (cọc / thẻ tiền).
+ *  Cộng dòng thu, trừ dòng hoàn (kể cả dòng đảo), tính đến ngày `den`. */
+export type ThuHoaDon = { tien: number; the: { ma: string; coc: boolean; so: number }[] };
+export async function docThuTheoHoaDon(db: ReturnType<typeof sb>, hd: string[], den?: string): Promise<Map<string, ThuHoaDon>> {
+  const kq = new Map<string, ThuHoaDon>();
+  const ids = [...new Set(hd.filter(Boolean))];
+  if (!ids.length) return kq;
+  let q = db.from("thanh_toan").select("hoa_don_id, loai, phuong_thuc, so_tien, the_id").in("hoa_don_id", ids);
+  if (den) q = q.lte("ngay", den);
+  const { data: tt } = await q;
+  const theIds = [...new Set((tt ?? []).map((r) => r.the_id).filter((v): v is string => !!v))];
+  const { data: dsThe } = theIds.length ? await db.from("the_khach").select("id, ma, goi_id").in("id", theIds) : { data: [] as { id: string; ma: string | null; goi_id: string | null }[] };
+  const goiIds = [...new Set((dsThe ?? []).map((t) => t.goi_id).filter((v): v is string => !!v))];
+  const { data: dsGoi } = goiIds.length ? await db.from("goi_the").select("id, la_coc").in("id", goiIds) : { data: [] as { id: string; la_coc: boolean | null }[] };
+  const coc = new Set((dsGoi ?? []).filter((g) => g.la_coc).map((g) => g.id));
+  const the = new Map((dsThe ?? []).map((t) => [t.id, { ma: t.ma ?? "thẻ", coc: !!t.goi_id && coc.has(t.goi_id) }]));
+  for (const r of tt ?? []) {
+    if (!r.hoa_don_id) continue;
+    const dau = r.loai === "hoan" ? -1 : 1, so = dau * Number(r.so_tien ?? 0);
+    const o = kq.get(r.hoa_don_id) ?? { tien: 0, the: [] };
+    if (r.the_id) {
+      const t = the.get(r.the_id) ?? { ma: "thẻ", coc: false };
+      const c = o.the.find((x) => x.ma === t.ma);
+      if (c) c.so += so; else o.the.push({ ...t, so });
+    } else o.tien += so;
+    kq.set(r.hoa_don_id, o);
+  }
+  for (const o of kq.values()) o.the = o.the.filter((x) => Math.abs(x.so) >= 1);
+  return kq;
+}
+/** Chữ diễn giải: "HĐ thu: 1.000.000 tiền + 2.000.000 trừ cọc M24156". Rỗng nếu hoá đơn không trừ thẻ nào. */
+export function chuThuHoaDon(o?: ThuHoaDon): string {
+  if (!o || !o.the.length) return "";
+  const vn = (v: number) => Math.round(v).toLocaleString("vi-VN");
+  const phan = [...(Math.abs(o.tien) >= 1 ? [`${vn(o.tien)} tiền TM/CK`] : []), ...o.the.map((t) => `${vn(t.so)} trừ ${t.coc ? "cọc" : "thẻ tiền"} ${t.ma}`)];
+  return `Hoá đơn thu: ${phan.join(" + ")}`;
+}
+
 export async function docTongHopCongNo(db: ReturnType<typeof sb>, o: LocCongNo): Promise<TongHopCongNo> {
   const { data, error } = await db.rpc("cong_no_tong_hop", { p_cn: o.cn || undefined, p_tu: o.tu, p_den: o.den });
   if (error) throw new Error(`Không đọc được tổng hợp công nợ: ${error.message}`);

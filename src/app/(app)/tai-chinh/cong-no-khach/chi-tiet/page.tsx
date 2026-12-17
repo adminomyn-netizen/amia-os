@@ -7,7 +7,7 @@ import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { Bang } from "@/components/ui/Table";
 import { NutXuatExcel } from "@/components/ui/NutXuatExcel";
 import { TabCongNo } from "../TabCongNo";
-import { chuCanhBao, docChiTietCongNo, docNgay, laUuid, tongCoc, type ChiTietCongNo, type TheCongNo } from "@/lib/cong-no-the";
+import { chuCanhBao, chuThuHoaDon, docChiTietCongNo, docThuTheoHoaDon, type ThuHoaDon, docNgay, laUuid, tongCoc, type ChiTietCongNo, type TheCongNo } from "@/lib/cong-no-the";
 
 /** Báo cáo 1 của Kế toán (chị Dung 15/12/2026): chi tiết công nợ một khách theo từng gói, kèm sổ tiền đặt cọc. */
 export default async function TrangChiTietCongNo({ searchParams }: { searchParams: Promise<{ khach?: string; tu?: string; den?: string; cn?: string; q?: string; xem?: string }> }) {
@@ -50,6 +50,7 @@ export default async function TrangChiTietCongNo({ searchParams }: { searchParam
     docChiTietCongNo(db, sp.khach, { cn, tu, den }),
     nd.chiNhanhId ? Promise.resolve({ data: [] as { id: string; ten: string }[] }) : db.from("chi_nhanh").select("id, ten").order("thu_tu").order("ma"),
   ]);
+  const thu = xem === "coc" ? new Map<string, ThuHoaDon>() : await docThuTheoHoaDon(db, kq.the.map((t) => t.hoa_don_id ?? ""), den);
 
   return (
     <div>
@@ -75,7 +76,7 @@ export default async function TrangChiTietCongNo({ searchParams }: { searchParam
         <Link href={`/khach-hang/${sp.khach}`} className="h-11 content-center text-[13px] text-nhan-dam hover:underline">Hồ sơ khách</Link>
       </form>
 
-      {xem !== "coc" && <PhanLieuTrinh kq={kq} />}
+      {xem !== "coc" && <PhanLieuTrinh kq={kq} thu={thu} />}
       {xem !== "cong-no" && <PhanTienCoc kq={kq} dau={xem === "coc"} />}
     </div>
   );
@@ -83,7 +84,7 @@ export default async function TrangChiTietCongNo({ searchParams }: { searchParam
 
 type DongI = { khoa: string; t: TheCongNo | null; ten: string; c: number | null; d: number | null; e: number | null; i: number | null; k: number | null };
 
-function PhanLieuTrinh({ kq }: { kq: ChiTietCongNo }) {
+function PhanLieuTrinh({ kq, thu }: { kq: ChiTietCongNo; thu: Map<string, ThuHoaDon> }) {
   const tach = kq.the.filter((t) => t.tach);
   const cong = (f: (t: TheCongNo) => number | null) => tach.reduce((s, t) => s + (f(t) ?? 0), 0);
   const dong: DongI[] = kq.the.map((t) => ({ khoa: t.the_id, t, ten: t.ten ?? "Thẻ liệu trình", c: t.c, d: t.d, e: t.e, i: t.i, k: t.k }));
@@ -101,7 +102,7 @@ function PhanLieuTrinh({ kq }: { kq: ChiTietCongNo }) {
               <div className="text-[12.5px] text-muc-3">{ngayVN(r.t.ngay_cap)} · {r.t.ma}{r.t.hoa_don_id && <> · <Link href={`/hoa-don/${r.t.hoa_don_id}`} className="hover:underline">{r.t.hoa_don_ma}</Link></>}{!r.t.tach && " · không tách được tiền theo thẻ"}</div></div>
           ) : <b className="font-semibold text-muc-1">{r.ten}</b> },
           { nhan: "Phải thu (giá trị gói)", phai: true, hienThi: (r) => tien(r.c) },
-          { nhan: "Đã thu", phai: true, hienThi: (r) => <div>{tien(r.d)}{(r.t?.xoa ?? 0) >= 1 && <div className="text-[12.5px] text-muc-3">xoá nợ {tien(r.t!.xoa)}</div>}</div> },
+          { nhan: "Đã thu", phai: true, hienThi: (r) => <div>{tien(r.d)}{(r.t?.xoa ?? 0) >= 1 && <div className="text-[12.5px] text-muc-3">xoá nợ {tien(r.t!.xoa)}</div>}{r.t?.hoa_don_id && chuThuHoaDon(thu.get(r.t.hoa_don_id)) && <div className="max-w-[240px] text-[12.5px] font-medium text-nhan-dam">{chuThuHoaDon(thu.get(r.t.hoa_don_id))}</div>}</div> },
           { nhan: "Còn phải thu", phai: true, hienThi: (r) => <span className={(r.e ?? 0) >= 1 ? "font-semibold text-canh-bao" : "text-muc-3"}>{tien(r.e)}</span> },
           { nhan: "Buổi mua", phai: true, hienThi: (r) => (r.t ? soVN(r.t.f) : "") },
           { nhan: "Giá trị 1 buổi", phai: true, hienThi: (r) => (r.t ? tien(r.t.g) : "") },
@@ -112,7 +113,7 @@ function PhanLieuTrinh({ kq }: { kq: ChiTietCongNo }) {
           { nhan: "Cảnh báo", hienThi: (r) => (r.t?.canh ? <span className="text-[13px] font-semibold text-canh-bao">{chuCanhBao(r.t)}</span> : "") },
         ]} />
       {coKhongTach && <p className="mt-2 text-[13px] text-muc-3">Có thẻ không nối được chắc chắn với hoá đơn nên không chia tiền theo thẻ. Khách còn nợ tổng cộng {tienVN(kq.con_no)}.</p>}
-      <p className="mt-2 text-[13px] leading-relaxed text-muc-3">Đã thu gồm cả tiền trừ từ thẻ cọc, thẻ tiền. Đơn không ghi nợ từng món thì mỹ phẩm coi như đã trả đủ, phần nợ chia cho các món còn lại theo giá trị. Thẻ đã thu hồi không hiện.</p>
+      <p className="mt-2 text-[13px] leading-relaxed text-muc-3">Đã thu gồm cả tiền trừ từ thẻ cọc, thẻ tiền; dòng nào có trừ thẻ thì dưới số Đã thu ghi rõ hoá đơn đó thu bao nhiêu tiền thật, trừ bao nhiêu từ thẻ cọc/thẻ tiền nào. Đơn không ghi nợ từng món thì mỹ phẩm coi như đã trả đủ, phần nợ chia cho các món còn lại theo giá trị. Thẻ đã thu hồi không hiện.</p>
     </section>
   );
 }

@@ -31,12 +31,13 @@ export async function docChiTietCongNo(db: ReturnType<typeof sb>, khach: string,
 
 /** Chị Dung 17/12: tách Đã thu của từng hoá đơn thành tiền thật (TM/CK/quẹt) và tiền trừ thẻ (cọc / thẻ tiền).
  *  Cộng dòng thu, trừ dòng hoàn (kể cả dòng đảo), tính đến ngày `den`. */
-export type ThuHoaDon = { tien: number; the: { ma: string; coc: boolean; so: number }[] };
+export type GiaoDichThu = { ngay: string; hoan: boolean; pt: string; so: number; the?: { ma: string; coc: boolean } };
+export type ThuHoaDon = { tien: number; the: { ma: string; coc: boolean; so: number }[]; gd: GiaoDichThu[] };
 export async function docThuTheoHoaDon(db: ReturnType<typeof sb>, hd: string[], den?: string): Promise<Map<string, ThuHoaDon>> {
   const kq = new Map<string, ThuHoaDon>();
   const ids = [...new Set(hd.filter(Boolean))];
   if (!ids.length) return kq;
-  let q = db.from("thanh_toan").select("hoa_don_id, loai, phuong_thuc, so_tien, the_id").in("hoa_don_id", ids);
+  let q = db.from("thanh_toan").select("hoa_don_id, ngay, loai, phuong_thuc, so_tien, the_id").in("hoa_don_id", ids);
   if (den) q = q.lte("ngay", den);
   const { data: tt } = await q;
   const theIds = [...new Set((tt ?? []).map((r) => r.the_id).filter((v): v is string => !!v))];
@@ -48,16 +49,35 @@ export async function docThuTheoHoaDon(db: ReturnType<typeof sb>, hd: string[], 
   for (const r of tt ?? []) {
     if (!r.hoa_don_id) continue;
     const dau = r.loai === "hoan" ? -1 : 1, so = dau * Number(r.so_tien ?? 0);
-    const o = kq.get(r.hoa_don_id) ?? { tien: 0, the: [] };
+    const o = kq.get(r.hoa_don_id) ?? { tien: 0, the: [], gd: [] };
+    const tg = r.the_id ? the.get(r.the_id) ?? { ma: "thẻ", coc: false } : undefined;
+    if (Math.abs(so) >= 1) o.gd.push({ ngay: String(r.ngay ?? "").slice(0, 10), hoan: r.loai === "hoan", pt: r.phuong_thuc ?? "", so, the: tg });
     if (r.the_id) {
-      const t = the.get(r.the_id) ?? { ma: "thẻ", coc: false };
+      const t = tg!;
       const c = o.the.find((x) => x.ma === t.ma);
       if (c) c.so += so; else o.the.push({ ...t, so });
     } else o.tien += so;
     kq.set(r.hoa_don_id, o);
   }
-  for (const o of kq.values()) o.the = o.the.filter((x) => Math.abs(x.so) >= 1);
+  for (const o of kq.values()) { o.the = o.the.filter((x) => Math.abs(x.so) >= 1); o.gd.sort((a, b) => a.ngay.localeCompare(b.ngay)); }
   return kq;
+}
+const TEN_PT: Record<string, string> = { tien_mat: "Tiền mặt", chuyen_khoan: "Chuyển khoản", quet_the: "Quẹt thẻ", the_tien: "Thẻ tiền" };
+/** Từng lần thu của hoá đơn (chị Dung 17/12 14:15): "13/12/2026 · Trừ cọc M24156 · 2.000.000". */
+export function chuGiaoDich(g: GiaoDichThu): string {
+  const [y, m, d] = g.ngay.split("-");
+  const cach = g.the ? `${g.the.coc ? "Trừ cọc" : "Trừ thẻ tiền"} ${g.the.ma}` : TEN_PT[g.pt] ?? (g.pt || "Thu");
+  return `${d && m ? `${d}/${m}/${y}` : g.ngay} · ${g.hoan ? "Hoàn " + cach.charAt(0).toLowerCase() + cach.slice(1) : cach} · ${Math.round(g.so).toLocaleString("vi-VN")}`;
+}
+/** Tuổi nợ = số ngày từ ngày mua gói (ngày hoá đơn) đến ngày xem báo cáo. */
+export function tuoiNo(tuNgay: string | null | undefined, den: string): number | null {
+  if (!tuNgay) return null;
+  const a = Date.parse(tuNgay.slice(0, 10)), b = Date.parse(den.slice(0, 10));
+  return Number.isNaN(a) || Number.isNaN(b) ? null : Math.max(0, Math.round((b - a) / 86400000));
+}
+/** Cùng nhóm với ô "Công nợ theo tuổi nợ" ở Tổng quan. */
+export function nhomTuoiNo(n: number): string {
+  return n <= 30 ? "0-30 ngày" : n <= 90 ? "31-90 ngày" : "Trên 90 ngày";
 }
 /** Chữ diễn giải: "HĐ thu: 1.000.000 tiền + 2.000.000 trừ cọc M24156". Rỗng nếu hoá đơn không trừ thẻ nào. */
 export function chuThuHoaDon(o?: ThuHoaDon): string {

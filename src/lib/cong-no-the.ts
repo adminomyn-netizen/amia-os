@@ -151,7 +151,7 @@ export function chuNguonCoc(n: NguonCoc): string {
   return `${n.ma_the}: ${ngayNgan(n.ngay_hd)} · ${tien}${kem} · ${n.hd_ma}${n.ghi_chu ? ` (${n.ghi_chu.slice(0, 80)})` : ""}`;
 }
 
-/** Chị Dung 17/12 16:25: báo cáo "Tổng hợp đặt cọc – công nợ – dư nợ net từng khách hàng" theo form file Excel chị gửi.
+/** Chị Dung 17/12 16:25: báo cáo "Tổng hợp đặt cọc – công nợ – dư nợ net" (đổi tên 16:49) theo form file Excel chị gửi.
  *  Dư nợ net = Tổng nợ − Cọc còn lại (dương: khách còn nợ ròng; âm: công ty đang giữ tiền cọc của khách). */
 export const PHAN_LOAI_NET = ["Chỉ có nợ", "Còn nợ ròng sau cấn cọc", "Cọc lớn hơn nợ", "Cọc cấn đủ nợ", "Chỉ có cọc (giữ tiền khách)"] as const;
 export const duNoNet = (r: SoTongHop) => r.con_no - r.coc_con;

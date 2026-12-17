@@ -178,7 +178,7 @@ export async function GET(req: Request) {
         { nhan: "Còn phải thu (gói)", khoa: "e", tien: true }, { nhan: "Nợ ngoài thẻ", khoa: "no_khac", tien: true }, { nhan: "TỔNG NỢ", khoa: "con_no", tien: true }, { nhan: "DƯ NỢ NET (Nợ − Cọc)", khoa: "net", tien: true }, { nhan: "Kết luận", khoa: "ket_luan", rong: 26 },
         ...cotNo.filter((c) => c.khoa !== "nguon_coc"), { nhan: "Chi tiết cọc (ngày · hình thức · hoá đơn gốc)", khoa: "nguon_coc", rong: 80 },
       ] });
-      tenTep = `coc-no-net-tung-khach-${kq.den}`; Object.assign(chiTiet, { tu, den: kq.den, xem: "net" });
+      tenTep = `coc-no-net-${kq.den}`; Object.assign(chiTiet, { tu, den: kq.den, xem: "net" });
     } else {
     bangs.push({ ten: xemTh === "coc" ? "Tổng hợp đặt cọc" : "Tổng hợp công nợ", dong: [...dongTh, { ...kq.tong, ho_ten: "Tổng" }],
       cot: xemTh === "coc" ? [...cotTh.filter((c) => !c.tien || laCoc(c.khoa)), ...cotNo] : [...(xemTh === "cong-no" ? cotTh.filter((c) => !laCoc(c.khoa)) : cotTh), ...cotNo] });

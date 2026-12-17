@@ -75,7 +75,7 @@ export default async function TrangTongHopCongNo({ searchParams }: { searchParam
 
   return (
     <div>
-      <TieuDeNoi quayLai={{ href: "/tai-chinh", nhan: "Tài chính" }} tieuDe={xem === "net" ? "Tổng hợp đặt cọc – công nợ – dư nợ net từng khách hàng" : xem === "coc" ? "Đặt cọc tổng hợp tất cả khách" : xem === "cong-no" ? "Công nợ tổng hợp tất cả khách" : "Tổng hợp công nợ & tiền cọc"}
+      <TieuDeNoi quayLai={{ href: "/tai-chinh", nhan: "Tài chính" }} tieuDe={xem === "net" ? "Tổng hợp đặt cọc – công nợ – dư nợ net" : xem === "coc" ? "Đặt cọc tổng hợp tất cả khách" : xem === "cong-no" ? "Công nợ tổng hợp tất cả khách" : "Tổng hợp công nợ & tiền cọc"}
         phu={xem === "net" ? `Khách còn cọc hoặc còn nợ, số dư tính đến ${ngayVN(kq.den)}. Dư nợ net = Tổng nợ − Cọc còn lại: dương là khách còn nợ ròng, âm là công ty đang giữ tiền cọc của khách.` : `Mỗi khách một dòng, số dư tính đến ${ngayVN(kq.den)}${tu ? `, phát sinh từ ${ngayVN(tu)}` : ""}. Bấm tên khách để xem chi tiết${xem === "coc" ? " tiền cọc" : " từng gói"}.`}>
         <NutXuatExcel loai="cong-no-tong-hop" ten={xem === "net" ? "tổng hợp cọc – nợ – dư nợ net" : xem === "coc" ? "tổng hợp đặt cọc" : "tổng hợp công nợ"} tham={{ tu, den, cn: cn ?? undefined, xem }} />
         {!xem || xem === "cong-no" ? <NutXuatExcel loai="cong-no-canh-bao" ten="danh sách thẻ cần thu thêm" nhan="Xuất thẻ cần thu thêm" tham={{ cn: cn ?? undefined }} /> : null}

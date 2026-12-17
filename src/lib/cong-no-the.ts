@@ -127,3 +127,26 @@ export function tongCoc(c: ChiTietCongNo["coc"]) {
   const dat = dong.reduce((s, x) => s + x.dat, 0), tru = dong.reduce((s, x) => s + x.tru, 0), dc = dong.reduce((s, x) => s + x.dc, 0);
   return { dong, dat, tru, dc, con: c.dau_ky + dat - tru + dc };
 }
+
+/** Nguồn gốc từng thẻ cọc còn số dư (chị Dung 17/12/2026): cọc ngày nào, trả bằng gì, hay thẻ 0đ không thu tiền. */
+export type NguonCoc = { khach_id: string; ma_the: string; ngay_cap: string | null; con: number; hd_id: string | null; hd_ma: string | null; ngay_hd: string | null; da_thu: number | null; gia_coc: number; ghi_chu: string | null; tt: Record<string, number> | null };
+const PT_NGAN: Record<string, string> = { chuyen_khoan: "CK", tien_mat: "TM", quet_the: "quẹt thẻ", the_tien: "trừ thẻ tiền" };
+const soTien = (v: number) => Math.round(v).toLocaleString("vi-VN");
+const ngayNgan = (d: string | null) => (d ? d.slice(0, 10).split("-").reverse().join("/") : "?");
+
+export async function docNguonCoc(db: ReturnType<typeof sb>, cn?: string | null): Promise<Map<string, NguonCoc[]>> {
+  const { data, error } = await db.rpc("cong_no_coc_nguon", { p_cn: cn || undefined });
+  if (error) throw new Error(`Không đọc được nguồn tiền cọc: ${error.message}`);
+  const m = new Map<string, NguonCoc[]>();
+  for (const r of (data ?? []) as unknown as NguonCoc[]) m.set(r.khach_id, [...(m.get(r.khach_id) ?? []), r]);
+  return m;
+}
+
+/** Một dòng ngắn: "M15846: 31/01/2024 · CK 40.000.000 · SH-24011223 (cọc căng chỉ)". */
+export function chuNguonCoc(n: NguonCoc): string {
+  if (!n.hd_ma) return `${n.ma_the}: cấp ${ngayNgan(n.ngay_cap)} · không thấy hoá đơn gốc`;
+  const tt = Object.entries(n.tt ?? {}).filter(([, s]) => Number(s) !== 0);
+  const tien = !tt.length || Number(n.gia_coc) === 0 ? "thẻ 0đ, không thu tiền" : tt.map(([k, s]) => `${PT_NGAN[k] ?? k} ${soTien(Number(s))}`).join(" + ");
+  const kem = tt.length && Number(n.da_thu ?? 0) > Number(n.gia_coc) ? ` (HĐ có cả món khác, cọc ${soTien(Number(n.gia_coc))})` : "";
+  return `${n.ma_the}: ${ngayNgan(n.ngay_hd)} · ${tien}${kem} · ${n.hd_ma}${n.ghi_chu ? ` (${n.ghi_chu.slice(0, 80)})` : ""}`;
+}

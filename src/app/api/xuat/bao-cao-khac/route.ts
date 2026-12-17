@@ -8,7 +8,7 @@ import { NHAN_NGUON, TRANG_THAI_KHACH } from "@/lib/khach";
 import { docNoTheoHoaDon } from "@/lib/cong-no-hoa-don";
 import { docHet, ngayXuat as ngay, phanHoiExcel, type BangXuat } from "@/lib/xuat-excel";
 import { docCongNoPhanBo } from "@/lib/cong-no-phan-bo";
-import { chuCanhBao, chuGiaoDich, chuThuHoaDon, nhomTuoiNo, tuoiNo, docCanhBaoCongNo, docChiTietCongNo, docThuTheoHoaDon, docNgay, docTongHopCongNo, laUuid, tongCoc } from "@/lib/cong-no-the";
+import { chuCanhBao, chuGiaoDich, chuThuHoaDon, nhomTuoiNo, tuoiNo, docCanhBaoCongNo, docChiTietCongNo, docThuTheoHoaDon, docNgay, docTongHopCongNo, laUuid, tongCoc, docNguonCoc, chuNguonCoc } from "@/lib/cong-no-the";
 import { docLocDungThe, thamSoDiaChi, thamSoRpc } from "@/lib/khach-dung-the";
 import { nhanHanThe } from "@/lib/danh-muc";
 import { chuDoiTuongXuat, NHAN_LOAI, NHAN_VAI, TIEU_DE_NHAP, TIEU_DE_TEN_MUC } from "@/lib/hoa-hong-nhap";
@@ -138,6 +138,12 @@ export async function GET(req: Request) {
     const laCoc = (k: string) => k.startsWith("coc_");
     let dongTh: Record<string, unknown>[] = xemTh === "coc" ? kq.dong.filter((r) => r.coc_dau || r.coc_dat || r.coc_tru || r.coc_dc || r.coc_con) : kq.dong;
     let cotNo: BangXuat["cot"] = [];
+    if (xemTh === "coc") {
+      // Chị Dung 17/12 15:55: ghi rõ cọc ngày nào, hình thức gì, hoá đơn gốc (thẻ 0đ = không thu tiền).
+      const nguon = await docNguonCoc(db, nd.chiNhanhId ?? (laUuid(u.searchParams.get("cn")) ? u.searchParams.get("cn") : null));
+      dongTh = dongTh.map((r) => ({ ...r, nguon_coc: (nguon.get(String(r.khach_id)) ?? []).map(chuNguonCoc).join("; ") }));
+      cotNo = [{ nhan: "Ngày cọc · hình thức · hoá đơn gốc", khoa: "nguon_coc", rong: 80 }];
+    }
     if (xemTh !== "coc") {
       // Chị Dung 17/12 14:46: tuổi nợ, đánh giá, ghi chú kế toán, xử lý theo từng hoá đơn còn nợ của khách (số hiện tại).
       const { dong: noHd } = await docNoTheoHoaDon(db, nd.chiNhanhId ?? (laUuid(u.searchParams.get("cn")) ? u.searchParams.get("cn") : null));
@@ -153,7 +159,7 @@ export async function GET(req: Request) {
       cotNo = [{ nhan: "Đến hạn / tuổi nợ", khoa: "tuoi_no", rong: 44 }, { nhan: "Đánh giá (dùng so với đã trả)", khoa: "dg", rong: 60 }, { nhan: "Ghi chú kế toán", khoa: "gc_kt", rong: 50 }, { nhan: "Xử lý", khoa: "xl", rong: 40 }];
     }
     bangs.push({ ten: xemTh === "coc" ? "Tổng hợp đặt cọc" : "Tổng hợp công nợ", dong: [...dongTh, { ...kq.tong, ho_ten: "Tổng" }],
-      cot: xemTh === "coc" ? cotTh.filter((c) => !c.tien || laCoc(c.khoa)) : [...(xemTh === "cong-no" ? cotTh.filter((c) => !laCoc(c.khoa)) : cotTh), ...cotNo] });
+      cot: xemTh === "coc" ? [...cotTh.filter((c) => !c.tien || laCoc(c.khoa)), ...cotNo] : [...(xemTh === "cong-no" ? cotTh.filter((c) => !laCoc(c.khoa)) : cotTh), ...cotNo] });
     tenTep = `${xemTh === "coc" ? "dat-coc" : "cong-no"}-tong-hop-${kq.den}`; Object.assign(chiTiet, { tu, den: kq.den });
   } else if (loai === "cong-no-canh-bao") {
     const ds = await docCanhBaoCongNo(db, nd.chiNhanhId ?? (laUuid(u.searchParams.get("cn")) ? u.searchParams.get("cn") : null));

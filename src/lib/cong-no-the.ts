@@ -47,7 +47,11 @@ export async function docCanhBaoCongNo(db: ReturnType<typeof sb>, cn?: string | 
 export function chuCanhBao(t: TheCongNo): string {
   const no = tienVN(Math.round(t.e_dong ?? 0));
   if (t.canh === "tu_buoi") return (t.buoi_canh ?? 0) <= t.h ? `Đã làm quá tiền trả từ buổi thứ ${soVN(t.buoi_canh ?? 0)}, còn nợ ${no}` : `Từ buổi thứ ${soVN(t.buoi_canh ?? 0)} phải thu thêm, còn nợ ${no}`;
-  if (t.canh === "qua_tien") return `Đã làm quá tiền trả, còn nợ ${no}`;
+  if (t.canh === "qua_tien") {
+    // qua_tien = làm thêm 1 buổi nữa là vượt tiền đã trả của dòng hoá đơn; chỉ nói "đã làm quá" khi tiền đã dùng của thẻ thật sự vượt tiền đã trả.
+    if (t.h <= 0) return `Chưa làm buổi nào; buổi đầu tiên phải thu thêm, còn nợ ${no}`;
+    return (t.i ?? 0) > (t.d ?? 0) + 1000 ? `Đã làm quá tiền trả, còn nợ ${no}` : `Buổi tiếp theo phải thu thêm, còn nợ ${no}`;
+  }
   if (t.canh === "lam_het") return `Đã làm hết buổi, còn nợ ${no}`;
   return "";
 }

@@ -10,15 +10,42 @@ import { TabCongNo } from "../TabCongNo";
 import { chuCanhBao, docChiTietCongNo, docNgay, laUuid, tongCoc, type ChiTietCongNo, type TheCongNo } from "@/lib/cong-no-the";
 
 /** Báo cáo 1 của Kế toán (chị Dung 15/12/2026): chi tiết công nợ một khách theo từng gói, kèm sổ tiền đặt cọc. */
-export default async function TrangChiTietCongNo({ searchParams }: { searchParams: Promise<{ khach?: string; tu?: string; den?: string; cn?: string; q?: string }> }) {
+export default async function TrangChiTietCongNo({ searchParams }: { searchParams: Promise<{ khach?: string; tu?: string; den?: string; cn?: string; q?: string; xem?: string }> }) {
   const nd = await yeuCauQuyen("baocao.tien");
   if (!coQuyen(nd, "baocao.tong")) return <p className="text-[14px] text-muc-3">Bạn không có quyền xem doanh số tổng.</p>;
   const sp = await searchParams;
-  const quayLai = { href: "/tai-chinh/cong-no-khach/phan-bo", nhan: "Công nợ từng khách hàng" };
-  if (!laUuid(sp.khach)) return <div><TieuDeNoi quayLai={quayLai} tieuDe="Chi tiết công nợ theo khách" phu="Chọn khách ở tab Công nợ từng khách hàng để xem chi tiết." /><TabCongNo dang="khach" /></div>;
+  // xem: "cong-no" = Chi tiết công nợ từng khách; "coc" = Đặt cọc từng khách (chị Dung 17/12: 4 báo cáo riêng); trống = cả hai phần như cũ.
+  const xem = sp.xem === "coc" || sp.xem === "cong-no" ? sp.xem : undefined;
+  const quayLai = xem ? { href: `/tai-chinh/cong-no-khach/tong-hop?xem=${xem}`, nhan: xem === "coc" ? "Đặt cọc tổng hợp" : "Công nợ tổng hợp" } : { href: "/tai-chinh/cong-no-khach/phan-bo", nhan: "Công nợ từng khách hàng" };
   const db = sb();
   const tu = docNgay(sp.tu), den = docNgay(sp.den);
   const cn = nd.chiNhanhId ?? (laUuid(sp.cn) ? sp.cn : null);
+  const tenBc = xem === "coc" ? "Đặt cọc" : "Công nợ";
+  const q = (sp.q ?? "").replace(/[,()%*\\]/g, " ").trim().slice(0, 60);
+  const oTim = (
+    <form action="/tai-chinh/cong-no-khach/chi-tiet" className="mb-3 flex flex-wrap gap-2.5">
+      {xem && <input type="hidden" name="xem" value={xem} />}
+      {cn && !nd.chiNhanhId && <input type="hidden" name="cn" value={cn} />}
+      <input name="q" defaultValue={laUuid(sp.khach) ? "" : q} placeholder="Tìm khách: tên, mã, số điện thoại" className="h-11 w-full max-w-xs rounded-nho border border-vien-dam bg-giay-sang px-3 text-[14px] outline-none focus:border-nhan" />
+      <button className="h-11 rounded-nho border border-vien-dam px-4 text-[14px] text-muc-2 hover:bg-giay-tram">Tìm</button>
+    </form>
+  );
+  if (!laUuid(sp.khach)) {
+    const { data: ds } = q.length >= 2
+      ? await db.from("khach_hang").select("id, ma, ho_ten, dien_thoai").or(`ho_ten.ilike.%${q}%,ma.ilike.%${q}%,dien_thoai.ilike.%${q}%`).order("ho_ten").limit(30)
+      : { data: [] as { id: string; ma: string | null; ho_ten: string; dien_thoai: string | null }[] };
+    const den2 = (id: string) => { const u = new URLSearchParams({ khach: id }); if (xem) u.set("xem", xem); if (cn) u.set("cn", cn); return `/tai-chinh/cong-no-khach/chi-tiet?${u}`; };
+    return (
+      <div>
+        <TieuDeNoi quayLai={quayLai} tieuDe={xem === "coc" ? "Đặt cọc từng khách" : "Chi tiết công nợ từng khách"} phu="Gõ tên, mã hoặc số điện thoại rồi bấm vào khách để xem báo cáo." />
+        {!xem && <TabCongNo dang="khach" />}
+        {oTim}
+        {q.length >= 2 && ((ds ?? []).length
+          ? <ul className="divide-y divide-vien rounded-nho border border-vien-dam bg-giay-sang">{(ds ?? []).map((k) => <li key={k.id}><Link href={den2(k.id)} className="block px-4 py-3 text-[14px] hover:bg-giay-tram"><span className="text-nhan-dam">{k.ho_ten}</span><span className="text-[12.5px] text-muc-3"> · {k.ma}{k.dien_thoai ? ` · ${k.dien_thoai}` : ""}</span></Link></li>)}</ul>
+          : <p className="text-[14px] text-muc-3">Không thấy khách nào khớp “{q}”.</p>)}
+      </div>
+    );
+  }
   const [kq, { data: dsCn }] = await Promise.all([
     docChiTietCongNo(db, sp.khach, { cn, tu, den }),
     nd.chiNhanhId ? Promise.resolve({ data: [] as { id: string; ten: string }[] }) : db.from("chi_nhanh").select("id, ten").order("thu_tu").order("ma"),
@@ -26,19 +53,16 @@ export default async function TrangChiTietCongNo({ searchParams }: { searchParam
 
   return (
     <div>
-      <TieuDeNoi quayLai={quayLai} tieuDe={`Công nợ: ${kq.khach?.ho_ten ?? "khách"}`} phu={`${kq.khach?.ma ?? ""} · số dư tính đến ${ngayVN(kq.den)}${tu ? `, phát sinh từ ${ngayVN(tu)}` : ""}`}>
-        <NutXuatExcel loai="cong-no-chi-tiet" ten="chi tiết công nợ" tham={{ khach: sp.khach, tu, den, cn: cn ?? undefined }} />
+      <TieuDeNoi quayLai={quayLai} tieuDe={`${tenBc}: ${kq.khach?.ho_ten ?? "khách"}`} phu={`${kq.khach?.ma ?? ""} · số dư tính đến ${ngayVN(kq.den)}${tu ? `, phát sinh từ ${ngayVN(tu)}` : ""}`}>
+        <NutXuatExcel loai="cong-no-chi-tiet" ten={xem === "coc" ? "đặt cọc của khách" : "chi tiết công nợ"} tham={{ khach: sp.khach, tu, den, cn: cn ?? undefined, xem }} />
       </TieuDeNoi>
-      <TabCongNo dang="khach" />
+      {!xem && <TabCongNo dang="khach" />}
 
-      <form action="/tai-chinh/cong-no-khach/phan-bo" className="mb-3 flex flex-wrap gap-2.5">
-        <input name="q" defaultValue={sp.q ?? ""} placeholder="Tìm khách khác: tên, mã, số điện thoại" className="h-11 w-full max-w-xs rounded-nho border border-vien-dam bg-giay-sang px-3 text-[14px] outline-none focus:border-nhan" />
-        {cn && <input type="hidden" name="cn" value={cn} />}
-        <button className="h-11 rounded-nho border border-vien-dam px-4 text-[14px] text-muc-2 hover:bg-giay-tram">Tìm</button>
-      </form>
+      {oTim}
 
       <form action="/tai-chinh/cong-no-khach/chi-tiet" className="mb-5 flex flex-wrap items-end gap-2.5">
         <input type="hidden" name="khach" value={sp.khach} />
+        {xem && <input type="hidden" name="xem" value={xem} />}
         <label className="text-[12.5px] text-muc-3">Từ ngày<input type="date" name="tu" defaultValue={tu} className="mt-1 block h-11 rounded-nho border border-vien-dam bg-giay-sang px-3 text-[14px] text-muc-1" /></label>
         <label className="text-[12.5px] text-muc-3">Đến ngày<input type="date" name="den" defaultValue={den} className="mt-1 block h-11 rounded-nho border border-vien-dam bg-giay-sang px-3 text-[14px] text-muc-1" /></label>
         {!nd.chiNhanhId && (
@@ -51,8 +75,8 @@ export default async function TrangChiTietCongNo({ searchParams }: { searchParam
         <Link href={`/khach-hang/${sp.khach}`} className="h-11 content-center text-[13px] text-nhan-dam hover:underline">Hồ sơ khách</Link>
       </form>
 
-      <PhanLieuTrinh kq={kq} />
-      <PhanTienCoc kq={kq} />
+      {xem !== "coc" && <PhanLieuTrinh kq={kq} />}
+      {xem !== "cong-no" && <PhanTienCoc kq={kq} dau={xem === "coc"} />}
     </div>
   );
 }
@@ -95,7 +119,7 @@ function PhanLieuTrinh({ kq }: { kq: ChiTietCongNo }) {
 
 type DongII = { khoa: string; ngay: string; dienGiai: string; dat: number | null; tru: number | null; dc: number | null; dam?: boolean };
 
-function PhanTienCoc({ kq }: { kq: ChiTietCongNo }) {
+function PhanTienCoc({ kq, dau }: { kq: ChiTietCongNo; dau?: boolean }) {
   const t = tongCoc(kq.coc);
   const coDc = t.dc !== 0;
   const dong: DongII[] = t.dong.map((x, n) => ({ khoa: String(n), ngay: ngayVN(x.ngay), dienGiai: x.dienGiai, dat: x.dat || null, tru: x.tru || null, dc: x.dc || null }));
@@ -107,8 +131,8 @@ function PhanTienCoc({ kq }: { kq: ChiTietCongNo }) {
   }
   const tien = (v: number | null) => (v == null ? "" : tienVN(v));
   return (
-    <section className="mt-8" aria-label="Tiền đặt cọc">
-      <h2 className="mb-2 text-[15px] font-semibold text-muc-1">II. Theo dõi tiền đặt cọc</h2>
+    <section className={dau ? "" : "mt-8"} aria-label="Tiền đặt cọc">
+      <h2 className="mb-2 text-[15px] font-semibold text-muc-1">{dau ? "Theo dõi tiền đặt cọc" : "II. Theo dõi tiền đặt cọc"}</h2>
       <Bang<DongII> noi duLieu={dong} khoa={(r) => r.khoa} trong="Khách không có tiền đặt cọc."
         cot={[
           { nhan: "Diễn giải", chinh: true, hienThi: (r) => <span className={r.dam ? "font-semibold text-muc-1" : ""}>{r.dienGiai}</span> },
@@ -118,7 +142,7 @@ function PhanTienCoc({ kq }: { kq: ChiTietCongNo }) {
           ...(coDc ? [{ nhan: "Điều chỉnh", phai: true, hienThi: (r: DongII) => tien(r.dc) }] : []),
         ]} />
       {kq.coc.thu_hoi_du !== 0 && <p className="mt-2 text-[13px] text-canh-bao">Thẻ cọc đã thu hồi còn số dư {tienVN(kq.coc.thu_hoi_du)}, chưa tính vào Còn lại.</p>}
-      <p className="mt-2 text-[13px] text-muc-3">Tiền trừ cọc đã nằm trong cột Đã thu của phần I. Hoàn cọc bằng tiền mặt hoặc chuyển khoản ghi ở sổ quỹ, không nằm trong sổ thẻ.</p>
+      <p className="mt-2 text-[13px] text-muc-3">{dau ? "Tiền trừ cọc đã tính vào Đã thu ở báo cáo công nợ." : "Tiền trừ cọc đã nằm trong cột Đã thu của phần I."} Hoàn cọc bằng tiền mặt hoặc chuyển khoản ghi ở sổ quỹ, không nằm trong sổ thẻ.</p>
     </section>
   );
 }

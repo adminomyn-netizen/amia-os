@@ -115,7 +115,11 @@ export const MODULE: Module[] = [
       ] },
       { thuMuc: "Công nợ phải thu", nhan: "Báo cáo", the: [
         { ten: "Công nợ khách hàng & phân bổ doanh thu", moTa: "Một báo cáo 2 tab: (1) từng hoá đơn còn nợ (tuổi nợ, đánh giá, ghi chú kế toán); (2) công nợ phải thu từng khách hàng — bấm tên khách xem chi tiết (đã thu, buổi đã làm, doanh thu đã/chưa phân bổ).", duongDan: "/tai-chinh/cong-no-khach", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
-        { ten: "Công nợ theo gói & tiền cọc", moTa: "Mẫu kế toán: từng gói đã thu, còn phải thu, buổi đã làm và còn; sổ tiền đặt cọc.", duongDan: "/tai-chinh/cong-no-khach/tong-hop", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
+        // Chị Dung 17/12: 4 báo cáo riêng thay cho "Công nợ theo gói & tiền cọc" gộp.
+        { ten: "Công nợ tổng hợp tất cả khách", moTa: "Mỗi khách một dòng: giá trị gói, đã thu, còn phải thu (cả nợ ngoài thẻ), giá trị đã làm và buổi còn; xuất Excel.", duongDan: "/tai-chinh/cong-no-khach/tong-hop?xem=cong-no", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
+        { ten: "Đặt cọc tổng hợp tất cả khách", moTa: "Mỗi khách có cọc một dòng: cọc đầu kỳ, đặt cọc, trừ cọc, điều chỉnh, cọc còn lại; xuất Excel.", duongDan: "/tai-chinh/cong-no-khach/tong-hop?xem=coc", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
+        { ten: "Chi tiết công nợ từng khách", moTa: "Tìm một khách: từng gói đã thu, còn phải thu, buổi đã làm và còn, cảnh báo cần thu thêm; xuất Excel.", duongDan: "/tai-chinh/cong-no-khach/chi-tiet?xem=cong-no", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
+        { ten: "Đặt cọc từng khách", moTa: "Tìm một khách: số dư cọc đầu, từng lần đặt cọc và trừ cọc, cọc còn lại; xuất Excel.", duongDan: "/tai-chinh/cong-no-khach/chi-tiet?xem=coc", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
       ] },
       { thuMuc: "Hoá đơn", nhan: "Nhập liệu", the: [
         { ten: "Hoá đơn đầu vào", moTa: "Hoá đơn mua vào: theo dõi hoá đơn chưa về, đối chiếu với đơn mua.", duongDan: "/tai-chinh/hoa-don-dau-vao", trangThai: "san_sang", quyen: ["mua.xem"] },

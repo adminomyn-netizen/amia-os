@@ -8,6 +8,12 @@ import { Bang } from "@/components/ui/Table";
 import { HangChiSo } from "@/components/ui/HangChiSo";
 import { NutXuatExcel } from "@/components/ui/NutXuatExcel";
 import { docNgay, docTongHopCongNo, laUuid, type DongTongHop } from "@/lib/cong-no-the";
+import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
+import { NutHop, type Truong } from "@/components/ui/BieuMau";
+import { NHAN_DANH_GIA } from "@/lib/cong-no-danh-gia";
+import { TEN_NHOM_NO, VIEC_NHOM_NO, type NhomNo } from "@/lib/quy-dinh-tinh";
+import { docNoTheoHoaDon, NHOM_TUOI_NO, TT_XU_LY, type NoHoaDon } from "@/lib/cong-no-hoa-don";
+import { capNhatGhiChuKt, capNhatXuLyNo } from "../actions";
 
 const TOI_DA = 500;
 
@@ -19,12 +25,36 @@ export default async function TrangTongHopCongNo({ searchParams }: { searchParam
   const db = sb();
   const tu = docNgay(sp.tu), den = docNgay(sp.den), q = (sp.q ?? "").trim().slice(0, 80);
   const cn = nd.chiNhanhId ?? (laUuid(sp.cn) ? sp.cn : null);
-  const [kq, { data: dsCn }] = await Promise.all([
-    docTongHopCongNo(db, { cn, tu, den }),
-    nd.chiNhanhId ? Promise.resolve({ data: [] as { id: string; ten: string }[] }) : db.from("chi_nhanh").select("id, ten").order("thu_tu").order("ma"),
-  ]);
   // xem: "cong-no" = Công nợ tổng hợp tất cả khách; "coc" = Đặt cọc tổng hợp tất cả khách (chị Dung 17/12: 4 báo cáo riêng); trống = gộp như cũ.
   const xem = sp.xem === "coc" || sp.xem === "cong-no" ? sp.xem : undefined;
+  const [kq, { data: dsCn }, no, { data: nv }] = await Promise.all([
+    docTongHopCongNo(db, { cn, tu, den }),
+    nd.chiNhanhId ? Promise.resolve({ data: [] as { id: string; ten: string }[] }) : db.from("chi_nhanh").select("id, ten").order("thu_tu").order("ma"),
+    // Chị Dung 17/12 14:46: đưa tuổi nợ, đánh giá, ghi chú kế toán, xử lý (trước ở "Công nợ khách hàng") vào đây theo từng khách.
+    xem === "coc" ? Promise.resolve(null) : docNoTheoHoaDon(db, cn),
+    db.from("nhan_vien").select("id, ho_ten, hoat_dong").order("ho_ten"),
+  ]);
+  const sua = coQuyen(nd, "no.thu");
+  const noCuaKhach = new Map<string, NoHoaDon[]>();
+  for (const h of no?.dong ?? []) if (h.khach_id) noCuaKhach.set(h.khach_id, [...(noCuaKhach.get(h.khach_id) ?? []), h]);
+  const dsNo = no?.dong ?? [], tenNv = new Map((nv ?? []).map((n) => [n.id, n.ho_ten]));
+  const tinhNo = (l: NoHoaDon[]) => l.filter((d) => d.xl?.trang_thai !== "tranh_chap").reduce((s, d) => s + d.con_no, 0);
+  const nhomKhach = new Map<string, NhomNo>();
+  for (const d of dsNo) if (d.khach_id) nhomKhach.set(d.khach_id, Math.max(nhomKhach.get(d.khach_id) ?? 1, d.nhom4) as NhomNo);
+  const demKhach = (n: NhomNo) => [...nhomKhach.values()].filter((x) => x === n).length;
+  const tranhChap = dsNo.filter((d) => d.xl?.trang_thai === "tranh_chap");
+  const lcNv = (giu?: string | null) => [{ gia_tri: "", nhan: "—" }, ...(nv ?? []).filter((n) => n.hoat_dong || n.id === giu).map((n) => ({ gia_tri: n.id, nhan: n.hoat_dong ? n.ho_ten : `${n.ho_ten} (đã nghỉ)` }))];
+  const truongGc: Truong[] = [{ ten: "thuc_te", nhan: "Thực tế nợ (gọi khách, khách nói gì)", loai: "nhieu_dong", rong: true }, { ten: "phuong_an", nhan: "Phương án xử lý", loai: "nhieu_dong", rong: true }];
+  const truongXl = (giu?: string | null): Truong[] => [
+    { ten: "trang_thai", nhan: "Trạng thái", loai: "chon", batBuoc: true, luaChon: Object.entries(TT_XU_LY).map(([gia_tri, v]) => ({ gia_tri, nhan: v.ten })) },
+    { ten: "nguoi_phu_trach_id", nhan: "Người phụ trách", loai: "chon", luaChon: lcNv(giu) },
+    { ten: "hen_tra", nhan: "Hẹn trả (bắt buộc khi đã cam kết)", loai: "ngay" }, { ten: "ghi_chu", nhan: "Ghi chú (bắt buộc khi tranh chấp)", loai: "nhieu_dong", rong: true },
+  ];
+  /** Mỗi hoá đơn còn nợ của khách một khối nhỏ, đầu khối là mã hoá đơn + số còn nợ. */
+  const theoHd = (r: DongTongHop, f: (h: NoHoaDon) => React.ReactNode) => {
+    const l = noCuaKhach.get(r.khach_id) ?? [];
+    return l.length ? <div className="min-w-[220px] max-w-[340px] space-y-2 text-[12.5px]">{l.map((h) => <div key={h.id}>{l.length > 1 && <div className="text-[12px] text-muc-3"><Link href={`/hoa-don/${h.id}`} className="hover:underline">{h.ma}</Link> · nợ {tienVN(h.con_no)}</div>}{f(h)}</div>)}</div> : null;
+  };
   const t = kq.tong, tim = q.toLocaleLowerCase("vi");
   const nguon = xem === "coc" ? kq.dong.filter((r) => r.coc_dau || r.coc_dat || r.coc_tru || r.coc_dc || r.coc_con).sort((a, b) => b.coc_con - a.coc_con) : kq.dong;
   const loc = tim ? nguon.filter((r) => r.ho_ten.toLocaleLowerCase("vi").includes(tim) || (r.ma ?? "").toLocaleLowerCase("vi").includes(tim)) : nguon;
@@ -39,7 +69,7 @@ export default async function TrangTongHopCongNo({ searchParams }: { searchParam
 
   return (
     <div>
-      <TieuDeNoi quayLai={{ href: "/tai-chinh/cong-no-khach", nhan: "Công nợ khách hàng" }} tieuDe={xem === "coc" ? "Đặt cọc tổng hợp tất cả khách" : xem === "cong-no" ? "Công nợ tổng hợp tất cả khách" : "Tổng hợp công nợ & tiền cọc"}
+      <TieuDeNoi quayLai={{ href: "/tai-chinh", nhan: "Tài chính" }} tieuDe={xem === "coc" ? "Đặt cọc tổng hợp tất cả khách" : xem === "cong-no" ? "Công nợ tổng hợp tất cả khách" : "Tổng hợp công nợ & tiền cọc"}
         phu={`Mỗi khách một dòng, số dư tính đến ${ngayVN(kq.den)}${tu ? `, phát sinh từ ${ngayVN(tu)}` : ""}. Bấm tên khách để xem chi tiết${xem === "coc" ? " tiền cọc" : " từng gói"}.`}>
         <NutXuatExcel loai="cong-no-tong-hop" ten={xem === "coc" ? "tổng hợp đặt cọc" : "tổng hợp công nợ"} tham={{ tu, den, cn: cn ?? undefined, xem }} />
         {xem !== "coc" && <NutXuatExcel loai="cong-no-canh-bao" ten="danh sách thẻ cần thu thêm" nhan="Xuất thẻ cần thu thêm" tham={{ cn: cn ?? undefined }} />}
@@ -70,6 +100,15 @@ export default async function TrangTongHopCongNo({ searchParams }: { searchParam
         { nhan: "Giá trị buổi còn", so: tienVN(t.k), ghiChu: "buổi còn × giá trị 1 buổi" },
         ...(xem === "cong-no" ? [] : [{ nhan: "Tiền cọc còn lại", so: tienVN(t.coc_con), ghiChu: `đặt ${tienVN(t.coc_dat)} · trừ ${tienVN(t.coc_tru)}` }]),
       ]} />
+      {no && <>
+        <p className="mb-2 mt-5 text-[13.5px] font-semibold text-muc-1">Nhóm nợ theo quy định (1–4) · hiện tại</p>
+        <HangChiSo muc={([1, 2, 3, 4] as NhomNo[]).map((n) => ({ nhan: TEN_NHOM_NO[n], so: tienVN(tinhNo(dsNo.filter((d) => d.nhom4 === n))), ghiChu: `${demKhach(n)} khách · ${VIEC_NHOM_NO[n]}` }))} />
+        <p className="mb-2 mt-5 text-[13.5px] font-semibold text-muc-1">Tuổi nợ (tính từ ngày kế tiếp ngày đến hạn, hạn {no.qd.hanNoNgay} ngày kể từ ngày hoá đơn)</p>
+        <HangChiSo muc={NHOM_TUOI_NO.map((n) => ({ nhan: n.ten, so: tienVN(tinhNo(dsNo.filter((d) => d.nhom.ma === n.ma))), ghiChu: n.chu }))} />
+        {tranhChap.length > 0 && <p className="mt-3 text-[13.5px] text-canh-bao">{tranhChap.length} hoá đơn đang tranh chấp, tổng {tienVN(tranhChap.reduce((s, d) => s + d.con_no, 0))} (không tính vào các nhóm trên).</p>}
+        <p className="mb-2 mt-5 text-[13.5px] font-semibold text-muc-1">Đánh giá: dịch vụ đã dùng so với tiền đã trả</p>
+        <HangChiSo muc={(["no_that", "dang_toi", "co_the_clear"] as const).map((k) => { const l = dsNo.filter((d) => d.dg?.kieu === k); return { nhan: NHAN_DANH_GIA[k].ten, so: tienVN(l.reduce((s, d) => s + d.con_no, 0)), ghiChu: `${l.length} hoá đơn` }; })} />
+      </>}
       <div className="mt-6" />
       <Bang<DongTongHop> noi duLieu={loc.slice(0, TOI_DA)} khoa={(r) => r.khach_id} trong="Không có khách nào khớp bộ lọc."
         cot={xem === "coc" ? [
@@ -86,6 +125,10 @@ export default async function TrangTongHopCongNo({ searchParams }: { searchParam
           { nhan: "Còn phải thu", phai: true, hienThi: (r) => <div><span className={r.con_no > 0 ? "font-semibold text-canh-bao" : "text-muc-3"}>{tienVN(r.con_no)}</span>{r.no_khac !== 0 && <div className="text-[12.5px] text-muc-3">ngoài thẻ {tienVN(r.no_khac)}</div>}</div> },
           { nhan: "Giá trị đã làm", phai: true, hienThi: (r) => tienVN(r.i) },
           { nhan: "Giá trị buổi còn", phai: true, hienThi: (r) => tienVN(r.k) },
+          { nhan: "Đến hạn / tuổi nợ", hienThi: (r) => theoHd(r, (h) => <div>{ngayVN(h.denHan)}<div className={h.tuoi > 30 ? "text-canh-bao" : "text-muc-3"}>{h.tuoi === 0 ? "Chưa đến hạn" : `Quá ${h.tuoi} ngày · ${h.nhom.ten}`} · nhóm {h.nhom4}</div></div>) },
+          { nhan: "Đánh giá (dùng so với đã trả)", hienThi: (r) => theoHd(r, (h) => (h.dg ? <div><NhanTrangThai kieu={NHAN_DANH_GIA[h.dg.kieu].kieu}>{NHAN_DANH_GIA[h.dg.kieu].ten}</NhanTrangThai><div className="mt-1 text-muc-2">{h.dg.nhan}</div>{h.dg.chiTiet && <div className="text-muc-3">{h.dg.chiTiet}</div>}</div> : null)) },
+          { nhan: "Ghi chú kế toán", hienThi: (r) => theoHd(r, (h) => <div>{h.gc?.thuc_te && <div className="whitespace-pre-line text-muc-2"><b>Thực tế:</b> {h.gc.thuc_te}</div>}{h.gc?.phuong_an && <div className="whitespace-pre-line text-muc-2"><b>Phương án:</b> {h.gc.phuong_an}</div>}{sua && <NutHop kieu="chu" nhan={h.gc ? "Sửa ghi chú" : "Thêm ghi chú"} tieuDe={`Ghi chú kế toán ${h.ma}`} truong={truongGc} action={capNhatGhiChuKt} an={{ hoa_don_id: h.id }} giaTri={{ thuc_te: h.gc?.thuc_te ?? "", phuong_an: h.gc?.phuong_an ?? "" }} />}</div>) },
+          { nhan: "Xử lý", hienThi: (r) => theoHd(r, (h) => <div>{h.xl ? <><NhanTrangThai kieu={TT_XU_LY[h.xl.trang_thai]?.kieu ?? "tram"}>{TT_XU_LY[h.xl.trang_thai]?.ten ?? h.xl.trang_thai}</NhanTrangThai><div className="mt-1 text-muc-3">{h.xl.nguoi_phu_trach_id && `${tenNv.get(h.xl.nguoi_phu_trach_id)} · `}{h.xl.hen_tra && `hẹn ${ngayVN(h.xl.hen_tra)}`}</div>{h.xl.ghi_chu && <div className="text-muc-3">{h.xl.ghi_chu}</div>}</> : <span className="text-muc-3">{h.nhom.chu}</span>}{sua && <NutHop kieu="chu" nhan="Cập nhật xử lý" tieuDe={`Xử lý nợ ${h.ma}`} truong={truongXl(h.xl?.nguoi_phu_trach_id)} action={capNhatXuLyNo} an={{ hoa_don_id: h.id }} giaTri={{ trang_thai: h.xl?.trang_thai ?? "dang_nhac", nguoi_phu_trach_id: h.xl?.nguoi_phu_trach_id ?? "", hen_tra: h.xl?.hen_tra ?? "", ghi_chu: h.xl?.ghi_chu ?? "" }} />}</div>) },
           ...(xem === "cong-no" ? [] : [{ nhan: "Cọc: đặt / trừ", phai: true, hienThi: (r: DongTongHop) => (r.coc_dat || r.coc_tru ? `${tienVN(r.coc_dat)} / ${tienVN(r.coc_tru)}` : "—") },
           { nhan: "Cọc còn", phai: true, hienThi: (r: DongTongHop) => (r.coc_con ? tienVN(r.coc_con) : "—") }]),
         ]} />

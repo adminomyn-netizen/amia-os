@@ -6,7 +6,6 @@ import { ngayVN, soVN, tienVN } from "@/lib/dinh-dang";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { Bang } from "@/components/ui/Table";
 import { NutXuatExcel } from "@/components/ui/NutXuatExcel";
-import { TabCongNo } from "../TabCongNo";
 import { chuCanhBao, chuGiaoDich, chuThuHoaDon, nhomTuoiNo, tuoiNo, docChiTietCongNo, docThuTheoHoaDon, type ThuHoaDon, docNgay, laUuid, tongCoc, type ChiTietCongNo, type TheCongNo } from "@/lib/cong-no-the";
 
 /** Báo cáo 1 của Kế toán (chị Dung 15/12/2026): chi tiết công nợ một khách theo từng gói, kèm sổ tiền đặt cọc. */
@@ -16,8 +15,9 @@ export default async function TrangChiTietCongNo({ searchParams }: { searchParam
   const sp = await searchParams;
   // xem: "cong-no" = Chi tiết công nợ từng khách; "coc" = Đặt cọc từng khách (chị Dung 17/12: 4 báo cáo riêng); trống = cả hai phần như cũ.
   // "ca" (chị Dung 17/12 14:04): gộp Chi tiết công nợ + Đặt cọc từng khách vào 1 màn hình, 2 bảng.
-  const xem = sp.xem === "coc" || sp.xem === "cong-no" || sp.xem === "ca" ? sp.xem : undefined;
-  const quayLai = xem ? { href: `/tai-chinh/cong-no-khach/tong-hop?xem=${xem === "coc" ? "coc" : "cong-no"}`, nhan: xem === "coc" ? "Đặt cọc tổng hợp" : "Công nợ tổng hợp" } : { href: "/tai-chinh/cong-no-khach/phan-bo", nhan: "Công nợ từng khách hàng" };
+  // Không có xem (link cũ) thì mở màn gộp "ca" (báo cáo cũ có tab đã ẩn 17/12 14:46).
+  const xem = sp.xem === "coc" || sp.xem === "cong-no" || sp.xem === "ca" ? sp.xem : "ca";
+  const quayLai = { href: `/tai-chinh/cong-no-khach/tong-hop?xem=${xem === "coc" ? "coc" : "cong-no"}`, nhan: xem === "coc" ? "Đặt cọc tổng hợp" : "Công nợ tổng hợp" };
   const db = sb();
   const tu = docNgay(sp.tu), den = docNgay(sp.den);
   const cn = nd.chiNhanhId ?? (laUuid(sp.cn) ? sp.cn : null);
@@ -39,7 +39,6 @@ export default async function TrangChiTietCongNo({ searchParams }: { searchParam
     return (
       <div>
         <TieuDeNoi quayLai={quayLai} tieuDe={xem === "coc" ? "Đặt cọc từng khách" : xem === "ca" ? "Chi tiết công nợ & đặt cọc từng khách" : "Chi tiết công nợ từng khách"} phu="Gõ tên, mã hoặc số điện thoại rồi bấm vào khách để xem báo cáo." />
-        {!xem && <TabCongNo dang="khach" />}
         {oTim}
         {q.length >= 2 && ((ds ?? []).length
           ? <ul className="divide-y divide-vien rounded-nho border border-vien-dam bg-giay-sang">{(ds ?? []).map((k) => <li key={k.id}><Link href={den2(k.id)} className="block px-4 py-3 text-[14px] hover:bg-giay-tram"><span className="text-nhan-dam">{k.ho_ten}</span><span className="text-[12.5px] text-muc-3"> · {k.ma}{k.dien_thoai ? ` · ${k.dien_thoai}` : ""}</span></Link></li>)}</ul>
@@ -58,7 +57,6 @@ export default async function TrangChiTietCongNo({ searchParams }: { searchParam
       <TieuDeNoi quayLai={quayLai} tieuDe={`${tenBc}: ${kq.khach?.ho_ten ?? "khách"}`} phu={`${kq.khach?.ma ?? ""} · số dư tính đến ${ngayVN(kq.den)}${tu ? `, phát sinh từ ${ngayVN(tu)}` : ""}`}>
         <NutXuatExcel loai="cong-no-chi-tiet" ten={xem === "coc" ? "đặt cọc của khách" : xem === "ca" ? "công nợ và đặt cọc" : "chi tiết công nợ"} tham={{ khach: sp.khach, tu, den, cn: cn ?? undefined, xem }} />
       </TieuDeNoi>
-      {!xem && <TabCongNo dang="khach" />}
 
       {oTim}
 

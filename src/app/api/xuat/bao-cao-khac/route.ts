@@ -5,6 +5,7 @@ import { sb } from "@/lib/db";
 import { congNgay, homNayHCM } from "@/lib/dinh-dang";
 import { khoangNgay } from "@/lib/bao-cao";
 import { NHAN_NGUON, TRANG_THAI_KHACH } from "@/lib/khach";
+import { docNoTheoHoaDon } from "@/lib/cong-no-hoa-don";
 import { docHet, ngayXuat as ngay, phanHoiExcel, type BangXuat } from "@/lib/xuat-excel";
 import { docCongNoPhanBo } from "@/lib/cong-no-phan-bo";
 import { chuCanhBao, chuGiaoDich, chuThuHoaDon, nhomTuoiNo, tuoiNo, docCanhBaoCongNo, docChiTietCongNo, docThuTheoHoaDon, docNgay, docTongHopCongNo, laUuid, tongCoc } from "@/lib/cong-no-the";
@@ -135,9 +136,24 @@ export async function GET(req: Request) {
     const xemTh = u.searchParams.get("xem");
     const cotTh: BangXuat["cot"] = [{ nhan: "Mã khách", khoa: "ma", rong: 16 }, { nhan: "Khách", khoa: "ho_ten", rong: 28 }, { nhan: "Phải thu (giá trị gói)", khoa: "c", tien: true }, { nhan: "Đã thu", khoa: "d", tien: true }, { nhan: "Đã xoá nợ", khoa: "xoa", tien: true }, { nhan: "Còn phải thu (gói)", khoa: "e", tien: true }, { nhan: "Nợ ngoài thẻ", khoa: "no_khac", tien: true }, { nhan: "Tổng còn phải thu", khoa: "con_no", tien: true }, { nhan: "Giá trị đã làm", khoa: "i", tien: true }, { nhan: "Giá trị buổi còn", khoa: "k", tien: true }, { nhan: "Cọc đầu kỳ", khoa: "coc_dau", tien: true }, { nhan: "Đặt cọc", khoa: "coc_dat", tien: true }, { nhan: "Trừ cọc", khoa: "coc_tru", tien: true }, { nhan: "Điều chỉnh cọc", khoa: "coc_dc", tien: true }, { nhan: "Cọc còn lại", khoa: "coc_con", tien: true }];
     const laCoc = (k: string) => k.startsWith("coc_");
-    const dongTh = xemTh === "coc" ? kq.dong.filter((r) => r.coc_dau || r.coc_dat || r.coc_tru || r.coc_dc || r.coc_con) : kq.dong;
+    let dongTh: Record<string, unknown>[] = xemTh === "coc" ? kq.dong.filter((r) => r.coc_dau || r.coc_dat || r.coc_tru || r.coc_dc || r.coc_con) : kq.dong;
+    let cotNo: BangXuat["cot"] = [];
+    if (xemTh !== "coc") {
+      // Chị Dung 17/12 14:46: tuổi nợ, đánh giá, ghi chú kế toán, xử lý theo từng hoá đơn còn nợ của khách (số hiện tại).
+      const { dong: noHd } = await docNoTheoHoaDon(db, nd.chiNhanhId ?? (laUuid(u.searchParams.get("cn")) ? u.searchParams.get("cn") : null));
+      const nvTen = new Map(((await db.from("nhan_vien").select("id, ho_ten")).data ?? []).map((n) => [n.id, n.ho_ten]));
+      const theoK = new Map<string, typeof noHd>();
+      for (const h of noHd) if (h.khach_id) theoK.set(h.khach_id, [...(theoK.get(h.khach_id) ?? []), h]);
+      const noi = (l: typeof noHd, f: (h: (typeof noHd)[number]) => string) => l.map((h) => { const v = f(h); return v ? (l.length > 1 ? `${h.ma}: ${v}` : v) : ""; }).filter(Boolean).join("; ");
+      dongTh = dongTh.map((r) => { const l = theoK.get(String(r.khach_id)) ?? []; return { ...r,
+        tuoi_no: noi(l, (h) => `đến hạn ${ngay(h.denHan)}, ${h.tuoi === 0 ? "chưa đến hạn" : `quá ${h.tuoi} ngày (${h.nhom.ten})`}, nhóm ${h.nhom4}`),
+        dg: noi(l, (h) => (h.dg ? `${NHAN_DANH_GIA[h.dg.kieu].ten}: ${[h.dg.nhan, h.dg.chiTiet].filter(Boolean).join(" ")}` : "")),
+        gc_kt: noi(l, (h) => [h.gc?.thuc_te && `Thực tế: ${h.gc.thuc_te}`, h.gc?.phuong_an && `Phương án: ${h.gc.phuong_an}`].filter(Boolean).join(" · ")),
+        xl: noi(l, (h) => (h.xl ? [TT_NO[h.xl.trang_thai] ?? h.xl.trang_thai, h.xl.nguoi_phu_trach_id && nvTen.get(h.xl.nguoi_phu_trach_id), h.xl.hen_tra && `hẹn ${ngay(h.xl.hen_tra)}`, h.xl.ghi_chu].filter(Boolean).join(", ") : h.nhom.chu)) }; });
+      cotNo = [{ nhan: "Đến hạn / tuổi nợ", khoa: "tuoi_no", rong: 44 }, { nhan: "Đánh giá (dùng so với đã trả)", khoa: "dg", rong: 60 }, { nhan: "Ghi chú kế toán", khoa: "gc_kt", rong: 50 }, { nhan: "Xử lý", khoa: "xl", rong: 40 }];
+    }
     bangs.push({ ten: xemTh === "coc" ? "Tổng hợp đặt cọc" : "Tổng hợp công nợ", dong: [...dongTh, { ...kq.tong, ho_ten: "Tổng" }],
-      cot: xemTh === "coc" ? cotTh.filter((c) => !c.tien || laCoc(c.khoa)) : xemTh === "cong-no" ? cotTh.filter((c) => !laCoc(c.khoa)) : cotTh });
+      cot: xemTh === "coc" ? cotTh.filter((c) => !c.tien || laCoc(c.khoa)) : [...(xemTh === "cong-no" ? cotTh.filter((c) => !laCoc(c.khoa)) : cotTh), ...cotNo] });
     tenTep = `${xemTh === "coc" ? "dat-coc" : "cong-no"}-tong-hop-${kq.den}`; Object.assign(chiTiet, { tu, den: kq.den });
   } else if (loai === "cong-no-canh-bao") {
     const ds = await docCanhBaoCongNo(db, nd.chiNhanhId ?? (laUuid(u.searchParams.get("cn")) ? u.searchParams.get("cn") : null));

@@ -33,13 +33,13 @@ export async function docDanhGiaNo(db: ReturnType<typeof sb>, hd: { id: string; 
       const phai = Number(h.tong_phai_thu), thu = Number(h.da_thu), tongDong = Number(d.tong_dong);
       const dung = Math.round(Number(d.dung_goc) * (tongDong > 0 ? phai / tongDong : 1));
       const lanCuoi = [d.hd_cuoi, d.buoi_cuoi].filter(Boolean).sort().pop() ?? null;
-      const so = `Đã trả ${tien(thu)}, đã dùng ${tien(dung)}`;
+      const so = `Trả ${tien(thu)}, dùng ${tien(dung)}`;
       let kieu: KieuDanhGia, nhan: string;
-      if (dung > thu + 1000) { kieu = "no_that"; nhan = `${so}: dùng quá tiền trả ${tien(dung - thu)}, không nên clear.`; }
-      else if (d.co_the && d.the_thu_hoi_het) { kieu = "co_the_clear"; nhan = `${so}: chưa dùng quá tiền trả, thẻ còn buổi đều đã thu hồi.`; }
-      else if (!lanCuoi || lanCuoi < moc) { kieu = "co_the_clear"; nhan = `${so}: chưa dùng quá tiền trả, lần cuối tới ${lanCuoi ? ngayVN(lanCuoi) : "không rõ"}. Clear thì khoá luôn buổi còn lại của thẻ.`; }
-      else { kieu = "dang_toi"; nhan = `${so}: chưa dùng quá tiền trả, khách còn đang tới (lần cuối ${ngayVN(lanCuoi)}), thu tiếp khi khách làm buổi sau.`; }
-      const chiTiet = [d.the_txt && `Thẻ: ${d.the_txt}`, d.chua_thay_the && `Chưa thấy thẻ cho: ${d.chua_thay_the} (tạm tính đã dùng hết, Kế toán kiểm).`].filter(Boolean).join(" ");
+      if (dung > thu + 1000) { kieu = "no_that"; nhan = `${so}, vượt ${tien(dung - thu)}.`; }
+      else if (d.co_the && d.the_thu_hoi_het) { kieu = "co_the_clear"; nhan = `${so}. Thẻ đã thu hồi.`; }
+      else if (!lanCuoi || lanCuoi < moc) { kieu = "co_the_clear"; nhan = `${so}. Lần cuối ${lanCuoi ? ngayVN(lanCuoi) : "không rõ"}.`; }
+      else { kieu = "dang_toi"; nhan = `${so}. Lần cuối ${ngayVN(lanCuoi)}.`; }
+      const chiTiet = d.chua_thay_the ? "Có gói chưa thấy thẻ, tạm tính đã dùng." : ""; // chị Dung 17/12: tóm tắt, không kê từng thẻ
       kq.set(h.id, { kieu, nhan, chiTiet, dung, lanCuoi });
     }
   }

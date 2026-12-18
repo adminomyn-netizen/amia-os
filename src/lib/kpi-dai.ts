@@ -9,7 +9,7 @@ import { xacNhanCuaToi, type XacNhanCuaToi } from "@/lib/kpi-xac-nhan";
 import { NHAN_CAP, lamPhang, tienDoThang, tomTatPhong, type Cap, type Nut } from "@/lib/kpi-giao-tinh";
 import { gonMoc, gopMoc, thangChuaDat, tinhCaNam, type MocGon } from "@/lib/kpi-dai-tinh";
 import type { NguoiDung } from "@/lib/auth";
-import { coQuyen } from "@/lib/quyen";
+import { coDoanhSoTong, coQuyen } from "@/lib/quyen";
 import { layChipChecklist, type ChipChecklist } from "@/lib/checklist";
 import { phutHienTaiVN } from "@/lib/jd-checklist-tinh";
 
@@ -68,7 +68,7 @@ export async function layDaiKpi(nd: NguoiDung): Promise<DaiKpi> {
   const dsPv = phamVi.map((c) => co.get(c)).filter((d): d is DuLieuChiTieu => !!d);
   if (!dsPv.length) return tat;
 
-  const coTien = coQuyen(nd, "baocao.xem") && coQuyen(nd, "baocao.tong");  // số tiền tuyệt đối của cả chi nhánh = số tổng
+  const coTien = coQuyen(nd, "baocao.xem") && coDoanhSoTong(nd);  // số tiền tuyệt đối của cả chi nhánh = doanh số tổng (Tư vấn có "baocao.ds_tong" từ 18/12/2026)
   let toi: Extract<DaiKpi, { bat: true }>["toi"] = null;
   for (const d of co.values()) {
     if (!d.coChiTieuThang.includes(nd.nhanVienId)) continue;

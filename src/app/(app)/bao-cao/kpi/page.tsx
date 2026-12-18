@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AlertTriangle, CalendarDays, Gauge, ChevronLeft, ChevronRight, ClipboardList, Download, PieChart, Receipt, Target, Trophy, TrendingUp, Users } from "lucide-react";
 import { yeuCauNoiBo } from "@/lib/auth";
-import { coQuyen } from "@/lib/quyen";
+import { coDoanhSoTong, coQuyen } from "@/lib/quyen";
 import { sb } from "@/lib/db";
 import { homNayHCM, ngayVN } from "@/lib/dinh-dang";
 import { layKhachTrongNgay, layKpiThang } from "@/lib/kpi-muc-tieu";
@@ -30,7 +30,7 @@ const gon = (x: number) => (x >= 1e6 ? `${(x / 1e6).toLocaleString("vi-VN", { ma
 export default async function TrangKpi({ searchParams }: { searchParams: Promise<{ thang?: string; cn?: string; ngay?: string; nv?: string }> }) {
   const [nd, sp] = await Promise.all([yeuCauNoiBo(), searchParams]);
   if (!coQuyen(nd, "baocao.xem")) return <p className="text-[14px] text-muc-3">Bạn không có quyền xem báo cáo.</p>;
-  if (!coQuyen(nd, "baocao.tong")) return <p className="text-[14px] text-muc-3">Bạn không có quyền xem số tổng của chi nhánh. Số liệu của riêng bạn ở mục “Số liệu của tôi”.</p>;
+  if (!coDoanhSoTong(nd)) return <p className="text-[14px] text-muc-3">Bạn không có quyền xem số tổng của chi nhánh. Số liệu của riêng bạn ở mục “Số liệu của tôi”.</p>;
   const db = sb();
   const hom = homNayHCM(), { nam, thang, khoa } = chonThangKpi(sp.thang, hom);
   const { data: dsCn } = await db.from("chi_nhanh").select("id, ten").order("ten");
@@ -98,7 +98,7 @@ export default async function TrangKpi({ searchParams }: { searchParams: Promise
             <Link key={c.id} href={`?thang=${khoa}&cn=${c.id}`} className={`rounded-nho border px-2.5 py-1 text-[13px] ${c.id === cn ? "border-nhan bg-nhan-nhat font-medium text-nhan-dam" : "border-vien text-muc-2 hover:bg-giay-tram"}`}>{c.ten}</Link>
           ))}
           <Link href={`/bao-cao/kpi/theo-doi${!nd.chiNhanhId ? `?cn=${cn}` : ""}`} className={`${NUT_PHU} inline-flex h-10 items-center gap-1.5`}><Gauge className="h-4 w-4" />Năm · Quý · Ngày · Giờ</Link>
-          <a href={`/api/xuat/kpi-muc-tieu?thang=${khoa}&cn=${cn}`} className={`${NUT_PHU} inline-flex h-10 items-center gap-1.5`}><Download className="h-4 w-4" />Tải Excel</a>
+          {coQuyen(nd, "baocao.tong") && <a href={`/api/xuat/kpi-muc-tieu?thang=${khoa}&cn=${cn}`} className={`${NUT_PHU} inline-flex h-10 items-center gap-1.5`}><Download className="h-4 w-4" />Tải Excel</a>}
           {duocLap && (
             <NutHop nhan="Lập mục tiêu tháng" kieu="chinh" tieuDe={`Mục tiêu doanh số tháng ${thang}/${nam}`} moTa="Để trống ô nào thì người đó không có mục tiêu. Mục tiêu ngày = mục tiêu tháng chia đều số ngày làm việc (không trừ ngày lễ, spa mở cả tuần). Lưu = xác nhận mục tiêu tháng."
               an={{ chi_nhanh_id: cn, nam: String(nam), thang: String(thang) }} action={luuMucTieuThang} nutPhu={b.soDongMucTieu === 0 ? { nhan: "Sao chép từ tháng trước", action: saoChepThangTruoc } : undefined}

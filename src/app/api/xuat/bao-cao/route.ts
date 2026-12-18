@@ -25,8 +25,11 @@ export async function GET(req: Request) {
   if (!nd) return new Response("Không đủ quyền xem báo cáo", { status: 403 });
   const u = new URL(req.url);
   const tab = u.searchParams.get("tab") ?? "doanh-thu";
-  if (!TAB_KHONG_TIEN.has(tab) && !coQuyen(nd, "baocao.tien")) return new Response("Không đủ quyền xem số tiền", { status: 403 });
-  if (timMucBaoCao(tab)?.can_tong && !coQuyen(nd, "baocao.tong")) return new Response("Không đủ quyền xem số tổng, giá vốn, kho", { status: 403 });
+  // Tab chỉ có doanh số (doanh-thu, chi-nhanh): "baocao.ds_tong" là đủ, như trên trang (duocXemBaoCao ở bao-cao-muc).
+  if (!(timMucBaoCao(tab)?.ds_tong && coQuyen(nd, "baocao.ds_tong"))) {
+    if (!TAB_KHONG_TIEN.has(tab) && !coQuyen(nd, "baocao.tien")) return new Response("Không đủ quyền xem số tiền", { status: 403 });
+    if (timMucBaoCao(tab)?.can_tong && !coQuyen(nd, "baocao.tong")) return new Response("Không đủ quyền xem số tổng, giá vốn, kho", { status: 403 });
+  }
   const { tu, den } = khoangNgay(u.searchParams.get("tu") ?? undefined, u.searchParams.get("den") ?? undefined);
   const cn = nd.chiNhanhId ?? (u.searchParams.get("cn") || undefined);
   const db = sb();

@@ -105,7 +105,7 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
   } else if (tab === "chi-phi-dv") {
     noiDung = <BaoCaoChiPhiDichVu l={lKho} dv={sp.dv || undefined} nv={sp.nv || undefined} ct={sp.ct || undefined} />;
   } else if (tab === "chi-nhanh") {
-    noiDung = <><LocKhachThe kieu="chi-nhanh" tu={tu} den={den} chiNhanh={dsChiNhanh} cn={sp.cn} q={sp.q} so={soDongTrang(sp.so)} /><BaoCaoTheoChiNhanh tu={tu} den={den} cn={cn} q={sp.q || undefined} so={soDongTrang(sp.so)} trang={soTrang(sp.trang)} /></>;
+    noiDung = <><LocKhachThe kieu="chi-nhanh" tu={tu} den={den} chiNhanh={dsChiNhanh} cn={sp.cn} q={sp.q} so={soDongTrang(sp.so)} /><BaoCaoTheoChiNhanh doiChieu={tien && coQuyen(nd, "baocao.tong")} tu={tu} den={den} cn={cn} q={sp.q || undefined} so={soDongTrang(sp.so)} trang={soTrang(sp.trang)} /></>;
   } else if (tab === "khach-hang") {
     const { data: nhomKh } = await db.from("nhom_khach").select("id, ten").eq("hoat_dong", true).order("ten");
     const loaiK = { tu, den, cn, nhom: sp.nk || undefined, hang: sp.hang || undefined, q: sp.q || undefined, trang: soTrang(sp.trang), so: soDongTrang(sp.so) };
@@ -175,7 +175,10 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
     noiDung = <>{lc}<BaoCaoDungDichVu loc={loc} coChiNhanh={coChiNhanh} /></>;
   } else if (tab === "doanh-thu") {
     const gom = kieuGom(sp.gom);
-    const [{ data }, cs, { data: dataVi }, kc, cc, vatBoSung] = await Promise.all([db.rpc("bc_doanh_thu_ngay", { p_tu: tu, p_den: den, p_cn: cn as string }), layDoanhThuChiSo(db, tu, den, cn), db.rpc("bc_doanh_thu_ngay_vi", { p_tu: tu, p_den: den, p_cn: cn as string }), layTongKhoanChi(db, tu, den, cn), layDoanhThuCoCau(db, tu, den, cn), layVatBoSungTrongKy(tu, den, cn)]);
+    // Người chỉ có "baocao.ds_tong" (Tư vấn, 18/12/2026) chỉ xem doanh số / thu tiền: không khoản chi (sổ quỹ), không VAT bổ sung (kế toán), không nút sang danh sách hoá đơn.
+    const dayDu = tien && coQuyen(nd, "baocao.tong");
+    const khongCo = Promise.resolve(null);
+    const [{ data }, cs, { data: dataVi }, kc, cc, vatBoSung] = await Promise.all([db.rpc("bc_doanh_thu_ngay", { p_tu: tu, p_den: den, p_cn: cn as string }), layDoanhThuChiSo(db, tu, den, cn), db.rpc("bc_doanh_thu_ngay_vi", { p_tu: tu, p_den: den, p_cn: cn as string }), dayDu ? layTongKhoanChi(db, tu, den, cn) : khongCo, layDoanhThuCoCau(db, tu, den, cn), dayDu ? layVatBoSungTrongKy(tu, den, cn) : Promise.resolve([] as Awaited<ReturnType<typeof layVatBoSungTrongKy>>)]);
     const phanTram = (x: number) => (cc && cc.thucThu ? `${Math.round((x / cc.thucThu) * 1000) / 10}% thực thu` : "");
     const noi = (...p: string[]) => p.filter(Boolean).join(" · ") || undefined;
     // Cột ví như báo cáo theo ngày của SalonHero: Momo, VNPay, Shopee Pay, GrabPay, Ví điện tử khác (migration 0199). Ship COD không có cột ở SalonHero, chỉ hiện khi có số.
@@ -195,7 +198,7 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
     for (const r of ngayRows) { const nk = khoaKy(r.ngay, gom).nhan, c = khoangKy.get(nk); khoangKy.set(nk, { tu: c && c.tu < r.ngay ? c.tu : r.ngay, den: c && c.den > r.ngay ? c.den : r.ngay }); }
     const chiTietCot = [...ds].reverse().map((r) => {
       const kk = khoangKy.get(r.nhan);
-      return { nhan: r.nhan, href: kk ? `/hoa-don?tu=${kk.tu}&den=${kk.den}&tt=hoan_thanh${sp.cn ? `&cn=${sp.cn}` : ""}` : undefined, dong: [
+      return { nhan: r.nhan, href: kk && dayDu ? `/hoa-don?tu=${kk.tu}&den=${kk.den}&tt=hoan_thanh${sp.cn ? `&cn=${sp.cn}` : ""}` : undefined, dong: [
         { ten: "Thực thu", mau: "var(--sac-luc-mau)", gt: tienVN(r.thuc_thu) }, { ten: "Doanh số", mau: "var(--dat)", gt: tienVN(r.doanh_thu) },
         { ten: "Số đơn", mau: "var(--muc-3)", gt: soVN(r.so_don) }, { ten: "Tiền mặt", mau: "var(--sac-xanh-mau)", gt: tienVN(r.tien_mat) },
         { ten: "Chuyển khoản", mau: "var(--sac-tim-mau)", gt: tienVN(r.chuyen_khoan) }, { ten: "Nợ mới", mau: "var(--sac-hong-mau)", gt: tienVN(r.no_moi ?? 0) },
@@ -215,8 +218,8 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
           { nhan: `Trừ voucher (số lượng: ${cs.soVoucher})`, so: tienVN(cs.truVoucher) },
           { nhan: "Tổng tiền tip", so: tienVN(cs.tip) },
           { nhan: "Tổng thuế (VAT)", so: tienVN(cs.vat) },
-          { nhan: "VAT bổ sung (ghi trong kỳ)", so: tienVN(vatBoSung.reduce((s, d) => s + Number(d.chenh), 0)), ghiChu: `${vatBoSung.length} dòng cho hoá đơn tháng đã khoá sổ, không cộng vào ô trên` },
-          { nhan: "Tổng khoản chi", so: tienVN(kc.tong), ghiChu: `Phiếu chi ở Sổ quỹ · tiền mặt ${tienVN(kc.tienMat)} · ngân hàng ${tienVN(kc.nganHang)}` },
+          ...(dayDu ? [{ nhan: "VAT bổ sung (ghi trong kỳ)", so: tienVN(vatBoSung.reduce((s, d) => s + Number(d.chenh), 0)), ghiChu: `${vatBoSung.length} dòng cho hoá đơn tháng đã khoá sổ, không cộng vào ô trên` }] : []),
+          ...(dayDu && kc ? [{ nhan: "Tổng khoản chi", so: tienVN(kc.tong), ghiChu: `Phiếu chi ở Sổ quỹ · tiền mặt ${tienVN(kc.tienMat)} · ngân hàng ${tienVN(kc.nganHang)}` }] : []),
           { nhan: "Doanh thu buổi đã làm", so: tienVN(tongDtBuoi), ghiChu: `${soVN(tongBuoi)} buổi trừ thẻ (gồm dòng dùng thẻ SalonHero)` },
         ]} />
         {cc && (

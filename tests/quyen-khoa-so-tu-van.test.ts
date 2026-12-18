@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { QUYEN_THEO_VAI_TRO, VAI_TRO, chiDoanhSoCuaMinh, chiHoaDonCuaMinh, quyenHieuLuc, type Quyen, type VaiTro } from "@/lib/quyen";
+import { QUYEN_THEO_VAI_TRO, VAI_TRO, VAI_XEM_TONG, chiDoanhSoCuaMinh, chiHoaDonCuaMinh, quyenHieuLuc, type Quyen, type VaiTro } from "@/lib/quyen";
 
 type Nd = { nhanVienId: string; chiNhanhId: string | null; vaiTro: VaiTro; quyen: Quyen[] };
 let nguoiDung: Nd;
@@ -33,9 +33,11 @@ describe("Tư vấn chỉ thấy hoá đơn và doanh số của mình", () => {
   it("giới hạn chỉ áp cho Tư vấn; được cấp riêng thì xem như thường", () => {
     expect(chiHoaDonCuaMinh(nd("tu_van"))).toBe(true);
     expect(chiDoanhSoCuaMinh(nd("tu_van"))).toBe(true);
-    for (const v of VAI_TRO.filter((x) => x !== "tu_van")) expect([chiHoaDonCuaMinh(nd(v)), chiDoanhSoCuaMinh(nd(v))]).toEqual([false, false]);
+    // Doanh số cá nhân: mọi vai KHÔNG thuộc VAI_XEM_TONG (từ 12/12/2026); hoá đơn của mình: riêng Tư vấn.
+    for (const v of VAI_TRO.filter((x) => x !== "tu_van")) expect([v, chiHoaDonCuaMinh(nd(v)), chiDoanhSoCuaMinh(nd(v))]).toEqual([v, false, !VAI_XEM_TONG.includes(v)]);
     expect(chiHoaDonCuaMinh(nd("tu_van", ["ban.xem", "ban.toan_co_so"]))).toBe(false);
-    expect(chiDoanhSoCuaMinh(nd("tu_van", ["ban.xem", "baocao.xem"]))).toBe(false);
+    expect(chiDoanhSoCuaMinh(nd("tu_van", ["ban.xem", "baocao.xem"]))).toBe(true);   // xem báo cáo mà không có số tổng vẫn chỉ doanh số của mình
+    expect(chiDoanhSoCuaMinh(nd("tu_van", ["ban.xem", "baocao.xem", "baocao.tong"]))).toBe(false);
   });
   it("xuất Excel hoá đơn lọc theo người lập khi là Tư vấn", async () => {
     const { GET } = await import("@/app/api/xuat/hoa-don/route");

@@ -15,6 +15,8 @@ export type MucBaoCao = {
   khongTien?: boolean;
   /** Cần "baocao.tong": lộ doanh số tổng của cả cơ sở, giá mua / giá vốn vật tư hoặc là báo cáo kho. */
   can_tong?: boolean;
+  /** Báo cáo chỉ gồm doanh số / thu tiền của cơ sở (không hoa hồng, giá vốn, kho): người có "baocao.ds_tong" xem được dù không có "Xem số tiền" và "baocao.tong" (chủ phòng khám 18/12/2026). */
+  ds_tong?: boolean;
 };
 
 export const NHOM_BAO_CAO: { ma: MaNhomBaoCao; ten: string }[] = [
@@ -25,9 +27,9 @@ export const NHOM_BAO_CAO: { ma: MaNhomBaoCao; ten: string }[] = [
 ];
 
 export const MUC_BAO_CAO: MucBaoCao[] = [
-  { ma: "doanh-thu", ten: "Doanh số theo ngày", nhom: "doanh-so", moTa: "Thực thu, doanh số, tiền mặt, chuyển khoản, nợ mới theo ngày, tuần, tháng.", goiY: "doanh thu ngay thang", can_tong: true },
+  { ma: "doanh-thu", ten: "Doanh số theo ngày", nhom: "doanh-so", moTa: "Thực thu, doanh số, tiền mặt, chuyển khoản, nợ mới theo ngày, tuần, tháng.", goiY: "doanh thu ngay thang", can_tong: true, ds_tong: true },
   { ma: "hoa-don-ngay", ten: "Hoá đơn trong ngày", nhom: "doanh-so", moTa: "Từng hoá đơn dịch vụ, bán hàng trong ngày; kiểm khách đã lên đủ chưa.", can_tong: true },
-  { ma: "chi-nhanh", ten: "Theo chi nhánh", nhom: "doanh-so", moTa: "So doanh thu, số đơn, còn nợ giữa các chi nhánh.", can_tong: true },
+  { ma: "chi-nhanh", ten: "Theo chi nhánh", nhom: "doanh-so", moTa: "So doanh thu, số đơn, còn nợ giữa các chi nhánh.", can_tong: true, ds_tong: true },
   { ma: "khach-hang", ten: "Theo khách hàng", nhom: "doanh-so", moTa: "Khách nào mua nhiều nhất, khách mới và khách quay lại.", can_tong: true },
   { ma: "thu-ngan", ten: "Theo thu ngân", nhom: "doanh-so", moTa: "Mỗi thu ngân thu bao nhiêu, bằng hình thức nào; đối chiếu sổ quỹ.", goiY: "so quy tien mat chuyen khoan", can_tong: true },
   { ma: "no", ten: "Khách còn nợ", nhom: "doanh-so", moTa: "Ai đang nợ bao nhiêu, các lần trả nợ; bấm để thu nợ.", goiY: "cong no tra no thu no" },
@@ -56,9 +58,10 @@ export const MUC_BAO_CAO: MucBaoCao[] = [
 const THEO_MA = new Map(MUC_BAO_CAO.map((m) => [m.ma, m]));
 export const timMucBaoCao = (ma: string | undefined | null) => (ma ? THEO_MA.get(ma) : undefined);
 
-/** Người này được mở báo cáo này không: "Xem báo cáo" (đã chặn ở đầu trang), tab có tiền cần "Xem số tiền", tab số tổng cần "baocao.tong". Dùng chung cho trang, API xuất Excel và danh sách chọn báo cáo. */
+/** Người này được mở báo cáo này không: "Xem báo cáo" (đã chặn ở đầu trang), tab có tiền cần "Xem số tiền", tab số tổng cần "baocao.tong" (riêng tab chỉ có doanh số: "baocao.ds_tong" là đủ). Dùng chung cho trang, API xuất Excel và danh sách chọn báo cáo. */
 export function duocXemBaoCao(nd: CoQuyen, m: MucBaoCao): boolean {
   if (!coQuyen(nd, "baocao.xem")) return false;
+  if (m.ds_tong && coQuyen(nd, "baocao.ds_tong")) return true;   // chỉ doanh số tổng: không đòi "Xem số tiền" / "baocao.tong"
   if (!m.khongTien && !coQuyen(nd, "baocao.tien")) return false;
   if (m.can_tong && !coQuyen(nd, "baocao.tong")) return false;
   return true;

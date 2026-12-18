@@ -21,6 +21,8 @@ describe("AMIA = SalonHero, từng ô", () => {
         const sh_co = khoa.some((k) => SH_MA_TRAN[sh][k] === true);
         // Ngoại lệ Kế toán trưởng 16/12/2026: sửa / huỷ hoá đơn đã chốt chỉ vai Kế toán (cùng Chủ, Kỹ thuật), dù SalonHero bật cho vai khác.
         if (CHI_KE_TOAN.includes(q) && !["ke_toan", "chu", "ky_thuat"].includes(amia)) { expect(coQuyen(nguoi(amia), q), `${amia} ${q}`).toBe(false); continue; }
+        // Ngoại lệ chủ phòng khám 18/12/2026: Tư vấn xem doanh số tổng cơ sở nên có "Xem báo cáo" (SalonHero vai sale không có); vẫn KHÔNG có "Xem số tiền" / số tổng.
+        if (amia === "tu_van" && q === "baocao.xem") { expect(coQuyen(nguoi(amia), q), `${amia} ${q}`).toBe(true); continue; }
         expect(coQuyen(nguoi(amia), q), `${amia} ${q} (${khoa.join("|")})`).toBe(sh_co);
       }
     });

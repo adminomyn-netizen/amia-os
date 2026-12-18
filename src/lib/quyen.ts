@@ -34,8 +34,8 @@ export type Quyen =
   | "danhmuc.xem" | "danhmuc.sua" | "danhmuc.them"
   | "kho.xem" | "kho.nhap" | "kho.duyet" | "ky.khoa" | "ky.mo_lai"
   | "phieu.xem" | "phieu.chidinh" | "phieu.cap" | "phieu.nhan" | "phieu.doichieu"
-  | "baocao.xem" | "baocao.tien" | "baocao.tong"
-  | "baocao.xem_tong" | "baocao.tien_tong" // PHÁI SINH (không lưu, không cấp riêng): có cả xem + tổng / cả tiền + tổng. Để menu, thẻ chức năng (danh sách "một trong các quyền") biểu diễn được "cần cả hai".
+  | "baocao.xem" | "baocao.tien" | "baocao.tong" | "baocao.ds_tong"
+  | "baocao.xem_tong" | "baocao.tien_tong" | "baocao.xem_ds_tong" // PHÁI SINH (không lưu, không cấp riêng): có cả xem + tổng / cả tiền + tổng. Để menu, thẻ chức năng (danh sách "một trong các quyền") biểu diễn được "cần cả hai".
   | "quy.xem" | "quy.ghi" | "quy.dao"
   | "mua.xem" | "mua.tao" | "mua.duyet"
   | "viec.tatca" | "dexuat.duyet" | "wiki.sua"
@@ -52,7 +52,7 @@ export type Quyen =
 const TAT_CA: Quyen[] = [
   "khach.xem", "khach.sua", "khach.nhap", "khach.xuat", "khach.sdt", "khach.email", "lich.xuat", "ban.giamgia", "ban.sua_khoa", "ban.toan_co_so", "ban.tip", "hoso.xem", "hoso.sua", "anh.xem", "anh.them", "lich.xem", "lich.sua",
   "ban.xem", "ban.tao", "ban.huy", "ban.sua", "no.thu", "hd.vat", "hd.ke_toan", "the.xem", "the.thuchien", "the.dieuchinh", "danhmuc.xem", "danhmuc.sua", "danhmuc.them",
-  "kho.xem", "kho.nhap", "kho.duyet", "ky.khoa", "ky.mo_lai", "phieu.xem", "phieu.chidinh", "phieu.cap", "phieu.nhan", "phieu.doichieu", "baocao.xem", "baocao.tien", "baocao.tong", "nhanvien.quanly", "hr.hoso", "qt.sua", "kn.ghi", "kn.duyet", "bc.bao", "bc.xu_ly", "tongquan.xem", "quy.xem", "quy.ghi", "quy.dao", "mua.xem", "mua.tao", "mua.duyet", "viec.tatca", "dexuat.duyet", "wiki.sua",
+  "kho.xem", "kho.nhap", "kho.duyet", "ky.khoa", "ky.mo_lai", "phieu.xem", "phieu.chidinh", "phieu.cap", "phieu.nhan", "phieu.doichieu", "baocao.xem", "baocao.tien", "baocao.tong", "baocao.ds_tong", "nhanvien.quanly", "hr.hoso", "qt.sua", "kn.ghi", "kn.duyet", "bc.bao", "bc.xu_ly", "tongquan.xem", "quy.xem", "quy.ghi", "quy.dao", "mua.xem", "mua.tao", "mua.duyet", "viec.tatca", "dexuat.duyet", "wiki.sua",
   "cong.xem", "cong.sua", "nghi.duyet", "nghi.duyet_bgd", "luong.xem", "luong.sua", "luong.duyet", "noibo.dung",
   "mkt.xem", "mkt.sua", "mkt.duyet", "lead.xu_ly", "vb.xem", "vb.soan", "vb.duyet",
 ];
@@ -97,6 +97,10 @@ const KHONG_CHO_QUAN_LY: readonly Quyen[] = ["danhmuc.them", "ky.khoa", "ky.mo_l
 QUYEN_THEO_VAI_TRO.quan_ly = QUYEN_THEO_VAI_TRO.quan_ly.filter((q) => !KHONG_CHO_QUAN_LY.includes(q));
 // Chị Lâm 11/12/2026: Tư vấn chỉ thấy hoá đơn mình lập (ma trận SalonHero đang cho xem toàn cơ sở).
 QUYEN_THEO_VAI_TRO.tu_van = QUYEN_THEO_VAI_TRO.tu_van.filter((q) => q !== "ban.toan_co_so");
+// Chủ phòng khám 18/12/2026 16:5x: "cho tư vấn xem doanh số tổng luôn". Tư vấn xem được DOANH SỐ TỔNG của cơ sở ("baocao.ds_tong") nhưng KHÔNG có "baocao.tong"
+// (hoa hồng mọi người, giá vốn / giá nhập, kho, chi phí, đối soát tài chính, báo cáo nhân sự vẫn đóng) và KHÔNG có "baocao.tien". Thêm SAU ganSalonHero vì "baocao.xem" nằm trong ánh xạ SalonHero
+// (vai "sale" của SalonHero không có báo cáo) nên đặt ở MAC_DINH_CU sẽ bị bỏ.
+QUYEN_THEO_VAI_TRO.tu_van = [...new Set([...QUYEN_THEO_VAI_TRO.tu_van, "baocao.xem", "baocao.ds_tong"] as Quyen[])];
 
 /** "baocao.tong" = xem SỐ TỔNG của cả cơ sở / chi nhánh: doanh số tổng, giá mua / giá vốn vật tư, kho (kế toán đề nghị 12/12/2026).
  *  Chủ phòng khám chốt 12/12/2026: chỉ các vai VAI_XEM_TONG mới tự có (mặc định và khi suy cho danh sách riêng cũ). Mọi vai khác (Tư vấn, Bác sĩ, Chuyên viên trị liệu,
@@ -104,9 +108,11 @@ QUYEN_THEO_VAI_TRO.tu_van = QUYEN_THEO_VAI_TRO.tu_van.filter((q) => q !== "ban.t
 export const VAI_XEM_TONG: readonly VaiTro[] = ["chu", "ky_thuat", "quan_ly", "ke_toan", "thu_ngan", "le_tan", "nha_dau_tu", "chi_xem"];
 export const AN_TONG = "baocao.an_tong";
 const themTong = (vt: VaiTro, ds: Quyen[], an: boolean): Quyen[] => {
-  const r = ds.filter((q) => q !== "baocao.xem_tong" && q !== "baocao.tien_tong" && !(an && q === "baocao.tong"));
+  const r = ds.filter((q) => q !== "baocao.xem_tong" && q !== "baocao.tien_tong" && q !== "baocao.xem_ds_tong" && !(an && q === "baocao.tong"));
   if (!an && VAI_XEM_TONG.includes(vt) && !r.includes("baocao.tong") && (r.includes("baocao.xem") || r.includes("baocao.tien"))) r.push("baocao.tong");
   if (r.includes("baocao.tong")) { if (r.includes("baocao.xem")) r.push("baocao.xem_tong"); if (r.includes("baocao.tien")) r.push("baocao.tien_tong"); }
+  // Phái sinh cho menu / thẻ chức năng: xem báo cáo + (số tổng đầy đủ hoặc chỉ doanh số tổng).
+  if (r.includes("baocao.xem") && (r.includes("baocao.tong") || r.includes("baocao.ds_tong"))) r.push("baocao.xem_ds_tong");
   return r;
 };
 // Kế toán trưởng 16/12/2026: "thu ngân hoặc những bộ phận khác cấm không được tự sửa hoặc hủy, mà phải thông qua kế toán".
@@ -137,6 +143,9 @@ export const chiHoaDonCuaMinh = (nd: CoQuyen) => nd.vaiTro === "tu_van" && !coQu
 /** Người không có số tổng ("baocao.tong") chỉ xem được doanh số của chính mình (chị Lâm 11/12/2026 cho Tư vấn; chủ phòng khám 12/12/2026 mở cho MỌI vai
  *  ngoài VAI_XEM_TONG: Bác sĩ, Chuyên viên trị liệu, Nhân sự, Marketing…). Được tích riêng số tổng thì xem như người khác. */
 export const chiDoanhSoCuaMinh = (nd: CoQuyen) => !coQuyen(nd, "baocao.tong");
+/** Xem DOANH SỐ TỔNG của cơ sở / chi nhánh (doanh thu, thực thu, số đơn, nợ, KPI chi nhánh): có "baocao.tong" (số tổng đầy đủ) HOẶC "baocao.ds_tong" (chủ phòng khám 18/12/2026: Tư vấn xem doanh số tổng,
+ *  nhưng KHÔNG hoa hồng mọi người, giá vốn, kho, chi phí, đối soát). Chỉ dùng cho màn / dòng chỉ có doanh số; mọi chỗ khác vẫn đòi "baocao.tong". */
+export const coDoanhSoTong = (nd: CoQuyen | null | undefined) => coQuyen(nd, "baocao.tong") || coQuyen(nd, "baocao.ds_tong");
 export const laVaiTro = (v: unknown): v is VaiTro => (VAI_TRO as readonly unknown[]).includes(v);
 
 /** Ai được bấm "Kết thúc (trả khách)" — bước trừ 1 buổi + ghi doanh thu buổi + ra phiếu vật tư (chị Lâm 11/11/2026: "để chuyên viên trị liệu kết thúc thôi").
@@ -165,5 +174,5 @@ export const NHOM_QUYEN: { nhom: string; muc: { ma: Quyen; nhan: string }[] }[] 
   { nhom: "Marketing", muc: [{ ma: "mkt.xem", nhan: "Xem chiến dịch, quảng cáo, nội dung, báo cáo marketing" }, { ma: "mkt.sua", nhan: "Tạo/sửa chiến dịch, quảng cáo, nội dung, link, đối tác" }, { ma: "mkt.duyet", nhan: "Duyệt chiến dịch và nội dung" }, { ma: "lead.xu_ly", nhan: "Nhận và xử lý lead (liên hệ, chuyển thành khách)" }] },
   { nhom: "Văn bản & Hợp đồng", muc: [{ ma: "vb.xem", nhan: "Xem sổ văn bản, hợp đồng, đồng ý dùng ảnh" }, { ma: "vb.soan", nhan: "Soạn, nộp duyệt, ghi nhận đã ký, lưu bản điện tử" }, { ma: "vb.duyet", nhan: "Duyệt văn bản (vượt ngưỡng chi nhánh thì cần người không gắn chi nhánh)" }] },
   { nhom: "Sổ quỹ", muc: [{ ma: "quy.xem", nhan: "Xem sổ quỹ thu/chi" }, { ma: "quy.ghi", nhan: "Ghi thu/chi, nạp/rút, chuyển quỹ" }, { ma: "quy.dao", nhan: "Đảo (xoá) phiếu thu/chi — như SalonHero chỉ Kế toán và Chủ" }, { ma: "ky.khoa", nhan: "Khoá kỳ kế toán theo tháng" }, { ma: "ky.mo_lai", nhan: "Mở lại kỳ đã khoá (phải ghi lý do)" }] },
-  { nhom: "Danh mục & báo cáo", muc: [{ ma: "danhmuc.xem", nhan: "Xem danh mục" }, { ma: "danhmuc.sua", nhan: "Sửa danh mục" }, { ma: "danhmuc.them", nhan: "Thêm mới dịch vụ, gói thẻ" }, { ma: "baocao.xem", nhan: "Xem báo cáo" }, { ma: "baocao.tien", nhan: "Xem số tiền (doanh thu, hoa hồng)" }, { ma: "baocao.tong", nhan: "Xem doanh số tổng, giá mua / giá vốn vật tư và kho (bỏ tích = vẫn xem các báo cáo khác, không thấy ba thứ này)" }, { ma: "nhanvien.quanly", nhan: "Sửa chi nhánh" }] },
+  { nhom: "Danh mục & báo cáo", muc: [{ ma: "danhmuc.xem", nhan: "Xem danh mục" }, { ma: "danhmuc.sua", nhan: "Sửa danh mục" }, { ma: "danhmuc.them", nhan: "Thêm mới dịch vụ, gói thẻ" }, { ma: "baocao.xem", nhan: "Xem báo cáo" }, { ma: "baocao.tien", nhan: "Xem số tiền (doanh thu, hoa hồng)" }, { ma: "baocao.tong", nhan: "Xem doanh số tổng, giá mua / giá vốn vật tư và kho (bỏ tích = vẫn xem các báo cáo khác, không thấy ba thứ này)" }, { ma: "baocao.ds_tong", nhan: "Xem doanh số tổng cơ sở (không gồm hoa hồng, giá vốn, kho)" }, { ma: "nhanvien.quanly", nhan: "Sửa chi nhánh" }] },
 ];

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AlertTriangle, Eye, Gauge } from "lucide-react";
 import { yeuCauNoiBo } from "@/lib/auth";
-import { coQuyen, NHAN_VAI_TRO, type VaiTro } from "@/lib/quyen";
+import { coDoanhSoTong, coQuyen, NHAN_VAI_TRO, type VaiTro } from "@/lib/quyen";
 import { sb } from "@/lib/db";
 import { congNgay, homNayHCM } from "@/lib/dinh-dang";
 import { layChiTieu } from "@/lib/kpi-chi-tieu";
@@ -29,7 +29,7 @@ const gioHM = (iso: string) => new Date(iso).toLocaleTimeString("vi-VN", { timeZ
 export default async function TrangTheoDoi({ searchParams }: { searchParams: Promise<{ ky?: string; pb?: string; cn?: string; nv?: string; nam?: string; thang?: string }> }) {
   const [nd, sp] = await Promise.all([yeuCauNoiBo(), searchParams]);
   if (!coQuyen(nd, "baocao.xem")) return <p className="text-[14px] text-muc-3">Bạn không có quyền xem báo cáo.</p>;
-  if (!coQuyen(nd, "baocao.tong")) return <p className="text-[14px] text-muc-3">Bạn không có quyền xem số tổng của chi nhánh. Số liệu của riêng bạn ở mục “Số liệu của tôi”.</p>;
+  if (!coDoanhSoTong(nd)) return <p className="text-[14px] text-muc-3">Bạn không có quyền xem số tổng của chi nhánh. Số liệu của riêng bạn ở mục “Số liệu của tôi”.</p>;
   const db = sb();
   const { data: dsCn } = await db.from("chi_nhanh").select("id, ten, hoat_dong").order("thu_tu").order("ma");
   const cn = (nd.chiNhanhId && dsCn?.some((c) => c.id === nd.chiNhanhId) ? nd.chiNhanhId : dsCn?.find((c) => c.id === sp.cn)?.id ?? dsCn?.find((c) => c.hoat_dong)?.id ?? dsCn?.[0]?.id) as string | undefined;

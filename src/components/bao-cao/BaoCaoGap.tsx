@@ -29,7 +29,7 @@ const SdtAn = "•••";
 const gan = (goc: Record<string, string | undefined>) => (trang: number | undefined) => `/bao-cao?${new URLSearchParams(Object.entries({ ...goc, trang: trang ? String(trang) : undefined }).filter((e): e is [string, string] => !!e[1])).toString()}`;
 const ngayGio = (iso: string) => `${ngayVN(ngayCuaIso(iso))} ${gioVN(iso)}`;
 
-export async function BaoCaoTheoChiNhanh({ tu, den, cn, q, so = 20, trang = 1 }: { tu: string; den: string; cn?: string; q?: string; so?: number; trang?: number }) {
+export async function BaoCaoTheoChiNhanh({ tu, den, cn, q, so = 20, trang = 1, doiChieu = true }: { doiChieu?: boolean; tu: string; den: string; cn?: string; q?: string; so?: number; trang?: number }) {
   const db = sb();
   const [{ ds: tatCa, tong }, mau] = await Promise.all([layTheoChiNhanh(db, tu, den, cn), layTheoChiNhanh(db, SH_MAU_GAP.ky.tu, SH_MAU_GAP.ky.den)]);
   // Như SalonHero: ô tìm tên chi nhánh + chọn 10/20/50/100 dòng mỗi trang (tổng ở đầu trang vẫn là mọi chi nhánh trong bộ lọc ngày/chi nhánh).
@@ -68,7 +68,7 @@ export async function BaoCaoTheoChiNhanh({ tu, den, cn, q, so = 20, trang = 1 }:
         ]} />
       <ThanhTrang trang={trang} tong={locTen.length} moi={so} gan={gan(goc)} />
       <GhiChu>Tổng doanh thu ở đầu trang = tổng tiền đã thu trong kỳ của mọi chi nhánh (như SalonHero). Đã thu = tiền mặt + chuyển khoản + quẹt thẻ thu trong kỳ, kể cả thu nợ; Còn nợ = nợ của các đơn lập trong kỳ; Doanh thu = tổng đơn hoàn thành (tiền hàng − giảm giá + VAT + phụ phí + tip) trừ phần trả bằng thẻ tiền, cùng cách tính với Doanh thu theo ngày. Bán hàng = thu cùng ngày với đơn, thu nợ = thu sau ngày đơn. Số nhân viên = nhân viên đang làm gắn với chi nhánh (SalonHero đếm theo danh sách người làm của chi nhánh nên có thể lệch).</GhiChu>
-      <DoiChieu dong={dongDc} ghiChu="Đọc trực tiếp từ SalonHero (Báo cáo → Theo chi nhánh) cho tháng đã đóng, đơn vị đồng. Với tháng đang chạy, Đà Lạt trong app nhiều hơn SalonHero một hoá đơn tạo thẳng trong app (HD000003, 900.000 đ, 26/10/2026) nên số lệch đúng bằng hoá đơn đó." />
+      {doiChieu && <DoiChieu dong={dongDc} ghiChu="Đọc trực tiếp từ SalonHero (Báo cáo → Theo chi nhánh) cho tháng đã đóng, đơn vị đồng. Với tháng đang chạy, Đà Lạt trong app nhiều hơn SalonHero một hoá đơn tạo thẳng trong app (HD000003, 900.000 đ, 26/10/2026) nên số lệch đúng bằng hoá đơn đó." />}
     </>
   );
 }

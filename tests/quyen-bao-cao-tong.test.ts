@@ -109,7 +109,7 @@ describe("baocao.ds_tong: Tư vấn xem DOANH SỐ TỔNG, không mở số tổ
     expect(chiDoanhSoCuaMinh(tv())).toBe(true);   // hoa hồng / doanh số theo người vẫn chỉ của mình
   });
   it("danh sách báo cáo Tư vấn thấy đúng: doanh số theo ngày, theo chi nhánh + 4 tab không số tiền", () => {
-    expect(ma(tv())).toEqual(["chi-nhanh", "danh-gia", "dat-lich", "doanh-thu", "thoi-gian-dv", "ti-le-chot"]);
+    expect(ma(tv())).toEqual(["chi-nhanh", "dat-lich", "doanh-thu"]);
   });
   it("các tab nhạy cảm vẫn đóng với Tư vấn", () => {
     const co = new Set(ma(tv()));

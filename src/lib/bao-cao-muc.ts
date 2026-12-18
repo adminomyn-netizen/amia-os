@@ -62,6 +62,8 @@ export const timMucBaoCao = (ma: string | undefined | null) => (ma ? THEO_MA.get
 export function duocXemBaoCao(nd: CoQuyen, m: MucBaoCao): boolean {
   if (!coQuyen(nd, "baocao.xem")) return false;
   if (m.ds_tong && coQuyen(nd, "baocao.ds_tong")) return true;   // chỉ doanh số tổng: không đòi "Xem số tiền" / "baocao.tong"
+  // Người chỉ được mở doanh số tổng (không "Xem số tiền"): không thấy tab so sánh từng đồng nghiệp (sao đánh giá, % chốt, quá giờ).
+  if (["danh-gia", "ti-le-chot", "thoi-gian-dv"].includes(m.ma) && coQuyen(nd, "baocao.ds_tong") && !coQuyen(nd, "baocao.tien")) return false;
   if (!m.khongTien && !coQuyen(nd, "baocao.tien")) return false;
   if (m.can_tong && !coQuyen(nd, "baocao.tong")) return false;
   return true;

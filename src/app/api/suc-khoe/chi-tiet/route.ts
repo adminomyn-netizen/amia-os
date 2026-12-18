@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, readlinkSync, statSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { NextResponse } from "next/server";
@@ -13,7 +13,8 @@ export async function GET() {
   const nd = await layNguoiDungHienTai();
   if (!nd || !["chu", "ky_thuat"].includes(nd.vaiTro)) return NextResponse.json({ loi: "Không có quyền" }, { status: 403 });
   const uid = process.getuid?.();
-  const tienTrinh: { pid: number; ram_mb: number; giay: number; lenh: string }[] = [];
+  const tienTrinh: { pid: number; ppid: number; ram_mb: number; giay: number; lenh: string; cwd: string; exe: string }[] = [];
+  const link = (f: string) => { try { return readlinkSync(f); } catch (e) { return `(${(e as NodeJS.ErrnoException).code ?? "loi"})`; } };
   const hz = 100, boot = Number(doc("/proc/stat").match(/btime (\d+)/)?.[1] ?? 0), uptime = Number(doc("/proc/uptime").split(" ")[0]);
   try {
     for (const d of readdirSync("/proc")) {
@@ -23,7 +24,7 @@ export async function GET() {
         const lenh = readFileSync(`/proc/${d}/cmdline`, "utf8").replace(/\0/g, " ").trim();
         const st = readFileSync(`/proc/${d}/stat`, "utf8").split(") ")[1].split(" ");
         const rss = Number(readFileSync(`/proc/${d}/status`, "utf8").match(/VmRSS:\s+(\d+)/)?.[1] ?? 0);
-        tienTrinh.push({ pid: Number(d), ram_mb: Math.round(rss / 1024), giay: Math.round(uptime - Number(st[19]) / hz), lenh: lenh.slice(0, 120) });
+        tienTrinh.push({ pid: Number(d), ppid: Number(st[1]), ram_mb: Math.round(rss / 1024), giay: Math.round(uptime - Number(st[19]) / hz), lenh: lenh.slice(0, 120), cwd: link(`/proc/${d}/cwd`), exe: link(`/proc/${d}/exe`) });
       } catch {}
     }
   } catch {}

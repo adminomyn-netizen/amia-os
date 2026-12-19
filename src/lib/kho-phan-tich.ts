@@ -1,6 +1,6 @@
 import "server-only";
 import { sb } from "@/lib/db";
-import { congNgay, homNayHCM } from "@/lib/dinh-dang";
+import { congNgay, homNayHCM, soVN } from "@/lib/dinh-dang";
 import { MOC_HAN } from "@/lib/kho";
 
 /** Phân tích kho cho báo cáo cận hạn / tồn lâu / tổng quan (chị Lâm 19/12/2026). Chỉ đọc, tính trong ứng dụng (không cần view mới).
@@ -82,3 +82,29 @@ export function congGiaTri<T extends { gia: number | null }>(ds: T[], soLuong: (
 }
 
 export const NHAN_NHOM_HAN: Record<number, string> = { 0: "Đã hết hạn", 30: "Còn ≤ 30 ngày", 60: "Còn 31–60 ngày", 90: "Còn 61–90 ngày" };
+
+export type HangThua = SanPhamKho & { xuat90: number; tieuHaoThang: number; luongThua: number };
+/** Hàng THỪA: tồn > 3 tháng tiêu hao (tiêu hao tháng = tổng xuất 90 ngày / 3, nên 3 tháng tiêu hao = xuất 90 ngày).
+ *  Tồn dương mà 90 ngày không xuất cũng là thừa (cả số tồn). Lượng thừa = tồn − 3 tháng tiêu hao. Chỉ để cảnh báo, không chặn gì. */
+export function locHangThua(ds: SanPhamKho[], tieuHao: Map<string, TieuHao>): HangThua[] {
+  return ds.flatMap((s) => {
+    const xuat90 = tieuHao.get(s.id)?.xuat90 ?? 0;
+    return s.ton > 0 && s.ton > xuat90 ? [{ ...s, xuat90, tieuHaoThang: xuat90 / 3, luongThua: s.ton - xuat90 }] : [];
+  });
+}
+
+/** Hàng thừa của một chi nhánh, theo mã mặt hàng (dùng cho cảnh báo ở đơn mua). Lỗi đọc thì trả rỗng: cảnh báo không được làm hỏng việc mua. */
+export async function layHangThua(cn: string): Promise<Map<string, HangThua>> {
+  try {
+    const [ds, tieuHao] = await Promise.all([layTonKho(cn), layTieuHao(cn)]);
+    return new Map(locHangThua(ds, tieuHao).map((h) => [h.id, h]));
+  } catch {
+    return new Map();
+  }
+}
+
+/** Câu cảnh báo ngắn cho một mặt hàng đang thừa. */
+export const moTaThua = (h: HangThua) =>
+  h.xuat90 > 0
+    ? `đang tồn ${soVN(h.ton)} ${h.don_vi}, hơn 3 tháng tiêu hao (90 ngày qua xuất ${soVN(h.xuat90)})`
+    : `đang tồn ${soVN(h.ton)} ${h.don_vi} mà 90 ngày qua không xuất`;

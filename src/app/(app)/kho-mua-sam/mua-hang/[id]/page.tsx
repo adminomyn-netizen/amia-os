@@ -11,6 +11,7 @@ import { NutHop, type Truong } from "@/components/ui/BieuMau";
 import { NutNhanh } from "@/components/lich-hen/NutNhanh";
 import { NhanHangForm } from "@/components/mua-hang/NhanHangForm";
 import { TT_DON } from "../page";
+import { layHangThua, moTaThua } from "@/lib/kho-phan-tich";
 import { chonBaoGia, duyetDonMua, guiDuyetDonMua, huyDonMua, nhanHangDonMua, ngoaiLeBaoGia, themBaoGia, themDongDonMua, tuChoiDonMua, xoaBaoGia, xoaDongDonMua } from "../../actions";
 
 export default async function ChiTietDonMua({ params }: { params: Promise<{ id: string }> }) {
@@ -25,6 +26,8 @@ export default async function ChiTietDonMua({ params }: { params: Promise<{ id: 
     db.from("nhan_vien").select("id, ho_ten").in("id", [don.nguoi_tao_id, ...(don.nguoi_duyet_id ? [don.nguoi_duyet_id] : [])]),
     db.from("bao_gia_don_mua").select("*").eq("don_mua_id", id).order("tong_tien"), db.from("nha_cung_cap").select("id, ten").order("ten"),
   ]);
+  // Hàng đang THỪA ở kho nhận (tồn > 3 tháng tiêu hao): chỉ nhắc, KHÔNG chặn tạo / gửi duyệt đơn (chị Lâm 19/12/2026). Đơn đã xong thì khỏi tính.
+  const thua = ["nhap", "cho_duyet", "da_duyet"].includes(don.trang_thai) ? await layHangThua(don.chi_nhanh_id) : new Map<string, never>();
   const tenNccBg = new Map((dsNcc ?? []).map((n) => [n.id, n.ten]));
   const tenSp = new Map((sp ?? []).map((s) => [s.id, s]));
   const tenNv = new Map((nv ?? []).map((n) => [n.id, n.ho_ten]));
@@ -34,7 +37,7 @@ export default async function ChiTietDonMua({ params }: { params: Promise<{ id: 
   const tao = coQuyen(nd, "mua.tao"), duyet = coQuyen(nd, "mua.duyet"), nhan = coQuyen(nd, "kho.nhap");
   const duocNhan = (don.trang_thai === "da_duyet" || don.trang_thai === "dang_nhan") && nhan;
   const truongDong: Truong[] = [
-    { ten: "san_pham_id", nhan: "Sản phẩm / vật tư", loai: "chon", luaChon: (sp ?? []).map((s) => ({ gia_tri: s.id, nhan: `${s.ten} (${s.don_vi})` })), batBuoc: true, rong: true },
+    { ten: "san_pham_id", nhan: "Sản phẩm / vật tư", loai: "chon", luaChon: (sp ?? []).map((s) => ({ gia_tri: s.id, nhan: `${s.ten} (${s.don_vi})${thua.has(s.id) ? " · đang thừa" : ""}` })), batBuoc: true, rong: true },
     { ten: "so_luong", nhan: "Số lượng", loai: "so", batBuoc: true }, { ten: "don_gia", nhan: "Đơn giá (đ)", loai: "tien" },
   ];
   const lyDo = (nhan: string): Truong[] => [{ ten: "ly_do", nhan, loai: "chu", batBuoc: true, rong: true }];
@@ -52,10 +55,16 @@ export default async function ChiTietDonMua({ params }: { params: Promise<{ id: 
         </TieuDeNoi>
       </div>
       {don.ly_do && <p className="rounded-nho bg-canh-bao-nen px-3 py-2.5 text-[14px] text-canh-bao">{don.trang_thai === "huy" ? "Lý do huỷ: " : ""}{don.ly_do}</p>}
+      {(dong ?? []).some((d) => thua.has(d.san_pham_id)) && (
+        <div className="rounded-nho border border-canh-bao/40 bg-canh-bao-nen px-3 py-2.5 text-[14px] text-canh-bao">
+          <p className="font-medium">Đơn có mặt hàng kho đang thừa (tồn hơn 3 tháng tiêu hao). Chỉ nhắc để cân nhắc số lượng, không chặn đơn.</p>
+          <ul className="mt-1 list-disc pl-5 text-[13px]">{(dong ?? []).filter((d) => thua.has(d.san_pham_id)).map((d) => <li key={d.id}>{tenSp.get(d.san_pham_id)?.ten ?? ""}: {moTaThua(thua.get(d.san_pham_id)!)}</li>)}</ul>
+        </div>
+      )}
       <HangChiSo muc={[{ nhan: "Giá trị đơn", so: tienVN(tong) }, { nhan: "Đã nhận hàng (giá trị)", so: tienVN(daNhanGt), ghiChu: `Còn ${tienVN(tong - daNhanGt)}` }, { nhan: "Ngày đặt", so: ngayVN(don.ngay_dat), ghiChu: don.ngay_du_kien ? `Dự kiến nhận ${ngayVN(don.ngay_du_kien)}` : undefined }]} />
       <Bang noi duLieu={dong ?? []} khoa={(r) => r.id} trong="Đơn chưa có dòng hàng nào."
         cot={[
-          { nhan: "Sản phẩm", chinh: true, hienThi: (r) => <span className="text-muc">{tenSp.get(r.san_pham_id)?.ten ?? ""}</span> },
+          { nhan: "Sản phẩm", chinh: true, hienThi: (r) => <span className="text-muc">{tenSp.get(r.san_pham_id)?.ten ?? ""}{thua.has(r.san_pham_id) && <> <NhanTrangThai kieu="cho">Đang thừa</NhanTrangThai></>}</span> },
           { nhan: "Số lượng", phai: true, hienThi: (r) => `${soVN(r.so_luong)} ${tenSp.get(r.san_pham_id)?.don_vi ?? ""}` },
           { nhan: "Đơn giá", phai: true, hienThi: (r) => tienVN(r.don_gia) },
           { nhan: "Thành tiền", phai: true, hienThi: (r) => tienVN(Math.round(Number(r.so_luong) * Number(r.don_gia))) },

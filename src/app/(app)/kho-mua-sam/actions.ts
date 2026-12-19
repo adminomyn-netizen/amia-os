@@ -5,8 +5,9 @@ import { kiemQuyen, KHONG_DU_QUYEN } from "@/lib/auth";
 import { sb, thongBaoLoi } from "@/lib/db";
 import { chuoi, chuoiHoacNull, so, soHoacNull } from "@/lib/form";
 import { homNayHCM } from "@/lib/dinh-dang";
+import { layHangThua, moTaThua } from "@/lib/kho-phan-tich";
 
-type KQ = { ok?: true; loi?: string };
+type KQ = { ok?: true; loi?: string; canhBao?: string };
 const lamMoi = () => { revalidatePath("/kho-mua-sam", "layout"); };
 const dem = async (k: string, tien: string) => `${tien}${String(Number((await sb().rpc("so_tiep_theo", { p_khoa: k })).data ?? 0)).padStart(6, "0")}`;
 
@@ -70,7 +71,9 @@ export async function themDongDonMua(fd: FormData): Promise<KQ> {
   const { error } = await sb().from("don_mua_dong").upsert({ don_mua_id: don.id, san_pham_id: sp, so_luong: sl, don_gia: gia }, { onConflict: "don_mua_id,san_pham_id" });
   if (error) return { loi: thongBaoLoi(error) };
   lamMoi();
-  return { ok: true };
+  // Đã thêm xong mới nhắc hàng thừa (chỉ cảnh báo, không chặn; layHangThua lỗi thì trả rỗng).
+  const h = (await layHangThua(don.chi_nhanh_id)).get(sp);
+  return h ? { ok: true, canhBao: `Đã thêm. Lưu ý: "${h.ten}" ${moTaThua(h)}. Cân nhắc giảm số lượng mua.` } : { ok: true };
 }
 
 export async function xoaDongDonMua(fd: FormData): Promise<KQ> {

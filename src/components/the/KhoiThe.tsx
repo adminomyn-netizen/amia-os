@@ -11,6 +11,8 @@ export type DuLieuKhoiThe = {
   khach?: { id: string; ten: string; ma?: string | null } | null;
   lanGan?: { ngay: string; dv?: string | null; nv?: string | null } | null;
   lichToi?: string | null; phuTrach?: string | null;
+  /** Thẻ cọc: khách cọc cho gói gì, tổng tiền gói (ghi chú hoá đơn cọc). Bỏ trống = không phải thẻ cọc, không hiện dòng. */
+  coc?: { noiDung: string | null; hd: { id: string; ma: string } | null } | null;
 };
 
 /** Thanh tiến độ đã dùng / tổng (thẻ lần) hoặc số dư / đã nạp (thẻ tiền). Không giới hạn buổi thì không vẽ thanh. */
@@ -52,6 +54,8 @@ export function KhoiThe({ t, nut, an }: { t: DuLieuKhoiThe; nut?: React.ReactNod
       <ThanhTienDo t={t} />
       <dl className="space-y-1 text-[12.5px]">
         {t.loai === "lan" && t.giaTri !== undefined && dong("Giá trị thẻ", t.giaTri == null ? "Chưa ghi" : `${tienVN(t.giaTri)}${(t.buoiTong ?? 0) > 1 && (t.buoiTong ?? 0) < 999999 ? ` (${tienVN(Math.round(t.giaTri / t.buoiTong!))}/buổi)` : ""}`)}
+        {t.coc !== undefined && dong("Cọc cho", t.coc?.noiDung ? <span className="font-medium">{t.coc.noiDung}{t.coc.hd && <> · <Link href={`/hoa-don/${t.coc.hd.id}`} className="font-normal text-nhan-dam hover:underline">{t.coc.hd.ma}</Link></>}</span>
+          : t.coc?.hd ? <>Hoá đơn cọc không ghi chú · <Link href={`/hoa-don/${t.coc.hd.id}`} className="text-nhan-dam hover:underline">{t.coc.hd.ma}</Link></> : "Chưa ghi")}
         {dong("Ngày mua", ngayVN(t.ngayCap) || "—")}
         {dong("Hạn dùng", ngayVN(t.han) || "Không hạn")}
         {t.loai === "lan" && dong("Lần làm gần nhất", t.lanGan ? <>{ngayVN(t.lanGan.ngay)}{t.lanGan.dv ? ` · ${t.lanGan.dv}` : ""}{t.lanGan.nv ? ` · ${t.lanGan.nv}` : ""}</> : (t.buoiTong ?? 0) > t.buoiCon ? "Trước khi chuyển sang AMIA OS" : "Chưa làm")}

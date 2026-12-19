@@ -162,6 +162,8 @@ export const MODULE: Module[] = [
         { ten: "Chuẩn hoá vật tư", moTa: "Đơn vị, đơn vị mua, giá nhập, nhóm cấp, tồn đầu và đối chiếu SalonHero.", duongDan: "/kho/chuan-hoa", trangThai: "san_sang", quyen: ["kho.xem"] },
         { ten: "Xử lý vật tư & xuất khẩn cấp", moTa: "Huỷ, hao hụt, trả nhà cung cấp, điều chỉnh tồn có duyệt; xuất cấp cứu hậu kiểm 24 giờ.", duongDan: "/kho/xu-ly", trangThai: "san_sang", quyen: ["kho.xem"] },
         { ten: "Lô & hạn dùng", moTa: "Lô sắp hết hạn trong 30, 60, 90 ngày và hàng quá hạn.", duongDan: "/kho?tab=han", trangThai: "san_sang", quyen: ["kho.xem"] },
+        { ten: "Cận hạn & tồn lâu", moTa: "Lô hết hạn / còn ≤ 30, 60, 90 ngày kèm giá trị; hàng còn tồn mà 90 ngày không xuất.", duongDan: "/kho?tab=can-han", trangThai: "san_sang", quyen: ["kho.xem"] },
+        { ten: "Tổng quan kho", moTa: "Tiền tồn, cận hạn, tồn âm, thiếu giá nhập, phiếu vật tư chưa chốt, lệch kiểm kê.", duongDan: "/kho/tong-quan", trangThai: "san_sang", quyen: ["baocao.tong", "kho.duyet"] },
       ] },
     ],
   },

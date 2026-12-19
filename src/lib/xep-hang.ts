@@ -43,6 +43,17 @@ async function tinhXepHang(tu: string, den: string, cn: string | null): Promise<
   ]);
   const loi = [nv, spdv, kh, gh, dg].find((r) => r.error)?.error;
   if (loi) throw new Error(loi.message);
+  // Buổi làm bằng thẻ trong AMIA OS ghi ở buoi_thuc_hien (không thành dòng hoá đơn) → bc_san_pham_dich_vu không thấy; đếm thêm ở đây
+  // kẻo "Top dịch vụ" trống từ khi bỏ SalonHero (chị Lâm 19/12/2026). Lấy theo trang 1000 dòng.
+  const buoi: { dich_vu: { ten: string } | null }[] = [];
+  for (let i = 0; ; i += 1000) {
+    let q = db.from("buoi_thuc_hien").select("dich_vu:dich_vu_id(ten)").eq("trang_thai", "da_lam").gte("ngay_lam", tu).lte("ngay_lam", den).order("id").range(i, i + 999);
+    if (cn) q = q.eq("chi_nhanh_id", cn);
+    const { data, error } = await q;
+    if (error) throw new Error(error.message);
+    buoi.push(...((data ?? []) as unknown as { dich_vu: { ten: string } | null }[]));
+    if (!data || data.length < 1000) break;
+  }
 
   const ds = (nv.data ?? []).map((r) => {
     const x = { id: r.nhan_vien_id, ten: boMa(r.ho_ten ?? "Nhân viên"), soPv: Number(r.so_phuc_vu), dv: Number(r.ds_dich_vu), soSp: Number(r.so_san_pham), sp: Number(r.ds_san_pham), soThe: Number(r.so_the), the: Number(r.ds_the), soTv: Number(r.so_tu_van), tv: Number(r.ds_tu_van) };
@@ -65,6 +76,11 @@ async function tinhXepHang(tu: string, den: string, cn: string | null): Promise<
     if (r.loai === "dich_vu") m.le += sl; else m.the += sl;
     theoDv.set(r.ten, m);
   }
+  for (const b of buoi) {
+    const ten = b.dich_vu?.ten; if (!ten) continue;
+    const m = theoDv.get(ten) ?? { so: 0, tien: 0, le: 0, the: 0 };
+    m.so += 1; m.the += 1; theoDv.set(ten, m);
+  }
   // Thẻ: bỏ khoản tiền đặt cọc (thẻ tiền cọc) — không phải thẻ bán ra.
   const hangLoai = (loai: string) => top((spdv.data ?? []).filter((r) => r.loai === loai && !(loai === "ban_the" && /c[ọo]c/i.test(r.ten))), (r) => Number(r.sau))
     .map((r) => ({ ten: r.ten, so: Number(r.so_luong), tien: Number(r.sau) }));
@@ -84,8 +100,8 @@ async function tinhXepHang(tu: string, den: string, cn: string | null): Promise<
   };
 }
 // Kỳ còn chạy (tới hôm nay) giữ 60 giây cho số mới; kỳ đã khép (tháng trước) không đổi nữa nên giữ 10 phút.
-const xhNgan = unstable_cache(tinhXepHang, ["xep-hang-ngan-v2"], { revalidate: 60 });
-const xhLau = unstable_cache(tinhXepHang, ["xep-hang-lau-v2"], { revalidate: 600 });
+const xhNgan = unstable_cache(tinhXepHang, ["xep-hang-ngan-v3"], { revalidate: 60 });
+const xhLau = unstable_cache(tinhXepHang, ["xep-hang-lau-v3"], { revalidate: 600 });
 export const layXepHang = (tu: string, den: string, cn: string | null) => (den >= homNayHCM() ? xhNgan : xhLau)(tu, den, cn);
 
 export type KhachSinhNhat = { id: string; ma: string; ten: string; sdt: string; ngaySinh: string; hang: string | null; chi12: number; theDangDung: number };

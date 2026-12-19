@@ -6,6 +6,7 @@ import { layNhacCong } from "@/lib/nhac-cong";
 import { demGoiYLichDenHan } from "@/lib/goi-y-lich";
 import { themCanhBaoQuyDinh } from "@/lib/canh-bao-quy-dinh";
 import { themCanhBaoCoc } from "@/lib/phieu-coc";
+import { demPhieuChuaChot } from "@/lib/phieu-chua-chot";
 
 /** `ma` = loại việc (khoá trạng thái đã đọc/đã xoá của từng nhân viên). */
 export type CanhBao = { ma: "lich" | "lichonl" | "phieu" | "phieu-buoi" | "the" | "no" | "kho" | "han" | "chuyen" | "xuatkhan" | "hdv" | "vb" | "hdld" | "ccvao" | "ccra" | "ccquen" | "luong" | "ccnguoi" | "cckhoa" | "ccnghi" | "klduyet" | "klhan" | "tomtat_tuan" | "tomtat_thang" | "tomtat_nam" | "tonam" | "tdyc" | "tduv" | "tdtin" | "knai" | "bchung" | "lead" | "leadnhac" | "buoicho" | "buoidl" | "buoithieu" | "goiy" | "qdno" | "qdtra" | "qdgia" | "qdsk" | "coc" | "cocqua" | "coclich" | "bluu" | "qdmuon"; nhan: string; href: string };
@@ -31,6 +32,8 @@ async function layCanhBaoGoc(nd: CoQuyen & { chiNhanhId: string | null; nhanVien
   const pOnl = coQuyen(nd, "lich.xem")
     ? loc(db.from("lich_hen").select("bat_dau, khach_id").in("nguon", ["ONLINE", "WEB"]).eq("trang_thai", "chua_xac_nhan").gte("bat_dau", new Date().toISOString()).order("tao_luc", { ascending: false }).limit(300))
     : null;
+  // Phiếu vật tư theo buổi của ngày đã qua chưa chốt cuối ngày (chị Lâm 19/12/2026): chỉ người được chốt (như màn /phieu-cap). Chỉ đếm, lỗi thì bỏ qua.
+  const pTreo = coQuyen(nd, "phieu.cap") || coQuyen(nd, "phieu.doichieu") ? demPhieuChuaChot(cn).catch(() => null) : Promise.resolve(null);
   const [[lich, phieu, dem, no, phieuBuoi, buoiCho, buoiDl, buoiThieu], nangCao, khieuNai, nhacCong, lead, goiY, quyDinh] = await Promise.all([Promise.all([
     // Lịch chưa xác nhận từ hôm nay trở đi (trước 15/11/2026 chỉ đếm hôm nay → lịch nhân viên/online đặt cho ngày mai không ai thấy để xác nhận).
     coQuyen(nd, "lich.xem") ? loc(db.from("lich_hen").select("bat_dau, khach_id, nguon", { count: "exact" }).gte("bat_dau", tu).eq("trang_thai", "chua_xac_nhan").order("tao_luc", { ascending: false }).limit(300)) : null,
@@ -80,7 +83,11 @@ async function layCanhBaoGoc(nd: CoQuyen & { chiNhanhId: string | null; nhanVien
   if ((buoiDl?.count ?? 0) > 0) ra.push({ ma: "buoidl", nhan: `${buoiDl!.count} khách bạn đã bắt đầu làm nhưng chưa bấm "Đã làm xong" (thẻ chưa trừ buổi)`, href: "/the/cho-lam?tab=toi" });
   const soThieu = ((buoiThieu?.data ?? []) as { buoc_xong: number | null; buoc_tong: number | null }[]).filter((r) => (r.buoc_xong ?? 0) < (r.buoc_tong ?? 0)).length;
   if (soThieu > 0) ra.push({ ma: "buoithieu", nhan: `${soThieu} lượt hôm nay chuyên viên trị liệu bấm Kết thúc khi CHƯA tích đủ bước quy trình / vật tư`, href: "/the/cho-lam?tab=chi_nhanh" });
-  if ((phieuBuoi?.count ?? 0) > 0) ra.push({ ma: "phieu-buoi", nhan: `${phieuBuoi!.count} phiếu vật tư theo buổi chờ Chuyên viên trị liệu kiểm và xác nhận`, href: "/phieu-cap?tab=chot" });
+  // Chung mã "phieu-buoi" với nhắc chốt cuối ngày: ràng buộc thong_bao_trang_thai_ma_check chỉ nhận các mã có sẵn, thêm mã mới thì "đọc hết" lỗi cả lô.
+  const treo = await pTreo;
+  const nhanTreo = treo && treo.tong > 0 ? `${treo.tong} phiếu vật tư theo buổi từ hôm qua trở về trước chưa chốt cuối ngày (${treo.theoNgay.length} ngày, gần nhất ${treo.theoNgay[0].ngay.split("-").reverse().join("/")})` : "";
+  const nhanXn = (phieuBuoi?.count ?? 0) > 0 ? `${phieuBuoi!.count} phiếu vật tư theo buổi chờ Chuyên viên trị liệu kiểm và xác nhận` : "";
+  if (nhanXn || nhanTreo) ra.push({ ma: "phieu-buoi", nhan: [nhanXn, nhanTreo].filter(Boolean).join(" · "), href: nhanTreo ? `/phieu-cap?tab=chot&ngay=${treo!.theoNgay[0].ngay}` : "/phieu-cap?tab=chot" });
   if ((the?.count ?? 0) > 0) ra.push({ ma: "the", nhan: `${the!.count} thẻ liệu trình sắp hết buổi (nhắc khách mua tiếp)`, href: "/the" });
   const dsNo = (no?.data ?? []) as { con_no: number }[];
   if (dsNo.length > 0) ra.push({ ma: "no", nhan: `${dsNo.length} hoá đơn còn nợ, tổng ${tienVN(dsNo.reduce((s, r) => s + Number(r.con_no), 0))}`, href: "/bao-cao?tab=no" });

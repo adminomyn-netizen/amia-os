@@ -10,6 +10,7 @@ import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
 import { FormPhieu, type DichVuPhieu } from "@/components/phieu-cap/FormPhieu";
 import { NutHop } from "@/components/ui/BieuMau";
 import { nhanPhieuBuoi, tinhCaCanPhieu } from "@/lib/phieu-cap";
+import { demPhieuChuaChot, type PhieuChuaChot } from "@/lib/phieu-chua-chot";
 import { chotPhieuNgay, taoPhieu } from "./actions";
 
 export const TT_PHIEU: Record<string, { nhan: string; kieu: "tot" | "cho" | "loi" | "tram" }> = {
@@ -199,6 +200,8 @@ export default async function TrangPhieuCap({ searchParams }: { searchParams: Pr
       </>
     );
   }
+  // Nhắc phiếu theo buổi của ngày đã qua còn chưa chốt (chỉ người được chốt mới thấy). Lỗi thì bỏ qua, không làm hỏng trang.
+  const treo = choChot ? await demPhieuChuaChot(nd.chiNhanhId).catch(() => null) : null;
   return (
     <>
       <TieuDeNoi tieuDe="Phiếu cấp vật tư" phu={`Ngày ${ngayVN(ngay)}. Phiếu bác sĩ chỉ định: kho cấp, Chuyên viên trị liệu nhận rồi mới mở ca. Phiếu theo buổi: Chuyên viên trị liệu xác nhận, chốt cuối ngày mới xuất kho.`}>
@@ -206,9 +209,37 @@ export default async function TrangPhieuCap({ searchParams }: { searchParams: Pr
         <Link href={`/phieu-cap?tab=${tab}&ngay=${homNayHCM()}`} className="rounded-nho border border-vien-dam px-3 py-2 text-[14px] hover:bg-giay-tram">Hôm nay</Link>
         <Link href={`/phieu-cap?tab=${tab}&ngay=${congNgay(ngay, 1)}`} className="rounded-nho border border-vien-dam px-3 py-2 text-[14px] hover:bg-giay-tram">Hôm sau</Link>
       </TieuDeNoi>
+      {treo && treo.tong > 0 && <NhacPhieuChuaChot treo={treo} />}
       {phanTao}
       <Tab muc={[...TAB, ...(choChot || coQuyen(nd, "phieu.nhan") ? [TAB_CHOT] : [])]} dang={tab} goc="/phieu-cap" them={`&ngay=${ngay}`} />
       {noiDung}
     </>
+  );
+}
+
+/** Dải nhắc: phiếu vật tư theo buổi từ hôm qua trở về trước chưa chốt, kèm từng ngày (bấm vào mở tab chốt đúng ngày đó). Chỉ hiển thị, không tự chốt. */
+function NhacPhieuChuaChot({ treo }: { treo: PhieuChuaChot }) {
+  const dau = treo.theoNgay.slice(0, 7), con = treo.theoNgay.slice(7);
+  const nutNgay = (d: PhieuChuaChot["theoNgay"][number]) => (
+    <Link key={d.ngay} href={`/phieu-cap?tab=chot&ngay=${d.ngay}`} className="rounded-nho border border-vien-dam bg-giay px-2 py-1 text-[13px] hover:bg-giay-tram">
+      {ngayVN(d.ngay)}: {soVN(d.tong)}{d.chuaXacNhan > 0 && <span className="text-loi"> ({d.chuaXacNhan} chưa xác nhận)</span>}
+    </Link>
+  );
+  return (
+    <section className="mb-6 rounded-the border border-canh-bao/40 bg-canh-bao-nen px-5 py-4">
+      <p className="text-[14px] font-medium text-muc">
+        Còn {soVN(treo.tong)} phiếu vật tư theo buổi từ hôm qua trở về trước CHƯA chốt cuối ngày ({treo.theoNgay.length} ngày): vật tư của các ca này chưa xuất kho.
+      </p>
+      <p className="mt-1 text-[13px] text-muc-2">
+        {soVN(treo.daXacNhan)} phiếu chuyên viên trị liệu đã xác nhận, chờ chốt{treo.chuaXacNhan > 0 ? ` · ${soVN(treo.chuaXacNhan)} phiếu chưa xác nhận (chốt ngày sẽ bỏ qua)` : ""}. Phần mềm không tự chốt: mở từng ngày, kiểm rồi bấm &quot;Chốt cuối ngày&quot;.
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">{dau.map(nutNgay)}</div>
+      {con.length > 0 && (
+        <details className="mt-2 text-[13px]">
+          <summary className="cursor-pointer text-nhan-dam">Xem thêm {con.length} ngày cũ hơn</summary>
+          <div className="mt-2 flex flex-wrap gap-2">{con.map(nutNgay)}</div>
+        </details>
+      )}
+    </section>
   );
 }

@@ -49,7 +49,7 @@ export function BangSoLieu({ d, xemTien }: { d: SoLieu; xemTien: boolean }) {
   const tongLich = d.lich.reduce((s, x) => s + x.so, 0);
   const o = [
     ...(xemTien ? [
-      { nhan: "Doanh số tháng này", so: tienGon(t.doanhThu), phu: (doi == null ? "chưa có tháng trước để so" : `${doi >= 0 ? "▲" : "▼"} ${Math.abs(doi)}% so với tháng trước`) + " · chưa thực hiện: giá trị hoá đơn chốt, kể cả phần nợ", mau: "luc" },
+      { nhan: "Doanh số tháng này", so: tienGon(t.doanhThu), phu: (doi == null ? "chưa có tháng trước để so" : `${doi >= 0 ? "▲" : "▼"} ${Math.abs(doi)}% so với tháng trước`) + " · giá trị hoá đơn chốt, kể cả phần nợ", mau: "luc" },
       { nhan: "Công nợ đang treo", so: tienGon(t.congNo), phu: "tổng nợ khách chưa trả đến nay", mau: "cam" },
     ] : []),
     { nhan: "Đơn tháng này", so: String(t.donHang), phu: "hoá đơn đã chốt", mau: "xanh" },

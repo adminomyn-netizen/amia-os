@@ -11,15 +11,16 @@ import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
 import { NutHop } from "@/components/ui/BieuMau";
 import Link from "next/link";
 import { NHAN_LOAI_KHO, MOC_HAN } from "@/lib/kho";
-import { homNayHCM, congNgay } from "@/lib/dinh-dang";
+import { homNayHCM, congNgay, ngayCuaIso } from "@/lib/dinh-dang";
+import { congGiaTri, layLoCanHan, layTieuHao, layTonKho, locTonLau, NGAY_TIEU_HAO, NHAN_NHOM_HAN } from "@/lib/kho-phan-tich";
 import { nhapKho } from "./actions";
 
-const TAB = [{ ma: "ton", ten: "Tồn kho" }, { ma: "han", ten: "Lô & hạn dùng" }, { ma: "so", ten: "Sổ kho" }];
+const TAB = [{ ma: "ton", ten: "Tồn kho" }, { ma: "han", ten: "Lô & hạn dùng" }, { ma: "can-han", ten: "Cận hạn & tồn lâu" }, { ma: "so", ten: "Sổ kho" }];
 
 export default async function TrangKho({ searchParams }: { searchParams: Promise<{ tab?: string; cn?: string; thieu?: string; trang?: string }> }) {
   const nd = await yeuCauQuyen("kho.xem");
   const sp = await searchParams;
-  const tab = sp.tab === "so" ? "so" : sp.tab === "han" ? "han" : "ton";
+  const tab = sp.tab === "so" ? "so" : sp.tab === "han" ? "han" : sp.tab === "can-han" ? "can-han" : "ton";
   const db = sb();
   const { data: dsCn } = await dsChiNhanhRutGon();
   const cn = nd.chiNhanhId ?? sp.cn ?? dsCn?.[0]?.id ?? "";
@@ -67,6 +68,8 @@ export default async function TrangKho({ searchParams }: { searchParams: Promise
           ]} />
       </>
     );
+  } else if (tab === "can-han") {
+    noiDung = <BaoCaoCanHan cn={cn} xemTien={coQuyen(nd, "baocao.tong")} />;
   } else {
     const { data: so } = await db.from("kho_so_cai").select("*").eq("chi_nhanh_id", cn).order("id", { ascending: false }).limit(150);
     const tenSp = new Map((spAll ?? []).map((s) => [s.id, s]));
@@ -91,6 +94,56 @@ export default async function TrangKho({ searchParams }: { searchParams: Promise
       <div className="mb-3 flex flex-wrap gap-4 text-[14px]"><Link href="/kho/chuyen-kho" className="font-medium text-nhan-dam hover:underline">Chuyển kho</Link><Link href="/kho/kiem-ke" className="font-medium text-nhan-dam hover:underline">Kiểm kê</Link><Link href="/kho/chuan-hoa" className="font-medium text-nhan-dam hover:underline">Chuẩn hoá vật tư</Link><Link href="/kho/xu-ly" className="font-medium text-nhan-dam hover:underline">Xử lý vật tư &amp; xuất khẩn cấp</Link></div>
       <Tab muc={TAB} dang={tab} goc="/kho" them={`&cn=${cn}`} />
       {noiDung}
+    </>
+  );
+}
+
+/** Báo cáo hàng cận hạn (theo lô) và tồn lâu không xuất (chị Lâm 19/12/2026). Giá trị theo giá nhập, chỉ hiện cho người có "baocao.tong". */
+async function BaoCaoCanHan({ cn, xemTien }: { cn: string; xemTien: boolean }) {
+  const [ds, lo, tieuHao] = await Promise.all([layTonKho(cn), layLoCanHan(cn), layTieuHao(cn)]);
+  const spMap = new Map(ds.map((s) => [s.id, s]));
+  const dongLo = lo.map((l) => ({ ...l, sp: spMap.get(l.san_pham_id), gia: spMap.get(l.san_pham_id)?.gia ?? null }));
+  const tonLau = locTonLau(ds, tieuHao).sort((a, b) => (b.gia ?? 0) * b.ton - (a.gia ?? 0) * a.ton);
+  const coLoHan = ds.filter((s) => s.ton > 0).length;
+  const tien = (gia: number | null, sl: number) => (gia == null ? <span className="text-muc-3">chưa có giá nhập</span> : tienVN(Math.round(gia * Math.max(0, sl))));
+  const tomTat = [0, 30, 60, 90].map((m) => { const nhom = dongLo.filter((l) => l.nhom === m); return { m, so: nhom.length, gt: congGiaTri(nhom, (l) => l.con_lai) }; });
+  const gtTonLau = congGiaTri(tonLau, (s) => s.ton);
+  return (
+    <>
+      <h2 className="mb-2 text-[15px] font-semibold text-muc">Hàng cận hạn theo lô</h2>
+      <p className="mb-3 text-[13px] text-muc-3">Lô còn hàng (tồn theo lô tính FEFO như tab Lô &amp; hạn dùng), hết hạn trong 90 ngày tới hoặc đã quá hạn. Lô chỉ có khi phiếu nhập ghi số lô / hạn dùng.</p>
+      {dongLo.length === 0 ? (
+        <p className="mb-8 rounded-the border border-vien bg-giay-sang px-4 py-3 text-[14px] text-muc-2">Chưa có lô / hạn dùng nào cận hạn. {coLoHan > 0 ? "Hiện các phiếu nhập kho chưa ghi số lô và hạn dùng, nên chưa theo dõi được hạn: nhập kho kèm lô / hạn để báo cáo này có số." : ""}</p>
+      ) : (
+        <>
+          <div className="mb-4 flex flex-wrap gap-2 text-[13px]">
+            {tomTat.map((t) => (
+              <span key={t.m} className={`rounded-nho border px-3 py-1.5 ${t.m <= 30 && t.so ? "border-loi/40 bg-loi-nen text-loi" : "border-vien bg-giay-sang text-muc-2"}`}>
+                {NHAN_NHOM_HAN[t.m]}: {t.so} lô{xemTien && t.so > 0 ? ` · ${t.gt.coGia ? tienVN(t.gt.tien) : "chưa có giá nhập"}${t.gt.thieuGia && t.gt.coGia ? ` (+${t.gt.thieuGia} lô chưa có giá)` : ""}` : ""}
+              </span>
+            ))}
+          </div>
+          <Bang noi duLieu={dongLo} khoa={(r) => `${r.san_pham_id}${r.so_lo}${r.han_dung}`} trong="Không có lô nào cận hạn."
+            cot={[
+              { nhan: "Vật tư", chinh: true, hienThi: (r) => r.sp?.ten ?? "" }, { nhan: "Lô", hienThi: (r) => r.so_lo || <span className="text-muc-3">không số lô</span> },
+              { nhan: "Hạn dùng", hienThi: (r) => ngayVN(r.han_dung) }, { nhan: "Còn lại", phai: true, hienThi: (r) => `${soVN(r.con_lai)} ${r.sp?.don_vi ?? ""}` },
+              ...(xemTien ? [{ nhan: "Giá trị", phai: true, hienThi: (r: (typeof dongLo)[number]) => tien(r.gia, r.con_lai) }] : []),
+              { nhan: "Mức", hienThi: (r) => <NhanTrangThai kieu={r.nhom <= 30 ? "loi" : "cho"}>{r.nhom === 0 ? `Quá hạn ${-r.ngayCon} ngày` : `Còn ${r.ngayCon} ngày`}</NhanTrangThai> },
+            ]} />
+        </>
+      )}
+      <h2 className="mb-2 mt-8 text-[15px] font-semibold text-muc">Tồn lâu: còn hàng mà {NGAY_TIEU_HAO} ngày không xuất</h2>
+      <p className="mb-3 text-[13px] text-muc-3">
+        Xuất = bán lẻ, cấp theo phiếu, xuất khẩn cấp, xuất sang kho nội bộ (đã trừ phần trả lại). Lưu ý: vật tư dùng trong ca chỉ xuất kho khi phiếu vật tư theo buổi được <Link href="/phieu-cap?tab=chot" className="text-nhan-dam hover:underline">chốt cuối ngày</Link>; phiếu chưa chốt thì vật tư đó vẫn hiện là &quot;không xuất&quot;.
+        {xemTien && tonLau.length > 0 ? ` Tổng giá trị: ${gtTonLau.coGia ? tienVN(gtTonLau.tien) : "chưa tính được"}${gtTonLau.thieuGia ? ` (${gtTonLau.thieuGia}/${tonLau.length} mặt hàng chưa có giá nhập, không cộng)` : ""}.` : ""}
+      </p>
+      <Bang noi duLieu={tonLau} khoa={(r) => r.id} trong={`Không có mặt hàng nào còn tồn mà ${NGAY_TIEU_HAO} ngày không xuất.`}
+        cot={[
+          { nhan: "Mã", hienThi: (r) => r.ma }, { nhan: "Vật tư / sản phẩm", chinh: true, hienThi: (r) => <span className="text-muc">{r.ten}</span> },
+          { nhan: "Tồn", phai: true, hienThi: (r) => `${soVN(r.ton)} ${r.don_vi}` },
+          ...(xemTien ? [{ nhan: "Giá trị", phai: true, hienThi: (r: (typeof tonLau)[number]) => tien(r.gia, r.ton) }] : []),
+          { nhan: "Lần xuất gần nhất", hienThi: (r) => (r.xuatCuoi ? ngayVN(ngayCuaIso(r.xuatCuoi)) : <span className="text-muc-3">không xuất trong 1 năm</span>) },
+        ]} />
     </>
   );
 }

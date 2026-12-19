@@ -1,0 +1,175 @@
+{
+  "node": {
+    "603f5455dc5484f4203ab5036e08eac2ef91d1d816": {
+      "workers": {
+        "app/(app)/khieu-nai/[id]/page": {
+          "moduleId": 625014,
+          "async": false
+        }
+      },
+      "exportedName": "dangKyThongBao",
+      "filename": "src/app/(app)/tai-khoan/thong-bao-actions.ts"
+    },
+    "00130ad8091234d40b55f9261f5289a09a70edaece": {
+      "workers": {
+        "app/(app)/khieu-nai/[id]/page": {
+          "moduleId": 625014,
+          "async": false
+        }
+      },
+      "exportedName": "guiThuThongBao",
+      "filename": "src/app/(app)/tai-khoan/thong-bao-actions.ts"
+    },
+    "4087062961161a2f172fb36a2b7ef2e92aad4f3a5e": {
+      "workers": {
+        "app/(app)/khieu-nai/[id]/page": {
+          "moduleId": 625014,
+          "async": false
+        }
+      },
+      "exportedName": "huyThongBao",
+      "filename": "src/app/(app)/tai-khoan/thong-bao-actions.ts"
+    },
+    "00f920d95f68127f0cd74d6ffbdd48951ac7bf07c8": {
+      "workers": {
+        "app/(app)/khieu-nai/[id]/page": {
+          "moduleId": 625014,
+          "async": false
+        }
+      },
+      "exportedName": "dangXuat",
+      "filename": "src/app/dang-nhap/actions.ts"
+    },
+    "40819e066135ef295f076c99ac5888d61296c70388": {
+      "workers": {
+        "app/(app)/khieu-nai/[id]/page": {
+          "moduleId": 625014,
+          "async": false
+        }
+      },
+      "exportedName": "doiChiNhanhLamViec",
+      "filename": "src/app/(app)/chi-nhanh-lam-viec/actions.ts"
+    },
+    "4073118a1977b24cacb0e9be8678067251276a98a4": {
+      "workers": {
+        "app/(app)/khieu-nai/[id]/page": {
+          "moduleId": 625014,
+          "async": false
+        }
+      },
+      "exportedName": "timChung",
+      "filename": "src/app/(app)/tim-kiem/actions.ts"
+    },
+    "00d44066e05207a26089fce577a07d207230648e38": {
+      "workers": {
+        "app/(app)/khieu-nai/[id]/page": {
+          "moduleId": 625014,
+          "async": false
+        }
+      },
+      "exportedName": "xacNhanDaXem",
+      "filename": "src/app/(app)/so-lieu-cua-toi/actions.ts"
+    },
+    "406a0246b9ac16182baf32c144eeeefa9d873f82b0": {
+      "workers": {
+        "app/(app)/khieu-nai/[id]/page": {
+          "moduleId": 625014,
+          "async": false
+        }
+      },
+      "exportedName": "xacNhanChiTieu",
+      "filename": "src/app/(app)/so-lieu-cua-toi/actions.ts"
+    },
+    "4000ed8bf690a812eb786a6de1361171567ba853b8": {
+      "workers": {
+        "app/(app)/khieu-nai/[id]/page": {
+          "moduleId": 625014,
+          "async": false
+        }
+      },
+      "exportedName": "dongKhieuNai",
+      "filename": "src/app/(app)/khieu-nai/actions.ts"
+    },
+    "400a96df9639d6e4f421a315c1194b2b67c81cd855": {
+      "workers": {
+        "app/(app)/khieu-nai/[id]/page": {
+          "moduleId": 625014,
+          "async": false
+        }
+      },
+      "exportedName": "duyetKhieuNai",
+      "filename": "src/app/(app)/khieu-nai/actions.ts"
+    },
+    "4021bea4b4ecbc3e78a4118ec21da238a6e132bfb4": {
+      "workers": {
+        "app/(app)/khieu-nai/[id]/page": {
+          "moduleId": 625014,
+          "async": false
+        }
+      },
+      "exportedName": "ghiBaoHanh",
+      "filename": "src/app/(app)/khieu-nai/actions.ts"
+    },
+    "4035698045c71f82c17afeb2a53121ed5bc855d1c3": {
+      "workers": {
+        "app/(app)/khieu-nai/[id]/page": {
+          "moduleId": 625014,
+          "async": false
+        }
+      },
+      "exportedName": "dongBienChung",
+      "filename": "src/app/(app)/khieu-nai/actions.ts"
+    },
+    "40360fdf1beaedf8811291c38cc6b6f329f22c8659": {
+      "workers": {
+        "app/(app)/khieu-nai/[id]/page": {
+          "moduleId": 625014,
+          "async": false
+        }
+      },
+      "exportedName": "khamBienChung",
+      "filename": "src/app/(app)/khieu-nai/actions.ts"
+    },
+    "4038d18d217b599e2534d58d68afd7d5414286ae9b": {
+      "workers": {
+        "app/(app)/khieu-nai/[id]/page": {
+          "moduleId": 625014,
+          "async": false
+        }
+      },
+      "exportedName": "baoBienChung",
+      "filename": "src/app/(app)/khieu-nai/actions.ts"
+    },
+    "4066f8d4296a6a75a473727f31cd119bde512fa88f": {
+      "workers": {
+        "app/(app)/khieu-nai/[id]/page": {
+          "moduleId": 625014,
+          "async": false
+        }
+      },
+      "exportedName": "deXuatPhuongAn",
+      "filename": "src/app/(app)/khieu-nai/actions.ts"
+    },
+    "40a5a69577620fc9993ad67b447bcce4779009839a": {
+      "workers": {
+        "app/(app)/khieu-nai/[id]/page": {
+          "moduleId": 625014,
+          "async": false
+        }
+      },
+      "exportedName": "camKetBienChung",
+      "filename": "src/app/(app)/khieu-nai/actions.ts"
+    },
+    "40bb73b463f70d44cfaecfb5a8ce5874ea774a307a": {
+      "workers": {
+        "app/(app)/khieu-nai/[id]/page": {
+          "moduleId": 625014,
+          "async": false
+        }
+      },
+      "exportedName": "ghiKhieuNai",
+      "filename": "src/app/(app)/khieu-nai/actions.ts"
+    }
+  },
+  "edge": {}
+}

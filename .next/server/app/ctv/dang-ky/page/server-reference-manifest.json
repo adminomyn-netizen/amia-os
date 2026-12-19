@@ -1,0 +1,85 @@
+{
+  "node": {
+    "60878149bc74e13e25defb3c47c1aec1121658735f": {
+      "workers": {
+        "app/ctv/dang-ky/page": {
+          "moduleId": 555431,
+          "async": false
+        }
+      },
+      "exportedName": "guiMaDangKy",
+      "filename": "src/app/ctv/actions.ts"
+    },
+    "6096ec3363191ada8a6242a0614724278191d8d3d4": {
+      "workers": {
+        "app/ctv/dang-ky/page": {
+          "moduleId": 555431,
+          "async": false
+        }
+      },
+      "exportedName": "xacNhanDangKy",
+      "filename": "src/app/ctv/actions.ts"
+    },
+    "609eb83c96a25b284eaf58c72b6290d41dae365d4a": {
+      "workers": {
+        "app/ctv/dang-ky/page": {
+          "moduleId": 555431,
+          "async": false
+        }
+      },
+      "exportedName": "guiMaDangNhap",
+      "filename": "src/app/ctv/actions.ts"
+    },
+    "60b7da7580727512b5aeba23e19178bd575142cfa3": {
+      "workers": {
+        "app/ctv/dang-ky/page": {
+          "moduleId": 555431,
+          "async": false
+        }
+      },
+      "exportedName": "xacNhanDangNhap",
+      "filename": "src/app/ctv/actions.ts"
+    },
+    "60d72a3728fd1fa90122c58834f2e3cf76d91286ff": {
+      "workers": {
+        "app/ctv/dang-ky/page": {
+          "moduleId": 555431,
+          "async": false
+        }
+      },
+      "exportedName": "luuHoSoCtv",
+      "filename": "src/app/ctv/actions.ts"
+    },
+    "60832cbc4315a45b32983b2cf4c2c15174b1458d93": {
+      "workers": {
+        "app/ctv/dang-ky/page": {
+          "moduleId": 555431,
+          "async": false
+        }
+      },
+      "exportedName": "guiKhieuNaiCtv",
+      "filename": "src/app/ctv/actions.ts"
+    },
+    "405c581d8f70db098b21a11165da149d00bbf49ebb": {
+      "workers": {
+        "app/ctv/dang-ky/page": {
+          "moduleId": 555431,
+          "async": false
+        }
+      },
+      "exportedName": "guiMaRutCtv",
+      "filename": "src/app/ctv/actions.ts"
+    },
+    "600a42d5cae2a2f6d5169186b231a60b7af8bab963": {
+      "workers": {
+        "app/ctv/dang-ky/page": {
+          "moduleId": 555431,
+          "async": false
+        }
+      },
+      "exportedName": "taoYeuCauRutCtv",
+      "filename": "src/app/ctv/actions.ts"
+    }
+  },
+  "edge": {}
+}

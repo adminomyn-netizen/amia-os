@@ -1,0 +1,185 @@
+{
+  "node": {
+    "603f5455dc5484f4203ab5036e08eac2ef91d1d816": {
+      "workers": {
+        "app/(app)/tai-chinh/hoa-don-dien-tu/page": {
+          "moduleId": 206470,
+          "async": false
+        }
+      },
+      "exportedName": "dangKyThongBao",
+      "filename": "src/app/(app)/tai-khoan/thong-bao-actions.ts"
+    },
+    "00130ad8091234d40b55f9261f5289a09a70edaece": {
+      "workers": {
+        "app/(app)/tai-chinh/hoa-don-dien-tu/page": {
+          "moduleId": 206470,
+          "async": false
+        }
+      },
+      "exportedName": "guiThuThongBao",
+      "filename": "src/app/(app)/tai-khoan/thong-bao-actions.ts"
+    },
+    "4087062961161a2f172fb36a2b7ef2e92aad4f3a5e": {
+      "workers": {
+        "app/(app)/tai-chinh/hoa-don-dien-tu/page": {
+          "moduleId": 206470,
+          "async": false
+        }
+      },
+      "exportedName": "huyThongBao",
+      "filename": "src/app/(app)/tai-khoan/thong-bao-actions.ts"
+    },
+    "00f920d95f68127f0cd74d6ffbdd48951ac7bf07c8": {
+      "workers": {
+        "app/(app)/tai-chinh/hoa-don-dien-tu/page": {
+          "moduleId": 206470,
+          "async": false
+        }
+      },
+      "exportedName": "dangXuat",
+      "filename": "src/app/dang-nhap/actions.ts"
+    },
+    "40819e066135ef295f076c99ac5888d61296c70388": {
+      "workers": {
+        "app/(app)/tai-chinh/hoa-don-dien-tu/page": {
+          "moduleId": 206470,
+          "async": false
+        }
+      },
+      "exportedName": "doiChiNhanhLamViec",
+      "filename": "src/app/(app)/chi-nhanh-lam-viec/actions.ts"
+    },
+    "4073118a1977b24cacb0e9be8678067251276a98a4": {
+      "workers": {
+        "app/(app)/tai-chinh/hoa-don-dien-tu/page": {
+          "moduleId": 206470,
+          "async": false
+        }
+      },
+      "exportedName": "timChung",
+      "filename": "src/app/(app)/tim-kiem/actions.ts"
+    },
+    "00d44066e05207a26089fce577a07d207230648e38": {
+      "workers": {
+        "app/(app)/tai-chinh/hoa-don-dien-tu/page": {
+          "moduleId": 206470,
+          "async": false
+        }
+      },
+      "exportedName": "xacNhanDaXem",
+      "filename": "src/app/(app)/so-lieu-cua-toi/actions.ts"
+    },
+    "406a0246b9ac16182baf32c144eeeefa9d873f82b0": {
+      "workers": {
+        "app/(app)/tai-chinh/hoa-don-dien-tu/page": {
+          "moduleId": 206470,
+          "async": false
+        }
+      },
+      "exportedName": "xacNhanChiTieu",
+      "filename": "src/app/(app)/so-lieu-cua-toi/actions.ts"
+    },
+    "403dbbbb7561ee555f6ac149b7fa4126bf71b1b4dc": {
+      "workers": {
+        "app/(app)/tai-chinh/hoa-don-dien-tu/page": {
+          "moduleId": 206470,
+          "async": false
+        }
+      },
+      "exportedName": "luuNguoiBan",
+      "filename": "src/app/(app)/tai-chinh/hoa-don-dien-tu/gtgt-actions.ts"
+    },
+    "40a5f18e2c2b02303ea8ddf5edfbcfbcf8fa9132b6": {
+      "workers": {
+        "app/(app)/tai-chinh/hoa-don-dien-tu/page": {
+          "moduleId": 206470,
+          "async": false
+        }
+      },
+      "exportedName": "huyGtgt",
+      "filename": "src/app/(app)/tai-chinh/hoa-don-dien-tu/gtgt-actions.ts"
+    },
+    "40b2b532f30d71330b2e2eb8fefc42b5a6d3ff0517": {
+      "workers": {
+        "app/(app)/tai-chinh/hoa-don-dien-tu/page": {
+          "moduleId": 206470,
+          "async": false
+        }
+      },
+      "exportedName": "luuNhapGtgt",
+      "filename": "src/app/(app)/tai-chinh/hoa-don-dien-tu/gtgt-actions.ts"
+    },
+    "40cd16204fcce6dafff2a115922e758708be63c15c": {
+      "workers": {
+        "app/(app)/tai-chinh/hoa-don-dien-tu/page": {
+          "moduleId": 206470,
+          "async": false
+        }
+      },
+      "exportedName": "xuatGtgt",
+      "filename": "src/app/(app)/tai-chinh/hoa-don-dien-tu/gtgt-actions.ts"
+    },
+    "004058d52b89ef30e8d318084324b2f0df44168cf6": {
+      "workers": {
+        "app/(app)/tai-chinh/hoa-don-dien-tu/page": {
+          "moduleId": 206470,
+          "async": false
+        }
+      },
+      "exportedName": "ngatKetNoiHoaDonDienTu",
+      "filename": "src/app/(app)/tai-chinh/hoa-don-dien-tu/actions.ts"
+    },
+    "400b130203e0f3886a0a5d191b5bd3c2ef9a4068a1": {
+      "workers": {
+        "app/(app)/tai-chinh/hoa-don-dien-tu/page": {
+          "moduleId": 206470,
+          "async": false
+        }
+      },
+      "exportedName": "luuKetNoiHoaDonDienTu",
+      "filename": "src/app/(app)/tai-chinh/hoa-don-dien-tu/actions.ts"
+    },
+    "40107b676f382987fae0d3a5e0354135c941d54ca2": {
+      "workers": {
+        "app/(app)/tai-chinh/hoa-don-dien-tu/page": {
+          "moduleId": 206470,
+          "async": false
+        }
+      },
+      "exportedName": "luuTenXuat",
+      "filename": "src/app/(app)/tai-chinh/hoa-don-dien-tu/actions.ts"
+    },
+    "403e397a37765731d6c722c0a02eb3c3d6ffd9749c": {
+      "workers": {
+        "app/(app)/tai-chinh/hoa-don-dien-tu/page": {
+          "moduleId": 206470,
+          "async": false
+        }
+      },
+      "exportedName": "layTenXuat",
+      "filename": "src/app/(app)/tai-chinh/hoa-don-dien-tu/actions.ts"
+    },
+    "4042d6363dcee99436becc08eca5eb6f3a9de40c63": {
+      "workers": {
+        "app/(app)/tai-chinh/hoa-don-dien-tu/page": {
+          "moduleId": 206470,
+          "async": false
+        }
+      },
+      "exportedName": "goHoaDonDienTu",
+      "filename": "src/app/(app)/tai-chinh/hoa-don-dien-tu/actions.ts"
+    },
+    "40f0b50aeb3fdc4aaf58d50363b083c3b493e2f751": {
+      "workers": {
+        "app/(app)/tai-chinh/hoa-don-dien-tu/page": {
+          "moduleId": 206470,
+          "async": false
+        }
+      },
+      "exportedName": "ghiHoaDonDienTu",
+      "filename": "src/app/(app)/tai-chinh/hoa-don-dien-tu/actions.ts"
+    }
+  },
+  "edge": {}
+}

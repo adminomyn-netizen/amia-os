@@ -1,0 +1,15 @@
+{
+  "node": {
+    "60898b282425a27c31c6fb1c24af714c5ab3af102b": {
+      "workers": {
+        "app/dang-nhap/page": {
+          "moduleId": 50642,
+          "async": false
+        }
+      },
+      "exportedName": "dangNhap",
+      "filename": "src/app/dang-nhap/actions.ts"
+    }
+  },
+  "edge": {}
+}

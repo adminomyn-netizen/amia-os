@@ -1,0 +1,185 @@
+{
+  "node": {
+    "603f5455dc5484f4203ab5036e08eac2ef91d1d816": {
+      "workers": {
+        "app/(app)/van-ban/danh-sach/page": {
+          "moduleId": 504084,
+          "async": false
+        }
+      },
+      "exportedName": "dangKyThongBao",
+      "filename": "src/app/(app)/tai-khoan/thong-bao-actions.ts"
+    },
+    "00130ad8091234d40b55f9261f5289a09a70edaece": {
+      "workers": {
+        "app/(app)/van-ban/danh-sach/page": {
+          "moduleId": 504084,
+          "async": false
+        }
+      },
+      "exportedName": "guiThuThongBao",
+      "filename": "src/app/(app)/tai-khoan/thong-bao-actions.ts"
+    },
+    "4087062961161a2f172fb36a2b7ef2e92aad4f3a5e": {
+      "workers": {
+        "app/(app)/van-ban/danh-sach/page": {
+          "moduleId": 504084,
+          "async": false
+        }
+      },
+      "exportedName": "huyThongBao",
+      "filename": "src/app/(app)/tai-khoan/thong-bao-actions.ts"
+    },
+    "00f920d95f68127f0cd74d6ffbdd48951ac7bf07c8": {
+      "workers": {
+        "app/(app)/van-ban/danh-sach/page": {
+          "moduleId": 504084,
+          "async": false
+        }
+      },
+      "exportedName": "dangXuat",
+      "filename": "src/app/dang-nhap/actions.ts"
+    },
+    "40819e066135ef295f076c99ac5888d61296c70388": {
+      "workers": {
+        "app/(app)/van-ban/danh-sach/page": {
+          "moduleId": 504084,
+          "async": false
+        }
+      },
+      "exportedName": "doiChiNhanhLamViec",
+      "filename": "src/app/(app)/chi-nhanh-lam-viec/actions.ts"
+    },
+    "4073118a1977b24cacb0e9be8678067251276a98a4": {
+      "workers": {
+        "app/(app)/van-ban/danh-sach/page": {
+          "moduleId": 504084,
+          "async": false
+        }
+      },
+      "exportedName": "timChung",
+      "filename": "src/app/(app)/tim-kiem/actions.ts"
+    },
+    "00d44066e05207a26089fce577a07d207230648e38": {
+      "workers": {
+        "app/(app)/van-ban/danh-sach/page": {
+          "moduleId": 504084,
+          "async": false
+        }
+      },
+      "exportedName": "xacNhanDaXem",
+      "filename": "src/app/(app)/so-lieu-cua-toi/actions.ts"
+    },
+    "406a0246b9ac16182baf32c144eeeefa9d873f82b0": {
+      "workers": {
+        "app/(app)/van-ban/danh-sach/page": {
+          "moduleId": 504084,
+          "async": false
+        }
+      },
+      "exportedName": "xacNhanChiTieu",
+      "filename": "src/app/(app)/so-lieu-cua-toi/actions.ts"
+    },
+    "4007995a1e5104fa2da7362c468c4664028e4892c2": {
+      "workers": {
+        "app/(app)/van-ban/danh-sach/page": {
+          "moduleId": 504084,
+          "async": false
+        }
+      },
+      "exportedName": "huyVb",
+      "filename": "src/app/(app)/van-ban/actions.ts"
+    },
+    "4039759dbaa125e2e351b793f379a486fe5d623355": {
+      "workers": {
+        "app/(app)/van-ban/danh-sach/page": {
+          "moduleId": 504084,
+          "async": false
+        }
+      },
+      "exportedName": "luuBanDienTu",
+      "filename": "src/app/(app)/van-ban/actions.ts"
+    },
+    "40675f48ef95f9284cdfc32beee79f7ef91d15a9d9": {
+      "workers": {
+        "app/(app)/van-ban/danh-sach/page": {
+          "moduleId": 504084,
+          "async": false
+        }
+      },
+      "exportedName": "rutConsent",
+      "filename": "src/app/(app)/van-ban/actions.ts"
+    },
+    "406fd508f2d0e4464e84a8a0e36879dff47d5e799d": {
+      "workers": {
+        "app/(app)/van-ban/danh-sach/page": {
+          "moduleId": 504084,
+          "async": false
+        }
+      },
+      "exportedName": "luuVanBan",
+      "filename": "src/app/(app)/van-ban/actions.ts"
+    },
+    "407e13ec0ea5d86b97ec87c1d15058ca57ee61c4b6": {
+      "workers": {
+        "app/(app)/van-ban/danh-sach/page": {
+          "moduleId": 504084,
+          "async": false
+        }
+      },
+      "exportedName": "luuConsent",
+      "filename": "src/app/(app)/van-ban/actions.ts"
+    },
+    "407ec93b6f58a688f2484c8b9d1172563e7ec6da7c": {
+      "workers": {
+        "app/(app)/van-ban/danh-sach/page": {
+          "moduleId": 504084,
+          "async": false
+        }
+      },
+      "exportedName": "guiDuyetVb",
+      "filename": "src/app/(app)/van-ban/actions.ts"
+    },
+    "4082473be4ed542fffe8a96439006f3ce196e2e3c6": {
+      "workers": {
+        "app/(app)/van-ban/danh-sach/page": {
+          "moduleId": 504084,
+          "async": false
+        }
+      },
+      "exportedName": "traVeVb",
+      "filename": "src/app/(app)/van-ban/actions.ts"
+    },
+    "40b533e113df0e61163518422c10e2d9763ca7c78c": {
+      "workers": {
+        "app/(app)/van-ban/danh-sach/page": {
+          "moduleId": 504084,
+          "async": false
+        }
+      },
+      "exportedName": "taoPhienBanMoi",
+      "filename": "src/app/(app)/van-ban/actions.ts"
+    },
+    "40b732e008610fb70db1911f0a883802aa35f56386": {
+      "workers": {
+        "app/(app)/van-ban/danh-sach/page": {
+          "moduleId": 504084,
+          "async": false
+        }
+      },
+      "exportedName": "duyetVb",
+      "filename": "src/app/(app)/van-ban/actions.ts"
+    },
+    "40de425e3a5cf794188a6578ae8955af47e39e251f": {
+      "workers": {
+        "app/(app)/van-ban/danh-sach/page": {
+          "moduleId": 504084,
+          "async": false
+        }
+      },
+      "exportedName": "kyVb",
+      "filename": "src/app/(app)/van-ban/actions.ts"
+    }
+  },
+  "edge": {}
+}

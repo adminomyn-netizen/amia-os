@@ -1,0 +1,255 @@
+{
+  "node": {
+    "603f5455dc5484f4203ab5036e08eac2ef91d1d816": {
+      "workers": {
+        "app/(app)/noi-lam-viec/bao-cao-ngay/page": {
+          "moduleId": 393223,
+          "async": false
+        }
+      },
+      "exportedName": "dangKyThongBao",
+      "filename": "src/app/(app)/tai-khoan/thong-bao-actions.ts"
+    },
+    "00130ad8091234d40b55f9261f5289a09a70edaece": {
+      "workers": {
+        "app/(app)/noi-lam-viec/bao-cao-ngay/page": {
+          "moduleId": 393223,
+          "async": false
+        }
+      },
+      "exportedName": "guiThuThongBao",
+      "filename": "src/app/(app)/tai-khoan/thong-bao-actions.ts"
+    },
+    "4087062961161a2f172fb36a2b7ef2e92aad4f3a5e": {
+      "workers": {
+        "app/(app)/noi-lam-viec/bao-cao-ngay/page": {
+          "moduleId": 393223,
+          "async": false
+        }
+      },
+      "exportedName": "huyThongBao",
+      "filename": "src/app/(app)/tai-khoan/thong-bao-actions.ts"
+    },
+    "00f920d95f68127f0cd74d6ffbdd48951ac7bf07c8": {
+      "workers": {
+        "app/(app)/noi-lam-viec/bao-cao-ngay/page": {
+          "moduleId": 393223,
+          "async": false
+        }
+      },
+      "exportedName": "dangXuat",
+      "filename": "src/app/dang-nhap/actions.ts"
+    },
+    "40819e066135ef295f076c99ac5888d61296c70388": {
+      "workers": {
+        "app/(app)/noi-lam-viec/bao-cao-ngay/page": {
+          "moduleId": 393223,
+          "async": false
+        }
+      },
+      "exportedName": "doiChiNhanhLamViec",
+      "filename": "src/app/(app)/chi-nhanh-lam-viec/actions.ts"
+    },
+    "4073118a1977b24cacb0e9be8678067251276a98a4": {
+      "workers": {
+        "app/(app)/noi-lam-viec/bao-cao-ngay/page": {
+          "moduleId": 393223,
+          "async": false
+        }
+      },
+      "exportedName": "timChung",
+      "filename": "src/app/(app)/tim-kiem/actions.ts"
+    },
+    "00d44066e05207a26089fce577a07d207230648e38": {
+      "workers": {
+        "app/(app)/noi-lam-viec/bao-cao-ngay/page": {
+          "moduleId": 393223,
+          "async": false
+        }
+      },
+      "exportedName": "xacNhanDaXem",
+      "filename": "src/app/(app)/so-lieu-cua-toi/actions.ts"
+    },
+    "406a0246b9ac16182baf32c144eeeefa9d873f82b0": {
+      "workers": {
+        "app/(app)/noi-lam-viec/bao-cao-ngay/page": {
+          "moduleId": 393223,
+          "async": false
+        }
+      },
+      "exportedName": "xacNhanChiTieu",
+      "filename": "src/app/(app)/so-lieu-cua-toi/actions.ts"
+    },
+    "400e02b76633b02983bb00c90caefde768ce64fba6": {
+      "workers": {
+        "app/(app)/noi-lam-viec/bao-cao-ngay/page": {
+          "moduleId": 393223,
+          "async": false
+        }
+      },
+      "exportedName": "chiTheoDeXuat",
+      "filename": "src/app/(app)/noi-lam-viec/actions.ts"
+    },
+    "4025118a281ed98a65b8abd1f62d65b15329f99eb0": {
+      "workers": {
+        "app/(app)/noi-lam-viec/bao-cao-ngay/page": {
+          "moduleId": 393223,
+          "async": false
+        }
+      },
+      "exportedName": "lapDonMuaTuDeXuat",
+      "filename": "src/app/(app)/noi-lam-viec/actions.ts"
+    },
+    "40550203532ced18e1ebd54a15268f962e8c83303b": {
+      "workers": {
+        "app/(app)/noi-lam-viec/bao-cao-ngay/page": {
+          "moduleId": 393223,
+          "async": false
+        }
+      },
+      "exportedName": "guiLaiDeXuat",
+      "filename": "src/app/(app)/noi-lam-viec/actions.ts"
+    },
+    "406b68794eed2ffe5bac2b64faba37e64a23f56d84": {
+      "workers": {
+        "app/(app)/noi-lam-viec/bao-cao-ngay/page": {
+          "moduleId": 393223,
+          "async": false
+        }
+      },
+      "exportedName": "luuButToanDeXuat",
+      "filename": "src/app/(app)/noi-lam-viec/actions.ts"
+    },
+    "407002a924377b023b761016aae7bab057d25b9c7c": {
+      "workers": {
+        "app/(app)/noi-lam-viec/bao-cao-ngay/page": {
+          "moduleId": 393223,
+          "async": false
+        }
+      },
+      "exportedName": "guiDeXuat",
+      "filename": "src/app/(app)/noi-lam-viec/actions.ts"
+    },
+    "40749a6aaa65693291b6213f5a3e5952b4ece80b09": {
+      "workers": {
+        "app/(app)/noi-lam-viec/bao-cao-ngay/page": {
+          "moduleId": 393223,
+          "async": false
+        }
+      },
+      "exportedName": "dongHoSoDeXuat",
+      "filename": "src/app/(app)/noi-lam-viec/actions.ts"
+    },
+    "40902c52d85784fafc98e57d00334c5d71f66710d7": {
+      "workers": {
+        "app/(app)/noi-lam-viec/bao-cao-ngay/page": {
+          "moduleId": 393223,
+          "async": false
+        }
+      },
+      "exportedName": "tuChoiDeXuat",
+      "filename": "src/app/(app)/noi-lam-viec/actions.ts"
+    },
+    "4095eb881566d8af0dae8feb45eeb3f0f00e40d760": {
+      "workers": {
+        "app/(app)/noi-lam-viec/bao-cao-ngay/page": {
+          "moduleId": 393223,
+          "async": false
+        }
+      },
+      "exportedName": "huyDeXuat",
+      "filename": "src/app/(app)/noi-lam-viec/actions.ts"
+    },
+    "40978e1c919188d2bec77bd0dce55257307d37699d": {
+      "workers": {
+        "app/(app)/noi-lam-viec/bao-cao-ngay/page": {
+          "moduleId": 393223,
+          "async": false
+        }
+      },
+      "exportedName": "nopBaoCaoNgay",
+      "filename": "src/app/(app)/noi-lam-viec/actions.ts"
+    },
+    "40a359ef3e7ae942c7da422cfc5fe63908646b813f": {
+      "workers": {
+        "app/(app)/noi-lam-viec/bao-cao-ngay/page": {
+          "moduleId": 393223,
+          "async": false
+        }
+      },
+      "exportedName": "chamViec",
+      "filename": "src/app/(app)/noi-lam-viec/actions.ts"
+    },
+    "40a483003da4138cb7054073598c2877c710f07e55": {
+      "workers": {
+        "app/(app)/noi-lam-viec/bao-cao-ngay/page": {
+          "moduleId": 393223,
+          "async": false
+        }
+      },
+      "exportedName": "giaoViec",
+      "filename": "src/app/(app)/noi-lam-viec/actions.ts"
+    },
+    "40ab85065c06ead3b0bb25f99c0671c13d0790a638": {
+      "workers": {
+        "app/(app)/noi-lam-viec/bao-cao-ngay/page": {
+          "moduleId": 393223,
+          "async": false
+        }
+      },
+      "exportedName": "traVeBoSungDeXuat",
+      "filename": "src/app/(app)/noi-lam-viec/actions.ts"
+    },
+    "40af067fbc8faec0bf58d51731bcec3d8df67bb604": {
+      "workers": {
+        "app/(app)/noi-lam-viec/bao-cao-ngay/page": {
+          "moduleId": 393223,
+          "async": false
+        }
+      },
+      "exportedName": "baoKetViec",
+      "filename": "src/app/(app)/noi-lam-viec/actions.ts"
+    },
+    "40bb19ba8d8644b0e27d0a9b5dff9f7e176f43957b": {
+      "workers": {
+        "app/(app)/noi-lam-viec/bao-cao-ngay/page": {
+          "moduleId": 393223,
+          "async": false
+        }
+      },
+      "exportedName": "xoaWiki",
+      "filename": "src/app/(app)/noi-lam-viec/actions.ts"
+    },
+    "40bd86f1ad1a101766f92023ba7026b2de0110390c": {
+      "workers": {
+        "app/(app)/noi-lam-viec/bao-cao-ngay/page": {
+          "moduleId": 393223,
+          "async": false
+        }
+      },
+      "exportedName": "doiTrangThaiViec",
+      "filename": "src/app/(app)/noi-lam-viec/actions.ts"
+    },
+    "40c036d077503ceb9586940e2fec52c81d57ce8924": {
+      "workers": {
+        "app/(app)/noi-lam-viec/bao-cao-ngay/page": {
+          "moduleId": 393223,
+          "async": false
+        }
+      },
+      "exportedName": "luuWiki",
+      "filename": "src/app/(app)/noi-lam-viec/actions.ts"
+    },
+    "40ccbd245c8d66f9d38840dc13b884ee2b6baf6679": {
+      "workers": {
+        "app/(app)/noi-lam-viec/bao-cao-ngay/page": {
+          "moduleId": 393223,
+          "async": false
+        }
+      },
+      "exportedName": "duyetDeXuat",
+      "filename": "src/app/(app)/noi-lam-viec/actions.ts"
+    }
+  },
+  "edge": {}
+}

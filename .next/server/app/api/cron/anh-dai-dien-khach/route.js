@@ -1,0 +1,11 @@
+var R=require("../../../../chunks/[turbopack]_runtime.js")("server/app/api/cron/anh-dai-dien-khach/route.js")
+R.c("server/chunks/[root-of-the-server]__0nyjmbs9mo1e1._.js")
+R.c("server/chunks/node_modules_next_dist_1ay2mbp3uhcgg._.js")
+R.c("server/chunks/_1tbk93c7-i8hn._.js")
+R.c("server/chunks/[root-of-the-server]__0_1r9dcz6349w._.js")
+R.c("server/chunks/src_lib_supabase_admin_ts_0cfteh4lkaqb-._.js")
+R.c("server/chunks/node_modules_next_0mfo826eex_a5._.js")
+R.c("server/chunks/node_modules_next_dist_1x-09pionxr2z._.js")
+R.c("server/chunks/1oeh_server_app_api_cron_anh-dai-dien-khach_route_actions_mjs_1y2elwtawm9j4._.js")
+R.m(24422)
+module.exports=R.m(24422).exports

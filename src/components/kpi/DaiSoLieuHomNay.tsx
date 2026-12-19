@@ -65,8 +65,8 @@ export function DaiSoLieuHomNay() {
             </>
           ) : (
             <>
-              <Chip href={d.href} nhan="Hôm nay" mau={cn.ngay.mau}>{giaTri(cn.ngay)}{cn.ngay.chiTieu != null && cn.ngay.pct != null && d.coTien && cn.ngay.conThieu > 0 ? ` · còn cần ${gonTien(cn.ngay.conThieu)}` : ""}</Chip>
-              <Chip href={d.href} nhan="Tháng" mau={cn.thang.mau}>{giaTri(cn.thang)}{cn.thang.chenh != null && cn.thang.thuc != null ? ` · ${cauTienDo(cn.thang.thuc, cn.thang.chenh)}` : ""}</Chip>
+              <Chip href={d.href} nhan={d.coTien ? "Thực thu hôm nay" : "Hôm nay"} mau={cn.ngay.mau}>{giaTri(cn.ngay)}{cn.ngay.chiTieu != null && cn.ngay.pct != null && d.coTien && cn.ngay.conThieu > 0 ? ` · còn cần ${gonTien(cn.ngay.conThieu)}` : ""}</Chip>
+              <Chip href={d.href} nhan={d.coTien ? "Thực thu tháng" : "Tháng"} mau={cn.thang.mau}>{giaTri(cn.thang)}{cn.thang.chenh != null && cn.thang.thuc != null ? ` · ${cauTienDo(cn.thang.thuc, cn.thang.chenh)}` : ""}</Chip>
             </>
           )}
           <Chip href={d.hrefNam} nhan={`Cả năm ${namInfo.nam}`} mau={namInfo.chuaCoChiTieuNam ? "vang" : cn.nam.mau}>{namChip}{namInfo.soThangChuaDat > 0 ? ` · ${namInfo.soThangChuaDat} tháng chưa có chỉ tiêu` : ""}</Chip>

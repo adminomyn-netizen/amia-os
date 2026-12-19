@@ -40,7 +40,7 @@ export function BangSoLieu({ d, xemTien }: { d: SoLieu; xemTien: boolean }) {
   const cc = [
     { nhan: "Tiền mặt", gt: d.coCauThu.tienMat, mau: "var(--sac-luc-mau)" },
     { nhan: "Chuyển khoản", gt: d.coCauThu.chuyenKhoan, mau: "var(--sac-xanh-mau)" },
-    { nhan: "Quẹt thẻ", gt: d.coCauThu.quetThe, mau: "var(--sac-tim-mau)" },
+    { nhan: "Thẻ ngân hàng (POS)", gt: d.coCauThu.quetThe, mau: "var(--sac-tim-mau)" },
     // Ví điện tử (Momo, VNPay, Shopee Pay, GrabPay, ví khác) và Ship COD: chỉ hiện khi tháng có số, để biểu đồ gọn.
     ...(d.coCauThu.viDienTu ? [{ nhan: "Ví điện tử", gt: d.coCauThu.viDienTu, mau: "var(--sac-cam-mau)" }] : []),
     ...(d.coCauThu.shipCod ? [{ nhan: "Ship COD", gt: d.coCauThu.shipCod, mau: "var(--sac-hong-mau)" }] : []),
@@ -49,8 +49,8 @@ export function BangSoLieu({ d, xemTien }: { d: SoLieu; xemTien: boolean }) {
   const tongLich = d.lich.reduce((s, x) => s + x.so, 0);
   const o = [
     ...(xemTien ? [
-      { nhan: "Doanh thu tháng này", so: tienGon(t.doanhThu), phu: doi == null ? "chưa có tháng trước để so" : `${doi >= 0 ? "▲" : "▼"} ${Math.abs(doi)}% so với tháng trước`, mau: "luc" },
-      { nhan: "Công nợ đang treo", so: tienGon(t.congNo), phu: "hoá đơn còn nợ", mau: "cam" },
+      { nhan: "Doanh số tháng này", so: tienGon(t.doanhThu), phu: (doi == null ? "chưa có tháng trước để so" : `${doi >= 0 ? "▲" : "▼"} ${Math.abs(doi)}% so với tháng trước`) + " · giá trị hoá đơn chốt, kể cả phần nợ", mau: "luc" },
+      { nhan: "Công nợ đang treo", so: tienGon(t.congNo), phu: "tổng nợ khách chưa trả đến nay", mau: "cam" },
     ] : []),
     { nhan: "Đơn tháng này", so: String(t.donHang), phu: "hoá đơn đã chốt", mau: "xanh" },
     { nhan: "Buổi liệu trình", so: String(t.buoi), phu: "đã thực hiện trong tháng", mau: "tim" },
@@ -75,13 +75,13 @@ export function BangSoLieu({ d, xemTien }: { d: SoLieu; xemTien: boolean }) {
 
       <div className="grid gap-5 lg:grid-cols-3">
         {xemTien && (
-          <Khung cls="lg:col-span-2" tieuDe="Doanh thu nhanh" phai={<Link href="/bao-cao" className="font-medium text-nhan-dam hover:underline">Xem báo cáo</Link>}>
+          <Khung cls="lg:col-span-2" tieuDe="Doanh số và thực thu" phai={<Link href="/bao-cao" className="font-medium text-nhan-dam hover:underline">Xem báo cáo</Link>}>
             <BieuDoNhanh du={d.ngay30} />
           </Khung>
         )}
         {xemTien && (
           <Khung tieuDe="Cơ cấu thu tháng này">
-            <BieuDoTron kieu="mong" ten="Cơ cấu thu tháng này" nhanTam="tổng thu" duLieu={cc.map((c) => ({ nhan: c.nhan, gia_tri: c.gt, mau: c.mau }))} dinhDang={tienVN} dinhDangGon={tienGon} dinhDangTam={tienGon} trong="Tháng này chưa có khoản thu nào." />
+            <BieuDoTron kieu="mong" ten="Thực thu tháng này theo hình thức" nhanTam="thực thu" duLieu={cc.map((c) => ({ nhan: c.nhan, gia_tri: c.gt, mau: c.mau }))} dinhDang={tienVN} dinhDangGon={tienGon} dinhDangTam={tienGon} trong="Tháng này chưa có khoản thu nào." />
           </Khung>
         )}
         <Khung tieuDe="Nguồn khách mới tháng này" phai={<Link href="/khach-hang" className="font-medium text-nhan-dam hover:underline">Khách hàng</Link>}>
@@ -110,7 +110,7 @@ export function BangSoLieu({ d, xemTien }: { d: SoLieu; xemTien: boolean }) {
 /** Xếp hạng trong tháng: dịch vụ, sản phẩm, khách chi nhiều. Số tiền chỉ hiện cho người xem được số tiền. */
 function BangXepHang({ d, xemTien }: { d: SoLieu; xemTien: boolean }) {
   // theoTien = false (dịch vụ): xếp và hiện theo SỐ LƯỢT như "Dịch vụ làm nhiều nhất" ở /tong-quan (lượt dùng thẻ 0đ, tiền chỉ là phần bán lẻ).
-  const hang = (ds: { ten: string; so: number; tien: number }[], don: string, theoTien = true) => ds.map((x) => ({ ten: x.ten, phu2: theoTien ? `${x.so} ${don}` : undefined, chu: theoTien && xemTien ? tienVN(x.tien) : `${x.so} ${don}`, gt: theoTien && xemTien ? x.tien : x.so, chiTiet: [{ nhan: "Số " + don.replace("lượt", "lượt"), gt: String(x.so) }, ...(xemTien ? [{ nhan: theoTien ? "Doanh thu" : "Doanh thu bán lẻ", gt: tienVN(x.tien) }] : [])] }));
+  const hang = (ds: { ten: string; so: number; tien: number }[], don: string, theoTien = true) => ds.map((x) => ({ ten: x.ten, phu2: theoTien ? `${x.so} ${don}` : undefined, chu: theoTien && xemTien ? tienVN(x.tien) : `${x.so} ${don}`, gt: theoTien && xemTien ? x.tien : x.so, chiTiet: [{ nhan: "Số " + don.replace("lượt", "lượt"), gt: String(x.so) }, ...(xemTien ? [{ nhan: theoTien ? "Doanh số" : "Doanh số bán lẻ", gt: tienVN(x.tien) }] : [])] }));
   return (
     <div className="space-y-4">
       <h2 className="text-[15px] font-semibold text-muc">Bảng xếp hạng tháng này</h2>

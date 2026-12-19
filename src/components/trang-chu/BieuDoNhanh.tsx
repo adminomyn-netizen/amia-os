@@ -8,12 +8,12 @@ const SO = new Intl.NumberFormat("vi-VN");
 const tien = (n: number) => `${SO.format(Math.round(n))} đ`;
 const gon = tienGon;
 const DUONG = [
-  { khoa: "thucThu", nhan: "Đã thu", mau: "var(--sac-xanh-mau)" },
-  { khoa: "doanhThu", nhan: "Doanh thu", mau: "var(--sac-luc-mau)" },
-  { khoa: "noMoi", nhan: "Nợ phát sinh", mau: "var(--sac-cam-mau)" },
+  { khoa: "thucThu", nhan: "Thực thu", mau: "var(--sac-xanh-mau)" },
+  { khoa: "doanhThu", nhan: "Doanh số", mau: "var(--sac-luc-mau)" },
+  { khoa: "noMoi", nhan: "Nợ mới", mau: "var(--sac-cam-mau)" },
 ] as const;
 
-/** Biểu đồ đường "Doanh thu nhanh" kiểu BeDental: ba đường (đã thu, doanh thu, nợ phát sinh), chọn 7 / 14 / 30 ngày, rê chuột để xem số từng ngày. */
+/** Biểu đồ đường "Doanh số và thực thu" kiểu BeDental: ba đường (thực thu, doanh số, nợ mới), chọn 7 / 14 / 30 ngày, rê chuột để xem số từng ngày. */
 export function BieuDoNhanh({ du }: { du: DiemNgay[] }) {
   const [soNgay, setSoNgay] = useState(7);
   const [tro, setTro] = useState<number | null>(null);
@@ -34,7 +34,7 @@ export function BieuDoNhanh({ du }: { du: DiemNgay[] }) {
         </div>
       </div>
       <div className="relative">
-        <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`Biểu đồ đường doanh thu ${soNgay} ngày gần nhất`} onMouseLeave={() => setTro(null)}>
+        <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`Biểu đồ đường doanh số và thực thu ${soNgay} ngày gần nhất`} onMouseLeave={() => setTro(null)}>
           {moc.map((m) => <g key={m}><line x1={L} x2={W - R} y1={y(max * m)} y2={y(max * m)} stroke="var(--vien)" strokeDasharray={m === 0 ? "" : "3 4"} /><text x={L - 6} y={y(max * m) + 3.5} textAnchor="end" className="fill-[var(--muc-3)] text-[10px]">{gon(max * m)}</text></g>)}
           {ds.map((p, i) => nhanTruc(i) && <text key={p.ngay} x={x(i)} y={H - 8} textAnchor="middle" className="fill-[var(--muc-3)] text-[10px]">{p.ngay.slice(8)}/{p.ngay.slice(5, 7)}</text>)}
           {DUONG.map((s) => <polyline key={s.khoa} fill="none" stroke={s.mau} strokeWidth="2.2" strokeLinejoin="round" points={ds.map((p, i) => `${x(i)},${y(p[s.khoa])}`).join(" ")} />)}

@@ -42,8 +42,8 @@ export function BangDieuHanh({ canhBao, tin, top, so, soLieuNode, baoCaoNode }: 
   const tile: Tile[] = [
     { nhan: "Lịch hẹn hôm nay", so: String(so.lich), phu: `${so.hoanThanh} hoàn thành · ${so.khongDen} không đến`, mau: "xanh", Icon: CalendarDays, href: "/lich-hen" },
     { nhan: "Đang chờ / phục vụ", so: String(so.dangCho), phu: `${so.choXacNhan + Math.max(0, so.dangCho - so.choXacNhan - so.dangPhucVu)} chờ (${so.choXacNhan} chưa xác nhận) · ${so.dangPhucVu} đang phục vụ`, mau: "luc", Icon: Clock, href: "/lich-hen" },
-    ...(so.thuHomNay != null ? [{ nhan: "Đã thu hôm nay", so: tienGon(so.thuHomNay), phu: so.thuChiTiet || "chưa có doanh thu", mau: "tim", Icon: CircleDollarSign, href: "/bao-cao" }] : []),
-    ...(so.noMoi != null ? [{ nhan: "Nợ phát sinh hôm nay", so: tienGon(so.noMoi), phu: `tổng nợ treo ${tienGon(so.tongNo)}`, mau: "cam", Icon: TrendingUp, href: "/bao-cao?tab=no" }] : []),
+    ...(so.thuHomNay != null ? [{ nhan: "Thực thu hôm nay", so: tienGon(so.thuHomNay), phu: so.thuChiTiet || "chưa có doanh số", mau: "tim", Icon: CircleDollarSign, href: "/bao-cao" }] : []),
+    ...(so.noMoi != null ? [{ nhan: "Nợ mới hôm nay", so: tienGon(so.noMoi), phu: `tổng nợ treo ${tienGon(so.tongNo)}`, mau: "cam", Icon: TrendingUp, href: "/bao-cao?tab=no" }] : []),
     { nhan: "Cần phê duyệt", so: String(choDuyet), phu: choDuyet ? "bấm để xem danh sách" : "đã duyệt hết", mau: "hong", Icon: ClipboardCheck, href: "#viec-cua-toi" },
     { nhan: "Kho thấp", so: String(so.khoThap), phu: "mặt hàng dưới mức tối thiểu", mau: "cam", Icon: Package, href: "/kho?thieu=1" },
   ];

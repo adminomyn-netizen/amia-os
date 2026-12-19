@@ -18,7 +18,7 @@ export async function KhoiXepHang({ cn, tenCn, ky, homNay, xemTien }: { cn: stri
     phu2: theoTien && xemTien ? `${soVN(m.so)} ${donVi}` : undefined,
     chu: theoTien && xemTien ? tienGon(m.tien) : `${soVN(m.so)} ${donVi}`,
     gt: theoTien && xemTien ? m.tien : m.so,
-    chiTiet: (m.chiTiet ?? [{ nhan: `Số ${donVi}`, gt: m.so }, { nhan: "Doanh thu", gt: m.tien, tien: true }])
+    chiTiet: (m.chiTiet ?? [{ nhan: `Số ${donVi}`, gt: m.so }, { nhan: "Doanh số", gt: m.tien, tien: true }])
       .filter((c) => !c.tien || xemTien).map((c) => ({ nhan: c.nhan, gt: c.tien ? tienVN(c.gt) : soVN(c.gt) })),
   }));
   const bc = (tab: string) => `/bao-cao?tab=${tab}&tu=${tu}&den=${den}`;

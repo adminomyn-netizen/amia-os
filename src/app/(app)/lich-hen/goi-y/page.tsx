@@ -25,6 +25,8 @@ const TRUONG_TT: Truong[] = [
 ];
 const BAO_TRUOC = [0, 1, 3, 7, 14, 30], TRE = [7, 14, 30, 60, 90, 180];
 const MOI_TRANG = 50, NGAY_CHUA_QUA = 7;
+/** Mỗi dịch vụ cần hẹn 1 dòng, 3 cột thẳng hàng (dịch vụ | hạn | trạng thái); điện thoại thì xếp dọc. */
+const DONG_HEN = "grid gap-x-4 gap-y-1 border-t border-vien pt-2 first:border-t-0 first:pt-0 sm:grid-cols-[minmax(0,1fr)_9.5rem_13rem]";
 type NhomKhach = { khach_id: string; ma: string; ho_ten: string; dien_thoai: string; dong: DongGoiYLich[]; the: DongTheConBuoi | null };
 const TT = [{ gia_tri: "can", nhan: "Cần nhắc (chưa xử lý, đã gọi)" }, { gia_tri: "da_hen", nhan: "Đã hẹn" }, { gia_tri: "bo_qua", nhan: "Bỏ qua" }, { gia_tri: "tat_ca", nhan: "Tất cả" }];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -106,7 +108,7 @@ export default async function GoiYLichHen({ searchParams }: { searchParams: Prom
               {r.dong.map((d) => {
                 const an = { khach_id: d.khach_id, dich_vu_id: d.dich_vu_id, loai: d.loai, lan_cuoi: d.lan_cuoi };
                 return (
-                  <li key={`${d.dich_vu_id}-${d.loai}`} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+                  <li key={`${d.dich_vu_id}-${d.loai}`} className={DONG_HEN}>
                     <div><div className="font-medium text-muc">{d.ten_dich_vu}</div><div className="text-muc-3">{NHAN_LOAI_GOI_Y[d.loai]} · cách {docSoNgay(d.so_ngay)} · làm gần nhất {ngayVN(d.lan_cuoi)}</div></div>
                     <div className="tabular-nums"><b>{ngayVN(d.den_han)}</b><div className={d.so_ngay_con < 0 ? "text-loi" : d.so_ngay_con === 0 ? "font-medium text-nhan-dam" : "text-muc-3"}>{d.so_ngay_con < 0 ? `Quá ${-d.so_ngay_con} ngày` : d.so_ngay_con === 0 ? "Hôm nay" : `Còn ${d.so_ngay_con} ngày`}</div>{d.ke_tiep_ngay && <div className="text-muc-3">Chuyên viên trị liệu hẹn: {ngayVN(d.ke_tiep_ngay)}</div>}</div>
                     <div>{d.trang_thai ? <NhanTrangThai kieu={NHAN_TT[d.trang_thai].kieu}>{NHAN_TT[d.trang_thai].nhan}</NhanTrangThai> : <span className="text-muc-3">Chưa xử lý</span>}{d.nhac_id && <div className="text-muc-3">Đã ghi nhắc</div>}{d.ghi_chu && <div className="text-muc-3">{d.ghi_chu}</div>}
@@ -117,7 +119,7 @@ export default async function GoiYLichHen({ searchParams }: { searchParams: Prom
                   </li>);
               })}
               {r.the && (
-                <li className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+                <li className={DONG_HEN}>
                   <div><div className="font-medium text-muc">Thẻ liệu trình còn buổi</div><div className="text-muc-3">{r.the.ten_goi}{r.the.so_the > 1 ? ` (+${r.the.so_the - 1} thẻ)` : ""} · còn {r.the.so_buoi_con} buổi{r.the.han_dung ? ` · hạn ${ngayVN(r.the.han_dung)}` : ""}</div></div>
                   <div className="tabular-nums"><b>{r.the.so_ngay_chua_qua} ngày</b><div className="text-muc-3">chưa qua (từ {ngayVN(r.the.lan_cuoi)})</div></div>
                   <div>{r.the.trang_thai ? <NhanTrangThai kieu={NHAN_TT[r.the.trang_thai].kieu}>{NHAN_TT[r.the.trang_thai].nhan}</NhanTrangThai> : <span className="text-muc-3">Chưa xử lý</span>}{r.the.ghi_chu && <div className="text-muc-3">{r.the.ghi_chu}</div>}

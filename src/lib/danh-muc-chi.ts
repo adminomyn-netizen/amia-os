@@ -7,6 +7,7 @@ export const HANG_MUC_CHI = [
   { ma: "trich_loi_nhuan", ten: "IV. Trích lợi nhuận" },
   { ma: "cong_doan", ten: "V. Chi công đoàn" },  // Kế toán trưởng 16/12/2026: hạng mục riêng, không thuộc chi phí, vẫn lên dòng tiền tháng
   { ma: "noi_bo", ten: "VI. Chi nội bộ" },  // Kế toán trưởng 16/12/2026: chi tiền cho chi nhánh khác, không thuộc chi phí (mã y hệt noibo)
+  { ma: "coc_ky_quy", ten: "VII. Cọc / ký quỹ" },  // Kế toán trưởng 21/12/2026: Đặt cọc NCC, theo dõi riêng, không thuộc chi phí, không vào công nợ (0406)
 ] as const;
 export const TEN_HANG_MUC: Record<string, string> = Object.fromEntries(HANG_MUC_CHI.map((h) => [h.ma, h.ten]));
 const THU_TU_HM: Record<string, number> = Object.fromEntries(HANG_MUC_CHI.map((h, i) => [h.ma, i]));

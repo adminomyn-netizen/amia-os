@@ -312,7 +312,7 @@ export default async function HoSoKhach({ params, searchParams }: { params: Prom
               <div className="flex flex-wrap items-center gap-x-3 text-[12px] text-muc-3"><span>{ngayGioVN(g.tao_luc)} · {tenNv.get(g.tao_boi ?? "") ?? (g.sh_id ? "SalonHero" : "—")}{g.nhap_dot === "APP-SUA" ? " · đã sửa" : ""}</span>
                 {(coQuyen(nd, "hoso.sua") || (duocThemGhiChu(nd) && !!g.tao_boi && g.tao_boi === nd.nhanVienId)) && <NutHop kieu="chu" nhan="Sửa" tieuDe="Sửa ghi chú" rong truong={tr} an={{ id: g.id, khach_id: id }}
                   giaTri={{ tinh_trang: g.tinh_trang ?? "", yeu_cau: g.yeu_cau ?? "", phuong_an: g.phuong_an ?? "", ket_qua: g.ket_qua ?? "" }} action={suaGhiChu} />}</div>
-              <dl className="mt-1.5 grid gap-x-6 gap-y-2 sm:grid-cols-2 text-[14px]">
+              <dl className="mt-1.5 space-y-2 text-[14px]">
                 {([[g.sh_id && !g.yeu_cau && !g.phuong_an && !g.ket_qua ? "Ghi chú" : "Tình trạng", g.tinh_trang], ["Yêu cầu", g.yeu_cau], ["Phương án", g.phuong_an], ["Kết quả", g.ket_qua]] as const).map(([a, b]) => b && (<div key={a}><dt className="nhan-muc">{a}</dt><dd className="mt-0.5 whitespace-pre-line text-muc">{b}</dd></div>))}
               </dl>
             </li>

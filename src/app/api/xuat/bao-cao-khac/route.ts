@@ -233,8 +233,10 @@ export async function GET(req: Request) {
     const ks = new Map<string, { ho_ten: string; ma: string; dien_thoai: string | null }>();
     for (let i = 0; i < ds.length; i += 300) for (const k of (await db.from("khach_hang").select("id, ho_ten, ma, dien_thoai").in("id", ds.slice(i, i + 300).map((d) => d.khach_id))).data ?? []) ks.set(k.id, k);
     const xemSdt = coQuyen(nd, "khach.sdt");
-    bangs.push({ ten: "Khách gần đây", dong: ds.map((d) => { const k = ks.get(d.khach_id); return { khach: k?.ho_ten ?? "", ma: k?.ma ?? "", dt: xemSdt ? (k?.dien_thoai ?? "") : "", ngay: ngay(d.ngay), hd: d.hd_ma, tien: Number(d.tien) }; }),
-      cot: [{ nhan: "Khách hàng", khoa: "khach", rong: 28 }, { nhan: "Mã khách", khoa: "ma", rong: 16 }, { nhan: "Điện thoại", khoa: "dt", rong: 14 }, { nhan: "Lần đến gần nhất", khoa: "ngay", rong: 16 }, { nhan: "Hoá đơn", khoa: "hd", rong: 16 }, { nhan: "Số tiền hoá đơn", khoa: "tien", tien: true, rong: 18 }] });
+    // Số ngày chưa tới = hôm nay (giờ VN) − lần đến gần nhất chung (khach_gan_den_het đã là lần cuối theo chi nhánh), cùng nghĩa cột trên trang (0413).
+    const soNgay = (n: string | null) => (n ? Math.max(0, Math.round((Date.parse(hom) - Date.parse(n.slice(0, 10))) / 86400000)) : "");
+    bangs.push({ ten: "Khách gần đây", dong: ds.map((d) => { const k = ks.get(d.khach_id); return { khach: k?.ho_ten ?? "", ma: k?.ma ?? "", dt: xemSdt ? (k?.dien_thoai ?? "") : "", ngay: ngay(d.ngay), so_ngay: soNgay(d.ngay), hd: d.hd_ma, tien: Number(d.tien) }; }),
+      cot: [{ nhan: "Khách hàng", khoa: "khach", rong: 28 }, { nhan: "Mã khách", khoa: "ma", rong: 16 }, { nhan: "Điện thoại", khoa: "dt", rong: 14 }, { nhan: "Lần đến gần nhất", khoa: "ngay", rong: 16 }, { nhan: "Số ngày chưa tới", khoa: "so_ngay", so: true, rong: 16 }, { nhan: "Hoá đơn", khoa: "hd", rong: 16 }, { nhan: "Số tiền hoá đơn", khoa: "tien", tien: true, rong: 18 }] });
     tenTep = `khach-gan-day-${hom}`; Object.assign(chiTiet, { cn: cnLoc });
   } else if (loai === "marketing") {
     const den = ngayTham("den") ?? hom, tu = ngayTham("tu") ?? congNgay(den, -29);

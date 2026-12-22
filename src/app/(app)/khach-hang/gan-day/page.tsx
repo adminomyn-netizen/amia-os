@@ -16,25 +16,25 @@ import { NgayChon } from "@/components/ui/NgayChon";
 const MOI_TRANG = 30;
 /** Nhớ 1 phút (khách gần đây không cần tới từng giây; giảm tải CSDL khi nhiều người mở cùng lúc). Khoá theo chi nhánh + trang. */
 /** Lỗi CSDL (quá giờ…) thì ném ra để KHÔNG bị nhớ lại như một kết quả rỗng. */
-type DongDen = { khach_id: string; lan_cuoi: string; hd_id: string; hd_ma: string; so_lan: number; so_hd: number; doanh_so: number; da_tra: number; con_no: number };
+type DongDen = { khach_id: string; lan_cuoi: string; hd_id: string; hd_ma: string; so_lan: number; so_hd: number; doanh_so: number; da_tra: number; con_no: number; so_ngay: number };
 /** Mỗi khách một dòng, cộng dồn trong khoảng ngày đang lọc (như SalonHero, chị Thuý 21/12), sắp theo cột (0408). */
-const docDen = unstable_cache(async (cn: string, trang: number, tu = "", den = "", q = "", xep = "gan_nhat", tang = false) => {
-  const { data, error } = await (sb().rpc as unknown as (f: string, a: Record<string, unknown>) => Promise<{ data: DongDen[] | null; error: { code: string; message: string } | null }>)("khach_gan_den_tich_luy", { p_cn: cn || undefined, p_lim: MOI_TRANG + 1, p_off: (trang - 1) * MOI_TRANG, ...(tu ? { p_tu: tu } : {}), ...(den ? { p_den: den } : {}), ...(q ? { p_q: q } : {}), p_xep: xep, p_tang: tang });
+const docDen = unstable_cache(async (cn: string, trang: number, tu = "", den = "", q = "", xep = "gan_nhat", tang = false, ct = "", cd = "") => {
+  const { data, error } = await (sb().rpc as unknown as (f: string, a: Record<string, unknown>) => Promise<{ data: DongDen[] | null; error: { code: string; message: string } | null }>)("khach_gan_den_tich_luy", { p_cn: cn || undefined, p_lim: MOI_TRANG + 1, p_off: (trang - 1) * MOI_TRANG, ...(tu ? { p_tu: tu } : {}), ...(den ? { p_den: den } : {}), ...(q ? { p_q: q } : {}), p_xep: xep, p_tang: tang, ...(ct ? { p_chua_tu: Number(ct) } : {}), ...(cd ? { p_chua_den: Number(cd) } : {}) });
   if (error) throw new Error(`${error.code} ${error.message}`);
   return data ?? [];
-}, ["khach-gan-den-tich-luy-1"], { revalidate: 60 });
+}, ["khach-gan-den-tich-luy-2"], { revalidate: 60 });
 const COT_XEP = ["gan_nhat", "so_lan", "doanh_so", "da_tra", "con_no"] as const;
 type CotXep = (typeof COT_XEP)[number];
-const docTong = unstable_cache(async (cn: string, tu = "", den = "", q = "") => {
-  const { data, error } = await sb().rpc("khach_gan_den_tong", { p_cn: cn || undefined, ...(tu ? { p_tu: tu } : {}), ...(den ? { p_den: den } : {}), ...(q ? { p_q: q } : {}) });
+const docTong = unstable_cache(async (cn: string, tu = "", den = "", q = "", ct = "", cd = "") => {
+  const { data, error } = await sb().rpc("khach_gan_den_tong", { p_cn: cn || undefined, ...(tu ? { p_tu: tu } : {}), ...(den ? { p_den: den } : {}), ...(q ? { p_q: q } : {}), ...(ct ? { p_chua_tu: Number(ct) } : {}), ...(cd ? { p_chua_den: Number(cd) } : {}) });
   if (error) throw new Error(`${error.code} ${error.message}`);
   return Number(data ?? 0);
-}, ["khach-gan-den-tong-2"], { revalidate: 300 });
-const NGAY = /^\d{4}-\d{2}-\d{2}$/;
+}, ["khach-gan-den-tong-3"], { revalidate: 300 });
+const NGAY = /^\d{4}-\d{2}-\d{2}$/, SO_NGAY = /^\d{1,5}$/;
 type KhachNho = { id: string; ma: string; ho_ten: string; dien_thoai: string };
 
 /** /khach-hang/gan-day — Khách gần đây (như SalonHero): mỗi khách một dòng, cộng dồn số lần đến / doanh số / đã trả / còn nợ trong khoảng ngày đang lọc, bấm tiêu đề cột để sắp xếp (0408) và khách vừa tạo hồ sơ; lọc chi nhánh; Xuất Excel. Chỉ đọc. */
-export default async function KhachGanDay({ searchParams }: { searchParams: Promise<{ cn?: string; trang?: string; tu?: string; den?: string; q?: string; xep?: string; chieu?: string }> }) {
+export default async function KhachGanDay({ searchParams }: { searchParams: Promise<{ cn?: string; trang?: string; tu?: string; den?: string; q?: string; xep?: string; chieu?: string; chua_tu?: string; chua_den?: string }> }) {
   const nd = await yeuCauQuyen("khach.xem");
   const sp = await searchParams;
   const { cn, ds: dsCn, khoa } = await chiNhanhXem(nd, sp.cn);
@@ -42,12 +42,14 @@ export default async function KhachGanDay({ searchParams }: { searchParams: Prom
   const xemSdt = coQuyen(nd, "khach.sdt");
   // Khoảng ngày hoá đơn + ô tìm khách (tên, SĐT, mã) như "Khách hàng gần đây" của SalonHero.
   const tu = NGAY.test(sp.tu ?? "") ? sp.tu! : "", den = NGAY.test(sp.den ?? "") ? sp.den! : "", q = (sp.q ?? "").trim().slice(0, 60);
+  // "Chưa tới từ … đến … ngày": lọc theo số ngày từ lần đến gần nhất CHUNG tới hôm nay (0413), không phụ thuộc khoảng Ngày đến.
+  const ct = SO_NGAY.test((sp.chua_tu ?? "").trim()) ? String(Number(sp.chua_tu)) : "", cd = SO_NGAY.test((sp.chua_den ?? "").trim()) ? String(Number(sp.chua_den)) : "";
   const xep: CotXep = (COT_XEP as readonly string[]).includes(sp.xep ?? "") ? (sp.xep as CotXep) : "gan_nhat", tang = sp.chieu === "tang";
   const db = sb();
   const [kqDen, { data: moi }, tong] = await Promise.all([
-    docDen(cn ?? "", trang, tu, den, q, xep, tang).then((data) => ({ data, loi: null as string | null }), (e: Error) => ({ data: [] as Awaited<ReturnType<typeof docDen>>, loi: e.message })),
+    docDen(cn ?? "", trang, tu, den, q, xep, tang, ct, cd).then((data) => ({ data, loi: null as string | null }), (e: Error) => ({ data: [] as Awaited<ReturnType<typeof docDen>>, loi: e.message })),
     db.from("khach_hang").select("id, ma, ho_ten, dien_thoai, tao_luc").match(cn ? { chi_nhanh_id: cn } : {}).eq("an_sh_xoa", false).order("tao_luc", { ascending: false }).limit(MOI_TRANG),
-    docTong(cn ?? "", tu, den, q).catch(() => null as number | null),
+    docTong(cn ?? "", tu, den, q, ct, cd).catch(() => null as number | null),
   ]);
   const loiHd = kqDen.loi;
   if (loiHd) console.error("[khach-gan-day]", loiHd);
@@ -57,17 +59,29 @@ export default async function KhachGanDay({ searchParams }: { searchParams: Prom
   const khach = new Map((ks ?? []).map((k) => [k.id, k as KhachNho]));
   const sdt = (s: string | null) => (xemSdt ? s : "") ?? "";
   const ganX = (t: number | undefined, x: CotXep = xep, tg = tang) => {
-    const u = new URLSearchParams({ ...(cn && !khoa ? { cn } : {}), ...(tu ? { tu } : {}), ...(den ? { den } : {}), ...(q ? { q } : {}), ...(x !== "gan_nhat" ? { xep: x } : {}), ...(tg ? { chieu: "tang" } : {}), ...(t && t > 1 ? { trang: String(t) } : {}) });
+    const u = new URLSearchParams({ ...(cn && !khoa ? { cn } : {}), ...(tu ? { tu } : {}), ...(den ? { den } : {}), ...(q ? { q } : {}), ...(ct ? { chua_tu: ct } : {}), ...(cd ? { chua_den: cd } : {}), ...(x !== "gan_nhat" ? { xep: x } : {}), ...(tg ? { chieu: "tang" } : {}), ...(t && t > 1 ? { trang: String(t) } : {}) });
     return `/khach-hang/gan-day${u.size ? `?${u}` : ""}`;
   };
   const gan = (t: number | undefined) => ganX(t);
+  const muiXep = (dang: boolean, len: boolean) => (dang ? (len ? "▲" : "▼") : "↕");
   // Bấm tiêu đề: lần đầu xếp cao → thấp (mới → cũ); bấm lại cột đang xếp thì đảo chiều.
   const tieuDeCot = (cot: CotXep, nhan: string, phai = false) => {
     const dang = xep === cot;
     return (
       <th key={cot} scope="col" aria-sort={dang ? (tang ? "ascending" : "descending") : "none"} className={`whitespace-nowrap px-3 py-2.5 font-medium ${phai ? "text-right" : "text-left"}`}>
         <Link href={ganX(1, cot, dang ? !tang : false)} className={`inline-flex items-center gap-1 hover:text-nhan-dam ${dang ? "font-semibold text-nhan-dam" : "text-muc-2"}`}>
-          {nhan}<span aria-hidden className="text-[11px]">{dang ? (tang ? "▲" : "▼") : "↕"}</span>
+          {nhan}<span aria-hidden className="text-[11px]">{muiXep(dang, tang)}</span>
+        </Link>
+      </th>
+    );
+  };
+  // "Số ngày chưa tới" dùng lại cách xếp "Lần đến gần nhất", đảo chiều: nhiều ngày nhất = đến cũ nhất (tang). Lần đầu bấm: nhiều → ít.
+  const tieuDeSoNgay = () => {
+    const dang = xep === "gan_nhat", nhieuTruoc = tang;
+    return (
+      <th scope="col" aria-sort={dang ? (nhieuTruoc ? "descending" : "ascending") : "none"} className="whitespace-nowrap px-3 py-2.5 text-right font-medium">
+        <Link href={ganX(1, "gan_nhat", dang ? !tang : true)} className={`inline-flex items-center gap-1 hover:text-nhan-dam ${dang ? "font-semibold text-nhan-dam" : "text-muc-2"}`}>
+          Số ngày chưa tới<span aria-hidden className="text-[11px]">{muiXep(dang, !nhieuTruoc)}</span>
         </Link>
       </th>
     );
@@ -84,6 +98,8 @@ export default async function KhachGanDay({ searchParams }: { searchParams: Prom
         )}
         <div className="block"><span className="mb-1 block font-medium text-muc-2">Ngày đến</span>
           <div className="flex items-center gap-1.5"><NgayChon ten="tu" giaTriMacDinh={tu} tuNam={2015} ariaLabel="Từ ngày" className="w-36" /><span aria-hidden className="text-muc-3">–</span><NgayChon ten="den" giaTriMacDinh={den} tuNam={2015} ariaLabel="Đến ngày" className="w-36" /></div></div>
+        <div className="block"><span className="mb-1 block font-medium text-muc-2">Chưa tới (ngày)</span>
+          <div className="flex items-center gap-1.5"><input type="number" name="chua_tu" min={0} max={99999} inputMode="numeric" defaultValue={ct} placeholder="Từ" aria-label="Chưa tới từ số ngày" className={`${O_NHAP} !h-10 w-20 !text-[13px]`} /><span aria-hidden className="text-muc-3">–</span><input type="number" name="chua_den" min={0} max={99999} inputMode="numeric" defaultValue={cd} placeholder="Đến" aria-label="Chưa tới đến số ngày" className={`${O_NHAP} !h-10 w-20 !text-[13px]`} /></div></div>
         <label className="block"><span className="mb-1 block font-medium text-muc-2">Tìm khách</span>
           <input name="q" defaultValue={q} placeholder="Tên, SĐT hoặc mã khách" aria-label="Tìm khách" className={`${O_NHAP} !h-10 w-56 !text-[13px]`} /></label>
         {xep !== "gan_nhat" && <input type="hidden" name="xep" value={xep} />}
@@ -92,13 +108,14 @@ export default async function KhachGanDay({ searchParams }: { searchParams: Prom
       </form>
       <div className="grid gap-4">
         <section className="the-noi">
-          <h2 className="border-b border-vien px-4 py-3 text-[15px] font-semibold text-muc">Khách đến {tu || den ? `(${tu ? ngayVN(tu) : "…"} – ${den ? ngayVN(den) : "hôm nay"})` : "(toàn bộ)"} {tong != null && <span className="font-normal text-muc-3">· {soVN(tong)} khách · số liệu cộng dồn trong khoảng ngày đang lọc</span>}</h2>
+          <h2 className="border-b border-vien px-4 py-3 text-[15px] font-semibold text-muc">Khách đến {tu || den ? `(${tu ? ngayVN(tu) : "…"} – ${den ? ngayVN(den) : "hôm nay"})` : "(toàn bộ)"} {tong != null && <span className="font-normal text-muc-3">· {soVN(tong)} khách{ct || cd ? ` · chưa tới ${ct || "0"}–${cd || "…"} ngày` : ""} · số liệu cộng dồn trong khoảng ngày đang lọc</span>}</h2>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-[13px]">
+            <table className="w-full min-w-[860px] text-[13px]">
               <thead className="border-b border-vien bg-nen-2/40">
                 <tr>
                   <th scope="col" className="px-3 py-2.5 text-left font-medium text-muc-2">Khách</th>
                   {tieuDeCot("gan_nhat", "Lần đến gần nhất")}
+                  {tieuDeSoNgay()}
                   {tieuDeCot("so_lan", "Số lần đến", true)}
                   {tieuDeCot("doanh_so", "Doanh số", true)}
                   {tieuDeCot("da_tra", "Đã trả", true)}
@@ -113,6 +130,7 @@ export default async function KhachGanDay({ searchParams }: { searchParams: Prom
                     <tr key={d.khach_id} className="border-b border-vien last:border-b-0">
                       <td className="max-w-[260px] px-3 py-2.5"><Link href={`/khach-hang/${k.id}`} className="hover:text-nhan-dam"><span className="block truncate font-medium text-muc">{k.ho_ten}</span><span className="tabular-nums text-muc-3">{[sdt(k.dien_thoai), k.ma].filter(Boolean).join(" – ")}</span></Link></td>
                       <td className="whitespace-nowrap px-3 py-2.5"><span className="block tabular-nums text-muc">{ngayVN(d.lan_cuoi)}</span><Link href={`/hoa-don/${d.hd_id}`} className="tabular-nums text-nhan-dam hover:underline">{d.hd_ma}</Link></td>
+                      <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-muc">{d.so_ngay == null ? "" : `${soVN(Number(d.so_ngay))} ngày`}</td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-muc">{soVN(Number(d.so_lan))}{Number(d.so_hd) > Number(d.so_lan) && <span className="block text-muc-3">{soVN(Number(d.so_hd))} hoá đơn</span>}</td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-right font-medium tabular-nums text-muc">{tienVN(Number(d.doanh_so))}</td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-muc">{tienVN(Number(d.da_tra))}</td>
@@ -120,7 +138,7 @@ export default async function KhachGanDay({ searchParams }: { searchParams: Prom
                     </tr>
                   );
                 })}
-                {ds.length === 0 && <tr><td colSpan={6} role={loiHd ? "alert" : undefined} className="px-4 py-6 text-center text-muc-3">{loiHd ? "Chưa tải được (hệ thống đang chậm). Tải lại trang để thử lại." : "Chưa có hoá đơn nào."}</td></tr>}
+                {ds.length === 0 && <tr><td colSpan={7} role={loiHd ? "alert" : undefined} className="px-4 py-6 text-center text-muc-3">{loiHd ? "Chưa tải được (hệ thống đang chậm). Tải lại trang để thử lại." : "Chưa có hoá đơn nào."}</td></tr>}
               </tbody>
             </table>
           </div>

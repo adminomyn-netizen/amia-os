@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { kiemQuyen, KHONG_DU_QUYEN, type NguoiDung } from "@/lib/auth";
 import { coQuyen, duocKetThucBuoi } from "@/lib/quyen";
 import { sb, thongBaoLoi, tuyChon } from "@/lib/db";
-import { bat, chuoi } from "@/lib/form";
+import { bat, chuoi, so } from "@/lib/form";
 import { homNayHCM } from "@/lib/dinh-dang";
 import { docQuyDinh } from "@/lib/quy-dinh";
 import { docBuoiCho, docQuyTrinh, type BuoiCho, type QuyTrinhKhach } from "@/lib/buoi-cho-lam";
@@ -359,7 +359,19 @@ export async function batDauLam(fd: FormData): Promise<KQ> {
   // Quy trình chị Lâm chốt 17/11/2026: vật tư cấp TRƯỚC khi làm — chưa tích "Đã nhận đủ vật tư" thì không bắt đầu được (0339).
   if (!bat(fd, "da_nhan_vat_tu")) return { loi: "Tích \"Đã nhận đủ vật tư\" trước khi bắt đầu làm (vật tư phải cấp trước khi làm)." };
   const db = sb(), bayGio = new Date().toISOString();
-  const { data: doi, error } = await db.from("buoi_cho_lam").update({ trang_thai: "dang_lam", bat_dau_luc: bayGio, bat_dau_boi: nd.nhanVienId, vat_tu_luc: bayGio, cap_nhat_luc: bayGio })
+  // Số vật tư chuyên viên sửa trong hộp (0412): chỉ lưu dòng khác định mức; dòng cố định (0411) bỏ qua dù trình duyệt gửi gì. Ô trống = theo định mức.
+  const vatTuSua: Record<string, number> = {};
+  if (l.the_id) {
+    const { data: dm } = await db.from("dinh_muc").select("san_pham_id, so_luong, co_dinh").eq("dich_vu_id", l.dich_vu_id).gt("so_luong", 0);
+    for (const d of dm ?? []) {
+      const k = `vt_${d.san_pham_id}`;
+      if (d.co_dinh || !chuoi(fd, k).trim()) continue;
+      const v = so(fd, k);
+      if (!Number.isFinite(v) || v < 0) return { loi: "Số lượng vật tư phải là số từ 0 trở lên." };
+      if (v !== Number(d.so_luong)) vatTuSua[d.san_pham_id] = v;
+    }
+  }
+  const { data: doi, error } = await db.from("buoi_cho_lam").update({ trang_thai: "dang_lam", bat_dau_luc: bayGio, bat_dau_boi: nd.nhanVienId, vat_tu_luc: bayGio, cap_nhat_luc: bayGio, vat_tu_sua: Object.keys(vatTuSua).length ? vatTuSua : null })
     .eq("id", l.id).eq("trang_thai", "cho_lam").select("id");
   if (error) return { loi: thongBaoLoi(error) };
   if (!doi?.length) return { loi: "Lượt này vừa được người khác xử lý." };
@@ -454,12 +466,14 @@ async function xongBuoiChoLoi(fd: FormData): Promise<KQXong> {
     if (r.loi) canhBao.push(`CHƯA lưu được hẹn buổi kế tiếp (${r.loi}). Vào hồ sơ thẻ bấm "Hẹn buổi kế tiếp" để ghi.`);
   }
   let phieu: PhieuBuoi | undefined;
-  if (buoi) { const r = await taoPhieuBuoi(nd, buoi, true); phieu = r.phieu; if (r.canhBao) canhBao.push(r.canhBao); }
+  // Số vật tư chuyên viên sửa lúc Bắt đầu làm (0412) áp vào phiếu của buổi trước khi xác nhận + trừ kho.
+  const vatTuSua = l.vat_tu_sua && typeof l.vat_tu_sua === "object" && !Array.isArray(l.vat_tu_sua) ? (l.vat_tu_sua as Record<string, number>) : null;
+  if (buoi) { const r = await taoPhieuBuoi(nd, buoi, true, vatTuSua); phieu = r.phieu; if (r.canhBao) canhBao.push(r.canhBao); }
   // Lượt nhiều buổi (0333): mỗi buổi thêm một phiếu vật tư theo định mức (mỗi người làm dùng vật tư riêng).
   if (thieu) canhBao.push(thieu);
   if (buoi && (l.so_luong ?? 1) > 1) {
     const { data: lx } = await db.from("buoi_cho_lam").select("buoi_ids").eq("id", l.id).maybeSingle();
-    for (const b of (lx?.buoi_ids ?? []).filter((x) => x !== buoi)) { const r = await taoPhieuBuoi(nd, b, true); if (r.canhBao) canhBao.push(r.canhBao); }
+    for (const b of (lx?.buoi_ids ?? []).filter((x) => x !== buoi)) { const r = await taoPhieuBuoi(nd, b, true, vatTuSua); if (r.canhBao) canhBao.push(r.canhBao); }
   }
   return { ok: true, ...(phieu ? { ...phieu, xemPhieu: coQuyen(nd, "phieu.xem") } : {}), ...(canhBao.length ? { canhBao: `Đã trừ buổi, nhưng ${canhBao.join(" ")}` } : {}) };
 }

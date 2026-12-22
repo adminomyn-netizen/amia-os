@@ -78,10 +78,22 @@ export async function truKhoPhieuBuoi(nd: NguoiDung, phieuId: string): Promise<v
 /** `xacNhan`: chuyên viên trị liệu tự bấm "Đã làm xong" = đã kiểm vật tư theo định mức → xác nhận phiếu luôn, khỏi bấm "Xác nhận đã kiểm" lần hai
  *  (chuyên viên phản ánh qua chị Lâm 17/11/2026). Dùng khác định mức thì mở phiếu sửa dòng → phiếu tự về "chưa xác nhận" để xác nhận lại.
  *  Phiếu bác sĩ chỉ định dùng lại cho buổi thì KHÔNG tự xác nhận. */
-export async function taoPhieuBuoi(nd: NguoiDung, buoi: string, xacNhan = false): Promise<{ phieu?: PhieuBuoi; canhBao?: string }> {
+export async function taoPhieuBuoi(nd: NguoiDung, buoi: string, xacNhan = false, vatTuSua: Record<string, number> | null = null): Promise<{ phieu?: PhieuBuoi; canhBao?: string }> {
   const { data: pid, error } = await sb().rpc("tao_phieu_theo_buoi", { p_buoi: buoi, p_nguoi: nd.nhanVienId });
   if (error || typeof pid !== "string") return { canhBao: `CHƯA tạo được phiếu vật tư cho buổi này (${thongBaoLoi(error) || "không rõ lỗi"}). Đừng làm lại buổi; báo kho / quản lý ra phiếu.` };
-  const { data: pc } = await sb().from("phieu_cap").select("ma, buoi_id, xac_nhan_luc").eq("id", pid).maybeSingle();
+  const { data: pc } = await sb().from("phieu_cap").select("ma, buoi_id, xac_nhan_luc, trang_thai").eq("id", pid).maybeSingle();
+  // Số chuyên viên sửa lúc Bắt đầu làm (0412): chỉ áp lên phiếu vừa ra cho chính buổi này, còn mở, chưa xác nhận. Đi qua sửa/bỏ dòng của CSDL
+  // nên dòng cố định (0411) vẫn bị chặn. Lỗi chỉ ghi log: phiếu vẫn theo định mức, chuyên viên sửa tay được trong ngày.
+  if (vatTuSua && Object.keys(vatTuSua).length && pc && pc.buoi_id === buoi && pc.trang_thai === "cho_cap" && !pc.xac_nhan_luc) {
+    const { data: dong } = await sb().from("phieu_cap_dong").select("id, san_pham_id, so_cap, co_dinh").eq("phieu_id", pid);
+    for (const d of dong ?? []) {
+      const v = vatTuSua[d.san_pham_id];
+      if (typeof v !== "number" || !Number.isFinite(v) || d.co_dinh || v === Number(d.so_cap)) continue;
+      const { error: eS } = v <= 0 ? await sb().rpc("xoa_dong_phieu_buoi", { p_dong: d.id, p_nguoi: nd.nhanVienId })
+        : await sb().rpc("sua_dong_phieu_buoi", { p_dong: d.id, p_so_luong: v, p_nguoi: nd.nhanVienId });
+      if (eS) console.error("taoPhieuBuoi áp số vật tư:", eS.message);
+    }
+  }
   if (xacNhan && pc && pc.buoi_id === buoi && !pc.xac_nhan_luc) {
     const { error: eXn } = await sb().rpc("xac_nhan_phieu_buoi", { p_id: pid, p_nguoi: nd.nhanVienId });
     if (eXn) console.error("taoPhieuBuoi xác nhận:", eXn.message); // không chặn: phiếu vẫn còn, chuyên viên xác nhận tay được

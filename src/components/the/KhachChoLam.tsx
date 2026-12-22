@@ -3,12 +3,12 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { NutHop } from "@/components/ui/BieuMau";
+import { NutHop, type Truong } from "@/components/ui/BieuMau";
 import type { LuaChon } from "@/components/ui/Chon";
 import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
 import { BaoPhieuBuoi, truongBuoi, type KetQuaBuoi } from "@/components/the/NutBuoi";
 import { batDauLam, huyLuotCho, suaLuotCho, traLaiThuNgan, xongBuoiCho } from "@/app/(app)/the/cho-lam/actions";
-import type { BuoiCho, QuyTrinhKhach } from "@/lib/buoi-cho-lam";
+import type { BuoiCho, QuyTrinhKhach, VatTuDinhMuc } from "@/lib/buoi-cho-lam";
 import { BuocQuyTrinh } from "@/components/the/BuocQuyTrinh";
 import { ngayVN } from "@/lib/dinh-dang";
 import { KhungCanhBaoThuThem } from "@/components/cong-no/KhungCanhBaoThuThem";
@@ -21,13 +21,22 @@ const NHAN: Record<string, { chu: string; kieu: "tot" | "cho" | "loi" | "tram" }
 const gio = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Ho_Chi_Minh" }) : "");
 const phut = (tu: string, den?: string | null) => Math.max(0, Math.round(((den ? new Date(den).getTime() : Date.now()) - new Date(tu).getTime()) / 60000));
 
-/** Nút "Bắt đầu làm": mở hộp nhận vật tư — quy trình chị Lâm chốt 17/11/2026: vật tư cấp TRƯỚC khi làm, chưa tích "Đã nhận đủ vật tư" thì không bắt đầu được. */
-function NutBatDau({ id, qt, onDoi }: { id: string; qt?: QuyTrinhKhach; onDoi?: () => Promise<void> | void }) {
+/** Nút "Bắt đầu làm": mở hộp nhận vật tư — quy trình chị Lâm chốt 17/11/2026: vật tư cấp TRƯỚC khi làm, chưa tích "Đã nhận đủ vật tư" thì không bắt đầu được.
+ *  Kế toán trưởng 22/12/2026 (0412): hiện vật tư theo định mức của dịch vụ (tên, số lượng, đơn vị) để chuyên viên sửa số ngay đây; dòng "cố định" khoá.
+ *  Số đã sửa dùng cho phiếu vật tư của buổi (Kết thúc là trừ kho theo số này). Dịch vụ chưa có định mức vẫn bắt đầu được. */
+function NutBatDau({ id, qt, dm, laThe, onDoi }: { id: string; qt?: QuyTrinhKhach; dm: VatTuDinhMuc[]; laThe: boolean; onDoi?: () => Promise<void> | void }) {
   const vatTu = [...new Set((qt?.buoc ?? []).flatMap((b) => b.goiY).map((x) => x.trim()).filter(Boolean))];
+  const goc = vatTu.length ? `Vật tư theo quy trình: ${vatTu.join("; ")}.` : "";
+  const moTa = !laThe ? (goc || "Nhận đủ vật tư cần dùng ở kho rồi tích xác nhận mới bắt đầu làm được.")
+    : dm.length ? `Số lượng theo định mức của dịch vụ: dùng khác thì sửa số ngay dưới đây (0 = không dùng). Dòng có khoá là cố định, không sửa được. Kết thúc buổi phần mềm trừ kho theo các số này.${goc ? ` ${goc}` : ""}`
+    : `Dịch vụ chưa có định mức. Vẫn bắt đầu làm được; vật tư dùng thật thì thêm vào phiếu vật tư sau khi kết thúc.${goc ? ` ${goc}` : ""}`;
+  const truong: Truong[] = [
+    ...(laThe ? dm.map((v) => ({ ten: `vt_${v.spId}`, nhan: `${v.ten}${v.dvt ? ` (${v.dvt})` : ""}`, loai: "so" as const, voHieu: v.coDinh, ghiChu: v.coDinh ? "Cố định theo định mức, không sửa" : `Định mức ${String(v.sl).replace(".", ",")} ${v.dvt}`.trim() })) : []),
+    { ten: "da_nhan_vat_tu", nhan: "Em đã nhận đủ vật tư cho buổi này", loai: "gat", rong: true },
+  ];
   return (
-    <NutHop nhan="Bắt đầu làm" tieuDe="Nhận vật tư trước khi làm" nhanLuu="Bắt đầu làm" an={{ id }}
-      moTa={vatTu.length ? `Vật tư cho khách này theo quy trình: ${vatTu.join("; ")}. Nhận đủ ở kho rồi tích xác nhận mới bắt đầu làm được.` : "Dịch vụ này chưa có danh sách vật tư theo quy trình. Nhận đủ vật tư cần dùng ở kho rồi tích xác nhận mới bắt đầu làm được."}
-      truong={[{ ten: "da_nhan_vat_tu", nhan: "Em đã nhận đủ vật tư cho buổi này", loai: "gat" }]}
+    <NutHop nhan="Bắt đầu làm" tieuDe="Nhận vật tư trước khi làm" nhanLuu="Bắt đầu làm" an={{ id }} moTa={moTa} truong={truong}
+      giaTri={Object.fromEntries(laThe ? dm.map((v) => [`vt_${v.spId}`, String(v.sl).replace(".", ",")]) : [])} /* số kiểu Việt: so() ở máy chủ coi dấu chấm là phân cách nghìn */
       action={async (fd) => { const k = await batDauLam(fd); if (k.ok) await onDoi?.(); return k; }} />
   );
 }
@@ -80,7 +89,7 @@ function TheKhach({ canhBao, r, nhanVien, bacSi, thaoTac, ketThuc, coLienKetThe,
       {mo && qt && hienQt && <BuocQuyTrinh khachId={r.khachId} qt={qt} thaoTac={thaoTac} onDoi={onDoi} />}
       {mo && thaoTac && (
         <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-          {r.trangThai === "cho_lam" && <NutBatDau id={r.id} qt={qt} onDoi={onDoi} />}
+          {r.trangThai === "cho_lam" && <NutBatDau id={r.id} qt={qt} dm={r.vatTu ?? []} laThe={!!r.theId} onDoi={onDoi} />}
           {ketThuc ? <NutHop kieu={r.trangThai === "dang_lam" ? "chinh" : "phu"} nhan="Kết thúc (trả khách)" tieuDe={`Kết thúc · ${r.khachTen}`} rong nhanLuu={r.theId ? `Kết thúc, trừ ${r.soLuong} buổi` : "Kết thúc, xác nhận đã làm"}
             moTa={`${chonNgay ? `Khách được gửi ngày ${ngayVN(r.ngayGui)} nên Ngày làm điền sẵn ngày đó; nếu hôm khác mới làm thì chọn lại ngày. ` : ""}${r.theId ? `${r.dichVuTen} · thẻ ${r.theMa}. Bấm khi đã làm xong và trả khách: trừ ${r.soLuong} buổi của thẻ${r.soLuong > 1 ? ` (${r.soLuong} lần / người cùng làm)` : ""}, ghi doanh thu của buổi và ra phiếu vật tư theo định mức (tính là đã xác nhận, không phải bấm lại; dùng khác định mức thì mở phiếu sửa).` : `${r.dichVuTen}${r.hoaDonMa ? ` · hoá đơn ${r.hoaDonMa}` : ""}. Bấm khi đã làm xong và trả khách để xác nhận đã làm dịch vụ của hoá đơn. Không trừ thẻ, không đổi tiền.`}${qt && qt.buoc.some((b) => !b.daTich) ? ` Còn ${qt.buoc.filter((b) => !b.daTich).length} bước quy trình chưa tích.` : ""}`}
             an={{ id: r.id }} truong={truongBuoi({ nhanVien, bacSi, coNgay: chonNgay })}

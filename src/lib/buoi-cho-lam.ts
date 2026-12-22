@@ -10,6 +10,9 @@ export const TRANG_THAI_CHO: Record<string, { nhan: string; kieu: "cho" | "dang"
   tra_lai: { nhan: "Trả lại thu ngân", kieu: "tat" }, huy: { nhan: "Khách không làm", kieu: "tat" },
 };
 
+/** Một dòng vật tư theo định mức của dịch vụ, hiện ở hộp "Bắt đầu làm" để chuyên viên sửa số (0412). `coDinh` = khoá (0411). */
+export type VatTuDinhMuc = { spId: string; ten: string; dvt: string; sl: number; coDinh: boolean };
+
 export type BuoiCho = {
   id: string; trangThai: string; khachId: string; khachTen: string; khachMa: string;
   /** null = lượt từ hoá đơn dịch vụ (khách trả tiền, không trừ thẻ — 0333). */ theId: string | null; theMa: string;
@@ -19,6 +22,7 @@ export type BuoiCho = {
   dichVuId: string; dichVuTen: string; nvIds: string[]; nvTen: string[]; bacSiId: string | null; tuVanIds: string[]; tuVanTen: string[]; tuVanTinhTrang: string | null; tuVanDeXuat: string | null;
   ghiChu: string | null; vung: string; shot: string; line: string; keTiepNgay: string | null; keTiepNoiDung: string | null;
   /** Ngày gửi khách cho chuyên viên; quaNgay = gửi từ hôm trước (Kết thúc muộn: ngày làm mặc định là ngày gửi, 0379). */ ngayGui: string; quaNgay: boolean;
+  /** Vật tư theo định mức của dịch vụ (chỉ lượt thẻ đang Chờ làm), cho hộp Bắt đầu làm (0412). */ vatTu?: VatTuDinhMuc[];
   chuyenLuc: string; chuyenBoiTen: string; batDauLuc: string | null; xongLuc: string | null; /** Bước quy trình đã tích / tổng lúc Kết thúc (0339); null = không có quy trình. */ buocXong: number | null; buocTong: number | null; lyDo: string | null; lichHenId: string | null; chuyenBoi: string | null;
 };
 
@@ -51,6 +55,20 @@ export async function docBuoiCho(o: { chiNhanhId: string | null; ngay: string; n
   const mH = new Map((hd ?? []).map((h) => [h.id, h.ma]));
   const mK = new Map((kh ?? []).map((k) => [k.id, k])), mT = new Map((the ?? []).map((t) => [t.id, t])), mD = new Map((dv ?? []).map((d) => [d.id, d.ten]));
   const mN = new Map((nv ?? []).map((n) => [n.id, tenGonNv(n.ho_ten)])), mG = new Map((goi ?? []).map((g) => [g.id, g.ten]));
+  // Định mức vật tư của dịch vụ cho lượt thẻ còn "Chờ làm" (hộp Bắt đầu làm, 0412). Lỗi thì để trống, không làm hỏng danh sách.
+  const dvCho = [...new Set(ds.filter((r) => r.trang_thai === "cho_lam" && r.the_id).map((r) => r.dich_vu_id))];
+  const dmTheoDv = new Map<string, VatTuDinhMuc[]>();
+  if (dvCho.length) {
+    const { data: dm } = await db.from("dinh_muc").select("dich_vu_id, san_pham_id, so_luong, co_dinh").in("dich_vu_id", dvCho).gt("so_luong", 0);
+    const idsSp = [...new Set((dm ?? []).map((d) => d.san_pham_id))];
+    const { data: spDm } = idsSp.length ? await db.from("san_pham").select("id, ten, don_vi").in("id", idsSp) : { data: [] as { id: string; ten: string; don_vi: string }[] };
+    const mSp = new Map((spDm ?? []).map((s) => [s.id, s]));
+    for (const d of dm ?? []) {
+      const s = mSp.get(d.san_pham_id);
+      dmTheoDv.set(d.dich_vu_id, [...(dmTheoDv.get(d.dich_vu_id) ?? []), { spId: d.san_pham_id, ten: s?.ten ?? "Vật tư", dvt: s?.don_vi ?? "", sl: Number(d.so_luong), coDinh: !!d.co_dinh }]);
+    }
+    for (const v of dmTheoDv.values()) v.sort((a, b) => Number(b.coDinh) - Number(a.coDinh) || a.ten.localeCompare(b.ten, "vi"));
+  }
   const homNay = homNayHCM();
   return ds.map((r) => {
     const t = r.the_id ? mT.get(r.the_id) : undefined, ts = (r.tham_so ?? {}) as Record<string, unknown>;
@@ -61,6 +79,7 @@ export async function docBuoiCho(o: { chiNhanhId: string | null; ngay: string; n
       tuVanIds: r.tu_van_ids, tuVanTen: r.tu_van_ids.map((x) => mN.get(x) ?? "?"), tuVanTinhTrang: r.tu_van_tinh_trang, tuVanDeXuat: r.tu_van_de_xuat,
       ghiChu: r.ghi_chu, vung: ts.vung == null ? "" : String(ts.vung), shot: ts.shot == null ? "" : String(ts.shot), line: ts.line == null ? "" : String(ts.line),
       keTiepNgay: r.ke_tiep_ngay, keTiepNoiDung: r.ke_tiep_noi_dung, ngayGui: r.ngay, quaNgay: r.ngay < homNay, chuyenLuc: r.chuyen_luc, chuyenBoiTen: (r.chuyen_boi && mN.get(r.chuyen_boi)) || "", chuyenBoi: r.chuyen_boi,
+      vatTu: r.trang_thai === "cho_lam" && r.the_id ? dmTheoDv.get(r.dich_vu_id) ?? [] : [],
       batDauLuc: r.bat_dau_luc, xongLuc: r.xong_luc, buocXong: r.buoc_xong ?? null, buocTong: r.buoc_tong ?? null, lyDo: r.ly_do, lichHenId: r.lich_hen_id,
     };
   });

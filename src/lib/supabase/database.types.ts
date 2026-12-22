@@ -2711,6 +2711,7 @@ export type Database = {
           buoc_tong: number | null
           buoc_xong: number | null
           vat_tu_luc: string | null
+          vat_tu_sua: Json | null
           bac_si_id: string | null
           bat_dau_boi: string | null
           bat_dau_luc: string | null
@@ -2746,6 +2747,7 @@ export type Database = {
           buoc_tong?: number | null
           buoc_xong?: number | null
           vat_tu_luc?: string | null
+          vat_tu_sua?: Json | null
           bac_si_id?: string | null
           bat_dau_boi?: string | null
           bat_dau_luc?: string | null
@@ -2781,6 +2783,7 @@ export type Database = {
           buoc_tong?: number | null
           buoc_xong?: number | null
           vat_tu_luc?: string | null
+          vat_tu_sua?: Json | null
           bac_si_id?: string | null
           bat_dau_boi?: string | null
           bat_dau_luc?: string | null

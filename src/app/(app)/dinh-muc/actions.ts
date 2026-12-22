@@ -12,7 +12,7 @@ const lamMoi = () => revalidatePath("/dinh-muc");
 export async function luuDinhMuc(fd: FormData): Promise<KQ> {
   if (!(await kiemQuyen("danhmuc.sua"))) return { loi: KHONG_DU_QUYEN };
   const id = chuoi(fd, "id");
-  const row = { dich_vu_id: chuoi(fd, "dich_vu_id"), san_pham_id: chuoi(fd, "san_pham_id"), so_luong: so(fd, "so_luong"), chon_theo_chi_dinh: bat(fd, "chon_theo_chi_dinh"), ghi_chu: chuoi(fd, "ghi_chu") || null };
+  const row = { dich_vu_id: chuoi(fd, "dich_vu_id"), san_pham_id: chuoi(fd, "san_pham_id"), so_luong: so(fd, "so_luong"), chon_theo_chi_dinh: bat(fd, "chon_theo_chi_dinh"), co_dinh: bat(fd, "co_dinh"), ghi_chu: chuoi(fd, "ghi_chu") || null };
   if (!row.san_pham_id) return { loi: "Chọn vật tư." };
   if (!(row.so_luong > 0)) return { loi: "Số lượng định mức phải lớn hơn 0." };
   const { error } = id ? await sb().from("dinh_muc").update(row).eq("id", id) : await sb().from("dinh_muc").insert(row);

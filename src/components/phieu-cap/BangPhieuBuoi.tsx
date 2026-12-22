@@ -8,7 +8,7 @@ import { CHON_HET, NUT_CHU, NUT_CHU_NGUY } from "@/components/ui/dinh-dang";
 import { soVN } from "@/lib/dinh-dang";
 
 type KQ = { ok?: boolean; loi?: string };
-export type DongPhieuBuoi = { id: string; san_pham_id: string; ten: string; don_vi: string; so_cap: number; dinh_muc: number };
+export type DongPhieuBuoi = { id: string; san_pham_id: string; ten: string; don_vi: string; so_cap: number; dinh_muc: number; co_dinh?: boolean };
 
 /** Một dòng vật tư của phiếu theo buổi: sửa số lượng (bấm Lưu) hoặc bỏ dòng. Sửa/bỏ là mất xác nhận cũ, chuyên viên phải xác nhận lại. */
 function DongSua({ phieuId, d, sua, xoa }: { phieuId: string; d: DongPhieuBuoi; sua: (fd: FormData) => Promise<KQ>; xoa: (fd: FormData) => Promise<KQ> }) {
@@ -33,8 +33,9 @@ function DongSua({ phieuId, d, sua, xoa }: { phieuId: string; d: DongPhieuBuoi; 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="text-[15px] font-medium text-muc">{d.ten}</div>
-          <div className="text-[12px] text-muc-3">{d.dinh_muc > 0 ? `Định mức ${soVN(d.dinh_muc)} ${d.don_vi}` : "Ngoài định mức (thêm tay)"}</div>
+          <div className="text-[12px] text-muc-3">{d.dinh_muc > 0 ? `Định mức ${soVN(d.dinh_muc)} ${d.don_vi}` : "Ngoài định mức (thêm tay)"}{d.co_dinh ? " · cố định, không sửa được" : ""}</div>
         </div>
+        {d.co_dinh ? <span className="text-[15px] tabular-nums text-muc">{soVN(d.so_cap)} <span className="text-[13px] text-muc-3">{d.don_vi}</span></span> : (
         <div className="flex items-center gap-2">
           <label className="sr-only" htmlFor={`sl-${d.id}`}>Số lượng {d.ten}</label>
           <input id={`sl-${d.id}`} inputMode="decimal" {...CHON_HET} value={sl} onChange={(e) => setSl(e.target.value.replace(/\./g, ",").replace(/[^\d,]/g, ""))}
@@ -42,7 +43,7 @@ function DongSua({ phieuId, d, sua, xoa }: { phieuId: string; d: DongPhieuBuoi; 
           <span className="w-12 text-[13px] text-muc-3">{d.don_vi}</span>
           <button type="button" className={NUT_CHU} disabled={dang || !doi} onClick={() => chay(sua, { so_luong: sl })}>{dang ? "Đang lưu" : "Lưu"}</button>
           <button type="button" className={NUT_CHU_NGUY} disabled={dang} onClick={() => { if (window.confirm(`Bỏ "${d.ten}" khỏi phiếu?`)) chay(xoa, {}); }}>Bỏ</button>
-        </div>
+        </div>)}
       </div>
       {loi && <p role="alert" className="mt-1.5 text-[12.5px] text-loi">{loi}</p>}
     </li>

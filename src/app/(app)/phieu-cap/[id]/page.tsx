@@ -80,7 +80,7 @@ export default async function ChiTietPhieu({ params }: { params: Promise<{ id: s
           {suaBuoi ? (
             <BangPhieuBuoi phieuId={id} sua={suaDongPhieuBuoi} them={themDongPhieuBuoi} xoa={xoaDongPhieuBuoi}
               vatTu={vatTuBuoi.map((s) => ({ gia_tri: s.id, nhan: `${s.ten} (${s.don_vi})` }))}
-              dong={(dong ?? []).map((d) => ({ id: d.id, san_pham_id: d.san_pham_id, ten: sp.get(d.san_pham_id)?.ten ?? "", don_vi: sp.get(d.san_pham_id)?.don_vi ?? "", so_cap: Number(d.so_cap), dinh_muc: Number(d.dinh_muc) }))} />
+              dong={(dong ?? []).map((d) => ({ id: d.id, san_pham_id: d.san_pham_id, ten: sp.get(d.san_pham_id)?.ten ?? "", don_vi: sp.get(d.san_pham_id)?.don_vi ?? "", so_cap: Number(d.so_cap), dinh_muc: Number(d.dinh_muc), co_dinh: d.co_dinh }))} />
           ) : <Bang duLieu={dong ?? []} khoa={(r) => r.id} cot={[
             { nhan: "Vật tư", hienThi: (r) => <span className="text-muc">{sp.get(r.san_pham_id)?.ten}{r.cap_them ? <span className="ml-2 text-[12px] text-dat-dam">cấp thêm</span> : null}</span> }, { nhan: "Nhóm", hienThi: (r) => r.nhom_cap ?? "" },
             { nhan: "Định mức", hienThi: (r) => (Number(r.dinh_muc) > 0 ? soVN(r.dinh_muc) : "—"), phai: true }, { nhan: "Đã cấp", hienThi: (r) => soVN(r.so_cap), phai: true },

@@ -31,7 +31,8 @@ export default async function TrangDinhMuc({ searchParams }: { searchParams: Pro
   const spMap = new Map((sp ?? []).map((s) => [s.id, s]));
   const truong: Truong[] = [
     { ten: "san_pham_id", nhan: "Vật tư", loai: "chon", batBuoc: true, rong: true, luaChon: (sp ?? []).map((s) => ({ gia_tri: s.id, nhan: `${s.ten} (${s.don_vi})${s.nhom_cap ? ` · nhóm ${s.nhom_cap}` : ""}` })) },
-    { ten: "so_luong", nhan: "Số lượng định mức mỗi ca", loai: "so", batBuoc: true }, { ten: "chon_theo_chi_dinh", nhan: "Bác sĩ chọn theo từng ca (đầu tip, shot...)", loai: "gat" }, { ten: "ghi_chu", nhan: "Ghi chú", loai: "chu", rong: true },
+    { ten: "so_luong", nhan: "Số lượng định mức mỗi ca", loai: "so", batBuoc: true }, { ten: "chon_theo_chi_dinh", nhan: "Bác sĩ chọn theo từng ca (đầu tip, shot...)", loai: "gat" },
+    { ten: "co_dinh", nhan: "Cố định: chuyên viên trị liệu không sửa số / bỏ dòng này trên phiếu vật tư theo buổi", loai: "gat", rong: true }, { ten: "ghi_chu", nhan: "Ghi chú", loai: "chu", rong: true },
   ];
   const tinh = (r: (typeof dm)[number]) => Number(r.so_luong) * Number(spMap.get(r.san_pham_id)?.gia_nhap_don_vi ?? 0);
   const dongTinh = dm.map((r) => ({ san_pham_id: r.san_pham_id, so_luong: Number(r.so_luong), chon_theo_chi_dinh: r.chon_theo_chi_dinh, nhom_cap: spMap.get(r.san_pham_id)?.nhom_cap ?? null, gia_nhap_don_vi: spMap.get(r.san_pham_id)?.gia_nhap_don_vi == null ? null : Number(spMap.get(r.san_pham_id)!.gia_nhap_don_vi) }));
@@ -83,6 +84,7 @@ export default async function TrangDinhMuc({ searchParams }: { searchParams: Pro
                   { nhan: "Số lượng", hienThi: (r) => `${soVN(r.so_luong)} ${spMap.get(r.san_pham_id)?.don_vi ?? ""}`, phai: true },
                   ...(xemVon ? [{ nhan: "Chi phí khấu hao", hienThi: (r: (typeof dm)[number]) => (spMap.get(r.san_pham_id)?.gia_nhap_don_vi == null ? "chưa có giá" : tienVN(Math.round(tinh(r)))), phai: true }] : []),
                   { nhan: "Cách cấp", hienThi: (r) => <NhanTrangThai kieu={r.chon_theo_chi_dinh ? "cho" : "tram"}>{r.chon_theo_chi_dinh ? "Bác sĩ chọn theo ca" : "Luôn cấp"}</NhanTrangThai> },
+                  { nhan: "Trên phiếu", hienThi: (r) => (r.co_dinh ? <NhanTrangThai kieu="cho">Cố định</NhanTrangThai> : <span className="text-[13px] text-muc-3">Sửa được</span>) },
                   ...(sua ? [{ nhan: "", hienThi: (r: (typeof dm)[number]) => (
                     <span className="flex gap-4"><NutHop kieu="chu" nhan="Sửa" tieuDe="Sửa định mức" an={{ dich_vu_id: chon.id }} truong={truong} giaTri={{ ...r, ghi_chu: r.ghi_chu ?? "" }} action={luuDinhMuc} />
                       <NutHop kieu="chu" nguy nhan="Xoá" tieuDe="Xoá khỏi định mức" xacNhan="Bỏ vật tư này khỏi định mức của dịch vụ?" an={{ id: r.id }} nhanLuu="Xoá" action={xoaDinhMuc} /></span>) }] : []),

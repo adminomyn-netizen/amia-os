@@ -5177,6 +5177,7 @@ export type Database = {
       dinh_muc: {
         Row: {
           chon_theo_chi_dinh: boolean
+          co_dinh: boolean
           dich_vu_id: string
           ghi_chu: string | null
           id: string
@@ -5185,6 +5186,7 @@ export type Database = {
         }
         Insert: {
           chon_theo_chi_dinh?: boolean
+          co_dinh?: boolean
           dich_vu_id: string
           ghi_chu?: string | null
           id?: string
@@ -5193,6 +5195,7 @@ export type Database = {
         }
         Update: {
           chon_theo_chi_dinh?: boolean
+          co_dinh?: boolean
           dich_vu_id?: string
           ghi_chu?: string | null
           id?: string
@@ -11386,6 +11389,7 @@ export type Database = {
         Row: {
           bac_si_xac_nhan_id: string | null
           cap_them: boolean
+          co_dinh: boolean
           dinh_muc: number
           don_gia: number | null
           id: string
@@ -11399,6 +11403,7 @@ export type Database = {
         Insert: {
           bac_si_xac_nhan_id?: string | null
           cap_them?: boolean
+          co_dinh?: boolean
           dinh_muc: number
           don_gia?: number | null
           id?: string
@@ -11412,6 +11417,7 @@ export type Database = {
         Update: {
           bac_si_xac_nhan_id?: string | null
           cap_them?: boolean
+          co_dinh?: boolean
           dinh_muc?: number
           don_gia?: number | null
           id?: string

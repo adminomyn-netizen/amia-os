@@ -6,7 +6,7 @@ import { kiemQuyen, KHONG_DU_QUYEN } from "@/lib/auth";
 import { coQuyen } from "@/lib/quyen";
 import { sb, thongBaoLoi } from "@/lib/db";
 import { boDau, chuanSdt, homNayHCM } from "@/lib/dinh-dang";
-import { kiemGiaDong, kiemGioiThieuDong, kiemNgayLui, kiemNoDong, kiemTaiKhoanKhoan, lamSachDongNhap, loaiViKhoanThu, nganHangKhoanThu, PHUONG_THUC, tinhDon, GIA_SUA_TOI_DA, TOI_DA_NGUOI_HUONG, type DonBan, type DongDon } from "@/lib/ban-hang";
+import { kiemGiaDong, kiemGioiThieuDong, kiemNgayLui, kiemNoDong, kiemTaiKhoanKhoan, lamSachDongNhap, docHanDung, loiHanDung, loaiViKhoanThu, nganHangKhoanThu, PHUONG_THUC, tinhDon, GIA_SUA_TOI_DA, TOI_DA_NGUOI_HUONG, type DonBan, type DongDon } from "@/lib/ban-hang";
 import type { TablesInsert } from "@/lib/supabase/database.types";
 import { cauHinhDiem } from "@/lib/diem-thuong";
 import { guiChoNhanVien } from "@/lib/push";
@@ -160,7 +160,7 @@ export async function chotDonBanHang(json: string): Promise<KQ> {
   const [dv, goi, sp] = await Promise.all([
     idsDv.length ? db.from("dich_vu").select("id, ten, gia, hoat_dong, cho_sua_gia, gia_toi_thieu, chong_chi_dinh_thai").in("id", idsDv) : Promise.resolve({ data: [] }),
     idsGoi.length ? db.from("goi_the").select("id, ten, gia, hoat_dong, cho_sua_gia, loai, gia_toi_thieu, la_coc").in("id", idsGoi) : Promise.resolve({ data: [] }),
-    idsSp.length ? db.from("san_pham").select("id, ten, gia_ban, hoat_dong, ban_le, cho_sua_gia").in("id", idsSp) : Promise.resolve({ data: [] }),
+    idsSp.length ? db.from("san_pham").select("id, ten, gia_ban, hoat_dong, ban_le, cho_sua_gia, bat_buoc_han_dung").in("id", idsSp) : Promise.resolve({ data: [] }),
   ]);
   const gia = new Map<string, { ten: string; gia: number; ok: boolean; choSuaGia: boolean; theTien?: boolean; min?: number | null; thai?: boolean; coc?: boolean }>();
   for (const x of dv.data ?? []) gia.set(`dich_vu:${x.id}`, { ten: x.ten, gia: x.gia, ok: x.hoat_dong, choSuaGia: x.cho_sua_gia, min: x.gia_toi_thieu, thai: x.chong_chi_dinh_thai });
@@ -309,6 +309,15 @@ export async function chotDonBanHang(json: string): Promise<KQ> {
     if (ky?.trang_thai === "da_khoa") return { loi: `Tháng ${ngayKy.slice(5, 7)}/${ngayKy.slice(0, 4)} đã khoá sổ, ${suaCu ? `không chốt lại hoá đơn ${suaCu.ma} được` : "không lùi ngày hoá đơn vào tháng này được"}.` };
   }
   const ngayDon = suaCu?.ngay_hd ?? lui.lui?.ngay ?? homNayHCM();
+  // Hạn dùng từng dòng mỹ phẩm (chị Dung 22/12/2026, 0409): dd/mm/yyyy; sản phẩm bat_buoc_han_dung thì không có hạn không lưu; hạn trước ngày bán = hết hạn → chặn.
+  const batBuocHan = new Map((sp.data ?? []).map((x) => [x.id, !!x.bat_buoc_han_dung]));
+  const hanDong: (string | null)[] = [];
+  for (const d of don.dong) {
+    if (d.loai !== "san_pham") { hanDong.push(null); continue; }
+    const lh = loiHanDung(gia.get(`san_pham:${d.ref}`)?.ten ?? "Sản phẩm", typeof d.han === "string" ? d.han : null, batBuocHan.get(d.ref) ?? true, ngayDon);
+    if (lh) return { loi: lh };
+    hanDong.push(docHanDung(typeof d.han === "string" ? d.han : null));
+  }
   // Ngày ghi các khoản thu: ngày lùi, hoặc ngày hoá đơn cũ khi sửa (khoản thu cũ đã đảo về đúng ngày đó); trống = hôm nay.
   const ngayThu = lui.lui?.ngay ?? suaCu?.ngay_hd ?? null;
   // Giờ vào / ra (HH:MM giờ Việt Nam, trong ngày của hoá đơn) và số khách; sai định dạng hoặc ra trước vào thì báo lỗi, không đoán.
@@ -377,7 +386,7 @@ export async function chotDonBanHang(json: string): Promise<KQ> {
     const row: TablesInsert<"hoa_don_dong"> = { hoa_don_id: h.id, loai: d.loai, ten: m.ten, so_luong: d.sl, don_gia: donGia[i], giam_gia: d.giam,
       dich_vu_id: d.loai === "dich_vu" ? d.ref : null, goi_id: d.loai === "goi_the" ? d.ref : null, san_pham_id: d.loai === "san_pham" ? d.ref : null,
       ghi_chu: typeof d.ghiChu === "string" && d.ghiChu.trim() ? d.ghiChu.trim().slice(0, 500) : null,
-      gt_doi_tac_id: gtDong[i]?.id ?? null, gt_kieu: gtDong[i]?.kieu ?? null, gt_gia_tri: gtDong[i]?.giaTri ?? null, no_dong: kn.no ? kn.no[i] : null };
+      gt_doi_tac_id: gtDong[i]?.id ?? null, gt_kieu: gtDong[i]?.kieu ?? null, gt_gia_tri: gtDong[i]?.giaTri ?? null, no_dong: kn.no ? kn.no[i] : null, han_dung: hanDong[i] ?? null };
     const { data: dg, error: ed } = await db.from("hoa_don_dong").insert(row).select("id").single();
     if (ed || !dg) { await huyNhap(); return { loi: thongBaoLoi(ed) }; }
     idDong.push(dg.id);

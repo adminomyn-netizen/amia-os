@@ -6226,6 +6226,7 @@ export type Database = {
           gt_doi_tac_id: string | null
           gt_gia_tri: number | null
           gt_kieu: string | null
+          han_dung: string | null
           hoa_don_id: string
           id: string
           la_lich_su: boolean
@@ -6250,6 +6251,7 @@ export type Database = {
           gt_doi_tac_id?: string | null
           gt_gia_tri?: number | null
           gt_kieu?: string | null
+          han_dung?: string | null
           hoa_don_id: string
           id?: string
           la_lich_su?: boolean
@@ -6274,6 +6276,7 @@ export type Database = {
           gt_doi_tac_id?: string | null
           gt_gia_tri?: number | null
           gt_kieu?: string | null
+          han_dung?: string | null
           hoa_don_id?: string
           id?: string
           la_lich_su?: boolean

@@ -11,7 +11,7 @@ import { OTien } from "@/components/ui/OTien";
 import { NHAN_O, NUT_CHINH, NUT_CHU, NUT_PHU, O_NHAP, O_NHIEU_DONG, CHON_HET } from "@/components/ui/dinh-dang";
 import { ngayVN, tienVN } from "@/lib/dinh-dang";
 import { GioChon } from "@/components/ui/GioChon";
-import { gtGoiY, chiaDeuTi, chiaDoanhThuNguoiHuong, chiaNoTheoDong, giamTheoPct, NHOM_GT, type NguonGt, giaDong, GIA_SUA_TOI_DA, GIOI_HAN_VOUCHER, hienOThuNgan, LOAI_SUA_GIA, KENH_MAN_HINH_KHACH, khopMuc, lamTron, LOAI_VI, PHUONG_THUC, NHAN_PHUONG_THUC, nhanKhoanThu, HINH_THUC_NHANH, viTriNhanh, datTienNhanh, dienPhanCon, dsLuaChonNhan, luaChonCuaKhoan, apLuaChonNhan, nganHangChonSan, qrThuNgan, tinhDon, tinhTraLai, tinhGiamVoucher, TOI_DA_NGUOI_HUONG, VAI, type DonChoKhach, type DongDon, type KhoanThu, type MucBan, type TaiKhoanNhan, type Vai, type SuaHoaDon } from "@/lib/ban-hang";
+import { goHanDung, loiHanDung, gtGoiY, chiaDeuTi, chiaDoanhThuNguoiHuong, chiaNoTheoDong, giamTheoPct, NHOM_GT, type NguonGt, giaDong, GIA_SUA_TOI_DA, GIOI_HAN_VOUCHER, hienOThuNgan, LOAI_SUA_GIA, KENH_MAN_HINH_KHACH, khopMuc, lamTron, LOAI_VI, PHUONG_THUC, NHAN_PHUONG_THUC, nhanKhoanThu, HINH_THUC_NHANH, viTriNhanh, datTienNhanh, dienPhanCon, dsLuaChonNhan, luaChonCuaKhoan, apLuaChonNhan, nganHangChonSan, qrThuNgan, tinhDon, tinhTraLai, tinhGiamVoucher, TOI_DA_NGUOI_HUONG, VAI, type DonChoKhach, type DongDon, type KhoanThu, type MucBan, type TaiKhoanNhan, type Vai, type SuaHoaDon } from "@/lib/ban-hang";
 import { ChonKhach, type KhachChon } from "@/components/khach/ChonKhach";
 import { KhungCanhBaoThuThem } from "@/components/cong-no/KhungCanhBaoThuThem";
 import type { CanhBaoThuThem } from "@/lib/cong-no-canh-bao";
@@ -694,6 +694,7 @@ function DonPos({ suaHd, nguonGt = [], buoi, truBuoiTrucTiep, muc, nhanVien, kha
     .sort((a, b) => (sapXep === "gia_tang" ? a.gia - b.gia : sapXep === "gia_giam" ? b.gia - a.gia : sapXep === "moi_nhat" ? (b.tao ?? "").localeCompare(a.tao ?? "") : sapXep === "ma" ? (a.ma ?? "\uffff").localeCompare(b.ma ?? "\uffff", "vi", { numeric: true }) : 0) || a.ten.localeCompare(b.ten, "vi"));
   const nhomMuc = [...new Set(dsMuc.map((m) => m.nhom))];
 
+  const ngayBanHan = sua?.ngayHd ?? (ngayHd || new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" }));
   const gui = () => {
     setLoi("");
     if (!dong.length) return setLoi("Đơn chưa có dòng hàng nào.");
@@ -704,6 +705,13 @@ function DonPos({ suaHd, nguonGt = [], buoi, truBuoiTrucTiep, muc, nhanVien, kha
     for (const t of thu) if (t.phuong_thuc === "the_tien" && !t.the_id) return setLoi("Chọn thẻ tiền cho khoản trừ thẻ.");
     for (const t of thu) if (t.phuong_thuc === "vi_dien_tu" && !t.loai_vi) return setLoi("Chọn loại ví cho khoản thu bằng ví điện tử.");
     if (conNo > 0 && tongNoDong !== conNo) return setLoi(`Các mục còn nợ đang cộng ${tienVN(tongNoDong)}, phải đúng ${tienVN(conNo)}.`);
+    // Hạn dùng mỹ phẩm dd/mm/yyyy (chị Dung 22/12/2026): máy chủ kiểm lại y hệt.
+    for (const d of dong) {
+      if (d.loai !== "san_pham") continue;
+      const m = tuMuc.get(khoaDong(d));
+      const lh = loiHanDung(m?.ten ?? "Sản phẩm", d.han, m?.batBuocHan ?? true, ngayBanHan);
+      if (lh) return setLoi(lh);
+    }
     // In sau khi hoàn thành: mở sẵn cửa sổ ngay lúc bấm (trình duyệt chặn cửa sổ mở sau khi chờ máy chủ), chốt xong mới nạp trang in.
     const cuaSoIn = inSau.bat ? window.open("about:blank", "_blank") : null;
     bat(async () => {
@@ -927,6 +935,21 @@ function DonPos({ suaHd, nguonGt = [], buoi, truBuoiTrucTiep, muc, nhanVien, kha
                       {!!d.pct && dong.length > 1 && <button type="button" className={`text-[12px] ${NUT_CHU}`} onClick={() => apPctTatCa(d.pct ?? 0)}>Áp dụng tất cả</button>}</span>}
                     <span className="ml-auto text-[15px] font-medium tabular-nums text-muc">{tienVN(giaDong(d, m) * d.sl - d.giam)}</span>
                   </div>
+                  {/* Hạn dùng mỹ phẩm (chị Dung 22/12/2026): gõ dd/mm/yyyy, tự chèn "/"; sản phẩm bắt buộc hạn thì không có hạn không chốt được đơn. */}
+                  {d.loai === "san_pham" && (() => {
+                    const lh = d.han && d.han.length === 10 ? loiHanDung(m.ten, d.han, !!m.batBuocHan, ngayBanHan) : null;
+                    return (
+                      <div className="mt-2">
+                        <label className="flex flex-wrap items-center gap-1.5 text-[13px] text-muc-3">
+                          <span>Hạn dùng{m.batBuocHan && <span className="text-loi"> *</span>}</span>
+                          <span className="w-[130px]"><input inputMode="numeric" placeholder="dd/mm/yyyy" maxLength={10} aria-label={`Hạn dùng ${m.ten}`} aria-invalid={!!lh || (!!m.batBuocHan && !d.han)}
+                            className={`${O_NHAP} tabular-nums`} value={d.han ?? ""} onChange={(e) => capNhat(i, { han: goHanDung(e.target.value) || undefined })} /></span>
+                          {!d.han && m.batBuocHan && <span className="text-[12px] text-loi">Bắt buộc nhập hạn</span>}
+                        </label>
+                        {lh && <p className="mt-1 text-[12px] text-loi">{lh}</p>}
+                      </div>
+                    );
+                  })()}
                   <button type="button" onClick={() => setSuaNv(i)} className={`mt-2 flex items-center gap-1.5 text-[13px] ${NUT_CHU}`}><UserRound strokeWidth={1.6} className="h-3.5 w-3.5" />{VAI.some((v) => d.nv[v.ma].length) ? "Sửa nhân viên" : "Chọn người phục vụ, tư vấn, bán"}</button>
                   {/* SalonHero "Áp nhân viên cho toàn bộ đơn": chép người phục vụ / tư vấn / bán của dòng này sang mọi dòng (sửa lại từng dòng sau được). */}
                   {dong.length > 1 && VAI.some((v) => d.nv[v.ma].length) && <button type="button" onClick={() => setDong((ds) => ds.map((x) => ({ ...x, nv: JSON.parse(JSON.stringify(d.nv)) as DongDon["nv"] })))} className={`mt-1 text-[12px] ${NUT_CHU}`}>Áp nhân viên này cho toàn bộ đơn</button>}

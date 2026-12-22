@@ -33,6 +33,7 @@ export type MucBan = { loai: "dich_vu" | "goi_the" | "san_pham"; id: string; ten
   /** "Nơi hiển thị" = chỉ đặt lịch / ẩn: không hiện ở ô chọn mục của Thu ngân (dòng cũ vẫn dùng được). */ anThuNgan?: boolean;
   /** "Địa điểm cung cấp" của dịch vụ: null/không có = mọi chi nhánh. */ chiNhanhIds?: string[] | null;
   /** "Sửa giá khi thanh toán": thu ngân được sửa đơn giá dòng (chỉ dịch vụ, sản phẩm). */ choSuaGia?: boolean;
+  /** Sản phẩm bắt buộc ghi hạn dùng khi bán (san_pham.bat_buoc_han_dung, 0409 chị Dung 22/12). */ batBuocHan?: boolean;
   /** Gói thẻ: các dịch vụ của gói (goi_the_dich_vu) để lọc hai chiều thẻ ↔ dịch vụ ở thu ngân. */ dichVu?: string[]; /** Thẻ liệu trình: số buổi MỖI thẻ (mỗi đơn vị số lượng cấp 1 thẻ). Thu ngân thấy "SL × buổi = tổng buổi" để khỏi nhập số buổi vào ô số lượng (HD000034, 21/11/2026). */ banTheoBuoi?: boolean; soBuoi?: number };
 /** Cột noi_hien_thi (migration 0194): 'tat_ca' | 'thu_ngan' | 'dat_lich' | 'an'. Giá trị lạ coi như 'tat_ca' (giữ hành vi cũ). */
 export const hienThuNgan = (noi: string | null | undefined) => noi !== "dat_lich" && noi !== "an";
@@ -53,7 +54,29 @@ export type DongDon = { loai: MucBan["loai"]; ref: string; sl: number; giam: num
   /** % giảm của dòng đang chọn ở ô "%" (chỉ để hiển thị lại; tiền giảm thật là `giam`). */ pct?: number;
   /** Ghi chú dòng (SalonHero: ghi chú thẻ dịch vụ / liệu trình); dòng bán thẻ thì chép sang ghi chú của thẻ. */ ghiChu?: string;
   /** Người giới thiệu của dòng (SalonHero: nguồn giới thiệu + mức hoa hồng % hoặc tiền cho từng dòng). */ gt?: GioiThieuDong | null;
-  /** Phần nợ của dòng ("Xác nhận các mục còn nợ"); chỉ gửi khi đơn còn nợ. */ no?: number };
+  /** Phần nợ của dòng ("Xác nhận các mục còn nợ"); chỉ gửi khi đơn còn nợ. */ no?: number;
+  /** Hạn dùng của hàng bán (chỉ dòng sản phẩm), dạng dd/mm/yyyy như thu ngân gõ; máy chủ đổi sang ngày khi lưu (0409). */ han?: string };
+/** Đọc hạn dùng dd/mm/yyyy (chị Dung 22/12/2026). Đúng ngày có thật (không 31/02) → "yyyy-mm-dd"; sai dạng → null. */
+export function docHanDung(s: string | null | undefined): string | null {
+  const k = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(s ?? "").trim());
+  if (!k) return null;
+  const d = +k[1], m = +k[2], y = +k[3];
+  if (y < 2000 || y > 2100 || m < 1 || m > 12 || d < 1 || d > new Date(Date.UTC(y, m, 0)).getUTCDate()) return null;
+  return `${k[3]}-${k[2]}-${k[1]}`;
+}
+/** Ô hạn dùng: chỉ giữ chữ số, tự chèn "/" thành dd/mm/yyyy khi gõ. */
+export const goHanDung = (raw: string) => {
+  const so = raw.replace(/\D/g, "").slice(0, 8);
+  return [so.slice(0, 2), so.slice(2, 4), so.slice(4)].filter(Boolean).join("/");
+};
+/** Kiểm hạn dùng một dòng sản phẩm: trả câu lỗi hoặc null. Hạn trước ngày bán = hàng đã hết hạn → chặn. */
+export function loiHanDung(ten: string, han: string | null | undefined, batBuoc: boolean, ngayBan: string): string | null {
+  if (!han?.trim()) return batBuoc ? `"${ten}": nhập hạn dùng (dd/mm/yyyy) mới lưu được.` : null;
+  const iso = docHanDung(han);
+  if (!iso) return `"${ten}": hạn dùng "${han}" chưa đúng dạng dd/mm/yyyy.`;
+  if (iso < ngayBan) return `"${ten}": hạn dùng ${han} đã qua, không bán hàng hết hạn.`;
+  return null;
+}
 /** Người giới thiệu theo dòng: nguồn giới thiệu (bảng doi_tac_gt) + mức hoa hồng. */
 export type GioiThieuDong = { id: string; kieu: "phan_tram" | "tien"; giaTri: number };
 /** Nguồn giới thiệu rút gọn cho Thu ngân. Nhóm như SalonHero: Khách hàng / Nhân viên / Khác. */
@@ -134,7 +157,8 @@ export function lamSachDongNhap(v: unknown): DongDon[] {
     const gt = o.gt && UUID_NHAP.test(String(o.gt.id)) && (o.gt.kieu === "phan_tram" || o.gt.kieu === "tien") && Number.isFinite(Number(o.gt.giaTri)) ? { id: String(o.gt.id), kieu: o.gt.kieu, giaTri: Math.max(0, Number(o.gt.giaTri)) } : null;
     ra.push({ loai: o.loai as DongDon["loai"], ref: String(o.ref), sl: Math.min(999, Math.max(1, Math.floor(Number(o.sl) || 1))), giam: Math.max(0, Math.floor(Number(o.giam) || 0)), nv,
       ...(Number.isInteger(gia) && gia >= 0 && gia <= GIA_SUA_TOI_DA ? { gia } : {}),
-      ...(typeof o.ghiChu === "string" && o.ghiChu.trim() ? { ghiChu: o.ghiChu.slice(0, 500) } : {}), ...(gt ? { gt } : {}) });
+      ...(typeof o.ghiChu === "string" && o.ghiChu.trim() ? { ghiChu: o.ghiChu.slice(0, 500) } : {}), ...(gt ? { gt } : {}),
+      ...(o.loai === "san_pham" && typeof o.han === "string" && o.han.trim() ? { han: o.han.trim().slice(0, 10) } : {}) });
   }
   return ra;
 }

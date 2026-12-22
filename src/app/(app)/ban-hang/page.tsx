@@ -12,7 +12,7 @@ import { canhBaoThuThemKhach, chotDonBanHang, dsDonCho, dsDonNhap, dsVoucher, la
 
 import { nhanNguon } from "@/lib/lich-hen";
 import { docNhomLich } from "@/lib/lich-hen-nhom-may-chu";
-import { homNayHCM } from "@/lib/dinh-dang";
+import { homNayHCM, ngayVN } from "@/lib/dinh-dang";
 
 export default async function TrangBanHang({ searchParams }: { searchParams: Promise<{ khach?: string; lich?: string; sua?: string }> }) {
   const nd = await yeuCauQuyen("ban.tao");
@@ -30,7 +30,7 @@ export default async function TrangBanHang({ searchParams }: { searchParams: Pro
     db.from("dich_vu").select("id, ma, ten, gia, nhom_id, vat_pct, tao_luc, noi_hien_thi, chi_nhanh_ids, cho_sua_gia").eq("hoat_dong", true).order("ten"),
     db.from("dich_vu_nhom").select("id, ten"),
     db.from("goi_the").select("id, ma, ten, gia, loai, so_buoi, tao_luc, noi_hien_thi, cho_sua_gia, ban_theo_buoi").eq("hoat_dong", true).order("ten"),
-    db.from("san_pham").select("id, ma, ma_vach, ten, gia_ban, nhom, tao_luc, noi_hien_thi, cho_sua_gia").eq("hoat_dong", true).eq("ban_le", true).order("ten"),
+    db.from("san_pham").select("id, ma, ma_vach, ten, gia_ban, nhom, tao_luc, noi_hien_thi, cho_sua_gia, bat_buoc_han_dung").eq("hoat_dong", true).eq("ban_le", true).order("ten"),
     db.from("nhan_vien").select("id, ho_ten, vai_tro, chi_nhanh_id").eq("hoat_dong", true).order("ho_ten"),
     dsChiNhanhRutGon(),
     qTk,
@@ -52,7 +52,7 @@ export default async function TrangBanHang({ searchParams }: { searchParams: Pro
   const muc: MucBan[] = [
     ...(dv ?? []).map((d) => ({ loai: "dich_vu" as const, id: d.id, ten: d.ten, gia: d.gia, nhom: tenNhom.get(d.nhom_id) ?? "Khác", tao: d.tao_luc, ma: d.ma, anThuNgan: anTN(d.noi_hien_thi), chiNhanhIds: d.chi_nhanh_ids, choSuaGia: d.cho_sua_gia })),
     ...(goi ?? []).map((g) => ({ loai: "goi_the" as const, id: g.id, ten: g.ten, gia: g.gia, nhom: g.loai === "lan" ? "Liệu trình" : "Thẻ tiền", tao: g.tao_luc, ma: g.ma, anThuNgan: anTN(g.noi_hien_thi), choSuaGia: g.cho_sua_gia, dichVu: dvCuaGoi.get(g.id) ?? [], soBuoi: g.loai === "lan" && !g.ban_theo_buoi ? g.so_buoi ?? undefined : undefined, banTheoBuoi: g.loai === "lan" && !!g.ban_theo_buoi })),
-    ...(sp ?? []).map((s) => ({ loai: "san_pham" as const, id: s.id, ten: s.ten, gia: s.gia_ban, nhom: s.nhom ?? "Sản phẩm", tao: s.tao_luc, ma: s.ma, maVach: s.ma_vach ?? undefined, anThuNgan: anTN(s.noi_hien_thi), choSuaGia: s.cho_sua_gia })),
+    ...(sp ?? []).map((s) => ({ loai: "san_pham" as const, id: s.id, ten: s.ten, gia: s.gia_ban, nhom: s.nhom ?? "Sản phẩm", tao: s.tao_luc, ma: s.ma, maVach: s.ma_vach ?? undefined, anThuNgan: anTN(s.noi_hien_thi), choSuaGia: s.cho_sua_gia, batBuocHan: !!s.bat_buoc_han_dung })),
   ];
   type K = { id: string; ma: string; ho_ten: string; dien_thoai: string; nguoi_phu_trach_id: string; chi_nhanh_id: string; doi_tac_id: string | null };
   let khach: K | null = null;
@@ -94,7 +94,7 @@ export default async function TrangBanHang({ searchParams }: { searchParams: Pro
     const { data: hs } = await db.from("hoa_don").select("id, ma, chi_nhanh_id, khach_id, lich_hen_id, trang_thai, mo_lai_luc, la_lich_su, ngay_hd, giam_gia_don, vat_pct, phu_phi, tip, ghi_chu, gio_vao, gio_ra, so_khach").eq("id", suaId).maybeSingle();
     if (hs && hs.trang_thai === "nhap" && hs.mo_lai_luc && !hs.la_lich_su && (!nd.chiNhanhId || hs.chi_nhanh_id === nd.chiNhanhId)) {
       const [{ data: dd }, { data: kh }] = await Promise.all([
-        db.from("hoa_don_dong").select("id, loai, dich_vu_id, goi_id, san_pham_id, so_luong, don_gia, giam_gia, tao_luc, ghi_chu, gt_doi_tac_id, gt_kieu, gt_gia_tri, dong_nhan_vien(nhan_vien_id, vai, ti_le)").eq("hoa_don_id", hs.id).order("tao_luc"),
+        db.from("hoa_don_dong").select("id, loai, dich_vu_id, goi_id, san_pham_id, so_luong, don_gia, giam_gia, tao_luc, ghi_chu, han_dung, gt_doi_tac_id, gt_kieu, gt_gia_tri, dong_nhan_vien(nhan_vien_id, vai, ti_le)").eq("hoa_don_id", hs.id).order("tao_luc"),
         hs.khach_id ? db.from("khach_hang").select("id, ma, ho_ten, dien_thoai, nguoi_phu_trach_id, chi_nhanh_id, doi_tac_id").eq("id", hs.khach_id).maybeSingle() : Promise.resolve({ data: null }),
       ]);
       const gioHHMM = (t: string | null) => (t ? new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Ho_Chi_Minh" }) : "");
@@ -107,7 +107,7 @@ export default async function TrangBanHang({ searchParams }: { searchParams: Pro
         const nvDong = (d.dong_nhan_vien ?? []) as { nhan_vien_id: string; vai: string; ti_le: number }[];
         const nvVai = (vai: string) => nvDong.filter((x) => x.vai === vai).map((x) => ({ id: x.nhan_vien_id, ti: Number(x.ti_le) }));
         return [{ loai: d.loai as DongDon["loai"], ref, sl: d.so_luong, giam: Number(d.giam_gia), nv: { phuc_vu: nvVai("phuc_vu"), tu_van: nvVai("tu_van"), ban: nvVai("ban") }, ...(m.choSuaGia && Number(d.don_gia) !== m.gia ? { gia: Number(d.don_gia) } : {}),
-          ...(d.ghi_chu ? { ghiChu: d.ghi_chu } : {}), ...(d.gt_doi_tac_id && (d.gt_kieu === "phan_tram" || d.gt_kieu === "tien") ? { gt: { id: d.gt_doi_tac_id, kieu: d.gt_kieu as "phan_tram" | "tien", giaTri: Number(d.gt_gia_tri ?? 0) } } : {}) }];
+          ...(d.ghi_chu ? { ghiChu: d.ghi_chu } : {}), ...(d.loai === "san_pham" && d.han_dung ? { han: ngayVN(d.han_dung) } : {}), ...(d.gt_doi_tac_id && (d.gt_kieu === "phan_tram" || d.gt_kieu === "tien") ? { gt: { id: d.gt_doi_tac_id, kieu: d.gt_kieu as "phan_tram" | "tien", giaTri: Number(d.gt_gia_tri ?? 0) } } : {}) }];
       });
     }
   }

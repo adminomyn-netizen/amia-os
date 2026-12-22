@@ -7,6 +7,7 @@ import { kiemQuyen, KHONG_DU_QUYEN, type NguoiDung } from "@/lib/auth";
 import { coQuyen } from "@/lib/quyen";
 import { sb, thongBaoLoi, tuyChon } from "@/lib/db";
 import { bat, chuoi, so } from "@/lib/form";
+import { truKhoPhieuBuoi } from "@/lib/buoi-thuc-hien";
 
 type KQ = { ok?: true; loi?: string; id?: string; canhBao?: string };
 const lamMoi = (id?: string) => { revalidatePath("/phieu-cap"); if (id) revalidatePath(`/phieu-cap/${id}`); revalidatePath("/lich-hen"); };
@@ -155,6 +156,7 @@ export async function xacNhanPhieuBuoi(fd: FormData): Promise<KQ> {
   const q = await quyenPhieuBuoi(id, true);
   if ("loi" in q) return { loi: q.loi };
   const { error } = await sb().rpc("xac_nhan_phieu_buoi", { p_id: id, p_nguoi: q.nd.nhanVienId });
+  if (!error) await truKhoPhieuBuoi(q.nd, id); // 0410: xác nhận xong là xuất kho ngay, không chờ chốt cuối ngày
   lamMoi(id);
   return error ? { loi: thongBaoLoi(error) } : { ok: true };
 }

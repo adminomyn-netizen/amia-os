@@ -134,7 +134,7 @@ async function BaoCaoCanHan({ cn, xemTien }: { cn: string; xemTien: boolean }) {
       )}
       <h2 className="mb-2 mt-8 text-[15px] font-semibold text-muc">Tồn lâu: còn hàng mà {NGAY_TIEU_HAO} ngày không xuất</h2>
       <p className="mb-3 text-[13px] text-muc-3">
-        Xuất = bán lẻ, cấp theo phiếu, xuất khẩn cấp, xuất sang kho nội bộ (đã trừ phần trả lại). Lưu ý: vật tư dùng trong ca chỉ xuất kho khi phiếu vật tư theo buổi được <Link href="/phieu-cap?tab=chot" className="text-nhan-dam hover:underline">chốt cuối ngày</Link>; phiếu chưa chốt thì vật tư đó vẫn hiện là &quot;không xuất&quot;.
+        Xuất = bán lẻ, cấp theo phiếu, xuất khẩn cấp, xuất sang kho nội bộ (đã trừ phần trả lại). Lưu ý: vật tư dùng trong ca xuất kho ngay khi chuyên viên trị liệu kết thúc buổi (từ 22/12/2026); phiếu <Link href="/phieu-cap?tab=chot" className="text-nhan-dam hover:underline">theo buổi</Link> còn mở hoặc gắn &quot;Chưa trừ kho&quot; (kho không đủ) thì vật tư đó vẫn hiện là &quot;không xuất&quot;.
         {xemTien && tonLau.length > 0 ? ` Tổng giá trị: ${gtTonLau.coGia ? tienVN(gtTonLau.tien) : "chưa tính được"}${gtTonLau.thieuGia ? ` (${gtTonLau.thieuGia}/${tonLau.length} mặt hàng chưa có giá nhập, không cộng)` : ""}.` : ""}
       </p>
       <Bang noi duLieu={tonLau} khoa={(r) => r.id} trong={`Không có mặt hàng nào còn tồn mà ${NGAY_TIEU_HAO} ngày không xuất.`}

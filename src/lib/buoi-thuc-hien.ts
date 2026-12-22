@@ -68,7 +68,13 @@ export function docNguoiBuoi(fd: FormData): NguoiBuoi | { loi: string } {
 }
 
 export type PhieuBuoi = { phieuId: string; phieuMa: string; phieuBacSi: boolean };
-/** Phiếu vật tư của buổi (đủ dòng định mức của dịch vụ); chuyên viên trị liệu kiểm, xác nhận, cuối ngày chốt mới xuất kho. */
+/** Xuất kho NGAY phiếu theo buổi đã xác nhận (0410). Phiếu không đủ điều kiện thì hàm trong CSDL bỏ qua. Không bao giờ ném lỗi. */
+export async function truKhoPhieuBuoi(nd: NguoiDung, phieuId: string): Promise<void> {
+  const { error } = await sb().rpc("tru_kho_phieu_buoi", { p_id: phieuId, p_nguoi: nd.nhanVienId });
+  if (error) console.error("truKhoPhieuBuoi:", error.message);
+}
+
+/** Phiếu vật tư của buổi (đủ dòng định mức của dịch vụ); chuyên viên trị liệu kiểm, xác nhận là xuất kho ngay (0410). */
 /** `xacNhan`: chuyên viên trị liệu tự bấm "Đã làm xong" = đã kiểm vật tư theo định mức → xác nhận phiếu luôn, khỏi bấm "Xác nhận đã kiểm" lần hai
  *  (chuyên viên phản ánh qua chị Lâm 17/11/2026). Dùng khác định mức thì mở phiếu sửa dòng → phiếu tự về "chưa xác nhận" để xác nhận lại.
  *  Phiếu bác sĩ chỉ định dùng lại cho buổi thì KHÔNG tự xác nhận. */
@@ -80,6 +86,9 @@ export async function taoPhieuBuoi(nd: NguoiDung, buoi: string, xacNhan = false)
     const { error: eXn } = await sb().rpc("xac_nhan_phieu_buoi", { p_id: pid, p_nguoi: nd.nhanVienId });
     if (eXn) console.error("taoPhieuBuoi xác nhận:", eXn.message); // không chặn: phiếu vẫn còn, chuyên viên xác nhận tay được
   }
+  // Kế toán trưởng 22/12/2026: bỏ "Chốt cuối ngày" — kết thúc buổi là xuất kho phiếu vật tư của buổi NGAY (0410). Kho không đủ / hết hạn thì phiếu
+  // vẫn đóng với cờ "chưa trừ kho" cho kế toán xử lý. Buổi đã trừ ở bước trước (giao dịch riêng) nên lỗi ở đây chỉ ghi log, không chặn chuyên viên.
+  if (xacNhan && pc && pc.buoi_id === buoi) await truKhoPhieuBuoi(nd, pid);
   revalidatePath("/phieu-cap");
   return { phieu: { phieuId: pid, phieuMa: pc?.ma ?? "", phieuBacSi: !!pc && pc.buoi_id !== buoi } };
 }

@@ -85,8 +85,8 @@ async function layCanhBaoGoc(nd: CoQuyen & { chiNhanhId: string | null; nhanVien
   if (soThieu > 0) ra.push({ ma: "buoithieu", nhan: `${soThieu} lượt hôm nay chuyên viên trị liệu bấm Kết thúc khi CHƯA tích đủ bước quy trình / vật tư`, href: "/the/cho-lam?tab=chi_nhanh" });
   // Chung mã "phieu-buoi" với nhắc chốt cuối ngày: ràng buộc thong_bao_trang_thai_ma_check chỉ nhận các mã có sẵn, thêm mã mới thì "đọc hết" lỗi cả lô.
   const treo = await pTreo;
-  const nhanTreo = treo && treo.tong > 0 ? `${treo.tong} phiếu vật tư theo buổi từ hôm qua trở về trước chưa chốt cuối ngày (${treo.theoNgay.length} ngày, gần nhất ${treo.theoNgay[0].ngay.split("-").reverse().join("/")})` : "";
-  const nhanXn = (phieuBuoi?.count ?? 0) > 0 ? `${phieuBuoi!.count} phiếu vật tư theo buổi chờ Chuyên viên trị liệu kiểm và xác nhận` : "";
+  const nhanTreo = treo && treo.tong > 0 ? `${treo.tong} phiếu vật tư theo buổi từ hôm qua trở về trước còn mở, chưa xuất kho (${treo.theoNgay.length} ngày, gần nhất ${treo.theoNgay[0].ngay.split("-").reverse().join("/")})` : "";
+  const nhanXn = (phieuBuoi?.count ?? 0) > 0 ? `${phieuBuoi!.count} phiếu vật tư theo buổi chờ Chuyên viên trị liệu kiểm và xác nhận (xác nhận là xuất kho)` : "";
   if (nhanXn || nhanTreo) ra.push({ ma: "phieu-buoi", nhan: [nhanXn, nhanTreo].filter(Boolean).join(" · "), href: nhanTreo ? `/phieu-cap?tab=chot&ngay=${treo!.theoNgay[0].ngay}` : "/phieu-cap?tab=chot" });
   if ((the?.count ?? 0) > 0) ra.push({ ma: "the", nhan: `${the!.count} thẻ liệu trình sắp hết buổi (nhắc khách mua tiếp)`, href: "/the" });
   const dsNo = (no?.data ?? []) as { con_no: number }[];

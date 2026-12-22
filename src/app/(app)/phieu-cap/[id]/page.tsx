@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { yeuCauQuyen } from "@/lib/auth";
 import { coQuyen } from "@/lib/quyen";
 import { sb } from "@/lib/db";
-import { ngayGioVN, soVN, tienVN } from "@/lib/dinh-dang";
+import { homNayHCM, ngayCuaIso, ngayGioVN, soVN, tienVN } from "@/lib/dinh-dang";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { HangChiSo } from "@/components/ui/HangChiSo";
 import { MucTrang } from "@/components/ui/MucTrang";
@@ -30,7 +30,9 @@ export default async function ChiTietPhieu({ params }: { params: Promise<{ id: s
   ]);
   // Phiếu theo buổi (0310): chuyên viên trị liệu / kho / chính người làm buổi được sửa dòng khi chưa chốt; xác nhận chỉ chuyên viên trị liệu.
   const laBuoi = !!p.buoi_id;
-  const suaBuoi = laBuoi && p.trang_thai === "cho_cap" && (coQuyen(nd, "phieu.nhan") || coQuyen(nd, "phieu.cap") || p.ktv_id === nd.nhanVienId);
+  // 0410: phiếu tự trừ kho khi kết thúc buổi vẫn sửa được TRONG NGÀY trừ kho (phần chênh ghi thêm vào sổ kho); hàm trong CSDL kiểm lại.
+  const suaSauTru = p.trang_thai === "da_lam" && !!p.tru_kho_khi_xong_luc && ngayCuaIso(p.tru_kho_khi_xong_luc) === homNayHCM();
+  const suaBuoi = laBuoi && (p.trang_thai === "cho_cap" || suaSauTru) && (coQuyen(nd, "phieu.nhan") || coQuyen(nd, "phieu.cap") || p.ktv_id === nd.nhanVienId);
   const vatTuBuoi = suaBuoi ? (await db.from("san_pham").select("id, ten, don_vi").eq("hoat_dong", true).or("tieu_hao.eq.true,nhom_cap.not.is.null").order("ten")).data ?? [] : [];
   const sp = new Map((spAll ?? []).map((s) => [s.id, s]));
   const idsSp = (dong ?? []).map((d) => d.san_pham_id).filter((x) => !sp.has(x));
@@ -47,7 +49,7 @@ export default async function ChiTietPhieu({ params }: { params: Promise<{ id: s
     <>
       <TieuDeNoi tieuDe={p.ma} phu={<span className="flex flex-wrap items-center gap-2"><NhanTrangThai kieu={tt.kieu}>{tt.nhan}</NhanTrangThai>{p.chua_tru_kho && <NhanTrangThai kieu="loi">Chưa trừ kho</NhanTrangThai>}<span>{dv?.ten}</span>{k && <Link href={`/khach-hang/${k.id}`} className="font-medium text-nhan-dam hover:underline">{k.ho_ten} · {k.ma}</Link>}</span>}>
         {p.trang_thai === "cho_cap" && !laBuoi && coQuyen(nd, "phieu.cap") && <NutNhanh chinh nhan="Kho cấp vật tư" action={capPhieu} du={{ id }} />}
-        {suaBuoi && !p.xac_nhan_luc && (coQuyen(nd, "phieu.nhan") || p.ktv_id === nd.nhanVienId) && <NutNhanh chinh nhan="Xác nhận đã kiểm" action={xacNhanPhieuBuoi} du={{ id }} />}
+        {suaBuoi && p.trang_thai === "cho_cap" && !p.xac_nhan_luc && (coQuyen(nd, "phieu.nhan") || p.ktv_id === nd.nhanVienId) && <NutNhanh chinh nhan="Xác nhận đã kiểm" action={xacNhanPhieuBuoi} du={{ id }} />}
         {p.trang_thai === "da_cap" && coQuyen(nd, "phieu.nhan") && (
           <NutHop nhan="Chuyên viên trị liệu nhận vật tư" tieuDe="Xác nhận đã nhận vật tư" moTa="Kiểm đủ số lượng trên phiếu. Chưa nhận thì không mở ca được." an={{ id }} nhanLuu="Đã nhận đủ" truong={[{ ten: "dem_truoc", nhan: "Số đếm máy TRƯỚC ca (nếu máy có bộ đếm)", loai: "so", rong: true }]} action={nhanPhieu} />
         )}
@@ -63,7 +65,12 @@ export default async function ChiTietPhieu({ params }: { params: Promise<{ id: s
       </TieuDeNoi>
       {laBuoi && p.trang_thai === "cho_cap" && (
         <p className={`mb-4 rounded-nho px-3 py-2.5 text-[14px] ${p.xac_nhan_luc ? "bg-nhan-nhat text-muc" : "bg-loi-nen text-loi"}`}>
-          {p.xac_nhan_luc ? `Đã xác nhận bởi ${tenNv.get(p.xac_nhan_boi ?? "") ?? ""} lúc ${ngayGioVN(p.xac_nhan_luc)}. Chờ chốt cuối ngày để xuất kho; sửa dòng nào thì phải xác nhận lại.` : "Chuyên viên trị liệu kiểm tên và số lượng từng vật tư (sửa, thêm, bỏ nếu cần) rồi bấm \"Xác nhận đã kiểm\". Chưa xác nhận thì chốt cuối ngày bỏ qua phiếu này."}
+          {p.xac_nhan_luc ? `Đã xác nhận bởi ${tenNv.get(p.xac_nhan_boi ?? "") ?? ""} lúc ${ngayGioVN(p.xac_nhan_luc)}. Xác nhận là xuất kho ngay; sửa dòng nào thì phải xác nhận lại.` : "Chuyên viên trị liệu kiểm tên và số lượng từng vật tư (sửa, thêm, bỏ nếu cần) rồi bấm \"Xác nhận đã kiểm\": phần mềm xuất kho ngay khi xác nhận."}
+        </p>
+      )}
+      {suaBuoi && suaSauTru && (
+        <p className="mb-4 rounded-nho bg-nhan-nhat px-3 py-2.5 text-[14px] text-muc">
+          {p.chua_tru_kho ? "Phiếu đã đóng nhưng CHƯA trừ kho (kho không đủ lúc kết thúc buổi): sửa số trong hôm nay chỉ đổi phiếu, không ghi sổ kho; kế toán xử lý phần chưa trừ." : "Phiếu đã xuất kho khi kết thúc buổi. Dùng khác định mức thì sửa trong hôm nay: phần chênh tự ghi thêm một dòng vào sổ kho (không sửa dòng cũ)."}
         </p>
       )}
       {p.trang_thai === "cho_cap" && !laBuoi && coQuyen(nd, "phieu.cap") && <p className="mb-4 text-[13px] text-muc-3">Kho báo &quot;Kho không đủ&quot; khi tồn của vật tư bằng 0: vào <Link href="/kho/chuan-hoa?tab=ton-dau" className="font-medium text-nhan-dam hover:underline">Chuẩn hoá vật tư, tồn đầu</Link> để chốt tồn đầu hoặc nhập kho trước.</p>}
@@ -87,7 +94,7 @@ export default async function ChiTietPhieu({ params }: { params: Promise<{ id: s
             <li>Ra phiếu{laBuoi ? " (theo buổi thẻ)" : ""}: {ngayGioVN(p.tao_luc)} · {tenNv.get(p.tao_boi ?? "") ?? ""}</li>
             {p.sua_luc && <li>Sửa vật tư gần nhất: {ngayGioVN(p.sua_luc)} · {tenNv.get(p.sua_boi ?? "") ?? ""}</li>}
             {p.xac_nhan_luc && <li>Chuyên viên trị liệu xác nhận: {ngayGioVN(p.xac_nhan_luc)} · {tenNv.get(p.xac_nhan_boi ?? "") ?? ""}</li>}
-            {p.cap_luc && <li>{laBuoi ? "Chốt ngày, xuất kho" : "Kho cấp"}: {ngayGioVN(p.cap_luc)} · {tenNv.get(p.cap_boi ?? "") ?? ""}</li>}
+            {p.cap_luc && <li>{laBuoi ? (p.tru_kho_khi_xong_luc ? (p.chua_tru_kho ? "Kết thúc buổi, đóng phiếu (CHƯA trừ kho)" : "Kết thúc buổi, tự xuất kho") : "Chốt ngày, xuất kho") : "Kho cấp"}: {ngayGioVN(p.cap_luc)} · {tenNv.get(p.cap_boi ?? "") ?? ""}</li>}
             {p.nhan_luc && !laBuoi && <li>Chuyên viên trị liệu nhận: {ngayGioVN(p.nhan_luc)} · {tenNv.get(p.nhan_boi ?? "") ?? ""}{p.dem_may_truoc != null ? ` · đếm máy trước ${p.dem_may_truoc}` : ""}</li>}
             {p.lam_xong_luc && <li>Làm xong: {ngayGioVN(p.lam_xong_luc)}{p.dem_may_sau != null ? ` · đếm máy sau ${p.dem_may_sau}${p.dem_may_truoc != null ? ` (chênh ${p.dem_may_sau - p.dem_may_truoc})` : ""}` : ""}</li>}
             {p.doi_chieu_luc && <li>Đối chiếu: {ngayGioVN(p.doi_chieu_luc)} · {tenNv.get(p.doi_chieu_boi ?? "") ?? ""}</li>}

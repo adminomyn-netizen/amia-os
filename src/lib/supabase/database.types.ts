@@ -11236,6 +11236,7 @@ export type Database = {
           tao_boi: string | null
           tao_luc: string
           trang_thai: string
+          tru_kho_khi_xong_luc: string | null
           xac_nhan_boi: string | null
           xac_nhan_luc: string | null
         }
@@ -11266,6 +11267,7 @@ export type Database = {
           tao_boi?: string | null
           tao_luc?: string
           trang_thai?: string
+          tru_kho_khi_xong_luc?: string | null
           xac_nhan_boi?: string | null
           xac_nhan_luc?: string | null
         }
@@ -11296,6 +11298,7 @@ export type Database = {
           tao_boi?: string | null
           tao_luc?: string
           trang_thai?: string
+          tru_kho_khi_xong_luc?: string | null
           xac_nhan_boi?: string | null
           xac_nhan_luc?: string | null
         }
@@ -15977,6 +15980,7 @@ export type Database = {
       xoa_dong_phieu_buoi: { Args: { p_dong: string; p_nguoi: string }; Returns: undefined }
       xac_nhan_phieu_buoi: { Args: { p_id: string; p_nguoi: string }; Returns: undefined }
       chot_phieu_ngay: { Args: { p_chi_nhanh: string; p_ngay: string; p_nguoi: string; p_cho_am?: boolean }; Returns: Json }
+      tru_kho_phieu_buoi: { Args: { p_id: string; p_nguoi: string }; Returns: Json }
       tao_phieu_cap: {
         Args: {
           p_bac_si: string

@@ -18,7 +18,7 @@ export const TT_PHIEU: Record<string, { nhan: string; kieu: "tot" | "cho" | "loi
   da_lam: { nhan: "Đã làm, chờ đối chiếu", kieu: "cho" }, da_doi_chieu: { nhan: "Đã đối chiếu", kieu: "tot" }, huy: { nhan: "Đã huỷ", kieu: "loi" },
 };
 const TAB = [{ ma: "phieu", ten: "Phiếu trong ngày" }, { ma: "doi-chieu", ten: "Đối chiếu ngày" }];
-const TAB_CHOT = { ma: "chot", ten: "Phiếu theo buổi, chốt cuối ngày" };
+const TAB_CHOT = { ma: "chot", ten: "Phiếu theo buổi" };
 
 export default async function TrangPhieuCap({ searchParams }: { searchParams: Promise<{ tab?: string; ngay?: string; lich?: string; tt?: string }> }) {
   const nd = await yeuCauQuyen("phieu.xem");
@@ -145,11 +145,11 @@ export default async function TrangPhieuCap({ searchParams }: { searchParams: Pr
     const daChot = (ds ?? []).length - chuaXn - choChotSo;
     noiDung = (
       <>
-        <p className="mb-4 text-[14px] text-muc-2">Mỗi buổi thẻ được ghi sẽ ra một phiếu vật tư theo định mức của dịch vụ. Chuyên viên trị liệu kiểm, sửa số lượng rồi bấm &quot;Xác nhận đã kiểm&quot;. Chốt cuối ngày chỉ xuất kho các phiếu đã xác nhận; phiếu chưa xác nhận (tô đỏ) vẫn để mở.</p>
+        <p className="mb-4 text-[14px] text-muc-2">Mỗi buổi thẻ được ghi sẽ ra một phiếu vật tư theo định mức của dịch vụ. Từ 22/12/2026 không còn chốt cuối ngày: chuyên viên trị liệu bấm Kết thúc buổi (hoặc &quot;Xác nhận đã kiểm&quot;) là phần mềm xuất kho ngay; kho không đủ thì phiếu vẫn đóng, gắn &quot;Chưa trừ kho&quot; cho kế toán xử lý. Dùng khác định mức: sửa phiếu trong ngày, phần chênh tự ghi thêm vào sổ kho. Nút chốt bên dưới chỉ còn cho phiếu còn mở (phiếu cũ, hoặc chưa xác nhận).</p>
         <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-[14px]">
           <span className={chuaXn > 0 ? "font-medium text-loi" : "text-muc-2"}>Chưa xác nhận: {chuaXn}</span>
           <span className="text-muc-2">Đã xác nhận, chờ chốt: {choChotSo}</span>
-          <span className="text-muc-2">Đã chốt: {daChot}</span>
+          <span className="text-muc-2">Đã xuất kho / đóng: {daChot}</span>
           {choChot && choChotSo > 0 && (
             <NutHop nhan="Chốt cuối ngày" tieuDe={`Chốt phiếu vật tư ngày ${ngayVN(ngay)}`} nhanLuu="Chốt và xuất kho" an={{ ngay, ...(nd.chiNhanhId ? { chi_nhanh_id: nd.chiNhanhId } : {}) }}
               xacNhan={`Xuất kho ${choChotSo} phiếu đã được chuyên viên trị liệu xác nhận.${chuaXn ? ` ${chuaXn} phiếu chưa xác nhận sẽ KHÔNG được chốt, vẫn để mở.` : ""}`}
@@ -204,7 +204,7 @@ export default async function TrangPhieuCap({ searchParams }: { searchParams: Pr
   const treo = choChot ? await demPhieuChuaChot(nd.chiNhanhId).catch(() => null) : null;
   return (
     <>
-      <TieuDeNoi tieuDe="Phiếu cấp vật tư" phu={`Ngày ${ngayVN(ngay)}. Phiếu bác sĩ chỉ định: kho cấp, Chuyên viên trị liệu nhận rồi mới mở ca. Phiếu theo buổi: Chuyên viên trị liệu xác nhận, chốt cuối ngày mới xuất kho.`}>
+      <TieuDeNoi tieuDe="Phiếu cấp vật tư" phu={`Ngày ${ngayVN(ngay)}. Phiếu bác sĩ chỉ định: kho cấp, Chuyên viên trị liệu nhận rồi mới mở ca. Phiếu theo buổi: kết thúc buổi là xuất kho ngay.`}>
         <Link href={`/phieu-cap?tab=${tab}&ngay=${congNgay(ngay, -1)}`} className="rounded-nho border border-vien-dam px-3 py-2 text-[14px] hover:bg-giay-tram">Hôm trước</Link>
         <Link href={`/phieu-cap?tab=${tab}&ngay=${homNayHCM()}`} className="rounded-nho border border-vien-dam px-3 py-2 text-[14px] hover:bg-giay-tram">Hôm nay</Link>
         <Link href={`/phieu-cap?tab=${tab}&ngay=${congNgay(ngay, 1)}`} className="rounded-nho border border-vien-dam px-3 py-2 text-[14px] hover:bg-giay-tram">Hôm sau</Link>
@@ -228,10 +228,10 @@ function NhacPhieuChuaChot({ treo }: { treo: PhieuChuaChot }) {
   return (
     <section className="mb-6 rounded-the border border-canh-bao/40 bg-canh-bao-nen px-5 py-4">
       <p className="text-[14px] font-medium text-muc">
-        Còn {soVN(treo.tong)} phiếu vật tư theo buổi từ hôm qua trở về trước CHƯA chốt cuối ngày ({treo.theoNgay.length} ngày): vật tư của các ca này chưa xuất kho.
+        Còn {soVN(treo.tong)} phiếu vật tư theo buổi từ hôm qua trở về trước vẫn mở ({treo.theoNgay.length} ngày), chưa xuất kho.
       </p>
       <p className="mt-1 text-[13px] text-muc-2">
-        {soVN(treo.daXacNhan)} phiếu chuyên viên trị liệu đã xác nhận, chờ chốt{treo.chuaXacNhan > 0 ? ` · ${soVN(treo.chuaXacNhan)} phiếu chưa xác nhận (chốt ngày sẽ bỏ qua)` : ""}. Phần mềm không tự chốt: mở từng ngày, kiểm rồi bấm &quot;Chốt cuối ngày&quot;.
+        {soVN(treo.daXacNhan)} phiếu đã xác nhận{treo.chuaXacNhan > 0 ? ` · ${soVN(treo.chuaXacNhan)} phiếu chưa xác nhận` : ""}. Phiếu mới tự xuất kho khi kết thúc buổi; các phiếu này là phiếu cũ hoặc chưa được chuyên viên xác nhận, mở từng ngày để xử lý.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">{dau.map(nutNgay)}</div>
       {con.length > 0 && (

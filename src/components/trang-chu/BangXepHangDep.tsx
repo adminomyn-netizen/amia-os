@@ -4,6 +4,8 @@ import { NoiChiTiet } from "@/components/ui/NoiChiTiet";
 
 export type DongXepHang = {
   ten: string;
+  /** Ảnh đại diện (data URL); không có thì hiện chữ cái đầu. */
+  anh?: string | null;
   /** Dòng nhỏ dưới tên: chi nhánh · chức danh, hoặc loại. */
   phu?: string;
   /** Dòng nhỏ thứ hai: doanh số · số lượt. */
@@ -34,12 +36,15 @@ const CAO: Record<number, string> = { 1: "h-[92px]", 2: "h-[64px]", 3: "h-[48px]
 const THU_TU: Record<number, string> = { 1: "order-2", 2: "order-1", 3: "order-3" };
 
 /** Ảnh đại diện chữ cái đầu: nền đậm theo bảng màu AMIA (chữ trắng đạt AA), tuỳ chọn vòng kim loại quanh ảnh. */
-function Dau({ ten, i, co, vong }: { ten: string; i: number; co: "lon" | "vua" | "nho"; vong?: string }) {
+function Dau({ ten, anh, i, co, vong }: { ten: string; anh?: string | null; i: number; co: "lon" | "vua" | "nho"; vong?: string }) {
   const kt = co === "lon" ? "h-[60px] w-[60px] text-[18px]" : co === "vua" ? "h-12 w-12 text-[15px]" : "h-8 w-8 text-[12px]";
   const mat = (
     <span className={`flex shrink-0 items-center justify-center font-semibold tracking-wide text-white ${kt}`}
       style={{ borderRadius: "50%", background: `linear-gradient(140deg, var(--sac-${mau(i)}-1), var(--sac-${mau(i)}-2))`, boxShadow: vong ? "0 0 0 2.5px var(--giay-sang)" : undefined }} aria-hidden>
-      {chuCai(ten)}
+      {anh ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={anh} alt="" className="h-full w-full object-cover" style={{ borderRadius: "50%" }} />
+      ) : chuCai(ten)}
     </span>
   );
   if (!vong) return mat;
@@ -74,7 +79,7 @@ function CotBuc({ x, hang }: { x: DongXepHang; hang: 1 | 2 | 3 }) {
           <div className="xh-hien flex w-full min-w-0 flex-col items-center" style={{ animationDelay: `${tre + 160}ms` }}>
             <span className="flex h-[20px] items-end">{hang === 1 && <VuongMien />}</span>
             <span className="relative mt-0.5">
-              <Dau ten={x.ten} i={hang - 1} co={hang === 1 ? "lon" : "vua"} vong={k.vong} />
+              <Dau ten={x.ten} anh={x.anh} i={hang - 1} co={hang === 1 ? "lon" : "vua"} vong={k.vong} />
               <span className="absolute -bottom-1 left-1/2 flex h-[20px] w-[20px] -translate-x-1/2 items-center justify-center text-[11px] font-bold tabular-nums"
                 style={{ borderRadius: "50%", background: k.huy, color: k.so === "#ffffff" ? "#3a1f0a" : k.so, boxShadow: "0 0 0 2px var(--giay-sang), 0 2px 4px rgb(0 0 0 / 0.18)" }} aria-hidden>{hang}</span>
             </span>
@@ -163,7 +168,7 @@ export function BangXepHangDep({ tieuDe, Icon, href, nhanHref, dong, trong, cls 
                       <div tabIndex={0} role="group" className="xh-dong xh-hien rounded-nho px-2 py-2" style={{ animationDelay: `${Math.min(j, 8) * 45 + 280}ms` }} aria-label={`Hạng ${i + 1}: ${x.ten}, ${x.chu}`}>
                         <div className="flex items-center gap-2.5">
                           <span className="w-6 shrink-0 text-center text-[13px] font-semibold tabular-nums text-muc-3" aria-hidden>{i + 1}</span>
-                          <Dau ten={x.ten} i={i} co="nho" />
+                          <Dau ten={x.ten} anh={x.anh} i={i} co="nho" />
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-[13.5px] font-semibold leading-snug text-muc">{ten}{ma && <span className="ml-1.5 text-[11px] font-normal text-muc-3">Mã {ma}</span>}</p>
                             {phu && <p className="truncate text-[12px] leading-snug text-muc-3">{phu}</p>}

@@ -84,17 +84,22 @@ export function KhenThuong() {
   }, [hienId, dangGiu, dongThe]);
 
   if (!t) return null;
+  return <HopKhenThuong t={t} con={cho.length - 1} dong={dongThe} giu={() => setGiu(t.id)} saukhiChuc={() => void layThe(t.id)} />;
+}
+
+/** Phần hiển thị của hộp: nền tối, vụn giấy, thẻ và nút. */
+export function HopKhenThuong({ t, con, dong, giu, saukhiChuc }: { t: TheThanhTich; con: number; dong: () => void; giu?: () => void; saukhiChuc?: () => void }) {
   return (
-    <div role="dialog" aria-modal="true" aria-label="Có người đạt target hôm nay" className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-4" onClick={dongThe}>
-      <PhaoHoa key={t.id} />
-      <div className="relative max-h-full w-full max-w-[420px] overflow-y-auto rounded-nho bg-white p-3" onClick={(e) => e.stopPropagation()} onPointerDown={() => setGiu(t.id)}>
+    <div role="dialog" aria-modal="true" aria-label="Có người đạt target hôm nay" className="kt-nen fixed inset-0 z-[90] flex overflow-y-auto p-4" onClick={dong}>
+      <div className="relative m-auto w-full" style={{ maxWidth: "min(420px, max(300px, calc((100dvh - 190px) * 1080 / 1260)))" }} onClick={(e) => e.stopPropagation()} onPointerDown={giu}>
         <div className="mb-2 flex items-center justify-between gap-2">
-          <p className="text-[14px] font-semibold text-muc">Chúc mừng đạt target{cho.length > 1 ? ` (còn ${cho.length - 1} người nữa)` : ""}</p>
-          <button type="button" onClick={dongThe} aria-label="Đóng" className="rounded-nho border border-vien p-1.5 text-muc-2 hover:bg-giay-tram"><X className="h-4 w-4" /></button>
+          <p className="text-[13px] font-medium text-white/85">{con > 0 ? `Còn ${con} người nữa` : "Chúc mừng đạt target"}</p>
+          <button type="button" onClick={dong} aria-label="Đóng" className="rounded-nho border border-white/30 bg-white/10 p-1.5 text-white hover:bg-white/20"><X className="h-4 w-4" /></button>
         </div>
-        <TheThanhTichKem key={t.id} t={t} saukhiChuc={() => void layThe(t.id)} />
-        <Link href="/vinh-danh" onClick={dongThe} className="mt-2 inline-block text-[13px] text-nhan-dam underline">Xem bảng Vinh danh</Link>
+        <TheThanhTichKem key={t.id} t={t} chay saukhiChuc={saukhiChuc} />
+        <p className="pt-2 text-center"><Link href="/vinh-danh" onClick={dong} className="text-[13px] text-white/85 underline">Xem bảng Vinh danh</Link></p>
       </div>
+      <PhaoHoa key={t.id} />
     </div>
   );
 }

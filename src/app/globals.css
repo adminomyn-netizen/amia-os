@@ -450,6 +450,11 @@ body {
 @keyframes xh-hien { from { opacity: 0; transform: translateY(8px) scale(0.96); } to { opacity: 1; transform: none; } }
 @keyframes xh-chay { from { transform: scaleX(0); } to { transform: none; } }
 @keyframes xh-lap-lanh { 0%, 82%, 100% { transform: translateY(0) rotate(0); filter: none; } 88% { transform: translateY(-1.5px) rotate(-4deg); filter: brightness(1.15); } 94% { transform: translateY(0) rotate(2deg); } }
+/* ===== Khen thưởng đạt target: nền tối xanh Mallard có ánh vàng, thẻ bật lên. Tắt chuyển động đã có ở khối prefers-reduced-motion bên dưới. */
+.kt-nen { background: radial-gradient(60% 50% at 50% 45%, rgb(186 149 81 / 0.28) 0%, transparent 70%), rgb(6 26 23 / 0.82); animation: hien-nhanh 200ms ease-out both; }
+.kt-the { box-shadow: 0 0 0 1px rgb(186 149 81 / 0.45), var(--bong-3); }
+.kt-nen .kt-the { animation: kt-bat 560ms cubic-bezier(0.2, 1.35, 0.4, 1) both; }
+@keyframes kt-bat { from { opacity: 0; transform: translateY(26px) scale(0.88); } to { opacity: 1; transform: none; } }
 /* ===== Màn Khách hàng: bố cục và kiểu chữ theo SalonHero (chị Lâm yêu cầu 28/10/2026) =====
  * Chữ gọn 13px/18px CHỈ trong .man-khach (các màn khác giữ cỡ cũ). Màu theo SalonHero: chữ #5E6D8C trên nền #EAF2F7, hàng đang chọn #5C6BC0 chữ trắng,
  * nhãn tab xám. Muốn đổi màu cả màn chỉ sửa bốn biến dưới đây. Chế độ tối dùng màu theo bảng AMIA. */

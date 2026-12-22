@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chiaMucTieuNgay, daDat, demChuoi, gioGhiNhan, phanTramDat, svgThe, trieu, type TheThanhTich } from "@/lib/khen-thuong-tinh";
+import { chiaMucTieuNgay, daDat, demChuoi, gioGhiNhan, phanTramDat, svgThe, thanhTienDo, trieu, type TheThanhTich } from "@/lib/khen-thuong-tinh";
 
 const tong = (a: number[]) => a.reduce((s, x) => s + x, 0);
 
@@ -42,9 +42,13 @@ describe("thẻ thành tích", () => {
   const t: TheThanhTich = { id: "1", nhanVienId: "n", ten: "Nguyễn <An> & Bình", anh: null, thuc: 12_560_000, mucTieu: 11_800_000, thuTu: 2, chuoi: 3, datLuc: "2026-12-23T11:05:00Z", chucMung: [], daChuc: false };
   it("đủ các dòng theo yêu cầu, chữ được mã hoá an toàn", () => {
     const s = svgThe(t);
-    for (const x of ["HIỆU SUẤT BÁN HÀNG", "23/12/2026 18:05", "đạt target hôm nay", "106%", "12,5 tr / cần 11,8 tr", "Người thứ 2 đạt hôm nay", "3 ngày liên tiếp"]) expect(s).toContain(x);
+    for (const x of ["HIỆU SUẤT BÁN HÀNG", "23/12/2026 18:05", "đạt target hôm nay", ">106</tspan>", "12,5 tr", "cần 11,8 tr", "Người thứ 2<", "đạt hôm nay", "3 ngày<", "liên tiếp"]) expect(s).toContain(x);
     expect(s).not.toContain("<An>");
     expect(s).not.toMatch(/giá vốn|lợi nhuận/i);
+  });
+  it("thanh tiến độ: vượt mục tiêu thì đầy, vạch 100% lùi vào", () => {
+    expect(thanhTienDo(200, 100)).toEqual({ day: 880, vach: 440 });
+    expect(thanhTienDo(100, 100)).toEqual({ day: 880, vach: 880 });
   });
   it("định dạng giờ và triệu", () => {
     expect(gioGhiNhan("2026-12-31T18:30:00Z")).toBe("01/01/2027 01:30");

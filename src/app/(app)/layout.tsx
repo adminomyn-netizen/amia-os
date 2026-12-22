@@ -17,6 +17,7 @@ import { CanhBaoQuaGio } from "@/components/layout/CanhBaoQuaGio";
 import { phamViQuaGio } from "@/lib/qua-gio";
 import { BatThongBao } from "@/components/trang-chu/BatThongBao";
 import { DaiSoLieuHomNay } from "@/components/kpi/DaiSoLieuHomNay";
+import { KhenThuong } from "@/components/khen-thuong/KhenThuong";
 
 /** Thanh bên + chấm đỏ số lịch hẹn hôm nay (như SalonHero). Lỗi truy vấn thì thôi (không chấm), không làm hỏng khung trang. */
 async function ThanhBenCoDem({ muc, cn }: { muc: MucNgang[]; cn: string | undefined }) {
@@ -60,6 +61,7 @@ export default async function KhungUngDung({ children }: { children: React.React
           <CuonVeDau />
           {muc.length > 0 && <ThanhTabDuoi muc={muc} />}
           {!nd.phaiDoiMatKhau && phamViQuaGio(nd) !== "khong" && <CanhBaoQuaGio />}
+          {!nd.phaiDoiMatKhau && nd.vaiTro !== "nha_dau_tu" && <KhenThuong />}
         </div>
       </div>
     </div>

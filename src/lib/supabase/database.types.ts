@@ -2006,6 +2006,90 @@ export type Database = {
         }
         Relationships: []
       }
+      chuc_mung: {
+        Row: {
+          luc: string
+          nhan_vien_id: string
+          thanh_tich_id: string
+        }
+        Insert: {
+          luc?: string
+          nhan_vien_id: string
+          thanh_tich_id: string
+        }
+        Update: {
+          luc?: string
+          nhan_vien_id?: string
+          thanh_tich_id?: string
+        }
+        Relationships: []
+      }
+      muc_tieu_ngay: {
+        Row: {
+          chi_nhanh_id: string
+          muc_tieu: number
+          ngay: string
+          nhan_vien_id: string
+          sua_boi: string | null
+          sua_luc: string
+        }
+        Insert: {
+          chi_nhanh_id: string
+          muc_tieu: number
+          ngay: string
+          nhan_vien_id: string
+          sua_boi?: string | null
+          sua_luc?: string
+        }
+        Update: {
+          chi_nhanh_id?: string
+          muc_tieu?: number
+          ngay?: string
+          nhan_vien_id?: string
+          sua_boi?: string | null
+          sua_luc?: string
+        }
+        Relationships: []
+      }
+      thanh_tich_ngay: {
+        Row: {
+          chi_nhanh_id: string | null
+          chuoi: number
+          dat_luc: string
+          id: string
+          muc_tieu: number
+          ngay: string
+          nhan_vien_id: string
+          thu_tu: number
+          thuc: number
+          thuc_cuoi: number
+        }
+        Insert: {
+          chi_nhanh_id?: string | null
+          chuoi?: number
+          dat_luc?: string
+          id?: string
+          muc_tieu: number
+          ngay: string
+          nhan_vien_id: string
+          thu_tu: number
+          thuc: number
+          thuc_cuoi: number
+        }
+        Update: {
+          chi_nhanh_id?: string | null
+          chuoi?: number
+          dat_luc?: string
+          id?: string
+          muc_tieu?: number
+          ngay?: string
+          nhan_vien_id?: string
+          thu_tu?: number
+          thuc?: number
+          thuc_cuoi?: number
+        }
+        Relationships: []
+      }
       muc_tieu_doanh_so: {
         Row: {
           chi_nhanh_id: string
@@ -14873,6 +14957,10 @@ export type Database = {
       kpi_khach_da_co_thu: {
         Args: { p_ids: string[]; p_truoc: string }
         Returns: string[]
+      }
+      kt_ghi_thanh_tich: {
+        Args: { p_chuoi: number; p_cn: string; p_muc_tieu: number; p_ngay: string; p_nv: string; p_thuc: number }
+        Returns: boolean
       }
       kpi_khach_phuc_vu: {
         Args: { p_cn: string; p_den: string; p_tu: string }

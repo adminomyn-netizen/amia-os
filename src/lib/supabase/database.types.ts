@@ -16034,7 +16034,7 @@ export type Database = {
       khach_gan_den: { Args: { p_cn?: string; p_den?: string; p_lim?: number; p_off?: number; p_q?: string; p_tu?: string }; Returns: { hd_id: string; hd_ma: string; khach_id: string; ngay: string; tien: number }[] }
       msc_khach_den_ngay: { Args: { p_den: string; p_tu: string }; Returns: { chi_nhanh_id: string; khach_den: number; khach_le: number; ngay: string | null }[] }
       khach_gan_den_tong: { Args: { p_chua_den?: number; p_chua_tu?: number; p_cn?: string; p_den?: string; p_q?: string; p_tu?: string }; Returns: number }
-      khach_gan_den_het: { Args: { p_cn?: string }; Returns: { hd_ma: string; khach_id: string; ngay: string; tien: number }[] }
+      khach_gan_den_het: { Args: { p_cn?: string }; Returns: { hd_ma: string | null; khach_id: string; ngay: string; so_ngay: number; tien: number | null }[] }
       thong_ke_khach_ngay: { Args: { p_den?: string; p_so_ngay?: number }; Returns: Json }
       nhac_cham_soc_loc: {
         Args: { p_cn?: string; p_den?: string; p_lim?: number; p_off?: number; p_phu_trach?: string; p_q?: string; p_tt?: string; p_tu?: string }

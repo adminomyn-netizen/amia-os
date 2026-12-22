@@ -16,20 +16,20 @@ import { NgayChon } from "@/components/ui/NgayChon";
 const MOI_TRANG = 30;
 /** Nhớ 1 phút (khách gần đây không cần tới từng giây; giảm tải CSDL khi nhiều người mở cùng lúc). Khoá theo chi nhánh + trang. */
 /** Lỗi CSDL (quá giờ…) thì ném ra để KHÔNG bị nhớ lại như một kết quả rỗng. */
-type DongDen = { khach_id: string; lan_cuoi: string; hd_id: string; hd_ma: string; so_lan: number; so_hd: number; doanh_so: number; da_tra: number; con_no: number; so_ngay: number };
+type DongDen = { khach_id: string; lan_cuoi: string; hd_id: string | null; hd_ma: string | null; so_lan: number; so_hd: number; doanh_so: number; da_tra: number; con_no: number; so_ngay: number };
 /** Mỗi khách một dòng, cộng dồn trong khoảng ngày đang lọc (như SalonHero, chị Thuý 21/12), sắp theo cột (0408). */
 const docDen = unstable_cache(async (cn: string, trang: number, tu = "", den = "", q = "", xep = "gan_nhat", tang = false, ct = "", cd = "") => {
   const { data, error } = await (sb().rpc as unknown as (f: string, a: Record<string, unknown>) => Promise<{ data: DongDen[] | null; error: { code: string; message: string } | null }>)("khach_gan_den_tich_luy", { p_cn: cn || undefined, p_lim: MOI_TRANG + 1, p_off: (trang - 1) * MOI_TRANG, ...(tu ? { p_tu: tu } : {}), ...(den ? { p_den: den } : {}), ...(q ? { p_q: q } : {}), p_xep: xep, p_tang: tang, ...(ct ? { p_chua_tu: Number(ct) } : {}), ...(cd ? { p_chua_den: Number(cd) } : {}) });
   if (error) throw new Error(`${error.code} ${error.message}`);
   return data ?? [];
-}, ["khach-gan-den-tich-luy-2"], { revalidate: 60 });
+}, ["khach-gan-den-tich-luy-3"], { revalidate: 60 });
 const COT_XEP = ["gan_nhat", "so_lan", "doanh_so", "da_tra", "con_no"] as const;
 type CotXep = (typeof COT_XEP)[number];
 const docTong = unstable_cache(async (cn: string, tu = "", den = "", q = "", ct = "", cd = "") => {
   const { data, error } = await sb().rpc("khach_gan_den_tong", { p_cn: cn || undefined, ...(tu ? { p_tu: tu } : {}), ...(den ? { p_den: den } : {}), ...(q ? { p_q: q } : {}), ...(ct ? { p_chua_tu: Number(ct) } : {}), ...(cd ? { p_chua_den: Number(cd) } : {}) });
   if (error) throw new Error(`${error.code} ${error.message}`);
   return Number(data ?? 0);
-}, ["khach-gan-den-tong-3"], { revalidate: 300 });
+}, ["khach-gan-den-tong-4"], { revalidate: 300 });
 const NGAY = /^\d{4}-\d{2}-\d{2}$/, SO_NGAY = /^\d{1,5}$/;
 type KhachNho = { id: string; ma: string; ho_ten: string; dien_thoai: string };
 
@@ -129,7 +129,7 @@ export default async function KhachGanDay({ searchParams }: { searchParams: Prom
                   return (
                     <tr key={d.khach_id} className="border-b border-vien last:border-b-0">
                       <td className="max-w-[260px] px-3 py-2.5"><Link href={`/khach-hang/${k.id}`} className="hover:text-nhan-dam"><span className="block truncate font-medium text-muc">{k.ho_ten}</span><span className="tabular-nums text-muc-3">{[sdt(k.dien_thoai), k.ma].filter(Boolean).join(" – ")}</span></Link></td>
-                      <td className="whitespace-nowrap px-3 py-2.5"><span className="block tabular-nums text-muc">{ngayVN(d.lan_cuoi)}</span><Link href={`/hoa-don/${d.hd_id}`} className="tabular-nums text-nhan-dam hover:underline">{d.hd_ma}</Link></td>
+                      <td className="whitespace-nowrap px-3 py-2.5"><span className="block tabular-nums text-muc">{ngayVN(d.lan_cuoi)}</span>{d.hd_id ? <Link href={`/hoa-don/${d.hd_id}`} className="tabular-nums text-nhan-dam hover:underline">{d.hd_ma}</Link> : <span className="text-muc-3">Buổi thẻ</span>}</td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-muc">{d.so_ngay == null ? "" : `${soVN(Number(d.so_ngay))} ngày`}</td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-muc">{soVN(Number(d.so_lan))}{Number(d.so_hd) > Number(d.so_lan) && <span className="block text-muc-3">{soVN(Number(d.so_hd))} hoá đơn</span>}</td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-right font-medium tabular-nums text-muc">{tienVN(Number(d.doanh_so))}</td>

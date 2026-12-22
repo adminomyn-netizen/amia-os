@@ -21,6 +21,11 @@ describe("0416 khen thưởng ngày", () => {
     const r = await q(`select thu_tu, thuc::int, thuc_cuoi::int from public.thanh_tich_ngay order by thu_tu`);
     expect(r).toEqual([{ thu_tu: 1, thuc: 106, thuc_cuoi: 80 }, { thu_tu: 2, thuc: 100, thuc_cuoi: 100 }]);
   });
+  it("ghi bù ngày trước: giờ đạt không vượt quá cuối ngày đó", async () => {
+    await ghi("2026-01-05", 0, 200);
+    const r = await q(`select to_char(dat_luc at time zone 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD HH24:MI:SS') as gio from public.thanh_tich_ngay where ngay = '2026-01-05'`);
+    expect(r[0].gio).toBe("2026-01-05 23:59:59");
+  });
   it("khách không đọc được bảng, không gọi được hàm", async () => {
     for (const s of ["select count(*)::int n from public.thanh_tich_ngay", "select count(*)::int n from public.muc_tieu_ngay", "select count(*)::int n from public.chuc_mung"]) {
       const kq = await chayVoiKhach(db, s).catch(() => null);

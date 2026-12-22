@@ -125,9 +125,12 @@ export function kiemHomNay(): Promise<void> {
 export type ThanhTich = TheThanhTich & { ngay: string; thucCuoi: number };
 
 /** Thành tích còn hiệu lực (doanh số mới nhất vẫn đạt) trong khoảng ngày, kèm người đã chúc mừng. */
-export async function layThanhTich(tu: string, den: string, nguoiXem: string): Promise<ThanhTich[]> {
+export async function layThanhTich(tu: string, den: string, nguoiXem: string, id?: string): Promise<ThanhTich[]> {
   const db = sb();
-  const ds = await docHet((a, b) => db.from("thanh_tich_ngay").select("id, ngay, nhan_vien_id, thuc, muc_tieu, thuc_cuoi, thu_tu, chuoi, dat_luc").gte("ngay", tu).lte("ngay", den).order("ngay", { ascending: false }).order("thu_tu").range(a, b));
+  const ds = await docHet((a, b) => {
+    const q = db.from("thanh_tich_ngay").select("id, ngay, nhan_vien_id, thuc, muc_tieu, thuc_cuoi, thu_tu, chuoi, dat_luc").gte("ngay", tu).lte("ngay", den);
+    return (id ? q.eq("id", id) : q).order("ngay", { ascending: false }).order("thu_tu").range(a, b);
+  });
   const con = ds.filter((x) => daDat(Number(x.thuc_cuoi), Number(x.muc_tieu)));
   if (!con.length) return [];
   const chia = <T,>(a: T[]) => Array.from({ length: Math.ceil(a.length / 80) }, (_, i) => a.slice(i * 80, i * 80 + 80));
@@ -143,4 +146,15 @@ export async function layThanhTich(tu: string, den: string, nguoiXem: string): P
       chucMung: c.map((k) => tenGon(nv.get(k.nhan_vien_id)?.ho_ten ?? "")), daChuc: c.some((k) => k.nhan_vien_id === nguoiXem),
     };
   });
+}
+
+let dsDem: { ngay: string; luc: number; ds: { id: string; thuTu: number }[] } | null = null;
+/** Danh sách NHẸ cho lượt hỏi định kỳ (không kèm ảnh đại diện, tiết kiệm egress), mọi máy dùng chung 20 giây. */
+export async function layIdHomNay(ngay: string): Promise<{ id: string; thuTu: number }[]> {
+  if (dsDem?.ngay === ngay && Date.now() - dsDem.luc < 20_000) return dsDem.ds;
+  const { data, error } = await sb().from("thanh_tich_ngay").select("id, thu_tu, thuc_cuoi, muc_tieu").eq("ngay", ngay).order("thu_tu");
+  if (error) throw new Error(error.message);
+  const ds = (data ?? []).filter((x) => daDat(Number(x.thuc_cuoi), Number(x.muc_tieu))).map((x) => ({ id: x.id, thuTu: x.thu_tu }));
+  dsDem = { ngay, luc: Date.now(), ds };
+  return ds;
 }

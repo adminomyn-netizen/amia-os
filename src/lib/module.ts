@@ -28,6 +28,7 @@ export const MODULE: Module[] = [
       { nhan: "Thu nhập & hoa hồng", the: [
         { ten: "Thu nhập tạm tính của tôi", moTa: "Dự thảo lương theo công + hoa hồng, thưởng, phí trị liệu của tháng này, cập nhật hằng ngày.", duongDan: "/thu-nhap-cua-toi", trangThai: "san_sang" },
         { ten: "Số liệu của tôi", moTa: "Chỉ tiêu doanh số và thực đạt của riêng bạn theo năm, quý, tháng, ngày, giờ; còn cần bao nhiêu; bấm Đã xem mỗi ngày.", duongDan: "/so-lieu-cua-toi", trangThai: "san_sang" },
+        { ten: "Vinh danh đạt target", moTa: "Ai đạt mục tiêu bán hàng theo ngày, theo tháng, % cao nhất.", duongDan: "/vinh-danh", trangThai: "san_sang" },
         { ten: "Đơn của tôi", moTa: "Từng đơn, từng khoản tiền đang tính vào doanh số KPI của bạn trong tháng (gồm thu nợ đơn cũ, phần chia với người khác) để tự đối chiếu.", duongDan: "/don-cua-toi", trangThai: "san_sang" },
         { ten: "Chính sách hoa hồng & phí trị liệu", moTa: "Toàn văn PL05, PL06, Quy định phí trị liệu và đơn giá PL01, PL02 áp dụng từ 01/11/2026.", duongDan: "/hoa-hong/chinh-sach", trangThai: "san_sang" },
       ] },
@@ -76,7 +77,6 @@ export const MODULE: Module[] = [
         { ten: "Hoá đơn trong ngày", moTa: "Hoá đơn dịch vụ và hoá đơn bán hàng theo ngày, kiểm khách đã lên đủ chưa.", duongDan: "/bao-cao?tab=hoa-don-ngay", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
         { ten: "KPI mục tiêu theo ngày", moTa: "Mục tiêu doanh số tháng và từng ngày của chi nhánh, phòng ban, từng người; xem khách phát sinh doanh thu mỗi ngày.", duongDan: "/bao-cao/kpi", trangThai: "san_sang", quyen: ["baocao.xem_ds_tong"] },
         { ten: "Theo dõi chỉ tiêu năm quý tháng ngày giờ", moTa: "Cả đội theo năm, quý, tháng, ngày, giờ: ai đỏ/vàng, ai chưa xem số liệu hôm nay.", duongDan: "/bao-cao/kpi/theo-doi", trangThai: "san_sang", quyen: ["baocao.xem_ds_tong"] },
-        { ten: "Vinh danh đạt target", moTa: "Ai đạt mục tiêu bán hàng theo ngày, theo tháng, % cao nhất.", duongDan: "/vinh-danh", trangThai: "san_sang" },
         { ten: "Mục tiêu từng ngày (khen thưởng)", moTa: "Quản lý nhập mục tiêu tháng từng người, chia ra từng ngày, sửa tay được.", duongDan: "/bao-cao/kpi/muc-tieu-ngay", trangThai: "san_sang", quyen: ["baocao.xem_ds_tong"] },
         { ten: "Gọi điện, thăm hỏi và đặt lịch trong ngày", moTa: "Mỗi ngày từng nhân sự gọi và thăm hỏi bao nhiêu khách (đếm Ghi kết quả), đặt bao nhiêu lịch, khách đến, thực thu.", duongDan: "/bao-cao/goi-dien", trangThai: "san_sang" },
       ] },

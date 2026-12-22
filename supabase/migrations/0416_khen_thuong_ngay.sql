@@ -43,9 +43,11 @@ begin
     return false;
   end if;
   if p_muc_tieu is null or p_muc_tieu <= 0 or p_thuc < p_muc_tieu then return false; end if;
-  insert into public.thanh_tich_ngay (ngay, nhan_vien_id, chi_nhanh_id, thuc, muc_tieu, thuc_cuoi, thu_tu, chuoi)
+  insert into public.thanh_tich_ngay (ngay, nhan_vien_id, chi_nhanh_id, thuc, muc_tieu, thuc_cuoi, thu_tu, chuoi, dat_luc)
   values (p_ngay, p_nv, p_cn, p_thuc, p_muc_tieu, p_thuc,
-          (select coalesce(max(thu_tu), 0) + 1 from public.thanh_tich_ngay where ngay = p_ngay), greatest(p_chuoi, 1));
+          (select coalesce(max(thu_tu), 0) + 1 from public.thanh_tich_ngay where ngay = p_ngay), greatest(p_chuoi, 1),
+          -- Ghi bù ngày trước thì giờ đạt không được nhảy sang hôm sau.
+          least(now(), ((p_ngay + 1)::timestamp at time zone 'Asia/Ho_Chi_Minh') - interval '1 second'));
   return true;
 end $$;
 revoke all on function public.kt_ghi_thanh_tich(date, uuid, uuid, numeric, numeric, int) from public, anon, authenticated;

@@ -73,7 +73,7 @@ export default async function HoSoKhach({ params, searchParams }: { params: Prom
   const { tab: t, trang: trangDiem } = sp;
   const loaiDiemLoc = sp.loai_diem && sp.loai_diem in LOAI_DIEM ? sp.loai_diem : "";
   const xemSucKhoe = coQuyen(nd, "hoso.xem");
-  // Tư vấn được XEM ghi chú điều trị (chỉ đọc, không thêm/sửa) để nắm lưu ý của trị liệu (nhóm AVI 23/12).
+  // Tư vấn được xem ghi chú điều trị và thêm ghi chú tình trạng khách (sửa ghi chú của chính mình) (nhóm AVI 23/12).
   const xemGhiChuDt = xemSucKhoe || nd.vaiTro === "tu_van";
   const kn4 = (["kn.ghi", "kn.duyet", "bc.bao", "bc.xu_ly"] as const).some((q) => coQuyen(nd, q));
   const tabHopLe0 = TAB.filter((x) => (x.ma !== "ghi-chu" || xemGhiChuDt) && (x.ma !== "anh" || coQuyen(nd, "anh.xem")) && (x.ma !== "lich-su" || coQuyen(nd, "ban.xem")) && (x.ma !== "thanh-toan" || coQuyen(nd, "ban.xem")) && (x.ma !== "khieu-nai" || kn4));

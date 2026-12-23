@@ -197,7 +197,7 @@ export async function suaGhiChuChung(fd: FormData): Promise<KQ> {
 }
 
 export async function luuGhiChu(fd: FormData): Promise<KQ> {
-  const nd = await kiemQuyen("hoso.xem");
+  const nd = (await kiemQuyen("hoso.xem")) ?? (await kiemQuyen("khach.sua"));
   if (!nd || !duocThemGhiChu(nd)) return { loi: KHONG_DU_QUYEN };
   const row = { khach_id: chuoi(fd, "khach_id"), tinh_trang: chuoiHoacNull(fd, "tinh_trang"), yeu_cau: chuoiHoacNull(fd, "yeu_cau"), phuong_an: chuoiHoacNull(fd, "phuong_an"), ket_qua: chuoiHoacNull(fd, "ket_qua"), bac_si_id: chuoiHoacNull(fd, "bac_si_id") ?? (nd.vaiTro === "bac_si" ? nd.nhanVienId : null), tao_boi: nd.nhanVienId };
   if (!row.tinh_trang && !row.yeu_cau && !row.phuong_an && !row.ket_qua) return { loi: "Nhập ít nhất một mục: tình trạng, yêu cầu, phương án hoặc kết quả." };
@@ -238,7 +238,7 @@ export async function suaGhiChuCskh(fd: FormData): Promise<KQ> {
 
 /** Sửa một ghi chú (kể cả ghi chú lấy từ SalonHero). Ghi chú SalonHero đã sửa trong app đổi nhap_dot thành APP-SUA để đồng bộ hằng đêm không ghi đè. */
 export async function suaGhiChu(fd: FormData): Promise<KQ> {
-  const nd = await kiemQuyen("hoso.xem");
+  const nd = (await kiemQuyen("hoso.xem")) ?? (await kiemQuyen("khach.sua"));
   if (!nd || !duocThemGhiChu(nd)) return { loi: KHONG_DU_QUYEN };
   const id = chuoi(fd, "id"), khachId = chuoi(fd, "khach_id");
   const moi = { tinh_trang: chuoiHoacNull(fd, "tinh_trang"), yeu_cau: chuoiHoacNull(fd, "yeu_cau"), phuong_an: chuoiHoacNull(fd, "phuong_an"), ket_qua: chuoiHoacNull(fd, "ket_qua") };

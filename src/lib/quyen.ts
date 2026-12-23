@@ -137,7 +137,8 @@ export type CoQuyen = { vaiTro: VaiTro; quyen: readonly Quyen[] };
 export const coQuyen = (nd: CoQuyen | null | undefined, q: Quyen) => !!nd && nd.quyen.includes(q);
 /** Thêm ghi chú điều trị (chị Lâm 11/11/2026, nhân viên: "chỗ điện thoại thấy dấu cộng thêm note"): như SalonHero, ai xem được ghi chú và được sửa khách
  *  (chuyên viên trị liệu…) thì ghi thêm được. Sửa ghi chú người khác vẫn cần "hoso.sua"; ghi chú của chính mình thì tự sửa được. Vai Chỉ xem không có khach.sua. */
-export const duocThemGhiChu = (nd: CoQuyen | null | undefined) => coQuyen(nd, "hoso.sua") || (coQuyen(nd, "hoso.xem") && coQuyen(nd, "khach.sua"));
+// Tư vấn (sửa được khách) cũng thêm được ghi chú tình trạng khách (nhóm AVI 23/12/2026).
+export const duocThemGhiChu = (nd: CoQuyen | null | undefined) => coQuyen(nd, "hoso.sua") || ((coQuyen(nd, "hoso.xem") || nd?.vaiTro === "tu_van") && coQuyen(nd, "khach.sua"));
 /** Tư vấn chỉ mở được hoá đơn do chính mình lập: chi tiết, bản in, Excel, ô tìm kiếm (chị Lâm 11/12/2026). Vai khác giữ nguyên như trước. */
 export const chiHoaDonCuaMinh = (nd: CoQuyen) => nd.vaiTro === "tu_van" && !coQuyen(nd, "ban.toan_co_so");
 /** Người không có số tổng ("baocao.tong") chỉ xem được doanh số của chính mình (chị Lâm 11/12/2026 cho Tư vấn; chủ phòng khám 12/12/2026 mở cho MỌI vai

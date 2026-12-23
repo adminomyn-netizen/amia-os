@@ -43,7 +43,7 @@ import { luuPhieuTuVan } from "../tu-van/actions";
 import { luuDanhGiaSauDieuTri } from "../../hoa-don/sau-dieu-tri-actions";
 import { KET_QUA_DG, LY_DO_KHONG_HAI_LONG, truongSauDieuTri } from "@/lib/sau-dieu-tri";
 import { nhanHang, nhanTrangThaiGoi } from "@/lib/cham-soc-hang-doi";
-import { danhDauMat, luuGhiChu, suaGhiChu, suaGhiChuChung, luuSucKhoeKhach, xuLyPhieuCoc, luuKhach, luuNguoiThan, suaDiemKhach, xoaKhach, xoaNguoiThan } from "../actions";
+import { danhDauMat, luuGhiChu, suaGhiChu, luuGhiChuCskh, suaGhiChuCskh, suaGhiChuChung, luuSucKhoeKhach, xuLyPhieuCoc, luuKhach, luuNguoiThan, suaDiemKhach, xoaKhach, xoaNguoiThan } from "../actions";
 import { luaChonNhanVien, tenGonNv } from "@/lib/lua-chon-nhan-vien";
 import { moTaLapNhac } from "@/lib/nhac-cham-soc";
 import { docQuyDinh } from "@/lib/quy-dinh";
@@ -60,7 +60,7 @@ const NHAN_TT_LICH: Record<string, string> = { chua_xac_nhan: "Chưa xác nhận
 
 /** Sự kiện vừa xảy ra trong vòng `ms` mili giây qua? */
 const moiXayRa = (iso: string, ms: number) => Date.now() - new Date(iso).getTime() < ms;
-const TAB = [{ ma: "thong-tin", ten: "Thông tin" }, { ma: "thanh-toan", ten: "Thanh toán" }, { ma: "ghi-chu", ten: "Ghi chú" }, { ma: "nguoi-than", ten: "Người thân" }, { ma: "lich-su", ten: "Lịch sử giao dịch" }, { ma: "lich-hen", ten: "Lịch hẹn" }, { ma: "lich-su-lam", ten: "Lịch sử làm dịch vụ" }, { ma: "the", ten: "Thẻ dịch vụ" }, { ma: "diem-thuong", ten: "Điểm thưởng" }, { ma: "nhac-nho", ten: "Nhắc nhở" }, { ma: "anh", ten: "Ảnh khách hàng" }, { ma: "tu-van", ten: "Tư vấn" }, { ma: "sau-dieu-tri", ten: "Hài lòng sau điều trị" }, { ma: "khieu-nai", ten: "Khiếu nại & bảo hành" }];
+const TAB = [{ ma: "thong-tin", ten: "Thông tin" }, { ma: "thanh-toan", ten: "Thanh toán" }, { ma: "ghi-chu", ten: "Ghi chú" }, { ma: "ghi-chu-cskh", ten: "Ghi chú CSKH" }, { ma: "nguoi-than", ten: "Người thân" }, { ma: "lich-su", ten: "Lịch sử giao dịch" }, { ma: "lich-hen", ten: "Lịch hẹn" }, { ma: "lich-su-lam", ten: "Lịch sử làm dịch vụ" }, { ma: "the", ten: "Thẻ dịch vụ" }, { ma: "diem-thuong", ten: "Điểm thưởng" }, { ma: "nhac-nho", ten: "Nhắc nhở" }, { ma: "anh", ten: "Ảnh khách hàng" }, { ma: "tu-van", ten: "Tư vấn" }, { ma: "sau-dieu-tri", ten: "Hài lòng sau điều trị" }, { ma: "khieu-nai", ten: "Khiếu nại & bảo hành" }];
 
 /** Mỗi trang lịch sử điểm thưởng. */
 const DIEM_MOI_TRANG = 50;
@@ -318,6 +318,33 @@ export default async function HoSoKhach({ params, searchParams }: { params: Prom
             </li>
           ))}
         </ol>
+      </>
+    );
+  } else if (tab === "ghi-chu-cskh") {
+    const { data: gc } = await db.from("khach_ghi_chu").select("id, tinh_trang, yeu_cau, tao_boi, tao_luc, sh_id, nhap_dot").eq("khach_id", id).eq("loai", "cskh").order("tao_luc", { ascending: false }).limit(300);
+    const idNv = [...new Set((gc ?? []).map((g) => g.tao_boi).filter((x): x is string => !!x))];
+    const { data: nvGc } = idNv.length ? await db.from("nhan_vien").select("id, ho_ten").in("id", idNv) : { data: [] as { id: string; ho_ten: string }[] };
+    const tenGc = new Map((nvGc ?? []).map((n) => [n.id, n.ho_ten]));
+    const tr: Truong[] = [
+      { ten: "yeu_cau", nhan: "Mục", loai: "chon", luaChon: ["Đặt lịch", "Chăm sóc sau", "Khác"].map((x) => ({ gia_tri: x, nhan: x })) },
+      { ten: "tinh_trang", nhan: "Nội dung", loai: "nhieu_dong", batBuoc: true, goiY: "Khách hẹn qua thứ 6, nhắc trước 1 ngày; sau buổi khách hơi đỏ, gọi hỏi lại..." },
+    ];
+    noiDung = (
+      <>
+        <h3 className="mb-3 text-[14px] font-medium text-muc">Ghi chú chăm sóc khách (đặt lịch, chăm sóc sau)</h3>
+        {sua && <div className="mb-5"><NutHop nhan="+ Thêm ghi chú" tieuDe="Thêm ghi chú CSKH" moTa="Ghi thông tin đặt lịch, chăm sóc sau cho khách. Ghi sai thì bấm Sửa ở ghi chú đó." rong truong={tr} an={{ khach_id: id }} giaTri={{ yeu_cau: "Đặt lịch" }} action={luuGhiChuCskh} /></div>}
+        {(gc ?? []).length === 0 && <p className="chu-tieu-de py-10 text-center text-[22px] text-muc-3">Chưa có ghi chú CSKH.</p>}
+        <ol className="space-y-4">
+          {(gc ?? []).map((g) => (
+            <li key={g.id} className="border-l-2 border-dat pl-4">
+              <div className="flex flex-wrap items-center gap-x-3 text-[12px] text-muc-3"><span>{ngayGioVN(g.tao_luc)} · {tenGc.get(g.tao_boi ?? "") ?? (g.sh_id ? "SalonHero" : "—")}{g.yeu_cau ? ` · ${g.yeu_cau}` : ""}{g.nhap_dot === "APP-SUA" ? " · đã sửa" : ""}</span>
+                {sua && (coQuyen(nd, "hoso.sua") || (!!g.tao_boi && g.tao_boi === nd.nhanVienId)) && <NutHop kieu="chu" nhan="Sửa" tieuDe="Sửa ghi chú CSKH" rong truong={tr} an={{ id: g.id, khach_id: id }}
+                  giaTri={{ yeu_cau: g.yeu_cau ?? "", tinh_trang: g.tinh_trang ?? "" }} action={suaGhiChuCskh} />}</div>
+              <p className="mt-1 whitespace-pre-line text-[14px] text-muc [overflow-wrap:anywhere]">{g.tinh_trang}</p>
+            </li>
+          ))}
+        </ol>
+        {(gc ?? []).length === 300 && <p className="mt-4 text-[12px] text-muc-3">Đang hiện 300 ghi chú mới nhất.</p>}
       </>
     );
   } else if (tab === "nguoi-than") {

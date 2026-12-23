@@ -206,6 +206,36 @@ export async function luuGhiChu(fd: FormData): Promise<KQ> {
   return error ? { loi: thongBaoLoi(error) } : { ok: true };
 }
 
+/** Ghi chú CSKH (loai = 'cskh'): tư vấn/lễ tân ghi thông tin đặt lịch, chăm sóc sau. Chỉ cần quyền sửa khách, KHÔNG mở ghi chú điều trị (AVI 23/12/2026). */
+const MUC_CSKH = ["Đặt lịch", "Chăm sóc sau", "Khác"];
+export async function luuGhiChuCskh(fd: FormData): Promise<KQ> {
+  const nd = await kiemQuyen("khach.sua");
+  if (!nd) return { loi: KHONG_DU_QUYEN };
+  const khachId = chuoi(fd, "khach_id"), noiDung = chuoiHoacNull(fd, "tinh_trang"), muc = chuoiHoacNull(fd, "yeu_cau");
+  if (!noiDung) return { loi: "Nhập nội dung ghi chú." };
+  if (muc && !MUC_CSKH.includes(muc)) return { loi: "Mục không hợp lệ." };
+  const { error } = await sb().from("khach_ghi_chu").insert({ khach_id: khachId, loai: "cskh", tinh_trang: noiDung, yeu_cau: muc, tao_boi: nd.nhanVienId });
+  revalidatePath(`/khach-hang/${khachId}`);
+  return error ? { loi: thongBaoLoi(error) } : { ok: true };
+}
+
+export async function suaGhiChuCskh(fd: FormData): Promise<KQ> {
+  const nd = await kiemQuyen("khach.sua");
+  if (!nd) return { loi: KHONG_DU_QUYEN };
+  const id = chuoi(fd, "id"), khachId = chuoi(fd, "khach_id"), noiDung = chuoiHoacNull(fd, "tinh_trang"), muc = chuoiHoacNull(fd, "yeu_cau");
+  if (!noiDung) return { loi: "Nhập nội dung ghi chú." };
+  if (muc && !MUC_CSKH.includes(muc)) return { loi: "Mục không hợp lệ." };
+  const db = sb();
+  const { data: cu } = await db.from("khach_ghi_chu").select("id, nhap_dot, tao_boi").eq("id", id).eq("khach_id", khachId).eq("loai", "cskh").maybeSingle();
+  if (!cu) return { loi: "Không tìm thấy ghi chú." };
+  if (!coQuyen(nd, "hoso.sua") && cu.tao_boi !== nd.nhanVienId) return { loi: "Chỉ sửa được ghi chú do chính bạn ghi." };
+  const { error } = await db.from("khach_ghi_chu").update({ tinh_trang: noiDung, yeu_cau: muc, ...(String(cu.nhap_dot ?? "").startsWith("SH-") ? { nhap_dot: "APP-SUA" } : {}) }).eq("id", id);
+  if (error) return { loi: thongBaoLoi(error) };
+  await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "sua_ghi_chu", doi_tuong: "khach_ghi_chu", doi_tuong_id: id });
+  revalidatePath(`/khach-hang/${khachId}`);
+  return { ok: true };
+}
+
 /** Sửa một ghi chú (kể cả ghi chú lấy từ SalonHero). Ghi chú SalonHero đã sửa trong app đổi nhap_dot thành APP-SUA để đồng bộ hằng đêm không ghi đè. */
 export async function suaGhiChu(fd: FormData): Promise<KQ> {
   const nd = await kiemQuyen("hoso.xem");

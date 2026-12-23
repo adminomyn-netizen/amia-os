@@ -13,8 +13,8 @@ import { HangChiSo } from "@/components/ui/HangChiSo";
 import { Bang, type Cot } from "@/components/ui/Table";
 
 const NHOM_GOI = new Set(["tu_van", "tri_lieu", "telesale"]);
-// Không đưa vào báo cáo (nhóm AVI 23/12): Bác sĩ, Bác sĩ CTV, Quản lý chi nhánh, Hành chính Nhân sự, Kế toán viên, Tạp vụ.
-const NHOM_BO = new Set(["bac_si", "gd_chi_nhanh"]);
+// Không đưa vào báo cáo (nhóm AVI 23/12): Bác sĩ, Bác sĩ CTV, Hành chính Nhân sự, Kế toán viên, Tạp vụ. Giữ Quản lý chi nhánh (chị Thuý).
+const NHOM_BO = new Set(["bac_si"]);
 const CHUC_DANH_BO = new Set(["hành chính nhân sự", "kế toán viên", "nhân viên tạp vụ"]);
 const boKhoiBaoCao = (x: { nhom_hh: string | null; chuc_danh: string | null }) => NHOM_BO.has(x.nhom_hh ?? "") || CHUC_DANH_BO.has((x.chuc_danh ?? "").trim().toLowerCase());
 const tenGon = (t: string) => t.replace(/^MSC[.\-A-Z0-9]*\.\s*/, "");

@@ -13,6 +13,8 @@ import { HangChiSo } from "@/components/ui/HangChiSo";
 import { Bang, type Cot } from "@/components/ui/Table";
 
 const NHOM_GOI = new Set(["tu_van", "tri_lieu", "telesale"]);
+// Không đưa vào báo cáo: Bác sĩ, Bác sĩ CTV (nhóm bac_si) và Hành chính Nhân sự (nhóm AVI 23/12).
+const boKhoiBaoCao = (x: { nhom_hh: string | null; chuc_danh: string | null }) => x.nhom_hh === "bac_si" || (x.chuc_danh ?? "").trim().toLowerCase() === "hành chính nhân sự";
 const tenGon = (t: string) => t.replace(/^MSC[.\-A-Z0-9]*\.\s*/, "");
 const so = (x: number) => (x ? soVN(x) : "–");
 
@@ -29,7 +31,7 @@ export default async function TrangGoiDien({ searchParams }: { searchParams: Pro
   if (!cn) return <div>{tieuDe("Chưa có chi nhánh.")}</div>;
 
   const { data: nv } = await sb().from("nhan_vien").select("id, ho_ten, chuc_danh, phong_ban_id, nhom_hh").eq("chi_nhanh_id", cn).eq("hoat_dong", true).limit(2000);
-  const thay = (nv ?? []).filter((x) => duocXemChecklistNguoi(v, { nvId: x.id, pbId: x.phong_ban_id, cnId: cn }));
+  const thay = (nv ?? []).filter((x) => !boKhoiBaoCao(x) && duocXemChecklistNguoi(v, { nvId: x.id, pbId: x.phong_ban_id, cnId: cn }));
   const hoSo = new Map(thay.map((x) => [x.id, x]));
   const tatCa = sp.tatca !== "0"; // mặc định hiện TOÀN BỘ nhân sự (chị Thúy 29/11)
   const dong = sapGoiNgay(await layBaoCaoGoiNgay(cn, ngay, thay.map((x) => x.id)));

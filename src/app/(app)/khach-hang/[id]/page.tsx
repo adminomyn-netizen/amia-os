@@ -73,8 +73,10 @@ export default async function HoSoKhach({ params, searchParams }: { params: Prom
   const { tab: t, trang: trangDiem } = sp;
   const loaiDiemLoc = sp.loai_diem && sp.loai_diem in LOAI_DIEM ? sp.loai_diem : "";
   const xemSucKhoe = coQuyen(nd, "hoso.xem");
+  // Tư vấn được XEM ghi chú điều trị (chỉ đọc, không thêm/sửa) để nắm lưu ý của trị liệu (nhóm AVI 23/12).
+  const xemGhiChuDt = xemSucKhoe || nd.vaiTro === "tu_van";
   const kn4 = (["kn.ghi", "kn.duyet", "bc.bao", "bc.xu_ly"] as const).some((q) => coQuyen(nd, q));
-  const tabHopLe0 = TAB.filter((x) => (x.ma !== "ghi-chu" || xemSucKhoe) && (x.ma !== "anh" || coQuyen(nd, "anh.xem")) && (x.ma !== "lich-su" || coQuyen(nd, "ban.xem")) && (x.ma !== "thanh-toan" || coQuyen(nd, "ban.xem")) && (x.ma !== "khieu-nai" || kn4));
+  const tabHopLe0 = TAB.filter((x) => (x.ma !== "ghi-chu" || xemGhiChuDt) && (x.ma !== "anh" || coQuyen(nd, "anh.xem")) && (x.ma !== "lich-su" || coQuyen(nd, "ban.xem")) && (x.ma !== "thanh-toan" || coQuyen(nd, "ban.xem")) && (x.ma !== "khieu-nai" || kn4));
   const tab = tabHopLe0.some((x) => x.ma === t) ? t! : "thong-tin";
   const db = sb();
   const { data: k, error: loiDoc } = await db.from("v_khach_hang").select("*").eq("id", id).maybeSingle();
@@ -303,7 +305,7 @@ export default async function HoSoKhach({ params, searchParams }: { params: Prom
     ];
     noiDung = (
       <>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h3 className="text-[14px] font-medium text-muc">Ghi chú điều trị</h3>{(gc ?? []).length > 0 && <Link href={`/in/ghi-chu-khach/${id}`} target="_blank" className="flex h-9 items-center rounded-nho border border-vien-dam px-3.5 text-[13px] font-medium text-muc-2 hover:bg-giay-tram">In ghi chú</Link>}</div>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h3 className="text-[14px] font-medium text-muc">Ghi chú điều trị</h3>{(gc ?? []).length > 0 && xemSucKhoe && <Link href={`/in/ghi-chu-khach/${id}`} target="_blank" className="flex h-9 items-center rounded-nho border border-vien-dam px-3.5 text-[13px] font-medium text-muc-2 hover:bg-giay-tram">In ghi chú</Link>}</div>
         {duocThemGhiChu(nd) && <div className="mb-5"><NutHop nhan="+ Thêm ghi chú" tieuDe="Thêm ghi chú điều trị" moTa="Ghi chú điều trị, chăm sóc của khách. Ghi sai thì bấm Sửa ở ghi chú đó." rong truong={tr} an={{ khach_id: id }} action={luuGhiChu} /></div>}
         {(gc ?? []).length === 0 && <p className="chu-tieu-de py-10 text-center text-[22px] text-muc-3">Chưa có ghi chú điều trị.</p>}
         <ol className="space-y-5">

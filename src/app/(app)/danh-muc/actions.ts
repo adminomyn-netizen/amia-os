@@ -42,7 +42,7 @@ export async function luuDichVu(fd: FormData): Promise<KQ> {
   if ((moTa ?? "").length > 2000) return { loi: "Mô tả tối đa 2000 ký tự." };
   // Cam kết thủ thuật (0425): cờ xâm lấn mặc định tắt, người quản lý tự bật; nội dung mẫu để trống = dùng mẫu chung theo tên dịch vụ.
   const camKet = chuoiHoacNull(fd, "cam_ket_noi_dung");
-  if ((camKet ?? "").length > 8000) return { loi: "Nội dung cam kết tối đa 8000 ký tự." };
+  if (camKet && (camKet.length < 20 || camKet.length > 8000)) return { loi: "Nội dung cam kết từ 20 đến 8000 ký tự (để trống = mẫu chung)." };
   const tuCam = camKet ? tuCamCamKet(camKet) : null;
   if (tuCam) return { loi: `Nội dung cam kết không dùng từ "${tuCam}" (luật quảng cáo y tế).` };
   const db = sb();

@@ -11,7 +11,7 @@
 --    phieu_cam_ket: khách ký trên màn hình cho TỪNG LƯỢT làm (buoi_cho_lam). Lúc "Bắt đầu làm" chưa có buoi_thuc_hien (buổi chỉ sinh khi Kết thúc),
 --    nên phiếu gắn lượt; buổi tra qua buoi_cho_lam.buoi_id / buoi_ids. Lưu bản chụp nội dung + phiên bản, giờ ký, người làm chứng, ảnh chữ ký (kho ảnh khách).
 --    Ký rồi không sửa, không xoá (chỉ thêm phiếu mới).
--- 4) buoi_cho_lam: lượt dịch vụ xâm lấn chưa có phiếu cam kết (đúng dịch vụ của lượt) thì không chuyển Chờ làm → Đang làm / Xong,
+-- 4) buoi_cho_lam: lượt dịch vụ xâm lấn chưa có phiếu cam kết (đúng dịch vụ của lượt) thì không chuyển sang Đang làm / Xong,
 --    trừ khi có lý do bỏ qua (bo_qua_cam_ket_ly_do — máy chủ chỉ cho quản lý / Chủ ghi).
 set lock_timeout = '4s';
 
@@ -179,7 +179,8 @@ alter table public.buoi_cho_lam add column if not exists bo_qua_cam_ket_boi uuid
 
 create or replace function public.chan_lam_thieu_cam_ket() returns trigger language plpgsql set search_path = public as $$
 begin
-  if old.trang_thai = 'cho_lam' and new.trang_thai in ('dang_lam', 'xong')
+  -- Mọi lần chuyển sang Đang làm / Xong (kể cả Đang làm → Xong sau khi đổi dịch vụ giữa buổi sang dịch vụ xâm lấn).
+  if new.trang_thai in ('dang_lam', 'xong') and new.trang_thai is distinct from old.trang_thai
      and exists (select 1 from public.dich_vu d where d.id = new.dich_vu_id and d.xam_lan)
      and not exists (select 1 from public.phieu_cam_ket p where p.luot_id = new.id and p.dich_vu_id = new.dich_vu_id)
      and char_length(btrim(coalesce(new.bo_qua_cam_ket_ly_do, ''))) = 0 then

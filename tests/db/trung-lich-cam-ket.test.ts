@@ -158,5 +158,18 @@ describe("phiếu cam kết thủ thuật (dịch vụ xâm lấn)", () => {
     await ky(doi);
     await q(`update buoi_cho_lam set dich_vu_id=$2 where id=$1`, [doi, DV_PICO]);
     await expect(q(`update buoi_cho_lam set trang_thai='dang_lam' where id=$1`, [doi])).rejects.toThrow(/cam kết/);
+    await q(`update buoi_cho_lam set trang_thai='huy', ly_do='test' where id=$1`, [doi]);
+  });
+
+  it("đang làm dịch vụ thường rồi đổi sang dịch vụ xâm lấn: Kết thúc bị chặn tới khi khách ký", async () => {
+    const luot = await chuyen(DV_THUONG);
+    await q(`update buoi_cho_lam set trang_thai='dang_lam', bat_dau_luc=now() where id=$1`, [luot]);
+    await q(`update buoi_cho_lam set dich_vu_id=$2 where id=$1`, [luot, DV_PICO]);
+    await expect(q(`update buoi_cho_lam set trang_thai='xong', buoi_id=null where id=$1`, [luot])).rejects.toThrow(/cam kết/);
+    await ky(luot);
+    await q(`update buoi_cho_lam set trang_thai='huy', ly_do='test' where id=$1`, [luot]); // không gọi xong_buoi_cho (không trừ thẻ ở test này)
+    // Đường Kết thúc thật (xong_buoi_cho) cũng qua trigger: lượt Pico chưa ký bị chặn.
+    const l2 = await chuyen(DV_PICO);
+    await expect(q(`select xong_buoi_cho($1, null, null, null, null, null, null, null, $2)`, [l2, KTV])).rejects.toThrow(/cam kết/);
   });
 });

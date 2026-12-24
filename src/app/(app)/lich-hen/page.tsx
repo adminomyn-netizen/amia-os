@@ -16,7 +16,7 @@ import { NutInLich, type MauInLich } from "@/components/lich-hen/NutInLich";
 import { docIn } from "@/lib/thiet-lap-in";
 import { CO_SO } from "@/lib/in-hoa-don";
 import { NutNhanh } from "@/components/lich-hen/NutNhanh";
-import { timKhach } from "../ban-hang/actions";
+import { timKhach, timNguoiGioiThieu } from "../ban-hang/actions";
 import { chuyenTriLieu } from "../the/cho-lam/actions";
 import { NutBuoi } from "@/components/the/NutBuoi";
 import { doiTrangThaiLich, duyetYeuCauOnline, ganNhomKhachMoi, khungGioTrong, luuLichHen, thongTinKhachDatLich, tuChoiYeuCauOnline } from "./actions";
@@ -390,7 +390,7 @@ export default async function TrangLichHen({ searchParams }: { searchParams: Pro
           <Link href={`/lich-hen/lich-su?cn=${cnId}`} className={nutPhu}>Lịch sử</Link>
           {quanLy && <Link href={`/lich-hen/lich-su-sua?cn=${cnId}`} className={nutPhu}>Lịch sử sửa</Link>}
           <ChonKhoang tu={tu} den={den} />
-          {sua && <FormLichHen nhan="Đặt lịch" cho={choDm} khungGio={khungGioTrong} ttKhach={thongTinKhachDatLich} taoKhach={taoKhachDuoc ? { action: luuKhach, macDinhNv: nd.nhanVienId, nhom: (nhomKh ?? []).map((n) => ({ gia_tri: n.id, nhan: n.ten })), ganNhom: ganNhomKhachMoi } : undefined} dichVu={dichVu} nhanVien={nvLC} chiNhanh={cnLC} tim={timKhach} action={luuLichHen} ban={{ khach: khachMoi, chiNhanhId: cnId }} mo={moFormMoi} homNay={ngay} />}
+          {sua && <FormLichHen nhan="Đặt lịch" cho={choDm} khungGio={khungGioTrong} ttKhach={thongTinKhachDatLich} taoKhach={taoKhachDuoc ? { action: luuKhach, macDinhNv: nd.nhanVienId, nhom: (nhomKh ?? []).map((n) => ({ gia_tri: n.id, nhan: n.ten })), ganNhom: ganNhomKhachMoi, timGt: timNguoiGioiThieu } : undefined} dichVu={dichVu} nhanVien={nvLC} chiNhanh={cnLC} tim={timKhach} action={luuLichHen} ban={{ khach: khachMoi, chiNhanhId: cnId }} mo={moFormMoi} homNay={ngay} />}
       </TieuDeNoi>
       <div className="the-noi the-noi-thap mb-4 flex flex-wrap items-center gap-3 px-4 py-3 text-[13px] text-muc-3">
         {!nd.chiNhanhId && (dsCn?.length ?? 0) > 1 && (dsCn ?? []).map((c) => <Link key={c.id} href={url({ cn: c.id })} className={`rounded-nho px-3 py-1.5 ${c.id === cnId ? "bg-nhan-nhat font-medium text-nhan-dam" : "text-muc-3 hover:text-muc"}`}>{c.ten}</Link>)}

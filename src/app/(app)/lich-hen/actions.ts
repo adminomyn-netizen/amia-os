@@ -7,7 +7,7 @@ import { kiemQuyen, KHONG_DU_QUYEN } from "@/lib/auth";
 import { sb, thongBaoLoi } from "@/lib/db";
 import { chuoi, chuoiHoacNull, mang, so } from "@/lib/form";
 import { gioBaThu } from "@/lib/gio-lam-viec";
-import { laKieuLap, ngayLap, thuCuaNgay, TOI_DA_BUOI_LAP, TRANG_THAI_DAT } from "@/lib/lich-hen";
+import { laKieuLap, laNguonDat, ngayLap, thuCuaNgay, TOI_DA_BUOI_LAP, TRANG_THAI_DAT } from "@/lib/lich-hen";
 import { docKhachDiCung, dongKhachDiCung } from "@/lib/lich-hen-nhom";
 import { layWebDatLich } from "@/lib/web-dat-lich";
 import { docQuyDinh, duocBoQuaChan, nhomNoCuaKhach } from "@/lib/quy-dinh";
@@ -89,6 +89,8 @@ export async function luuLichHen(fd: FormData): Promise<KQLuuLich> {
   if (!id && !loaiLich) return { loi: "Chọn loại lịch (tư vấn khách mới, khách liệu trình…)." };
   // 0381: lịch MỚI bắt buộc nguồn để phễu marketing gắn đúng kênh; sửa lịch cũ không bắt.
   if (!id && !chuoi(fd, "nguon")) return { loi: "Chọn nguồn đặt lịch (khách biết AMIA qua đâu)." };
+  // CRM Đợt 1 (1.5): lịch tay mới chỉ nhận nguồn trong danh mục (không nhận chữ tự do làm phễu lệch).
+  if (!id && !laNguonDat(chuoi(fd, "nguon"))) return { loi: "Nguồn đặt lịch không có trong danh mục, chọn lại." };
   // Lịch lặp (chỉ khi đặt mới, giống SalonHero): kiểu DAILY/WEEKLY/MONTHLY, mỗi N ngày/tuần/tháng, tổng số buổi.
   const kieuLap = id ? "" : chuoi(fd, "kieu_lap");
   if (kieuLap && !laKieuLap(kieuLap)) return { loi: "Kiểu lặp không hợp lệ." };

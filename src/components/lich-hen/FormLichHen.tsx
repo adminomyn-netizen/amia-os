@@ -8,7 +8,7 @@ import { NgayChon } from "@/components/ui/NgayChon";
 import { GioChon } from "@/components/ui/GioChon";
 import { NHAN_O, NUT_CHINH, NUT_CHU, NUT_PHU, O_NHAP, O_NHIEU_DONG } from "@/components/ui/dinh-dang";
 import { ChonKhach, type KhachChon } from "@/components/khach/ChonKhach";
-import type { timKhach } from "@/app/(app)/ban-hang/actions";
+import type { timKhach, timNguoiGioiThieu } from "@/app/(app)/ban-hang/actions";
 import type { ganNhomKhachMoi, khungGioTrong, thongTinKhachDatLich } from "@/app/(app)/lich-hen/actions";
 import { TaoKhachNhanh } from "@/components/lich-hen/TaoKhachNhanh";
 import { KhachDiCungO } from "@/components/lich-hen/KhachDiCung";
@@ -45,7 +45,7 @@ export function FormLichHen({ nhan, kieu = "chinh", dichVu, nhanVien, chiNhanh, 
   /** Gợi ý khung giờ trống (máy chủ tính theo giờ mở cửa, lịch của người thực hiện hoặc số chỗ). */
   khungGio?: typeof khungGioTrong;
   /** Có thì hiện nút "Tạo khách mới" ngay trong hộp (hàm lưu khách của màn Khách hàng; cần quyền nhập khách). */
-  taoKhach?: { action: (fd: FormData) => Promise<{ ok?: boolean; loi?: string; id?: string }>; macDinhNv: string; nhom?: LuaChon[]; ganNhom?: typeof ganNhomKhachMoi };
+  taoKhach?: { action: (fd: FormData) => Promise<{ ok?: boolean; loi?: string; id?: string; hoSoAn?: string; canhBao?: string }>; macDinhNv: string; nhom?: LuaChon[]; ganNhom?: typeof ganNhomKhachMoi; timGt?: typeof timNguoiGioiThieu };
   /** Dòng "Khách mới / Khách quay lại · được giới thiệu bởi · mã thẻ" khi đã chọn khách (như SalonHero). */
   ttKhach?: typeof thongTinKhachDatLich;
 }) {
@@ -193,7 +193,7 @@ export function FormLichHen({ nhan, kieu = "chinh", dichVu, nhanVien, chiNhanh, 
             {loaiLich === "lieu_trinh" && <p className="mt-1 text-[12px] text-muc-3">{LOAI_LICH.lieu_trinh.nhan}: làm buổi theo thẻ liệu trình của khách.</p>}
           </fieldset>
           {taoKhach && !khach && !sua && moTaoKhach && (
-            <TaoKhachNhanh chiNhanhId={cn} nhanVien={nhanVien} macDinhNv={taoKhach.macDinhNv} tim={tim} action={taoKhach.action} nhom={taoKhach.nhom} ganNhom={taoKhach.ganNhom} onDong={() => setMoTaoKhach(false)} onXong={(k) => { setKhach(k); setMoTaoKhach(false); }} />
+            <TaoKhachNhanh chiNhanhId={cn} nhanVien={nhanVien} macDinhNv={taoKhach.macDinhNv} tim={tim} timGt={taoKhach.timGt} action={taoKhach.action} nhom={taoKhach.nhom} ganNhom={taoKhach.ganNhom} onDong={() => setMoTaoKhach(false)} onXong={(k) => { setKhach(k); setMoTaoKhach(false); }} />
           )}
           {khoa?.gio ? <p className="rounded-nho border border-vien bg-giay-tram px-3 py-2 text-[14px] text-muc">Giờ hẹn: <b className="font-medium">{gio} ngày {ngayVN(ngay)}</b> · {phut} phút <span className="text-[12px] text-muc-3">(khoá)</span></p> : <>
           <div className="grid gap-4 sm:grid-cols-3">

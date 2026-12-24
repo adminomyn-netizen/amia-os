@@ -17,8 +17,11 @@ import { ngaySinhHopLe } from "@/lib/ngay-sinh";
 import { dsCocThieuPhieu, taoBuPhieuCoc, type CocThieuHienThi } from "@/lib/phieu-coc";
 import { ANH_TOI_DA, DANH_DAU_HOSTING, ghiAnhDaiDien, loaiAnh, xoaAnhDaiDien } from "@/lib/anh-dai-dien-khach";
 import { cungChiNhanh, khachCuaChiNhanh, KHONG_THAY_KHACH } from "@/lib/chi-nhanh-chan";
+import { laTenTam, loiTrung, phanLoaiTrung } from "@/lib/khach-trung";
+import type { TablesUpdate } from "@/lib/supabase/database.types";
+import { chonNguoiGioiThieu } from "@/lib/khach-gioi-thieu";
 
-type KQ = { ok?: true; loi?: string; id?: string; canhBao?: string };
+type KQ = { ok?: true; loi?: string; id?: string; canhBao?: string; /** Mã hồ sơ ẩn đang giữ số vừa nhập (1.4): form hiện nút Khôi phục. */ hoSoAn?: string };
 const NGUON_HOP_LE = ["mkt", "telesale", "tu_van", "khach_cu_gioi_thieu", "khac"];
 
 export async function luuKhach(fd: FormData): Promise<KQ> {
@@ -37,8 +40,12 @@ export async function luuKhach(fd: FormData): Promise<KQ> {
   // Chặn chéo chi nhánh (24/12/2026): người gắn chi nhánh chỉ tạo / chuyển khách VÀO chi nhánh mình, và chỉ sửa khách đang ở chi nhánh mình.
   if (!cungChiNhanh(nd.chiNhanhId, chuoi(fd, "chi_nhanh_id"))) return { loi: "Tài khoản chỉ lưu được khách cho chi nhánh của mình." };
 
-  const { data: trung } = await db.from("khach_hang").select("id, ma, ho_ten, chi_nhanh_id").eq("dien_thoai", sdt).maybeSingle();
-  if (trung && trung.id !== id) return { loi: cungChiNhanh(nd.chiNhanhId, trung.chi_nhanh_id) ? `Số này đã có khách: ${trung.ho_ten} (${trung.ma}).` : "Số này đã có khách ở chi nhánh khác, nhờ quản lý chuyển khách sang." };
+  // CRM Đợt 1 (1.4, 1.6): hồ sơ ẩn (khách đã xoá bên SalonHero) giữ số này → cho khôi phục thay vì báo trùng; khách chi nhánh khác → chỉ đường Tiếp nhận.
+  const { data: trung } = await db.from("khach_hang").select("id, ma, ho_ten, chi_nhanh_id, an_sh_xoa").eq("dien_thoai", sdt).maybeSingle();
+  const pl = phanLoaiTrung(trung, id, nd.chiNhanhId);
+  if (pl.loai === "an" && !id && pl.cungCn && bat(fd, "khoi_phuc_an")) return khoiPhucHoSoAn(fd, pl.id, nd);
+  if (pl.loai === "an" && id) return { loi: `Số này thuộc hồ sơ đang ẩn (mã ${pl.ma}), không đổi sang số này được.` };
+  if (pl.loai !== "khong") return { loi: loiTrung(pl), ...(pl.loai === "an" && pl.cungCn ? { hoSoAn: pl.ma } : {}) };
 
   // Khi sửa: đọc bản ghi hiện tại để giữ người giới thiệu nếu người dùng không đổi (form hiện sẵn mã người giới thiệu cũ).
   const { data: cu } = id ? await db.from("khach_hang").select("*").eq("id", id).maybeSingle() : { data: null };
@@ -58,6 +65,14 @@ export async function luuKhach(fd: FormData): Promise<KQ> {
       // Khớp mã khách trước (không phân biệt hoa thường), không có mới tra theo số điện thoại hợp lệ.
       let { data } = await db.from("khach_hang").select("id").ilike("ma", gt.replace(/[%_\\]/g, "")).maybeSingle();
       if (!data && coSdtHopLe(gt)) data = (await db.from("khach_hang").select("id").eq("dien_thoai", chuanSdt(gt)).maybeSingle()).data;
+      // CRM Đợt 1 (1.5): không khớp mã / số thì tìm theo TÊN trong chi nhánh của người dùng (bỏ hồ sơ ẩn); đúng một người thì nhận, nhiều người thì nêu tên + mã để chọn.
+      if (!data && boDau(gt).trim().length >= 2) {
+        let qt = db.from("khach_hang").select("id, ma, ho_ten").ilike("ho_ten_khong_dau", `%${boDau(gt).replace(/[%_\\,()]/g, " ").trim()}%`).eq("an_sh_xoa", false).order("ho_ten").limit(6);
+        if (nd.chiNhanhId) qt = qt.eq("chi_nhanh_id", nd.chiNhanhId);
+        const chon = chonNguoiGioiThieu((await qt).data ?? []);
+        if ("loi" in chon) return { loi: chon.loi };
+        data = { id: chon.id };
+      }
       if (!data) return { loi: "Không tìm thấy người giới thiệu theo mã/số điện thoại đó." };
       if (data.id === id) return { loi: "Khách không thể tự giới thiệu chính mình." };
       nguoiGt = data.id;
@@ -104,6 +119,23 @@ export async function luuKhach(fd: FormData): Promise<KQ> {
   if (qt.length) await db.from("khach_quan_tam").insert(qt.map((d) => ({ khach_id: khachId, dich_vu_id: d })));
   revalidatePath("/khach-hang");
   return { ok: true, id: khachId, ...(canhBao ? { canhBao } : {}) };
+}
+
+/** 1.4: khôi phục hồ sơ ẩn (an_sh_xoa) đang giữ số vừa nhập thay vì báo trùng. Giữ nguyên mã, thẻ, hoá đơn; tên tạm "."/".." thay bằng tên vừa nhập;
+ *  người phụ trách / nguồn chỉ điền khi hồ sơ cũ còn trống. Cần quyền khach.sua (đã kiểm ở luuKhach) và cùng chi nhánh. Ghi nhật ký kèm giá trị cũ. */
+async function khoiPhucHoSoAn(fd: FormData, khachId: string, nd: { nhanVienId: string; chiNhanhId: string | null }): Promise<KQ> {
+  const db = sb();
+  const { data: cu } = await db.from("khach_hang").select("id, ma, ho_ten, chi_nhanh_id, an_sh_xoa, nguoi_phu_trach_id, nguon").eq("id", khachId).maybeSingle();
+  if (!cu || !cu.an_sh_xoa || !cungChiNhanh(nd.chiNhanhId, cu.chi_nhanh_id)) return { loi: KHONG_THAY_KHACH };
+  const doi: TablesUpdate<"khach_hang"> = { an_sh_xoa: false, cap_nhat_luc: new Date().toISOString() };
+  if (laTenTam(cu.ho_ten) && chuoi(fd, "ho_ten")) doi.ho_ten = chuoi(fd, "ho_ten");
+  if (!cu.nguoi_phu_trach_id && chuoi(fd, "nguoi_phu_trach_id")) doi.nguoi_phu_trach_id = chuoi(fd, "nguoi_phu_trach_id");
+  if ((!cu.nguon || cu.nguon === "khac") && NGUON_HOP_LE.includes(chuoi(fd, "nguon"))) doi.nguon = chuoi(fd, "nguon");
+  const { error } = await db.from("khach_hang").update(doi).eq("id", khachId).eq("an_sh_xoa", true);
+  if (error) return { loi: thongBaoLoi(error) };
+  await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "khoi_phuc_ho_so_an", doi_tuong: "khach_hang", doi_tuong_id: khachId, chi_tiet: { ma: cu.ma, ho_ten_cu: cu.ho_ten, nguon_cu: cu.nguon, doi: Object.keys(doi) } });
+  revalidatePath("/khach-hang");
+  return { ok: true, id: khachId, canhBao: `Đã khôi phục hồ sơ cũ ${cu.ma} (giữ thẻ, hoá đơn). Kiểm lại thông tin ở hồ sơ khách.` };
 }
 
 /** Ảnh đại diện gửi kèm form khách: lưu tệp trên ổ hosting, Supabase chỉ ghi dấu "hosting:<mốc>". "xoa" = bỏ ảnh. Lỗi ảnh không chặn việc lưu hồ sơ, chỉ báo lại. */

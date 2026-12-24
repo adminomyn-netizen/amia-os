@@ -18,6 +18,8 @@ import { docLichChoCoc, taoPhieuCocSauChot } from "@/lib/phieu-coc";
 import { canhBaoChoNguoiDung } from "@/lib/cong-no-canh-bao-nd";
 import type { CanhBaoThuThem } from "@/lib/cong-no-canh-bao";
 import { duoiGiaToiThieu, kiemTraTraTruoc } from "@/lib/quy-dinh-tinh";
+import { duSoDeTimKhacCn, goiYKhacCn, type KhachKhacCn } from "@/lib/khach-trung";
+import { goiYGioiThieu } from "@/lib/khach-gioi-thieu";
 import { chuanMaVoucher, dsVoucherThuNgan, giamTheoDong, timVoucher, type VoucherTim } from "@/lib/voucher";
 
 export async function timKhach(q: string) {
@@ -31,7 +33,51 @@ export async function timKhach(q: string) {
   if (nd.chiNhanhId) q2 = q2.eq("chi_nhanh_id", nd.chiNhanhId);  // luật 29/10: chỉ khách của chi nhánh được gán
   const { data } = await q2;
   // Không có quyền xem SĐT thì ô gợi ý cũng không được lộ số (SalonHero: customer.phone).
-  return (data ?? []).map((k) => (coQuyen(nd, "khach.sdt") ? k : { ...k, dien_thoai: "" }));
+  const ra: (KhachTim & { khacChiNhanh?: KhachKhacCn })[] = (data ?? []).map((k) => (coQuyen(nd, "khach.sdt") ? k : { ...k, dien_thoai: "" }));
+  // CRM Đợt 1 (1.6): người gắn chi nhánh không thấy khách chi nhánh khác (việc 9). Chỉ khi gõ ĐỦ 10 số và chi nhánh mình không có ai
+  // mới hiện tên + mã + chi nhánh gốc (không id, không số) để bấm "Tiếp nhận khách tại chi nhánh này".
+  if (nd.chiNhanhId && !ra.length && /^[\d\s.+-]+$/.test(an) && duSoDeTimKhacCn(so)) {
+    const { data: k } = await sb().from("khach_hang").select("ma, ho_ten, chi_nhanh_id").eq("dien_thoai", so).eq("an_sh_xoa", false).neq("chi_nhanh_id", nd.chiNhanhId).maybeSingle();
+    if (k) {
+      const { data: c } = await sb().from("chi_nhanh").select("ten").eq("id", k.chi_nhanh_id ?? "").maybeSingle();
+      ra.push({ id: "", ma: k.ma, ho_ten: k.ho_ten, dien_thoai: "", nguoi_phu_trach_id: "", ngay_sinh: null, doi_tac_id: null, khacChiNhanh: goiYKhacCn(k, c?.ten) });
+    }
+  }
+  return ra;
+}
+type KhachTim = { id: string; ma: string; ho_ten: string; dien_thoai: string; nguoi_phu_trach_id: string; ngay_sinh: string | null; doi_tac_id: string | null };
+
+/** 1.6: tiếp nhận khách gốc chi nhánh khác về chi nhánh của người dùng. Nhận SỐ ĐIỆN THOẠI (tra lại ở máy chủ), không nhận id từ trình duyệt.
+ *  Chỉ đổi khach_hang.chi_nhanh_id; thẻ, hoá đơn, lịch sử giữ nguyên (thẻ vẫn ghi chi nhánh cấp). Cần quyền sửa khách. Ghi nhật ký chi nhánh cũ → mới. */
+export async function tiepNhanKhach(sdtNhap: string): Promise<{ loi?: string; khach?: KhachTim }> {
+  const nd = await kiemQuyen("khach.sua");
+  if (!nd) return { loi: KHONG_DU_QUYEN };
+  if (!nd.chiNhanhId) return { loi: "Tài khoản không gắn chi nhánh đã thấy mọi khách, không cần tiếp nhận." };
+  const sdt = chuanSdt(String(sdtNhap ?? ""));
+  if (!duSoDeTimKhacCn(sdt)) return { loi: "Gõ đủ 10 số điện thoại của khách." };
+  const db = sb();
+  const { data: k } = await db.from("khach_hang").select("id, ma, ho_ten, dien_thoai, chi_nhanh_id, nguoi_phu_trach_id, ngay_sinh, doi_tac_id").eq("dien_thoai", sdt).eq("an_sh_xoa", false).maybeSingle();
+  if (!k) return { loi: "Không tìm thấy khách theo số này." };
+  if (k.chi_nhanh_id === nd.chiNhanhId) return { khach: { ...k, dien_thoai: coQuyen(nd, "khach.sdt") ? k.dien_thoai : "" } };
+  const { error } = await db.from("khach_hang").update({ chi_nhanh_id: nd.chiNhanhId, cap_nhat_luc: new Date().toISOString() }).eq("id", k.id).eq("chi_nhanh_id", k.chi_nhanh_id ?? "");
+  if (error) return { loi: thongBaoLoi(error) };
+  await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "tiep_nhan_khach_chi_nhanh", doi_tuong: "khach_hang", doi_tuong_id: k.id, chi_tiet: { tu_chi_nhanh: k.chi_nhanh_id, den_chi_nhanh: nd.chiNhanhId } });
+  revalidatePath("/khach-hang");
+  return { khach: { id: k.id, ma: k.ma, ho_ten: k.ho_ten, dien_thoai: coQuyen(nd, "khach.sdt") ? k.dien_thoai : "", nguoi_phu_trach_id: k.nguoi_phu_trach_id, ngay_sinh: k.ngay_sinh, doi_tac_id: k.doi_tac_id } };
+}
+
+/** 1.5: ô "Người giới thiệu" tìm theo tên / mã / số trong chi nhánh của người dùng, bỏ hồ sơ ẩn. Chỉ tên + mã; số chỉ khi có quyền khach.sdt. */
+export async function timNguoiGioiThieu(q: string) {
+  const nd = await kiemQuyen("khach.sua");
+  if (!nd) return [];
+  const an = q.trim().replace(/[%,()]/g, " ");
+  if (an.length < 2) return [];
+  const so = chuanSdt(an);
+  let q2 = sb().from("khach_hang").select("id, ma, ho_ten, dien_thoai")
+    .or([`ho_ten_khong_dau.ilike.%${boDau(an)}%`, `ma.ilike.%${an}%`, so.length >= 6 ? `dien_thoai.eq.${so}` : ""].filter(Boolean).join(",")).eq("an_sh_xoa", false).order("ho_ten").limit(8);
+  if (nd.chiNhanhId) q2 = q2.eq("chi_nhanh_id", nd.chiNhanhId);
+  const { data } = await q2;
+  return goiYGioiThieu(data ?? [], coQuyen(nd, "khach.sdt"));
 }
 
 export async function layTheTien(khachId: string) {

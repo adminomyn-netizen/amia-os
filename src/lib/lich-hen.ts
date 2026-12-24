@@ -3,7 +3,7 @@ import { tenGonNv } from "@/lib/ten-nv";
 
 /** Nguồn đặt lịch: mã SalonHero → nhãn. Thứ tự = thường gặp trước (theo 51.875 lịch đã chuyển). */
 export const NGUON_DAT: Record<string, string> = {
-  PHONE: "Gọi điện", MESSENGER: "FB Messenger", TELESALE: "Telesale", REFERRAL: "Giới thiệu", ZALO: "Zalo", VOUCHER: "Voucher",
+  PHONE: "Gọi điện", MESSENGER: "FB Messenger", TELESALE: "Telesale", REFERRAL: "Khách cũ giới thiệu / CTV", ZALO: "Zalo", VOUCHER: "Voucher",
   WEB: "Từ website", WALKIN: "Đến trực tiếp", REPEAT: "Định kỳ", HOTLINE: "Hotline", EVENT: "Sự kiện", GOOGLE: "Google", TIKTOK: "Tiktok",
   INSTAGRAM: "Instagram", WHATSAPP: "WhatsApp", SHOPEE: "Shopee", JAMJA: "Jamja", HANA: "Chatbot", IOS: "iOS app", ANDROID: "Android app",
   ONLINE: "Đặt online",
@@ -11,6 +11,8 @@ export const NGUON_DAT: Record<string, string> = {
   AD1: "AD1", AD2: "AD2", AD3: "AD3", AD4: "AD4", AD5: "AD5",
 };
 export const LUA_CHON_NGUON = Object.entries(NGUON_DAT).map(([gia_tri, nhan]) => ({ gia_tri, nhan }));
+/** Mã nguồn có trong danh mục (lịch tay mới bắt buộc chọn một mã này: CRM Đợt 1, 1.5). */
+export const laNguonDat = (ma: string) => Object.prototype.hasOwnProperty.call(NGUON_DAT, ma);
 /** Nhãn của một nguồn; mã lạ (hoặc chữ cũ nhập tay) thì hiện nguyên văn. */
 export const nhanNguon = (ma: string | null | undefined) => (ma ? NGUON_DAT[ma] ?? ma : "");
 

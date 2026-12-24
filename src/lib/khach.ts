@@ -47,7 +47,8 @@ export function truongKhach(o: { dichVu: LuaChon[]; nhanVien: LuaChon[]; chiNhan
     { ten: "gioi_tinh", nhan: "Giới tính", loai: "chon", luaChon: [{ gia_tri: "nữ", nhan: "Nữ" }, { gia_tri: "nam", nhan: "Nam" }, { gia_tri: "khác", nhan: "Khác" }] },
     { ten: "chi_nhanh_id", nhan: "Chi nhánh", loai: "chon", luaChon: o.chiNhanh, batBuoc: true },
     { ten: "nguon", nhan: "Nguồn khách", loai: "chon", luaChon: NGUON, batBuoc: true },
-    { ten: "nguoi_gioi_thieu", nhan: "Người giới thiệu (mã hoặc SĐT, nếu là khách cũ giới thiệu)", loai: "chu" },
+    // CRM Đợt 1 (1.5): bắt buộc khi nguồn là "Khách cũ giới thiệu"; gõ mã, số hoặc TÊN (tên trùng nhiều người thì máy báo tên + mã để chọn).
+    { ten: "nguoi_gioi_thieu", nhan: "Người giới thiệu (mã, SĐT hoặc tên khách cũ)", loai: "chu", hienKhi: { ten: "nguon", la: ["khach_cu_gioi_thieu"] }, ghiChu: "Bắt buộc khi tạo khách mới có nguồn này." },
     { ten: "nguon_chi_tiet", nhan: "Chi tiết nguồn (chiến dịch, bài quảng cáo...)", loai: "chu", rong: true },
     { ten: "nguoi_phu_trach_id", nhan: "Người phụ trách (telesale/tư vấn)", loai: "chon", luaChon: o.nhanVien, batBuoc: true, rong: true },
     { ten: "quan_tam", nhan: "Dịch vụ quan tâm", loai: "nhieu", luaChon: o.dichVu },
@@ -63,5 +64,7 @@ export function truongKhach(o: { dichVu: LuaChon[]; nhanVien: LuaChon[]; chiNhan
     { ten: "ma_so_thue", nhan: "Mã số thuế", loai: "chu" }, { ten: "ma_the_giay", nhan: "Mã thẻ giấy", loai: "chu" },
     { ten: "ghi_chu", nhan: "Ghi chú chung", loai: "nhieu_dong" },
     { ten: "dong_y_dung_hinh", nhan: "Khách đồng ý (bằng văn bản) cho dùng hình ảnh", loai: "gat" },
+    // CRM Đợt 1 (1.4): số trùng một hồ sơ đang ẩn (khách đã xoá bên SalonHero) thì tích ô này để khôi phục hồ sơ cũ thay vì báo trùng.
+    { ten: "khoi_phuc_an", nhan: "Khôi phục hồ sơ ẩn nếu số này thuộc hồ sơ cũ đã ẩn", loai: "gat", chiKhiTao: true, ghiChu: "Giữ mã, thẻ, hoá đơn cũ; phần mềm ghi lại ai khôi phục." },
   ];
 }

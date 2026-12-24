@@ -351,6 +351,21 @@ export async function suaLuotCho(fd: FormData): Promise<KQ> {
   return { ok: true };
 }
 
+/** Chống chỉ định thai kỳ cho một lượt (việc 5, rà soát 24/12/2026): khách mang thai / cho con bú + dịch vụ có cờ dich_vu.chong_chi_dinh_thai.
+ *  Công tắc suc_khoe.chan_thai_ky bật thì chặn; Quản lý / Chủ (duocBoQuaChan) qua được khi ghi lý do. Công tắc tắt: chỉ cảnh báo đỏ trên màn. */
+async function kiemThaiKyLuot(nd: NguoiDung, l: { khach_id: string; dich_vu_id: string }, lyDoTho: string): Promise<{ loi: string } | { boQua: { thai: string; dv: string[]; lyDo: string } | null }> {
+  const db = sb();
+  const { data: sk } = await db.from("khach_suc_khoe").select("thai_ky, di_ung").eq("khach_id", l.khach_id).maybeSingle();
+  if (!thaiKyCua(sk)) return { boQua: null };
+  const { data: cc } = await db.from("dich_vu").select("ten").eq("id", l.dich_vu_id).eq("chong_chi_dinh_thai", true);
+  const tenCc = (cc ?? []).map((x) => x.ten);
+  if (!tenCc.length) return { boQua: null };
+  const lyDo = lyDoTho.trim();
+  const q = quyetThaiKy({ sk, dvChongChiDinh: tenCc, chan: (await docQuyDinh()).chanThaiKy, boQua: duocBoQuaChan(nd), lyDo });
+  if (!q.ok) return { loi: q.loi };
+  return { boQua: q.ghiNhatKy ? { thai: sk!.thai_ky!, dv: tenCc, lyDo: lyDo.slice(0, 500) } : null };
+}
+
 /** Chuyên viên bấm Bắt đầu làm: ghi giờ bắt đầu; lượt gắn lịch hẹn thì mở ca ("Đang phục vụ") để chuông quá giờ đếm đúng. */
 export async function batDauLam(fd: FormData): Promise<KQ> {
   const nd = await nguoiThaoTac();
@@ -374,20 +389,10 @@ export async function batDauLam(fd: FormData): Promise<KQ> {
       boQuaCamKet = lyDo;
     }
   }
-  // Chống chỉ định thai kỳ (việc 5, rà soát 24/12/2026): khách mang thai / cho con bú + dịch vụ có cờ chong_chi_dinh_thai. Công tắc suc_khoe.chan_thai_ky bật thì chặn;
-  // Quản lý / Chủ vẫn bắt đầu được khi ghi lý do (ghi nhật ký). Công tắc tắt: chỉ cảnh báo đỏ trên màn.
-  let boQuaThai: { thai: string; dv: string[]; lyDo: string } | null = null;
-  const { data: sk } = await db.from("khach_suc_khoe").select("thai_ky, di_ung").eq("khach_id", l.khach_id).maybeSingle();
-  if (thaiKyCua(sk)) {
-    const { data: cc } = await db.from("dich_vu").select("ten").eq("id", l.dich_vu_id).eq("chong_chi_dinh_thai", true);
-    const tenCc = (cc ?? []).map((x) => x.ten);
-    if (tenCc.length) {
-      const lyDo = (chuoi(fd, "ly_do_bo_qua") || chuoi(fd, "ly_do_y_khoa")).trim();
-      const q = quyetThaiKy({ sk, dvChongChiDinh: tenCc, chan: (await docQuyDinh()).chanThaiKy, boQua: duocBoQuaChan(nd), lyDo });
-      if (!q.ok) return { loi: q.loi };
-      if (q.ghiNhatKy) boQuaThai = { thai: sk!.thai_ky!, dv: tenCc, lyDo: lyDo.slice(0, 500) };
-    }
-  }
+  // Chống chỉ định thai kỳ (việc 5): chặn khi công tắc bật; Quản lý / Chủ ghi lý do thì qua (ghi nhật ký sau khi bắt đầu).
+  const thai = await kiemThaiKyLuot(nd, l, chuoi(fd, "ly_do_bo_qua") || chuoi(fd, "ly_do_y_khoa"));
+  if ("loi" in thai) return { loi: thai.loi };
+  const boQuaThai = thai.boQua;
   // Số vật tư chuyên viên sửa trong hộp (0412): chỉ lưu dòng khác định mức; dòng cố định (0411) bỏ qua dù trình duyệt gửi gì. Ô trống = theo định mức.
   const vatTuSua: Record<string, number> = {};
   if (l.the_id) {
@@ -439,6 +444,11 @@ async function xongBuoiChoLoi(fd: FormData): Promise<KQXong> {
   if (!duocThaoTac(nd, l)) return { loi: KHONG_DU_QUYEN };
   if (!duocKetThucBuoi(nd)) return { loi: "Chỉ chuyên viên trị liệu bấm Kết thúc khi trả khách." };
   if (!["cho_lam", "dang_lam"].includes(l.trang_thai)) return { loi: "Lượt này đã xử lý rồi." };
+  // Kết thúc thẳng từ Chờ làm (chưa qua Bắt đầu làm): kiểm chống chỉ định thai kỳ như Bắt đầu làm (việc 5). Lượt đã bắt đầu (có thể đã ghi lý do bỏ qua) thì không kiểm lại.
+  if (l.trang_thai === "cho_lam") {
+    const thai = await kiemThaiKyLuot(nd, l, chuoi(fd, "ly_do_bo_qua") || chuoi(fd, "ly_do_y_khoa"));
+    if ("loi" in thai) return { loi: `${thai.loi} Bấm Bắt đầu làm trước (Quản lý / Chủ ghi lý do ở đó).` };
+  }
   const nguoi = docNguoiBuoi(fd);
   if ("loi" in nguoi) return { loi: nguoi.loi };
   const hen = docHenKeTiep(fd, homNayHCM());

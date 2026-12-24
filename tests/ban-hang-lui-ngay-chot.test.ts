@@ -53,6 +53,15 @@ describe("chốt đơn lùi ngày", () => {
     kho.cau_hinh = [{ khoa: "no.chan_chot_thieu_tra_truoc", gia_tri: "1" }];
     expect((await chot({ thu: [{ phuong_thuc: "tien_mat", so_tien: 50000 }], dong: [{ loai: "dich_vu", ref: "dv", sl: 1, giam: 0, nv: CO_NGUOI, no: 450000 }] })).loi).toMatch(/Cần trưởng phòng \/ quản lý duyệt/);
   });
+  it("lùi ngày vẫn chặn nhận cọc khi khách chưa có lịch hẹn (công tắc bật)", async () => {
+    kho.cau_hinh = [{ khoa: "coc.chan_khi_khong_lich", gia_tri: "1" }];
+    kho.goi_the = [{ id: "coc", ten: "Phiếu cọc", gia: 500000, hoat_dong: true, cho_sua_gia: false, loai: "lan", gia_toi_thieu: null, la_coc: true }];
+    kho.lich_hen = [];
+    const dongCoc = { dong: [{ loai: "goi_the", ref: "coc", sl: 1, giam: 0, nv: { phuc_vu: [], tu_van: [], ban: [] } }] };
+    expect((await chot(dongCoc)).loi).toMatch(/Chỉ nhận cọc khi khách đã có lịch hẹn cụ thể/);
+    kho.cau_hinh = [];
+    expect(await chot(dongCoc)).toEqual(QUA_HET);
+  });
   it("chống chỉ định thai kỳ (công tắc bật): chặn cả đơn lùi ngày; Quản lý / Chủ phải ghi lý do", async () => {
     kho.cau_hinh = [{ khoa: "suc_khoe.chan_thai_ky", gia_tri: "1" }];
     kho.khach_suc_khoe = [{ khach_id: KH, thai_ky: "mang_thai", di_ung: null }];

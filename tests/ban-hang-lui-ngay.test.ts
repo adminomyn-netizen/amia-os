@@ -64,6 +64,9 @@ describe("lùi ngày không còn bỏ qua chốt chặn", () => {
     const choLam = readFileSync("src/app/(app)/the/cho-lam/actions.ts", "utf8");
     expect(choLam).toContain("quyetThaiKy({ sk, dvChongChiDinh: tenCc");
     expect(choLam).toContain('hanh_dong: "bo_qua_chong_chi_dinh_thai"');
+    // Kiểm ở cả Bắt đầu làm và Kết thúc thẳng từ Chờ làm (không lách bằng cách bấm Kết thúc khi chưa Bắt đầu).
+    expect(choLam.match(/kiemThaiKyLuot\(nd, l, chuoi\(fd, "ly_do_bo_qua"\) \|\| chuoi\(fd, "ly_do_y_khoa"\)\)/g)).toHaveLength(2);
+    expect(src).toContain("const lichCoc = chan.lichCoc &&");
   });
 });
 

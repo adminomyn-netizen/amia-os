@@ -12,7 +12,7 @@ import { cauHinhDiem } from "@/lib/diem-thuong";
 import { guiChoNhanVien } from "@/lib/push";
 import { tenGonNv } from "@/lib/ten-nv";
 import { docQuyDinh, duocBoQuaChan } from "@/lib/quy-dinh";
-import { lichSapToiCuaKhach, taoPhieuCocSauChot } from "@/lib/phieu-coc";
+import { docLichChoCoc, taoPhieuCocSauChot } from "@/lib/phieu-coc";
 import { canhBaoChoNguoiDung } from "@/lib/cong-no-canh-bao-nd";
 import type { CanhBaoThuThem } from "@/lib/cong-no-canh-bao";
 import { duoiGiaToiThieu, kiemTraTraTruoc } from "@/lib/quy-dinh-tinh";
@@ -133,7 +133,7 @@ export async function dsVoucher(chiNhanhId: string, khachId: string | null, lich
   return dsVoucherThuNgan(sb(), { chiNhanhId: nd.chiNhanhId ?? chiNhanhId, khachId, lichId });
 }
 
-type KQ = { ok: true; id: string; ma: string; /** Kết quả gửi dòng dịch vụ cho chuyên viên trị liệu xác nhận (đơn đã chốt, chỉ để báo). */ guiCv?: string; /** Thẻ liệu trình vừa cấp từ đơn này (để thu ngân gửi chuyên viên làm buổi đầu ngay trên quầy). */ theMoi?: { khachId: string; ids: string[] } } | { ok?: false; loi: string };
+type KQ = { ok: true; id: string; ma: string; /** Kết quả gửi dòng dịch vụ cho chuyên viên trị liệu xác nhận (đơn đã chốt, chỉ để báo). */ guiCv?: string; /** Thẻ liệu trình vừa cấp từ đơn này (để thu ngân gửi chuyên viên làm buổi đầu ngay trên quầy). */ theMoi?: { khachId: string; ids: string[] }; /** Cảnh báo phiếu theo dõi cọc (thiếu phiếu / chưa gắn lịch) — đơn và tiền đã ghi bình thường. */ canhBaoCoc?: string } | { ok?: false; loi: string };
 
 /** Tạo hoá đơn + dòng + người hưởng + thanh toán rồi chốt. Giá lấy từ DB (không tin giá gửi lên). Lỗi trước khi có thanh toán thì xoá nháp; sau đó thì huỷ có hoàn tiền. */
 export async function chotDonBanHang(json: string): Promise<KQ> {
@@ -269,6 +269,10 @@ export async function chotDonBanHang(json: string): Promise<KQ> {
     const thieuNguoi = don.dong.filter((d) => d.loai === "dich_vu" && !(d.nv?.phuc_vu ?? []).some((x) => x.id)).map((d) => gia.get(`dich_vu:${d.ref}`)?.ten ?? "Dịch vụ");
     if (thieuNguoi.length) return { loi: `Dịch vụ chưa chọn người Phục vụ: ${[...new Set(thieuNguoi)].join(", ")}. Chọn người làm ở dòng đó (vai Phục vụ) rồi chốt lại, để dịch vụ về Hoá đơn dịch vụ của chuyên viên.` };
   }
+  // Lịch gắn phiếu cọc (rà soát T02): chọn TRƯỚC khi chốt (lúc chốt lịch trên đơn chuyển sang hoàn thành). Đúng khách + đúng cơ sở của đơn;
+  // lịch trên đơn sai thì không lấy lịch khác; nhiều lịch mà đơn không chọn lịch thì không tự chọn.
+  const lichCoc = !lui.lui && !suaCu && don.khachId && don.dong.some((d) => gia.get(`${d.loai}:${d.ref}`)?.coc)
+    ? await docLichChoCoc({ khachId: don.khachId, chiNhanhId: don.chiNhanhId, lichDonId: don.lichId ?? null }) : null;
   // Quy định đặc tả CRM 02/12/2026 (chị Lâm). Mỗi quy định có công tắc trong cau_hinh: 0 = chỉ cảnh báo trên chuông (mặc định), 1 = chặn chốt đơn.
   // Trưởng phòng / giám đốc chi nhánh (quản lý) và Chủ vẫn chốt được ("trừ khi trưởng phòng duyệt"). Đơn lùi ngày / sửa lại đơn cũ không kiểm.
   if (!lui.lui && !suaCu && !duocBoQuaChan(nd)) {
@@ -285,8 +289,8 @@ export async function chotDonBanHang(json: string): Promise<KQ> {
       if (thap.length) return { loi: `Bán dưới giá tối thiểu: ${[...new Set(thap)].join(", ")}. Muốn bán dưới thì xin giá ngoại lệ (trưởng phòng / quản lý duyệt).` };
     }
     // Cọc (PL11): chỉ nhận cọc khi khách đã có lịch hẹn cụ thể. Công tắc coc.chan_khi_khong_lich (mặc định 0 = vẫn bán, phiếu cọc báo "chưa có lịch" cho tư vấn viên).
-    if (qd.chanCocKhongLich && don.khachId && don.dong.some((d) => gia.get(`${d.loai}:${d.ref}`)?.coc)) {
-      if (!(await lichSapToiCuaKhach(don.khachId))) return { loi: "Chỉ nhận cọc khi khách đã có lịch hẹn cụ thể. Đặt lịch cho khách (Lịch hẹn) rồi bán lại phiếu cọc." };
+    if (qd.chanCocKhongLich && lichCoc) {
+      if (!lichCoc.lichId && lichCoc.soUngVien === 0) return { loi: "Chỉ nhận cọc khi khách đã có lịch hẹn cụ thể. Đặt lịch cho khách (Lịch hẹn) rồi bán lại phiếu cọc." };
     }
     // Hồ sơ sức khoẻ (bước 3): chưa khai thì không chốt dịch vụ / gói; khách mang thai thì không chốt dịch vụ có chống chỉ định.
     const coDichVu = don.dong.some((d) => d.loai === "dich_vu" || d.loai === "goi_the");
@@ -434,11 +438,17 @@ export async function chotDonBanHang(json: string): Promise<KQ> {
     if (tm?.length) theMoi = { khachId: don.khachId, ids: tm.map((t) => t.id) };
   }
   // Phiếu cọc theo dõi hạn tất toán (0371): chỉ cho đơn mới bán hôm nay; lỗi không ảnh hưởng đơn đã chốt.
-  if (!lui.lui && !suaCu && don.khachId) {
+  let canhBaoCoc = "";
+  if (lichCoc && don.khachId) {
     const dongCoc = don.dong.map((d, i) => ({ d, i })).filter(({ d }) => gia.get(`${d.loai}:${d.ref}`)?.coc).map(({ d, i }) => ({ dongId: idDong[i], soTien: donGia[i] * d.sl - d.giam, tuVanId: d.nv?.tu_van?.[0]?.id ?? null }));
-    if (dongCoc.length) await taoPhieuCocSauChot({ hoaDonId: h.id, khachId: don.khachId, chiNhanhId: don.chiNhanhId, nguoiId: nd.nhanVienId, ngay: ngayDon, dong: dongCoc, qd: await docQuyDinh() }).catch(() => undefined);
+    // Lỗi không làm hỏng đơn / tiền đã ghi, nhưng KHÔNG nuốt im: trả câu báo cho thu ngân + ghi nhật ký (kế toán đối chiếu, tạo bù theo mã hoá đơn).
+    if (dongCoc.length) canhBaoCoc = await docQuyDinh().then((qd) => taoPhieuCocSauChot({ hoaDonId: h.id, khachId: don.khachId!, chiNhanhId: don.chiNhanhId, nguoiId: nd.nhanVienId, ngay: ngayDon, dong: dongCoc, qd, lich: lichCoc }))
+      .catch(async (e: unknown) => {
+        await Promise.resolve(db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "loi_tao_phieu_coc", doi_tuong: "hoa_don", doi_tuong_id: h.id, chi_tiet: { buoc: "ngoai_le", loi: String(e instanceof Error ? e.message : e).slice(0, 300) } })).catch(() => null);
+        return "Chưa tạo được phiếu theo dõi cọc (lỗi kết nối). Tiền đã ghi bình thường; đã ghi nhật ký để kế toán đối chiếu, tạo bù theo mã hoá đơn.";
+      });
   }
-  return { ok: true, id: h.id, ma, ...(guiCv ? { guiCv } : {}), ...(theMoi ? { theMoi } : {}) };
+  return { ok: true, id: h.id, ma, ...(guiCv ? { guiCv } : {}), ...(theMoi ? { theMoi } : {}), ...(canhBaoCoc ? { canhBaoCoc } : {}) };
 }
 
 /** Hoá đơn dịch vụ → chuyên viên trị liệu xác nhận (quản lý cơ sở 15/11/2026: "tạo hoá đơn dịch vụ không đẩy về chuyên viên trị liệu xác nhận").

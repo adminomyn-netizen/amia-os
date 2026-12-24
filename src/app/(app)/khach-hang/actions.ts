@@ -14,6 +14,7 @@ import { chuanSdt, coSdtHopLe, homNayHCM, soTuChu } from "@/lib/dinh-dang";
 import { bo as boDau, docKhachTuExcel } from "@/lib/nhap-khach";
 import { cotDoi } from "@/lib/lich-su-sua-khach";
 import { ngaySinhHopLe } from "@/lib/ngay-sinh";
+import { dsCocThieuPhieu, taoBuPhieuCoc, type CocThieuHienThi } from "@/lib/phieu-coc";
 import { ANH_TOI_DA, DANH_DAU_HOSTING, ghiAnhDaiDien, loaiAnh, xoaAnhDaiDien } from "@/lib/anh-dai-dien-khach";
 
 type KQ = { ok?: true; loi?: string; id?: string; canhBao?: string };
@@ -492,4 +493,27 @@ export async function xuLyPhieuCoc(fd: FormData): Promise<KQ> {
   }
   revalidatePath(`/khach-hang/${p.khach_id}`); revalidatePath("/khach-hang/coc");
   return { ok: true };
+}
+
+/** Đối chiếu (rà soát T02): cọc đã thu mà thiếu thẻ / thiếu phiếu cọc theo dõi. Chỉ đọc. Cần quyền xem sổ quỹ. */
+export async function layCocThieuPhieu(tuNgay?: string, denNgay?: string): Promise<CocThieuHienThi[] | { loi: string }> {
+  const nd = await kiemQuyen("quy.xem");
+  if (!nd) return { loi: KHONG_DU_QUYEN };
+  const ngay = (x?: string) => (x && /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : undefined);
+  return dsCocThieuPhieu({ chiNhanhId: nd.chiNhanhId ?? null, tuNgay: ngay(tuNgay), denNgay: ngay(denNgay) });
+}
+
+/** Tạo bù phiếu cọc theo mã hoá đơn gốc (rà soát T02): chỉ thêm phiếu theo dõi cho thẻ cọc chưa có phiếu, KHÔNG tạo khoản thu mới,
+ *  không tạo trùng. Cần quyền ghi sổ quỹ (kế toán). */
+export async function taoBuPhieuCocHoaDon(fd: FormData): Promise<KQ> {
+  const nd = await kiemQuyen("quy.ghi");
+  if (!nd) return { loi: KHONG_DU_QUYEN };
+  const r = await taoBuPhieuCoc({ maHoacId: chuoi(fd, "hoa_don"), nguoiId: nd.nhanVienId, chiNhanhId: nd.chiNhanhId ?? null });
+  if ("loi" in r) return { loi: r.loi };
+  const { kq } = r;
+  if (kq.loi.length) return { loi: `Chưa tạo được phiếu cọc: ${kq.loi.join("; ")}` };
+  revalidatePath(`/khach-hang/${r.khachId}`); revalidatePath("/khach-hang/coc");
+  const them = [kq.thieuThe ? `${kq.thieuThe} dòng cọc chưa có thẻ tiền (cần kiểm tay)` : "", kq.daCo ? `${kq.daCo} thẻ đã có phiếu` : "", kq.ghiChuLich].filter(Boolean).join("; ");
+  if (!kq.tao) return { loi: `Không có phiếu nào cần tạo bù${them ? `: ${them}` : ""}.` };
+  return { ok: true, id: r.hoaDonId, ...(them ? { canhBao: `Đã tạo bù ${kq.tao} phiếu cọc. ${them}.` } : {}) };
 }

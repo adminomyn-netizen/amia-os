@@ -80,7 +80,7 @@ export function Pos(props: PropsPos) {
   const [ds, setDs] = useState<Tab[]>(() => [{ k: 1, ten: "", soDong: props.dongBanDau.length, kieu: props.lichId ? "dich_vu" : props.dongBanDau.length ? kieuTuDong(props.dongBanDau) : "ban" }]);
   const [dangXem, setDangXem] = useState(1);
   const dem = useRef(1);
-  const [xong, setXong] = useState<{ id: string; ma: string; datLichKhach?: string | null; guiCv?: string; theMoi?: { khachId: string; ids: string[] } } | null>(null);
+  const [xong, setXong] = useState<{ id: string; ma: string; datLichKhach?: string | null; guiCv?: string; canhBaoCoc?: string; theMoi?: { khachId: string; ids: string[] } } | null>(null);
   // "Chờ thanh toán" (như SalonHero): đơn đang xử lý của cả chi nhánh — đơn nháp của mọi thu ngân + hoá đơn mở lại để sửa.
   const [moCho, setMoCho] = useState(false);
   const [dsChoTai, setDsCho] = useState<Awaited<ReturnType<typeof dsDonCho>> | null>(null);
@@ -337,7 +337,7 @@ export function Pos(props: PropsPos) {
       )}
       {xong && (
         <p role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-nho bg-nhan-nhat px-3 py-2.5 text-[14px] text-nhan-dam">
-          <span>Đã chốt đơn {xong.ma}.{xong.guiCv && <span className="ml-1">{xong.guiCv}</span>}</span>
+          <span>Đã chốt đơn {xong.ma}.{xong.guiCv && <span className="ml-1">{xong.guiCv}</span>}{xong.canhBaoCoc && <span className="ml-1 font-medium text-loi">{xong.canhBaoCoc}</span>}</span>
           <span className="flex gap-4"><Link href={`/hoa-don/${xong.id}`} className="font-medium underline">Xem hoá đơn</Link><Link href={`/in/hoa-don/${xong.id}`} target="_blank" className="font-medium underline">In</Link>
             {xong.datLichKhach && <Link href={`/lich-hen?khach=${xong.datLichKhach}`} target="_blank" className="font-medium underline">Đặt lịch hẹn tiếp theo</Link>}</span>
         </p>
@@ -472,7 +472,7 @@ function GuiTheMoi({ theMoi, layTheKh, buoi, muc, nhanVien, truBuoiTrucTiep }: P
 function DonPos({ suaHd, nguonGt = [], buoi, truBuoiTrucTiep, muc, nhanVien, khachBanDau, dongBanDau, chiNhanhId, chiNhanh, khoaChiNhanh, lichId: lichGoc, soKhachLich, choGiam = true, choTip = true, thuNgan = "", nguonLich = "", viTriLich = "", taiKhoanNhan = [], taoMoi = false, tim, layThe, layDiem, layTheKh, canhBaoThu, chot, voucher, dsVoucher: dsVc, luuNhap, xoaNhap, k, kieu, nhapDau, khoiPhuc: kp, cnNho, onLuuTam, onChonCn, onNhap, dauTien, dangXem, onDonChoKhach, onDoi, onXong, onHuy }: PropsPos & {
   k: number; kieu: KieuDon; nhapDau?: DonNhapRut;
   /** Đơn mở lại từ bộ nhớ tạm của trình duyệt (chưa lưu nháp). */ khoiPhuc?: DonLuuTam; /** Chi nhánh người dùng chọn lần trước (nhớ 30 ngày). */ cnNho?: string | null;
-  onLuuTam?: (k: number, t: TabLuu | null) => void; onChonCn?: (id: string) => void; onNhap: () => void; dauTien: boolean; dangXem: boolean; onDonChoKhach: (d: DonChoKhach) => void; onDoi: (k: number, ten: string, soDong: number) => void; onXong: (kq: { id: string; ma: string; datLichKhach?: string | null; guiCv?: string; theMoi?: { khachId: string; ids: string[] } }) => void; onHuy: (p: { nhapId: string | null; suaMa?: string }) => void;
+  onLuuTam?: (k: number, t: TabLuu | null) => void; onChonCn?: (id: string) => void; onNhap: () => void; dauTien: boolean; dangXem: boolean; onDonChoKhach: (d: DonChoKhach) => void; onDoi: (k: number, ten: string, soDong: number) => void; onXong: (kq: { id: string; ma: string; datLichKhach?: string | null; guiCv?: string; canhBaoCoc?: string; theMoi?: { khachId: string; ids: string[] } }) => void; onHuy: (p: { nhapId: string | null; suaMa?: string }) => void;
 }) {
   const lichId = dauTien ? lichGoc : kp?.lichId ?? null;
   const dauUrl = dauTien ? chuKyUrl({ lichId: lichGoc, khachBanDau, dongBanDau, suaHd }) : "";
@@ -720,7 +720,7 @@ function DonPos({ suaHd, nguonGt = [], buoi, truBuoiTrucTiep, muc, nhanVien, kha
       else if ("id" in kq) {
         if (cuaSoIn) cuaSoIn.location.href = `/in/hoa-don/${kq.id}${inSau.nn === "en" ? "?nn=en" : ""}`;
         if (nhapId) { await xoaNhap(nhapId); onNhap(); }
-        onXong({ id: kq.id, ma: kq.ma, datLichKhach: datLichTiep && khach ? khach.id : null, guiCv: kq.guiCv, theMoi: kq.theMoi });
+        onXong({ id: kq.id, ma: kq.ma, datLichKhach: datLichTiep && khach ? khach.id : null, guiCv: kq.guiCv, canhBaoCoc: kq.canhBaoCoc, theMoi: kq.theMoi });
       }
     });
   };

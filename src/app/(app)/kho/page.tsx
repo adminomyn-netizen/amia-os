@@ -24,9 +24,9 @@ export default async function TrangKho({ searchParams }: { searchParams: Promise
   const db = sb();
   const { data: dsCn } = await dsChiNhanhRutGon();
   const cn = nd.chiNhanhId ?? sp.cn ?? dsCn?.[0]?.id ?? "";
-  const { data: spAll } = await db.from("san_pham").select("id, ma, ten, don_vi, nhom_cap, ton_toi_thieu, gia_nhap_don_vi, theo_doi_kho").eq("hoat_dong", true).eq("theo_doi_kho", true).order("ten");
+  const { data: spAll } = await db.from("san_pham").select("id, ma, ten, don_vi, don_vi_mua, he_so_quy_doi, nhom_cap, ton_toi_thieu, gia_nhap_don_vi, theo_doi_kho").eq("hoat_dong", true).eq("theo_doi_kho", true).order("ten");
   const sua = coQuyen(nd, "kho.nhap");
-  const spLC = (spAll ?? []).map((s) => ({ gia_tri: s.id, nhan: `${s.ten} (${s.don_vi})` }));
+  const spLC = (spAll ?? []).map((s) => ({ gia_tri: s.id, nhan: `${s.ten} (${s.don_vi}${s.don_vi_mua && Number(s.he_so_quy_doi) > 0 ? ` · 1 ${s.don_vi_mua} = ${Number(s.he_so_quy_doi)} ${s.don_vi}` : ""})` }));
   let noiDung: React.ReactNode;
   if (tab === "ton") {
     const { data: ton } = await db.from("v_ton_kho").select("*").eq("chi_nhanh_id", cn);
@@ -87,8 +87,8 @@ export default async function TrangKho({ searchParams }: { searchParams: Promise
     <>
       <TieuDeNoi tieuDe="Kho" phu="Tồn kho là tổng sổ kho (nhập, cấp theo phiếu, trả, bán lẻ, kiểm kê). Không sửa số trực tiếp.">
         {sua && <NutHop nhan="Nhập kho" tieuDe="Nhập kho" rong an={{ chi_nhanh_id: cn }} truong={[
-          { ten: "san_pham_id", nhan: "Vật tư / sản phẩm", loai: "chon", batBuoc: true, rong: true, luaChon: spLC }, { ten: "so_luong", nhan: "Số lượng (theo đơn vị DÙNG)", loai: "so", batBuoc: true },
-          { ten: "tong_tien", nhan: "Tổng tiền nhập (để tính giá vốn, không bắt buộc)", loai: "tien" }, { ten: "so_lo", nhan: "Số lô", loai: "chu" }, { ten: "han_dung", nhan: "Hạn dùng", loai: "ngay" }, { ten: "ngoai_le", nhan: "Ngoại lệ hạn dùng (hàng còn dưới 90 ngày, đã được đồng ý; ghi lý do vào ghi chú)", loai: "gat", rong: true }, { ten: "ghi_chu", nhan: "Ghi chú (nhà cung cấp, số phiếu...)", loai: "chu", rong: true }]} action={nhapKho} />}
+          { ten: "san_pham_id", nhan: "Vật tư / sản phẩm", loai: "chon", batBuoc: true, rong: true, luaChon: spLC }, { ten: "so_luong", nhan: "Số lượng", loai: "so", batBuoc: true }, { ten: "nhap_theo", nhan: "Số lượng tính theo", loai: "chon", goiY: "Đơn vị dùng", luaChon: [{ gia_tri: "dung", nhan: "Đơn vị dùng" }, { gia_tri: "mua", nhan: "Đơn vị mua (tự nhân hệ số quy đổi)" }] },
+          { ten: "tong_tien", nhan: "Tổng tiền nhập (để tính giá vốn, không bắt buộc)", loai: "tien" }, { ten: "so_lo", nhan: "Số lô", loai: "chu" }, { ten: "han_dung", nhan: "Hạn dùng", loai: "ngay" }, { ten: "hang_tang", nhan: "Hàng tặng / khuyến mãi (0đ, không kéo giá vốn bình quân)", loai: "gat", rong: true }, { ten: "ngoai_le", nhan: "Ngoại lệ hạn dùng (hàng còn dưới 90 ngày, đã được đồng ý; ghi lý do vào ghi chú)", loai: "gat", rong: true }, { ten: "ghi_chu", nhan: "Ghi chú (nhà cung cấp, số phiếu...)", loai: "chu", rong: true }]} action={nhapKho} />}
       </TieuDeNoi>
       {!nd.chiNhanhId && (dsCn?.length ?? 0) > 1 && <div className="mb-4 flex gap-2 text-[14px]">{(dsCn ?? []).map((c) => <Link key={c.id} href={`/kho?tab=${tab}&cn=${c.id}`} className={`rounded-nho px-3 py-2 ${c.id === cn ? "bg-nhan-nhat font-medium text-nhan-dam" : "text-muc-3 hover:text-muc"}`}>{c.ten}</Link>)}</div>}
       <div className="mb-3 flex flex-wrap gap-4 text-[14px]">{(coQuyen(nd, "baocao.tong") || coQuyen(nd, "kho.duyet")) && <Link href={`/kho/tong-quan?cn=${cn}`} className="font-medium text-nhan-dam hover:underline">Tổng quan kho</Link>}<Link href="/kho/chuyen-kho" className="font-medium text-nhan-dam hover:underline">Chuyển kho</Link><Link href="/kho/kiem-ke" className="font-medium text-nhan-dam hover:underline">Kiểm kê</Link><Link href="/kho/chuan-hoa" className="font-medium text-nhan-dam hover:underline">Chuẩn hoá vật tư</Link><Link href="/kho/xu-ly" className="font-medium text-nhan-dam hover:underline">Xử lý vật tư &amp; xuất khẩn cấp</Link></div>

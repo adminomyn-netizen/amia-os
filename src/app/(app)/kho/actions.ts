@@ -6,6 +6,8 @@ import { sb, thongBaoLoi } from "@/lib/db";
 import { bat, chuoi, chuoiHoacNull, so, soHoacNull } from "@/lib/form";
 import { congNgay, homNayHCM } from "@/lib/dinh-dang";
 import { HAN_NHAP_TOI_THIEU } from "@/lib/kho";
+import { xemGiaVon } from "@/lib/quyen";
+import { cauCanhBaoNhap, quyVeDonViDung, tinhGiaBinhQuan } from "@/lib/gia-nhap-binh-quan";
 
 type KQ = { ok?: true; loi?: string };
 const lamMoi = () => { revalidatePath("/kho", "layout"); };
@@ -19,29 +21,39 @@ const goi = async (ham: string, tham: Record<string, unknown>): Promise<KQ> => {
   return { ok: true };
 };
 
-export async function nhapKho(fd: FormData): Promise<KQ> {
+export async function nhapKho(fd: FormData): Promise<KQ & { canhBao?: string }> {
   const nd = await kiemQuyen("kho.nhap");
   if (!nd) return { loi: KHONG_DU_QUYEN };
   const db = sb();
-  const cn = chuoi(fd, "chi_nhanh_id"), han = chuoiHoacNull(fd, "han_dung");
+  // Người gắn chi nhánh chỉ nhập vào kho chi nhánh mình (không tin ô ẩn của biểu mẫu); quản lý chung chọn chi nhánh.
+  const cn = nd.chiNhanhId ?? chuoi(fd, "chi_nhanh_id"), han = chuoiHoacNull(fd, "han_dung"), spId = chuoi(fd, "san_pham_id");
+  if (!cn) return { loi: "Chọn chi nhánh nhập kho." };
   if (!trongPhamVi(nd, cn)) return { loi: KHONG_DU_QUYEN };
-  const sl = so(fd, "so_luong");
-  if (!(sl > 0)) return { loi: "Số lượng nhập phải lớn hơn 0." };
   if (han && !NGAY.test(han)) return { loi: "Hạn dùng chưa đúng." };
-  const { data: spNhap } = await db.from("san_pham").select("ten, bat_buoc_han_dung").eq("id", chuoi(fd, "san_pham_id")).maybeSingle();
-  if (spNhap?.bat_buoc_han_dung && !han) return { loi: `"${spNhap.ten}" bắt buộc nhập hạn dùng (và nên ghi số lô) khi nhập kho.` };
+  const { data: spNhap } = await db.from("san_pham").select("ten, bat_buoc_han_dung, he_so_quy_doi, gia_nhap_don_vi").eq("id", spId).maybeSingle();
+  if (!spNhap) return { loi: "Không tìm thấy vật tư / sản phẩm." };
+  const hangTang = bat(fd, "hang_tang");
+  const qd = quyVeDonViDung({ soLuong: so(fd, "so_luong"), nhapTheo: chuoi(fd, "nhap_theo") === "mua" ? "mua" : "dung", heSo: spNhap.he_so_quy_doi == null ? null : Number(spNhap.he_so_quy_doi), tongTien: soHoacNull(fd, "tong_tien"), hangTang });
+  if ("loi" in qd) return { loi: qd.loi };
+  const { slDung: sl, donGiaDung: donGia } = qd.ok;
+  if (spNhap.bat_buoc_han_dung && !han) return { loi: `"${spNhap.ten}" bắt buộc nhập hạn dùng (và nên ghi số lô) khi nhập kho.` };
   if (han && han < congNgay(homNayHCM(), HAN_NHAP_TOI_THIEU) && !bat(fd, "ngoai_le")) {
     return { loi: `Hàng còn dưới ${HAN_NHAP_TOI_THIEU} ngày hạn dùng. Chỉ nhập khi đã được đồng ý ngoại lệ: bật “Ngoại lệ hạn dùng” và ghi lý do vào ghi chú.` };
   }
   if (han && han < homNayHCM()) return { loi: "Hàng đã hết hạn, không nhập kho." };
   if (bat(fd, "ngoai_le") && !chuoi(fd, "ghi_chu")) return { loi: "Ngoại lệ hạn dùng phải ghi lý do vào ghi chú." };
-  const tong = soHoacNull(fd, "tong_tien");
-  const donGia = tong != null && tong > 0 ? tong / sl : null;
-  const { error } = await db.from("kho_so_cai").insert({ chi_nhanh_id: cn, san_pham_id: chuoi(fd, "san_pham_id"), loai: "nhap", so_luong: sl, don_gia: donGia, so_lo: chuoiHoacNull(fd, "so_lo"), han_dung: han, ghi_chu: chuoiHoacNull(fd, "ghi_chu"), nguoi_id: nd.nhanVienId });
+  // Tồn TRƯỚC lần nhập này, cộng mọi chi nhánh (giá nhập là một giá chung của sản phẩm). Đọc qua v_ton_kho (mỗi chi nhánh 1 dòng) để không vướng giới hạn 1000 dòng.
+  const { data: tonCn } = await db.from("v_ton_kho").select("ton").eq("san_pham_id", spId);
+  const tonHienCo = (tonCn ?? []).reduce((t, r) => t + Number(r.ton ?? 0), 0);
+  const giaCu = spNhap.gia_nhap_don_vi == null ? null : Number(spNhap.gia_nhap_don_vi);
+  const bq = tinhGiaBinhQuan({ tonHienCo, giaCu, slNhap: sl, donGia, hangTang });
+  const ghiChu = [hangTang ? "Hàng tặng" : "", chuoi(fd, "ghi_chu")].filter(Boolean).join(" · ") || null;
+  const { error } = await db.from("kho_so_cai").insert({ chi_nhanh_id: cn, san_pham_id: spId, loai: "nhap", so_luong: sl, don_gia: donGia, so_lo: chuoiHoacNull(fd, "so_lo"), han_dung: han, ghi_chu: ghiChu, nguoi_id: nd.nhanVienId });
   if (error) return { loi: thongBaoLoi(error) };
-  if (donGia != null) await db.from("san_pham").update({ gia_nhap_don_vi: donGia }).eq("id", chuoi(fd, "san_pham_id"));
+  if (bq.giaMoi != null) await db.from("san_pham").update({ gia_nhap_don_vi: bq.giaMoi }).eq("id", spId);
   lamMoi();
-  return { ok: true };
+  const canhBao = cauCanhBaoNhap(bq, { xemGia: xemGiaVon(nd), giaCu, donGia });
+  return canhBao ? { ok: true, canhBao } : { ok: true };
 }
 
 // ─── Chuyển kho ─────────────────────────────────────────────────────────────

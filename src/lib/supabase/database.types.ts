@@ -3191,6 +3191,78 @@ export type Database = {
         }
         Relationships: []
       }
+      ca_thu_ngan: {
+        Row: {
+          chenh_lech: number | null
+          chi_nhanh_id: string
+          dong_luc: string | null
+          ghi_chu: string | null
+          ghi_chu_mo: string | null
+          ht_chuyen_khoan: number | null
+          ht_hoan_khac: number | null
+          ht_hoan_tien_mat: number | null
+          ht_quet_the: number | null
+          ht_ship_cod: number | null
+          ht_so_giao_dich: number | null
+          ht_tien_mat: number | null
+          ht_vi_dien_tu: number | null
+          id: string
+          mo_luc: string
+          nguoi_nhan_ca_id: string | null
+          thu_ngan_id: string
+          tien_dau_ca: number
+          tien_mat_dem: number | null
+          tien_mat_ly_thuyet: number | null
+          trang_thai: string
+        }
+        Insert: {
+          chenh_lech?: number | null
+          chi_nhanh_id: string
+          dong_luc?: string | null
+          ghi_chu?: string | null
+          ghi_chu_mo?: string | null
+          ht_chuyen_khoan?: number | null
+          ht_hoan_khac?: number | null
+          ht_hoan_tien_mat?: number | null
+          ht_quet_the?: number | null
+          ht_ship_cod?: number | null
+          ht_so_giao_dich?: number | null
+          ht_tien_mat?: number | null
+          ht_vi_dien_tu?: number | null
+          id?: string
+          mo_luc?: string
+          nguoi_nhan_ca_id?: string | null
+          thu_ngan_id: string
+          tien_dau_ca: number
+          tien_mat_dem?: number | null
+          tien_mat_ly_thuyet?: number | null
+          trang_thai?: string
+        }
+        Update: {
+          chenh_lech?: number | null
+          chi_nhanh_id?: string
+          dong_luc?: string | null
+          ghi_chu?: string | null
+          ghi_chu_mo?: string | null
+          ht_chuyen_khoan?: number | null
+          ht_hoan_khac?: number | null
+          ht_hoan_tien_mat?: number | null
+          ht_quet_the?: number | null
+          ht_ship_cod?: number | null
+          ht_so_giao_dich?: number | null
+          ht_tien_mat?: number | null
+          ht_vi_dien_tu?: number | null
+          id?: string
+          mo_luc?: string
+          nguoi_nhan_ca_id?: string | null
+          thu_ngan_id?: string
+          tien_dau_ca?: number
+          tien_mat_dem?: number | null
+          tien_mat_ly_thuyet?: number | null
+          trang_thai?: string
+        }
+        Relationships: []
+      }
       cau_hinh: {
         Row: {
           ghi_chu: string | null
@@ -15017,6 +15089,35 @@ export type Database = {
           ngan_hang: string
           phuong_thuc: string
           thu: number
+        }[]
+      }
+      bc_cod_ngay: {
+        Args: { p_cn?: string; p_den: string; p_tu: string }
+        Returns: {
+          cod_moi: number
+          cod_no_cu: number
+          ngay: string
+        }[]
+      }
+      chot_ca_thu_ngan: {
+        Args: { p_ca: string; p_ghi_chu?: string; p_nguoi_nhan?: string; p_nv: string; p_tien_dem: number }
+        Returns: Database["public"]["Tables"]["ca_thu_ngan"]["Row"]
+      }
+      mo_ca_thu_ngan: {
+        Args: { p_cn: string; p_ghi_chu?: string; p_nv: string; p_tien_dau_ca: number }
+        Returns: string
+      }
+      so_he_thong_ca: {
+        Args: { p_cn: string; p_den: string; p_tu: string }
+        Returns: {
+          chuyen_khoan: number
+          hoan_khac: number
+          hoan_tien_mat: number
+          quet_the: number
+          ship_cod: number
+          so_giao_dich: number
+          tien_mat: number
+          vi_dien_tu: number
         }[]
       }
       bc_doanh_thu_ngay_vi: {

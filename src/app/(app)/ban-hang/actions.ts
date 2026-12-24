@@ -10,6 +10,7 @@ import { boDau, chuanSdt, homNayHCM } from "@/lib/dinh-dang";
 import { cacChotChan, kiemGiaDong, kiemGioiThieuDong, kiemNgayLui, loiQuyenLuiNgay, kiemNoDong, kiemTaiKhoanKhoan, lamSachDongNhap, docHanDung, loiHanDung, loaiViKhoanThu, nganHangKhoanThu, PHUONG_THUC, tinhDon, GIA_SUA_TOI_DA, TOI_DA_NGUOI_HUONG, type DonBan, type DongDon } from "@/lib/ban-hang";
 import type { TablesInsert } from "@/lib/supabase/database.types";
 import { cauHinhDiem } from "@/lib/diem-thuong";
+import { KHOA_BAT_BUOC_MO_CA } from "@/lib/ca-thu-ngan";
 import { guiChoNhanVien } from "@/lib/push";
 import { tenGonNv } from "@/lib/ten-nv";
 import { docQuyDinh, duocBoQuaChan } from "@/lib/quy-dinh";
@@ -180,6 +181,9 @@ export async function chotDonBanHang(json: string): Promise<KQ> {
   // Người có chi nhánh cố định chỉ bán ở chi nhánh của mình; người xem mọi chi nhánh phải chọn rõ, không tự rơi về chi nhánh đầu.
   if (nd.chiNhanhId) don.chiNhanhId = nd.chiNhanhId;
   else if (!don.chiNhanhId || !(await db.from("chi_nhanh").select("id").eq("id", don.chiNhanhId).eq("hoat_dong", true).maybeSingle()).data) return { loi: "Chọn chi nhánh bán trước khi chốt đơn." };
+  // Bắt buộc mở ca (0423, cấu hình ban.bat_buoc_mo_ca, mặc định TẮT): chỉ khi bật mới đòi thu ngân có ca đang mở ở chi nhánh bán.
+  if ((await db.from("cau_hinh").select("gia_tri").eq("khoa", KHOA_BAT_BUOC_MO_CA).maybeSingle()).data?.gia_tri === "1"
+    && !(await db.from("ca_thu_ngan").select("id").eq("thu_ngan_id", nd.nhanVienId).eq("chi_nhanh_id", don.chiNhanhId).eq("trang_thai", "mo").maybeSingle()).data) return { loi: "Chưa mở ca thu ngân. Vào Bán hàng › Chốt ca để mở ca trước khi chốt đơn." };
 
   const idsDv = don.dong.filter((d) => d.loai === "dich_vu").map((d) => d.ref);
   const idsGoi = don.dong.filter((d) => d.loai === "goi_the").map((d) => d.ref);

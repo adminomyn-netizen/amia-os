@@ -5,18 +5,22 @@ import { cauCanhBaoNhap, quyVeDonViDung, tinhGiaBinhQuan } from "../src/lib/gia-
 describe("quy về đơn vị dùng", () => {
   const goc = { soLuong: 2, nhapTheo: "mua" as const, heSo: 10, tongTien: 1_000_000, hangTang: false };
   it("nhập theo đơn vị mua: nhân hệ số, đơn giá chia theo đơn vị dùng", () => {
-    expect(quyVeDonViDung(goc)).toEqual({ ok: { slDung: 20, donGiaDung: 50_000 } });
+    expect(quyVeDonViDung(goc)).toEqual({ ok: { slDung: 20, donGiaDung: 50_000, tongKhong: false } });
   });
   it("nhập theo đơn vị dùng: giữ nguyên số, đơn giá = tổng / số", () => {
-    expect(quyVeDonViDung({ ...goc, nhapTheo: "dung", soLuong: 20 })).toEqual({ ok: { slDung: 20, donGiaDung: 50_000 } });
+    expect(quyVeDonViDung({ ...goc, nhapTheo: "dung", soLuong: 20 })).toEqual({ ok: { slDung: 20, donGiaDung: 50_000, tongKhong: false } });
   });
   it("chưa khai hệ số mà chọn đơn vị mua: báo lỗi", () => {
     expect(quyVeDonViDung({ ...goc, heSo: null })).toHaveProperty("loi");
     expect(quyVeDonViDung({ ...goc, heSo: 0 })).toHaveProperty("loi");
   });
   it("không nhập tổng tiền: không có đơn giá; hàng tặng: đơn giá 0", () => {
-    expect(quyVeDonViDung({ ...goc, tongTien: null })).toEqual({ ok: { slDung: 20, donGiaDung: null } });
-    expect(quyVeDonViDung({ ...goc, tongTien: 500_000, hangTang: true })).toEqual({ ok: { slDung: 20, donGiaDung: 0 } });
+    expect(quyVeDonViDung({ ...goc, tongTien: null })).toEqual({ ok: { slDung: 20, donGiaDung: null, tongKhong: false } });
+    expect(quyVeDonViDung({ ...goc, tongTien: 500_000, hangTang: true })).toEqual({ ok: { slDung: 20, donGiaDung: 0, tongKhong: false } });
+  });
+  it("tổng tiền 0đ không đánh dấu hàng tặng: coi như chưa có giá, gắn cờ để báo", () => {
+    expect(quyVeDonViDung({ ...goc, tongTien: 0 })).toEqual({ ok: { slDung: 20, donGiaDung: null, tongKhong: true } });
+    expect(cauCanhBaoNhap(tinhGiaBinhQuan({ tonHienCo: 50, giaCu: 1000, slNhap: 20, donGia: null, hangTang: false }), { xemGia: false, giaCu: 1000, donGia: null, tongKhong: true })).toContain("chưa cập nhật giá vốn");
   });
   it("số lượng ≤ 0 hoặc tổng tiền âm: báo lỗi", () => {
     expect(quyVeDonViDung({ ...goc, soLuong: 0 })).toHaveProperty("loi");
@@ -48,7 +52,7 @@ describe("giá bình quân gia quyền", () => {
   it("hàng tặng có đánh dấu: giữ giá cũ, không cảnh báo", () => {
     expect(tinhGiaBinhQuan({ tonHienCo: 50, giaCu: 1_000_000, slNhap: 5, donGia: 0, hangTang: true })).toEqual({ giaMoi: null, lechPct: null, giaKhongKhongDanhDau: false });
   });
-  it("giá 0 không đánh dấu: vẫn vào bình quân (không về 0) và bật cảnh báo", () => {
+  it("công thức thuần: đơn giá 0 đưa thẳng vào thì vẫn vào bình quân (không về 0) và bật cảnh báo", () => {
     const kq = tinhGiaBinhQuan({ tonHienCo: 50, giaCu: 1_000_000, slNhap: 5, donGia: 0, hangTang: false });
     expect(kq.giaMoi).toBe(909_090.9091);
     expect(kq.giaKhongKhongDanhDau).toBe(true);

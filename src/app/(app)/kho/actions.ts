@@ -35,7 +35,7 @@ export async function nhapKho(fd: FormData): Promise<KQ & { canhBao?: string }> 
   const hangTang = bat(fd, "hang_tang");
   const qd = quyVeDonViDung({ soLuong: so(fd, "so_luong"), nhapTheo: chuoi(fd, "nhap_theo") === "mua" ? "mua" : "dung", heSo: spNhap.he_so_quy_doi == null ? null : Number(spNhap.he_so_quy_doi), tongTien: soHoacNull(fd, "tong_tien"), hangTang });
   if ("loi" in qd) return { loi: qd.loi };
-  const { slDung: sl, donGiaDung: donGia } = qd.ok;
+  const { slDung: sl, donGiaDung: donGia, tongKhong } = qd.ok;
   if (spNhap.bat_buoc_han_dung && !han) return { loi: `"${spNhap.ten}" bắt buộc nhập hạn dùng (và nên ghi số lô) khi nhập kho.` };
   if (han && han < congNgay(homNayHCM(), HAN_NHAP_TOI_THIEU) && !bat(fd, "ngoai_le")) {
     return { loi: `Hàng còn dưới ${HAN_NHAP_TOI_THIEU} ngày hạn dùng. Chỉ nhập khi đã được đồng ý ngoại lệ: bật “Ngoại lệ hạn dùng” và ghi lý do vào ghi chú.` };
@@ -52,7 +52,7 @@ export async function nhapKho(fd: FormData): Promise<KQ & { canhBao?: string }> 
   if (error) return { loi: thongBaoLoi(error) };
   if (bq.giaMoi != null) await db.from("san_pham").update({ gia_nhap_don_vi: bq.giaMoi }).eq("id", spId);
   lamMoi();
-  const canhBao = cauCanhBaoNhap(bq, { xemGia: xemGiaVon(nd), giaCu, donGia });
+  const canhBao = cauCanhBaoNhap(bq, { xemGia: xemGiaVon(nd), giaCu, donGia, tongKhong });
   return canhBao ? { ok: true, canhBao } : { ok: true };
 }
 

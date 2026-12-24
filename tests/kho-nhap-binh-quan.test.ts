@@ -52,6 +52,13 @@ describe("nhapKho — giá bình quân", () => {
     expect(gia()).toBe(1000);
     expect(kho.kho_so_cai[0]).toMatchObject({ don_gia: 0, ghi_chu: "Hàng tặng" });
   });
+  it("tổng tiền 0đ không đánh dấu hàng tặng: giữ giá vốn, ghi sổ chưa có đơn giá, có cảnh báo", async () => {
+    const kq = await nhap({ so_luong: "5", tong_tien: "0" });
+    expect(kq.ok).toBe(true);
+    expect(kq.canhBao).toContain("chưa cập nhật giá vốn");
+    expect(gia()).toBe(1000);
+    expect(kho.kho_so_cai[0].don_gia).toBeNull();
+  });
   it("không nhập tổng tiền: giữ giá vốn", async () => {
     await nhap({ so_luong: "5" });
     expect(gia()).toBe(1000);

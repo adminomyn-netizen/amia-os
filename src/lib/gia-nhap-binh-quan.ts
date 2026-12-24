@@ -20,7 +20,9 @@ export type DauVaoNhap = {
   hangTang: boolean;
 };
 
-export type KetQuaQuyDoi = { ok: { slDung: number; donGiaDung: number | null } } | { loi: string };
+/** tongKhong: tổng tiền 0đ mà KHÔNG đánh dấu hàng tặng → coi như chưa có giá (giữ giá vốn, như trước) và báo người nhập.
+ *  (Ô tiền gửi "0" khi gõ rồi xoá, nên 0đ không đánh dấu dễ là nhập sót, không cho kéo giá bình quân.) */
+export type KetQuaQuyDoi = { ok: { slDung: number; donGiaDung: number | null; tongKhong: boolean } } | { loi: string };
 
 /** Quy số lượng + đơn giá về đơn vị DÙNG. */
 export function quyVeDonViDung(v: DauVaoNhap): KetQuaQuyDoi {
@@ -32,8 +34,9 @@ export function quyVeDonViDung(v: DauVaoNhap): KetQuaQuyDoi {
     slDung = v.soLuong * v.heSo;
   }
   slDung = Math.round(slDung * 1000) / 1000; // kho_so_cai.so_luong numeric(14,3)
-  if (v.hangTang) return { ok: { slDung, donGiaDung: 0 } };
-  return { ok: { slDung, donGiaDung: v.tongTien == null ? null : lam4(v.tongTien / slDung) } };
+  if (v.hangTang) return { ok: { slDung, donGiaDung: 0, tongKhong: false } };
+  if (v.tongTien === 0) return { ok: { slDung, donGiaDung: null, tongKhong: true } };
+  return { ok: { slDung, donGiaDung: v.tongTien == null ? null : lam4(v.tongTien / slDung), tongKhong: false } };
 }
 
 export type KetQuaBinhQuan = {
@@ -61,7 +64,7 @@ export function tinhGiaBinhQuan(p: { tonHienCo: number; giaCu: number | null; sl
 }
 
 /** Câu cảnh báo sau khi nhập (không chặn). Người không xem được giá vốn chỉ nhận câu chung, không có số để suy ngược giá vốn. */
-export function cauCanhBaoNhap(kq: KetQuaBinhQuan, p: { xemGia: boolean; giaCu: number | null; donGia: number | null }): string | undefined {
+export function cauCanhBaoNhap(kq: KetQuaBinhQuan, p: { xemGia: boolean; giaCu: number | null; donGia: number | null; tongKhong?: boolean }): string | undefined {
   const cau: string[] = [];
   if (kq.lechPct != null) {
     cau.push(p.xemGia && p.giaCu != null && p.donGia != null
@@ -69,6 +72,7 @@ export function cauCanhBaoNhap(kq: KetQuaBinhQuan, p: { xemGia: boolean; giaCu: 
       : "Đơn giá lần này lệch hơn 30% so với giá vốn hiện tại.");
     cau.push("Kiểm lại đơn vị (hộp hay ống/ml), số lượng và tổng tiền; nhập sai thì lập phiếu điều chỉnh.");
   }
+  if (p.tongKhong) cau.push("Tổng tiền 0đ mà không đánh dấu hàng tặng: chưa cập nhật giá vốn. Nếu là hàng tặng/khuyến mãi thì lần sau bật “Hàng tặng”; nếu có tiền thì báo người có quyền sửa giá vốn.");
   if (kq.giaKhongKhongDanhDau) cau.push("Tổng tiền 0đ mà không đánh dấu hàng tặng: giá vốn bình quân đã bị kéo xuống. Nếu là hàng tặng/khuyến mãi, lần sau bật “Hàng tặng”.");
   return cau.length ? `Đã nhập kho. Lưu ý: ${cau.join(" ")}` : undefined;
 }

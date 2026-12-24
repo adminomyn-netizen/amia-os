@@ -6,7 +6,7 @@ import { sb } from "@/lib/db";
 import { khoangNgay } from "@/lib/bao-cao";
 import { ngayGioVN, ngayVN, tienVN } from "@/lib/dinh-dang";
 import { LOAI_DOI_TAC, nhanMucHoaHong } from "@/lib/marketing";
-import { HINH_THUC_RUT, LOAI_BT, LOAI_MUC_HH, TT_RUT, linkDatLich } from "@/lib/ctv";
+import { HINH_THUC_RUT, LOAI_BT, LOAI_MUC_HH, TT_RUT, linkDatLich, maLinkGioiThieu } from "@/lib/ctv";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { Tab } from "@/components/ui/Tab";
 import { Bang } from "@/components/ui/Table";
@@ -142,6 +142,7 @@ export default async function TrangChiTietNguon({ params, searchParams }: { para
     );
   }
 
+  const lk = maLinkGioiThieu(d);
   return (
     <div>
       <TieuDeNoi quayLai={{ href: "/marketing/doi-tac", nhan: "Giới thiệu & CTV" }} tieuDe={d.ten}
@@ -155,10 +156,14 @@ export default async function TrangChiTietNguon({ params, searchParams }: { para
       ]} /></div>
       <section className="the-noi mb-6 p-5">
         <h2 className="mb-3 text-[15px] font-semibold">Link / QR đặt lịch</h2>
-        {d.ma_ref && d.hoat_dong
-          ? <LinkQrNguon link={linkDatLich(GOC, d.ma_ref)} tenHienThi={tenHienThi} maRef={d.ma_ref} />
-          : <p className="text-[14px] text-muc-3">{d.hoat_dong ? "Nguồn chưa có SĐT di động hợp lệ (10 số, đầu 03/05/07/08/09) nên chưa có link. Bấm Sửa nguồn để nhập SĐT." : "Nguồn đã ngừng hợp tác: link REF không còn ghi người giới thiệu."}
-            {d.ma_gioi_thieu && d.hoat_dong ? ` Tạm dùng mã GT: ${linkDatLich(GOC, d.ma_gioi_thieu)}` : ""}</p>}
+        {lk && d.hoat_dong
+          ? <>
+              <LinkQrNguon link={linkDatLich(GOC, lk.ref)} tenHienThi={tenHienThi} maRef={lk.ref} />
+              <p className="mt-3 text-[13px] text-muc-3">{lk.laSdt
+                ? <span className="text-canh-bao">Mã giới thiệu «{d.ma_gioi_thieu}» chưa dùng làm link được (cần 3–20 chữ / số, không phải số điện thoại) nên link đang tạm dùng SĐT. Cần đổi mã giới thiệu để link không lộ SĐT.</span>
+                : <>Link dùng mã giới thiệu, không lộ số điện thoại. Link cũ có SĐT{d.ma_ref ? ` (${d.ma_ref})` : ""} đã phát trước đây vẫn chạy.</>}</p>
+            </>
+          : <p className="text-[14px] text-muc-3">{d.hoat_dong ? "Nguồn chưa có mã giới thiệu hay SĐT di động hợp lệ nên chưa có link." : "Nguồn đã ngừng hợp tác: link REF không còn ghi người giới thiệu."}</p>}
       </section>
       <Tab muc={TAB} dang={tab} goc={`/marketing/doi-tac/${id}`} />
       {noiDung}

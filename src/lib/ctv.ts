@@ -18,8 +18,17 @@ export function chuanMaRef(s: string | null | undefined): string | null {
   return /^0(3|5|7|8|9)\d{8}$/.test(x) ? x : null;
 }
 
-/** Link đặt lịch của nguồn: /dat-lich?ref=<SĐT>. */
+/** Link đặt lịch của nguồn: /dat-lich?ref=<mã>. */
 export const linkDatLich = (goc: string, ref: string) => `${goc.replace(/\/$/, "")}/dat-lich?ref=${encodeURIComponent(ref)}`;
+
+/** CRM Đợt 2 (2.4, Sếp duyệt P4 câu 4): link giới thiệu PHÁT MỚI dùng mã giới thiệu (mã CTV / mã khách giới thiệu = doi_tac_gt.ma_gioi_thieu), không dùng SĐT,
+ *  để khỏi lộ SĐT khi khách chia sẻ link. Link CŨ /dat-lich?ref=<SĐT> vẫn chạy (doi_tac_theo_ref tra SĐT → SĐT cũ 90 ngày → mã GT, 0314).
+ *  Mã GT phải 3–20 chữ / số (đúng dạng doi_tac_theo_ref nhận) và KHÔNG trông như SĐT; không đạt thì tạm dùng SĐT (laSdt = true) để không mất link. */
+export function maLinkGioiThieu(d: { ma_gioi_thieu: string | null; ma_ref: string | null }): { ref: string; laSdt: boolean } | null {
+  const ma = (d.ma_gioi_thieu ?? "").trim();
+  if (/^[0-9A-Za-z]{3,20}$/.test(ma) && !chuanMaRef(ma) && !/\d{8,}/.test(ma)) return { ref: ma.toUpperCase(), laSdt: false };
+  return d.ma_ref ? { ref: d.ma_ref, laSdt: true } : null;
+}
 
 // ── Cổng CTV (M5, migration 0317) ─────────────────────────────────────────
 

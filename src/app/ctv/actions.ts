@@ -5,7 +5,7 @@ import { after } from "next/server";
 import { sb, thongBaoLoi } from "@/lib/db";
 import { chuoi } from "@/lib/form";
 import { coCauHinhThu } from "@/lib/gui-thu";
-import { chuanMaRef, cheEmail } from "@/lib/ctv";
+import { chuanMaRef, cheEmail, maLinkGioiThieu } from "@/lib/ctv";
 import { bamMa, bangNhau, soMa } from "@/lib/ctv-ky";
 import { datPhienCtv, ipBamCtv, khoaCtv, layCtv, xoaPhienCtv } from "@/lib/ctv-phien";
 import { guiMaXacThuc } from "@/lib/ctv-thu";
@@ -64,7 +64,9 @@ export async function xacNhanDangKy(_: KQMa | undefined, fd: FormData): Promise<
   const kq = data as { id: string; ma_ref: string; phien_ver: number };
   await datPhienCtv(kq.id, kq.phien_ver);
   after(async () => { await sb().from("nhat_ky_truy_cap").insert({ hanh_dong: "ctv_tu_dang_ky", doi_tuong: "doi_tac_gt", doi_tuong_id: kq.id, chi_tiet: { qua: "cong_ctv" } }); });
-  return { ok: true, ref: kq.ma_ref };
+  // 2.4: trả mã giới thiệu (không phải SĐT) để link / QR phát ra không lộ số điện thoại.
+  const { data: gt } = await sb().from("doi_tac_gt").select("ma_gioi_thieu").eq("id", kq.id).maybeSingle();
+  return { ok: true, ref: maLinkGioiThieu({ ma_gioi_thieu: gt?.ma_gioi_thieu ?? null, ma_ref: kq.ma_ref })?.ref ?? kq.ma_ref };
 }
 
 // ── Đăng nhập ──────────────────────────────────────────────────────────────

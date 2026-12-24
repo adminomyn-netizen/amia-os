@@ -4,7 +4,7 @@ import { sb } from "@/lib/db";
 import { layCtv } from "@/lib/ctv-phien";
 import { ngayGioVN, ngayVN, tienVN } from "@/lib/dinh-dang";
 import { nhanMucHoaHong } from "@/lib/marketing";
-import { HINH_THUC_RUT, KY_CTV, LOAI_BT, LOC_GT, TINH_TRANG_GT, TT_KHIEU_NAI, TT_RUT, TT_THANH_TOAN_HH, cheEmail, kyCtv, linkDatLich } from "@/lib/ctv";
+import { HINH_THUC_RUT, KY_CTV, LOAI_BT, LOC_GT, TINH_TRANG_GT, TT_KHIEU_NAI, TT_RUT, TT_THANH_TOAN_HH, cheEmail, kyCtv, linkDatLich, maLinkGioiThieu } from "@/lib/ctv";
 import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
 import { LinkQrNguon } from "@/components/marketing/LinkQrNguon";
 import { DangNhapCtv, HoSoCtv, KhieuNaiCtv, NutChiaSe, RutCtv } from "./BieuMau";
@@ -36,7 +36,9 @@ export default async function TrangCtv({ searchParams }: { searchParams: Promise
   const muc = MUC.some((m) => m.ma === sp.muc) ? sp.muc! : "tong-quan";
   const { ky, tu, den } = kyCtv(sp.ky, sp.tu, sp.den);
   const db = sb();
-  const link = linkDatLich(GOC, ctv.ma_ref);
+  // 2.4: link phát mới dùng mã giới thiệu (không lộ SĐT); link SĐT cũ vẫn chạy.
+  const maGt = (maLinkGioiThieu(ctv) ?? { ref: ctv.ma_ref }).ref;
+  const link = linkDatLich(GOC, maGt);
   const tenHienThi = ctv.ten_hien_thi?.trim() || ctv.ten;
   const href = (them: Partial<SP>) => {
     const p = new URLSearchParams({ muc, ky, ...(ky === "tuy-chon" ? { tu, den } : {}), ...(sp.loc ? { loc: sp.loc } : {}) });
@@ -80,7 +82,7 @@ export default async function TrangCtv({ searchParams }: { searchParams: Promise
         <section className="mt-6 space-y-3">
           <h2 className="text-[16px] font-semibold">Link đặt hẹn &amp; mã QR của anh/chị</h2>
           <NutChiaSe link={link} />
-          <LinkQrNguon link={link} tenHienThi={tenHienThi} maRef={ctv.ma_ref}
+          <LinkQrNguon link={link} tenHienThi={tenHienThi} maRef={maGt}
             ghiChu={<p className="mt-2 text-[13px] text-muc-3">Người mở link sẽ thấy người giới thiệu là <b className="text-muc">{tenHienThi}</b> (đổi ở mục Hồ sơ). Lịch hẹn đặt qua link tự gắn mã giới thiệu của anh/chị.</p>} />
         </section>
       </>
@@ -201,7 +203,7 @@ export default async function TrangCtv({ searchParams }: { searchParams: Promise
         <section className="rounded-the border border-vien bg-giay-sang p-4">
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[14px]">
             <dt className="text-muc-3">Họ tên</dt><dd>{ctv.ten}</dd>
-            <dt className="text-muc-3">Mã giới thiệu</dt><dd className="tabular-nums">{ctv.ma_ref}</dd>
+            <dt className="text-muc-3">Mã giới thiệu</dt><dd className="tabular-nums">{maGt}</dd>
             <dt className="text-muc-3">Email</dt><dd>{cheEmail(ctv.email) || "—"}</dd>
             <dt className="text-muc-3">Mức hoa hồng</dt><dd>{nhanMucHoaHong(ctv.hh_kieu, ctv.hh_gia_tri)}</dd>
             <dt className="text-muc-3">Tham gia từ</dt><dd>{ngayGioVN(ctv.tao_luc)}</dd>
@@ -221,7 +223,7 @@ export default async function TrangCtv({ searchParams }: { searchParams: Promise
     <div>
       <div className="mb-4">
         <h1 className="text-[20px] font-semibold">Chào {tenHienThi}</h1>
-        <p className="text-[13.5px] text-muc-3">Mã giới thiệu <span className="tabular-nums">{ctv.ma_ref}</span></p>
+        <p className="text-[13.5px] text-muc-3">Mã giới thiệu <span className="tabular-nums">{maGt}</span></p>
       </div>
       <nav className="-mx-4 mb-5 flex gap-1 overflow-x-auto border-b border-vien px-4" aria-label="Mục cổng CTV">
         {MUC.map((m) => <Link key={m.ma} href={`/ctv?muc=${m.ma}`} aria-current={m.ma === muc ? "page" : undefined}

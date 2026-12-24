@@ -81,7 +81,7 @@ export function DangKyCtv({ goc, mucHh }: { goc: string; mucHh: string }) {
   const [sua, setSua] = useState(false);
   const con = useDemNguoc(gui?.buoc);
   if (xn?.ok && xn.ref) {
-    const link = `${goc}/dat-lich?ref=${xn.ref}`;
+    const link = `${goc}/dat-lich?ref=${encodeURIComponent(xn.ref)}`;
     return (
       <div className="space-y-5">
         <Tot chu="Đăng ký thành công! Anh/chị đã là đối tác giới thiệu của AMIA." />

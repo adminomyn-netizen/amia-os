@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { chonChiNhanhLead, chienDichTheoThe, chuanSdt, lucUtc } from "../scripts/pancake/luat-lead.mjs";
 import { tinhTrangDongBo, thoiGianDep } from "@/lib/dong-bo-pancake";
 import { ngayCuoiDenHan, ngayGon, ngayThieuChiPhi, type CdChiPhi } from "@/lib/chi-phi-qc-thieu";
+import { linkDatLich, maLinkGioiThieu } from "@/lib/ctv";
 
 // CRM Đợt 2 — phần thuần: cơ sở cho lead (2.3), cảnh báo đồng bộ Pancake (2.5), ngày thiếu chi phí QC (2.8).
 
@@ -78,5 +79,18 @@ describe("2.8 ngày thiếu chi phí quảng cáo", () => {
   it("kỳ chưa tới hạn thì không báo; danh sách ngày gọn", () => {
     expect(ngayThieuChiPhi([cd("a", "a", "dang_chay")], [], "2026-12-24", "2026-12-24", "2026-12-24T05:00:00Z")).toEqual({ meta: [], khac: [], denNgay: null });
     expect(ngayGon(["2026-12-01", "2026-12-02", "2026-12-03"], 2)).toBe("01/12, 02/12 +1 ngày");
+  });
+});
+
+describe("2.4 link giới thiệu phát mới dùng mã, không lộ SĐT", () => {
+  it("mã GT hợp lệ → link theo mã (viết hoa); mã trông như SĐT / sai dạng → tạm dùng SĐT; không có gì → null", () => {
+    expect(maLinkGioiThieu({ ma_gioi_thieu: "gtab12c", ma_ref: "0912345678" })).toEqual({ ref: "GTAB12C", laSdt: false });
+    expect(maLinkGioiThieu({ ma_gioi_thieu: "0912345678", ma_ref: "0912345678" })).toEqual({ ref: "0912345678", laSdt: true });
+    expect(maLinkGioiThieu({ ma_gioi_thieu: "GT84912345678", ma_ref: null })).toBeNull();
+    expect(maLinkGioiThieu({ ma_gioi_thieu: "CTV.HA", ma_ref: "0912345678" })).toEqual({ ref: "0912345678", laSdt: true });
+    expect(maLinkGioiThieu({ ma_gioi_thieu: null, ma_ref: null })).toBeNull();
+    const lk = linkDatLich("https://amia.vn/", maLinkGioiThieu({ ma_gioi_thieu: "GT3683", ma_ref: "0912345678" })!.ref);
+    expect(lk).toBe("https://amia.vn/dat-lich?ref=GT3683");
+    expect(lk).not.toMatch(/0912345678/);
   });
 });

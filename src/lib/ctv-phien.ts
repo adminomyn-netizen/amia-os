@@ -18,7 +18,7 @@ export function khoaCtv(): string {
 }
 
 export type Ctv = {
-  id: string; ten: string; ten_hien_thi: string | null; ma_ref: string; email: string | null; gui_email: boolean;
+  id: string; ten: string; ten_hien_thi: string | null; ma_ref: string; ma_gioi_thieu: string; email: string | null; gui_email: boolean;
   hh_kieu: string; hh_gia_tri: number; phien_ver: number; tu_dang_ky: boolean; tao_luc: string;
 };
 
@@ -27,7 +27,7 @@ export async function layCtv(): Promise<Ctv | null> {
   const khoa = khoaCtv();
   const p = docPhien((await cookies()).get(COOKIE_CTV)?.value, khoa);
   if (!p) return null;
-  const { data } = await sb().from("doi_tac_gt").select("id, ten, ten_hien_thi, ma_ref, email, gui_email, hh_kieu, hh_gia_tri, phien_ver, tu_dang_ky, tao_luc, hoat_dong").eq("id", p.dt).maybeSingle();
+  const { data } = await sb().from("doi_tac_gt").select("id, ten, ten_hien_thi, ma_ref, ma_gioi_thieu, email, gui_email, hh_kieu, hh_gia_tri, phien_ver, tu_dang_ky, tao_luc, hoat_dong").eq("id", p.dt).maybeSingle();
   if (!data || !data.hoat_dong || !data.ma_ref || data.phien_ver !== p.v) return null;
   return { ...data, ma_ref: data.ma_ref, hh_gia_tri: Number(data.hh_gia_tri) };
 }

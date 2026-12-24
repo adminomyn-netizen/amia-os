@@ -6,7 +6,7 @@ export function truongDoiTac(): Truong[] {
   return [
     { ten: "ten", nhan: "Tên nguồn giới thiệu", loai: "chu", batBuoc: true },
     { ten: "loai", nhan: "Phân loại", loai: "chon", batBuoc: true, luaChon: Object.entries(LOAI_DOI_TAC).map(([gia_tri, nhan]) => ({ gia_tri, nhan })) },
-    { ten: "dien_thoai", nhan: "Điện thoại di động (mã REF)", loai: "chu", ghiChu: "SĐT di động là mã REF: link đặt lịch dạng /dat-lich?ref=<SĐT>, số hiện công khai trên link/QR. Đổi số thì link/QR cũ vẫn dùng thêm 90 ngày." },
+    { ten: "dien_thoai", nhan: "Điện thoại di động", loai: "chu", ghiChu: "SĐT di động dùng đăng nhập cổng CTV. Link / QR mới dùng mã giới thiệu nên không lộ SĐT; link cũ dạng /dat-lich?ref=<SĐT> vẫn chạy. Đổi số thì link SĐT cũ vẫn dùng thêm 90 ngày." },
     { ten: "ten_hien_thi", nhan: "Tên hiển thị trên trang đặt lịch", loai: "chu", ghiChu: "Khách thấy ở ô Người giới thiệu. Để trống = tên nguồn." },
     { ten: "email", nhan: "Email nhận thông báo", loai: "email" },
     { ten: "gui_email", nhan: "Gửi email thông báo hoa hồng cho nguồn này", loai: "gat" },

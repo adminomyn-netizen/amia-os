@@ -16306,6 +16306,22 @@ export type Database = {
       dem_the_sap_het_han: { Args: { p_cn?: string; p_hom?: string }; Returns: Json }
       khach_gan_den: { Args: { p_cn?: string; p_den?: string; p_lim?: number; p_off?: number; p_q?: string; p_tu?: string }; Returns: { hd_id: string; hd_ma: string; khach_id: string; ngay: string; tien: number }[] }
       msc_khach_den_ngay: { Args: { p_den: string; p_tu: string }; Returns: { chi_nhanh_id: string; khach_den: number; khach_le: number; ngay: string | null }[] }
+      msc_doanh_thu_buoi: { Args: { p_den: string; p_tu: string }; Returns: { chi_nhanh_id: string; dich_vu_id: string | null; doanh_so_dv_le: number; doanh_thu_buoi: number; ngay: string; so_buoi: number; so_dv_le: number }[] }
+      msc_gia_von_vat_tu: {
+        Args: { p_den: string; p_tu: string }
+        Returns: { chi_nhanh_id: string; dich_vu_id: string | null; gia_tri_chua_tru_kho: number | null; gia_von: number; ngay: string; so_dong_thieu_gia: number; so_luong_thieu_gia: number; so_phieu: number; so_phieu_chua_tru_kho: number }[]
+      }
+      msc_gia_von_hang_ban: {
+        Args: { p_den: string; p_tu: string }
+        Returns: { chi_nhanh_id: string; doanh_thu: number; doanh_thu_chua_co_gia_von: number; doanh_thu_co_gia_von: number; gia_von: number; ngay: string; so_dong: number; so_dong_chua_co_gia_von: number }[]
+      }
+      msc_hieu_suat: {
+        Args: { p_den: string; p_tu: string }
+        Returns: {
+          chi_nhanh_id: string; ds_ban: number; ds_phuc_vu: number; ds_tu_van: number; nhan_vien_id: string; phut_thuc_hien: number; so_ca_phuc_vu: number; so_don_ban: number; so_don_tu_van: number
+          so_dong_ban: number; so_luot_co_gio: number; so_phieu_cho_chot: number; so_phieu_chot: number; so_phieu_tu_van: number
+        }[]
+      }
       khach_gan_den_tong: { Args: { p_chua_den?: number; p_chua_tu?: number; p_cn?: string; p_den?: string; p_q?: string; p_tu?: string }; Returns: number }
       khach_gan_den_het: { Args: { p_cn?: string }; Returns: { hd_ma: string | null; khach_id: string; ngay: string; so_ngay: number; tien: number | null }[] }
       thong_ke_khach_ngay: { Args: { p_den?: string; p_so_ngay?: number }; Returns: Json }

@@ -7,9 +7,10 @@ import { demGoiYLichDenHan } from "@/lib/goi-y-lich";
 import { themCanhBaoQuyDinh } from "@/lib/canh-bao-quy-dinh";
 import { themCanhBaoCoc } from "@/lib/phieu-coc";
 import { demPhieuChuaChot } from "@/lib/phieu-chua-chot";
+import { canhBaoLeadSla } from "@/lib/canh-bao-lead-sla";
 
 /** `ma` = loại việc (khoá trạng thái đã đọc/đã xoá của từng nhân viên). */
-export type CanhBao = { ma: "lich" | "lichonl" | "phieu" | "phieu-buoi" | "the" | "no" | "kho" | "han" | "chuyen" | "xuatkhan" | "hdv" | "vb" | "hdld" | "ccvao" | "ccra" | "ccquen" | "luong" | "ccnguoi" | "cckhoa" | "ccnghi" | "klduyet" | "klhan" | "tomtat_tuan" | "tomtat_thang" | "tomtat_nam" | "tonam" | "tdyc" | "tduv" | "tdtin" | "knai" | "bchung" | "lead" | "leadnhac" | "buoicho" | "buoidl" | "buoithieu" | "goiy" | "qdno" | "qdtra" | "qdgia" | "qdsk" | "coc" | "cocqua" | "coclich" | "bluu" | "qdmuon"; nhan: string; href: string };
+export type CanhBao = { ma: "lich" | "lichonl" | "phieu" | "phieu-buoi" | "the" | "no" | "kho" | "han" | "chuyen" | "xuatkhan" | "hdv" | "vb" | "hdld" | "ccvao" | "ccra" | "ccquen" | "luong" | "ccnguoi" | "cckhoa" | "ccnghi" | "klduyet" | "klhan" | "tomtat_tuan" | "tomtat_thang" | "tomtat_nam" | "tonam" | "tdyc" | "tduv" | "tdtin" | "knai" | "bchung" | "lead" | "leadnhac" | "leadsla" | "buoicho" | "buoidl" | "buoithieu" | "goiy" | "qdno" | "qdtra" | "qdgia" | "qdsk" | "coc" | "cocqua" | "coclich" | "bluu" | "qdmuon"; nhan: string; href: string };
 
 /** Việc đang chờ người này xử lý (theo quyền và chi nhánh của họ): dùng cho chuông thông báo và Trang chủ. */
 /** Cảnh báo nhân sự (hợp đồng lao động...) đã chuyển sang MSC Group OS: bỏ mọi mục trỏ vào /nhan-su. */
@@ -101,7 +102,9 @@ async function layCanhBaoGoc(nd: CoQuyen & { chiNhanhId: string | null; nhanVien
 
 /** Hộp Lead (0313): "N lead chưa ai nhận" (như cảnh báo Dashboard của BeDental) và nhắc việc lead đã đến giờ của chính người này. */
 async function themCanhBaoLead(nd: CoQuyen & { chiNhanhId: string | null; nhanVienId?: string }, ra: CanhBao[]) {
-  if (!coQuyen(nd, "lead.xu_ly")) return;
+  // Lead "Mới" quá SLA (0430): người giữ lead, người theo dõi chi nhánh, vai Chủ. Không nằm sau điều kiện lead.xu_ly; lỗi thì bỏ qua, không hỏng chuông.
+  const pSla = canhBaoLeadSla(nd).catch(() => null);
+  if (!coQuyen(nd, "lead.xu_ly")) { const sla = await pSla; if (sla) ra.push(sla); return; }
   const db = sb();
   let qLead = db.from("lead").select("id", { count: "exact", head: true }).is("owner_id", null).eq("ket_qua", "open").not("trang_thai_phan_bo", "in", "(lead_trung,khong_hop_le)");
   if (nd.chiNhanhId) qLead = qLead.eq("chi_nhanh_id", nd.chiNhanhId);
@@ -111,6 +114,8 @@ async function themCanhBaoLead(nd: CoQuyen & { chiNhanhId: string | null; nhanVi
   ]);
   if ((chua.count ?? 0) > 0) ra.push({ ma: "lead", nhan: `${chua.count} lead chưa ai nhận`, href: "/marketing/lead?pt=chua&kq=open" });
   if ((nhac?.count ?? 0) > 0) ra.push({ ma: "leadnhac", nhan: `${nhac!.count} nhắc việc lead đã đến giờ`, href: "/marketing/lead?nh=qua_han" });
+  const sla = await pSla;
+  if (sla) ra.push(sla);
 }
 
 /** Cảnh báo kho nâng cao, hoá đơn đầu vào, văn bản và hợp đồng lao động (mỗi loại chỉ hỏi khi người này có quyền). */

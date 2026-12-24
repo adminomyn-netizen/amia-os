@@ -7,7 +7,7 @@ import { Bang } from "@/components/ui/Table";
 import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
 import { NutHop, type Truong } from "@/components/ui/BieuMau";
 import { NutNhanh } from "@/components/lich-hen/NutNhanh";
-import { cauHinhCot, datPhuTrachLead, luuLyDoThua } from "../actions";
+import { cauHinhCot, datPhuTrachLead, luuLyDoThua, luuNguoiNhanLead } from "../actions";
 import { luuNguonLead } from "../../actions";
 
 const slaChu = (p: number | null) => (!p ? "—" : p % 1440 === 0 ? `${p / 1440} ngày` : p % 60 === 0 ? `${p / 60} giờ` : `${p} phút`);
@@ -18,12 +18,14 @@ export default async function TrangCauHinhLead() {
   const nd = await yeuCauMotTrong(["lead.xu_ly", "mkt.xem"]);
   const sua = coQuyen(nd, "mkt.sua") && nd.vaiTro !== "chi_xem", duyet = coQuyen(nd, "mkt.duyet") && nd.vaiTro !== "chi_xem";
   const db = sb();
-  const [{ data: gd }, { data: nguon }, { data: lyDo }, { data: cn }, { data: nv }] = await Promise.all([
+  const [{ data: gd }, { data: nguon }, { data: lyDo }, { data: cn }, { data: nv }, { data: dsNhan }, { data: dsTheoDoi }] = await Promise.all([
     db.from("lead_giai_doan").select("*").order("thu_tu"),
     db.from("nguon_lead").select("id, ten, loai, hoat_dong").order("thu_tu"),
     db.from("lead_ly_do_thua").select("id, ten, dang_dung").order("thu_tu"),
     db.from("chi_nhanh").select("id, ten, phu_trach_lead_id").eq("hoat_dong", true).order("thu_tu"),
     db.from("nhan_vien").select("id, ho_ten").eq("hoat_dong", true).order("ho_ten"),
+    db.from("lead_nguoi_nhan").select("chi_nhanh_id, nhan_vien_id, dang_truc, lan_giao_cuoi, nhan_vien!lead_nguoi_nhan_nhan_vien_id_fkey(ho_ten, hoat_dong)").order("tao_luc"),
+    db.from("lead_nguoi_theo_doi").select("chi_nhanh_id, nhan_vien_id, nhan_vien!lead_nguoi_theo_doi_nhan_vien_id_fkey(ho_ten, hoat_dong)").order("tao_luc"),
   ]);
   const cot = (gd ?? []).sort((a, b) => Number(a.la_thang || a.la_thua) - Number(b.la_thang || b.la_thua) || a.thu_tu - b.thu_tu);
   const phienBan = String(Math.max(0, ...cot.map((c) => c.phien_ban)));
@@ -37,6 +39,28 @@ export default async function TrangCauHinhLead() {
   const moTong = cot.filter((c) => !c.la_thang && !c.la_thua);
   const nvChon = [{ gia_tri: "", nhan: "Chưa chọn" }, ...(nv ?? []).map((n) => ({ gia_tri: n.id, nhan: n.ho_ten }))];
   const tenNv = new Map((nv ?? []).map((n) => [n.id, n.ho_ten]));
+  // Người nhận / người theo dõi theo chi nhánh (0430). Tên lấy qua quan hệ để nhân viên đã nghỉ vẫn hiện (kèm "đã nghỉ", không được giao lead).
+  type NguoiCn = { chi_nhanh_id: string; nhan_vien_id: string; dang_truc?: boolean; nhan_vien: { ho_ten: string; hoat_dong: boolean } | null };
+  const theoCn = (ds: NguoiCn[] | null) => { const m = new Map<string, NguoiCn[]>(); for (const r of ds ?? []) m.set(r.chi_nhanh_id, [...(m.get(r.chi_nhanh_id) ?? []), r]); return m; };
+  const nhanTheoCn = theoCn(dsNhan as NguoiCn[] | null), theoDoiTheoCn = theoCn(dsTheoDoi as NguoiCn[] | null);
+  const nvChonThem = (nv ?? []).map((n) => ({ gia_tri: n.id, nhan: n.ho_ten }));
+  const dsNguoi = (cnId: string, loai: "nhan" | "theo_doi") => {
+    const ds = (loai === "nhan" ? nhanTheoCn : theoDoiTheoCn).get(cnId) ?? [];
+    return (
+      <div className="flex flex-col gap-1">
+        {ds.length === 0 && <span className="text-muc-3">Chưa có</span>}
+        {ds.map((r) => (
+          <div key={r.nhan_vien_id} className="flex flex-wrap items-center gap-2">
+            <span>{r.nhan_vien?.ho_ten ?? "?"}{r.nhan_vien && !r.nhan_vien.hoat_dong && <span className="text-[12px] text-muc-3"> (đã nghỉ)</span>}</span>
+            {loai === "nhan" && <NhanTrangThai kieu={r.dang_truc ? "tot" : "tram"}>{r.dang_truc ? "Đang trực" : "Nghỉ trực"}</NhanTrangThai>}
+            {duyet && loai === "nhan" && <NutNhanh nhan={r.dang_truc ? "Tắt trực" : "Bật trực"} action={luuNguoiNhanLead} du={{ chi_nhanh_id: cnId, nhan_vien_id: r.nhan_vien_id, loai, thao_tac: r.dang_truc ? "tat" : "bat" }} />}
+            {duyet && <NutNhanh nhan="Bỏ" action={luuNguoiNhanLead} du={{ chi_nhanh_id: cnId, nhan_vien_id: r.nhan_vien_id, loai, thao_tac: "bo" }} />}
+          </div>
+        ))}
+        {duyet && <div><NutHop kieu="chu" nhan="+ Thêm" tieuDe={loai === "nhan" ? "Thêm người nhận lead" : "Thêm người theo dõi"} truong={[{ ten: "nhan_vien_id", nhan: "Nhân viên", loai: "chon", batBuoc: true, luaChon: nvChonThem.filter((n) => !ds.some((r) => r.nhan_vien_id === n.gia_tri)) }]} action={luuNguoiNhanLead} an={{ chi_nhanh_id: cnId, loai, thao_tac: "them" }} /></div>}
+      </div>
+    );
+  };
   return (
     <div>
       <TieuDeNoi quayLai={{ href: "/marketing/lead", nhan: "Hộp Lead" }} tieuDe="Cấu hình cột & nguồn" phu={<>Cột Thắng và Thua cố định ở cuối. Cột còn lead thì không ngừng dùng được. Phiên bản cấu hình: <b>{phienBan}</b>.</>}>
@@ -90,12 +114,14 @@ export default async function TrangCauHinhLead() {
           { nhan: "", hienThi: (r) => !sua ? null : <div className="flex justify-end"><NutNhanh nhan={r.dang_dung ? "Ngừng dùng" : "Dùng lại"} action={luuLyDoThua} du={{ id: r.id, ten: r.ten, dang_dung: r.dang_dung ? "0" : "1" }} /></div> },
         ]} />
 
-      <h2 className="mb-1 mt-8 text-[15px] font-semibold">Phụ trách lead theo chi nhánh</h2>
-      <p className="mb-3 text-[13px] text-muc-3">Lead mới của chi nhánh chưa có người phụ trách sẽ tự giao cho người này. Để &quot;Chưa chọn&quot; thì lead chờ người nhận như cũ.</p>
+      <h2 className="mb-1 mt-8 text-[15px] font-semibold">Người nhận lead theo chi nhánh</h2>
+      <p className="mb-3 text-[13px] text-muc-3">Lead mới chưa có người phụ trách tự giao <b>xoay vòng</b> cho người nhận đang trực (ai lâu chưa được giao nhất trước); lead trùng / không hợp lệ không giao. Không ai đang trực thì giao cho <b>Phụ trách dự phòng</b>; để &quot;Chưa chọn&quot; thì lead chờ người nhận. Người theo dõi nhận cảnh báo trên chuông khi lead ở cột Mới quá SLA (giờ mở cửa) chưa liên hệ.</p>
       <Bang noi duLieu={(cn ?? []).filter((c) => !nd.chiNhanhId || c.id === nd.chiNhanhId)} khoa={(r) => r.id}
         cot={[
           { nhan: "Chi nhánh", chinh: true, hienThi: (r) => r.ten },
-          { nhan: "Phụ trách lead", hienThi: (r) => (r.phu_trach_lead_id ? tenNv.get(r.phu_trach_lead_id) ?? "Nhân viên đã nghỉ" : <span className="text-muc-3">Chưa chọn</span>) },
+          { nhan: "Người nhận (xoay vòng)", hienThi: (r) => dsNguoi(r.id, "nhan") },
+          { nhan: "Người theo dõi", hienThi: (r) => dsNguoi(r.id, "theo_doi") },
+          { nhan: "Phụ trách dự phòng", hienThi: (r) => (r.phu_trach_lead_id ? tenNv.get(r.phu_trach_lead_id) ?? "Nhân viên đã nghỉ" : <span className="text-muc-3">Chưa chọn</span>) },
           { nhan: "", hienThi: (r) => !duyet ? null : <div className="flex justify-end"><NutHop kieu="chu" nhan="Đổi" tieuDe={`Phụ trách lead · ${r.ten}`} truong={[{ ten: "nhan_vien_id", nhan: "Nhân viên", loai: "chon", luaChon: nvChon }]} action={datPhuTrachLead} an={{ chi_nhanh_id: r.id }} giaTri={{ nhan_vien_id: r.phu_trach_lead_id ?? "" }} /></div> },
         ]} />
     </div>

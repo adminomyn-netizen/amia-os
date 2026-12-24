@@ -6,6 +6,7 @@ import { PHUT_XAC_NHAN } from "@/lib/marketing";
 import { capNhatTruoc, LOC_NHAC, MUC_CHAM_SOC } from "@/lib/lead";
 import { quaSlaGio } from "@/lib/sla-gio-mo-cua";
 import { docGioMoCua } from "@/lib/sla-gio-mo-cua-may-chu";
+import { layLeadMoiQuaSla } from "@/lib/lead-sla-may-chu";
 import { apDungLoc, type LocLeadMay } from "@/lib/lead-loc";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { NutHop, type Truong } from "@/components/ui/BieuMau";
@@ -20,7 +21,7 @@ const MOI_TRANG = 50, MOI_COT = 50;
 const COT_THE = "id, ma, ho_ten, sdt, email, chi_nhanh_id, giai_doan_id, owner_id, gia_tri_du_kien, nguon_id, ket_qua, cap_nhat_luc, giai_doan_luc, khach_id, so_tep, so_nhac_cho, nhac_som_nhat, so_tac_vu_mo, ho_tro_ids";
 
 /** Hộp Lead (M3, như BeDental): Kanban kéo thả theo giai đoạn hoặc Bảng nhập nhanh; tìm + lọc trên địa chỉ trang; bấm lead mở khung làm việc 5 tab. */
-export default async function TrangLead({ searchParams }: { searchParams: Promise<LocLead & { trang?: string }> }) {
+export default async function TrangLead({ searchParams }: { searchParams: Promise<LocLead & { trang?: string; sla?: string }> }) {
   const nd = await yeuCauMotTrong(["lead.xu_ly", "mkt.xem"]);
   const ghi = coQuyen(nd, "lead.xu_ly") && nd.vaiTro !== "chi_xem";
   const duyet = coQuyen(nd, "mkt.duyet");
@@ -47,11 +48,14 @@ export default async function TrangLead({ searchParams }: { searchParams: Promis
   const suaDuoc = (r: Dong) => ghi && (duyet || r.owner_id === nd.nhanVienId || (r.ho_tro_ids ?? []).includes(nd.nhanVienId));
   // Cột "Mới": SLA tính trong giờ mở cửa của chi nhánh (Sếp chốt 24/12, câu 2); cột khác như đồng hồ thường.
   const cotMoi = new Set((gdAll ?? []).filter((g) => g.ma === "moi").map((g) => g.id));
+  // ?sla=qua (bấm từ chuông "leadsla", 0430): chỉ lead cột Mới đã quá SLA theo giờ mở cửa, trong phạm vi người này xem được.
+  const idSla = sp.sla === "qua" ? (await layLeadMoiQuaSla(nd.chiNhanhId, bay)).ds.map((l) => l.id) : null;
+  const locSla = <T extends { in: (c: string, v: string[]) => T }>(q: T) => (idSla ? q.in("id", idSla.length ? idSla : ["00000000-0000-0000-0000-000000000000"]) : q);
   const sla = (r: Dong) => quaSlaGio(r.giai_doan_luc, slaCot.get(r.giai_doan_id) ?? null, r.ket_qua, bay, cotMoi.has(r.giai_doan_id) ? gioMo.theoCn(r.chi_nhanh_id) : null);
 
   let noiDung: React.ReactNode;
   if (xem === "kanban") {
-    const theoCot = await Promise.all(cot.map((c) => apDungLoc(db.from("v_lead_ds").select(COT_THE, { count: "exact" }), loc, nd).eq("giai_doan_id", c.id).order("cap_nhat_luc", { ascending: false }).limit(MOI_COT)));
+    const theoCot = await Promise.all(cot.map((c) => locSla(apDungLoc(db.from("v_lead_ds").select(COT_THE, { count: "exact" }), loc, nd)).eq("giai_doan_id", c.id).order("cap_nhat_luc", { ascending: false }).limit(MOI_COT)));
     const dsCot: CotKanban[] = cot.map((c, i) => ({
       id: c.id, ten: c.ten, mau: c.mau, sla_phut: c.sla_phut, la_thang: c.la_thang, la_thua: c.la_thua, tong: theoCot[i].count ?? 0,
       the: ((theoCot[i].data ?? []) as unknown as Dong[]).map((r) => ({
@@ -61,7 +65,7 @@ export default async function TrangLead({ searchParams }: { searchParams: Promis
     }));
     noiDung = <KanbanLead cot={dsCot} lyDoThua={(lyDo ?? []).map((l) => ({ gia_tri: l.id, nhan: l.ten }))} ghi={ghi} them="" />;
   } else {
-    const { data, count } = await apDungLoc(db.from("v_lead_ds").select(COT_THE, { count: "exact" }), loc, nd).order("cap_nhat_luc", { ascending: false }).range((trang - 1) * MOI_TRANG, trang * MOI_TRANG - 1);
+    const { data, count } = await locSla(apDungLoc(db.from("v_lead_ds").select(COT_THE, { count: "exact" }), loc, nd)).order("cap_nhat_luc", { ascending: false }).range((trang - 1) * MOI_TRANG, trang * MOI_TRANG - 1);
     const dong: DongLead[] = ((data ?? []) as unknown as Dong[]).map((r) => ({
       id: r.id, ma: r.ma, ho_ten: r.ho_ten, sdt: r.sdt, email: r.email, chi_nhanh: tenCn.get(r.chi_nhanh_id) ?? "", giai_doan_id: r.giai_doan_id, phu_trach: r.owner_id ? tenNv.get(r.owner_id) ?? "?" : null,
       gia_tri: Number(r.gia_tri_du_kien), nguon_id: r.nguon_id, ket_qua: r.ket_qua, cap_nhat: capNhatTruoc(r.cap_nhat_luc, new Date(bay)), qua_sla: sla(r), sua: suaDuoc(r),
@@ -91,7 +95,7 @@ export default async function TrangLead({ searchParams }: { searchParams: Promis
   return (
     <div>
       <TieuDeNoi quayLai={{ href: "/marketing", nhan: "Marketing" }} tieuDe="Hộp Lead"
-        phu={<>Kéo thả lead giữa các cột để đổi giai đoạn. Mọi lead đều ghi lại, <b>không xoá</b>; người phụ trách xác nhận trong {PHUT_XAC_NHAN} phút.{(chuaNhan ?? 0) > 0 && <> <Link href="/marketing/lead?pt=chua&kq=open" className="font-medium text-canh-bao hover:underline">{chuaNhan} lead chưa ai nhận</Link>.</>}</>}>
+        phu={<>Kéo thả lead giữa các cột để đổi giai đoạn. Mọi lead đều ghi lại, <b>không xoá</b>; người phụ trách xác nhận trong {PHUT_XAC_NHAN} phút.{(chuaNhan ?? 0) > 0 && <> <Link href="/marketing/lead?pt=chua&kq=open" className="font-medium text-canh-bao hover:underline">{chuaNhan} lead chưa ai nhận</Link>.</>}{idSla && <> Đang xem {idSla.length} lead Mới quá SLA chưa liên hệ · <Link href="/marketing/lead" className="font-medium hover:underline">Bỏ lọc</Link>.</>}</>}>
         <Link href="/marketing/lead/cau-hinh" className={`${NUT_PHU} inline-flex items-center`}>Cấu hình cột & nguồn</Link>
         {ghi && <NutHop nhan="Thêm lead" tieuDe="Thêm lead" truong={truongTao} action={taoLead} giaTri={{ nguon_id: (nguon ?? []).find((n) => n.hoat_dong)?.id ?? "", doi_tac_id: "", gia_tri_du_kien: 0, nhan_ngay: true }} rong />}
       </TieuDeNoi>

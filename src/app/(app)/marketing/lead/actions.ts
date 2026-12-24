@@ -361,3 +361,29 @@ export async function datPhuTrachLead(fd: FormData): Promise<KQ> {
   lamMoi();
   return { ok: true };
 }
+
+/** Người nhận lead (xoay vòng, bật/tắt đang trực) và người theo dõi (nhận cảnh báo lead quá SLA) theo chi nhánh (0430). Cùng quyền với đổi Phụ trách lead.
+ *  `loai` = "nhan" | "theo_doi"; `thao_tac` = "them" | "bo" | "bat" | "tat" (bật/tắt trực chỉ cho người nhận). */
+export async function luuNguoiNhanLead(fd: FormData): Promise<KQ> {
+  const nd = await kiemQuyen("mkt.duyet");
+  if (!nd) return { loi: KHONG_DU_QUYEN };
+  const cn = chuoi(fd, "chi_nhanh_id"), nv = chuoi(fd, "nhan_vien_id"), loai = chuoi(fd, "loai"), tt = chuoi(fd, "thao_tac");
+  if (!LA_UUID.test(cn) || (nd.chiNhanhId && nd.chiNhanhId !== cn)) return { loi: "Chi nhánh không hợp lệ." };
+  if (!["nhan", "theo_doi"].includes(loai) || !["them", "bo", "bat", "tat"].includes(tt) || (loai === "theo_doi" && (tt === "bat" || tt === "tat"))) return { loi: "Yêu cầu không hợp lệ." };
+  if (!LA_UUID.test(nv)) return { loi: "Chọn nhân viên." };
+  const db = sb();
+  const bang = loai === "nhan" ? "lead_nguoi_nhan" : "lead_nguoi_theo_doi";
+  let error;
+  if (tt === "them") {
+    const { data: n } = await db.from("nhan_vien").select("id").eq("id", nv).eq("hoat_dong", true).maybeSingle();
+    if (!n) return { loi: "Chọn nhân viên đang làm." };
+    ({ error } = await db.from(bang).upsert({ chi_nhanh_id: cn, nhan_vien_id: nv, tao_boi: nd.nhanVienId }, { onConflict: "chi_nhanh_id,nhan_vien_id", ignoreDuplicates: true }));
+  } else if (tt === "bo") {
+    ({ error } = await db.from(bang).delete().eq("chi_nhanh_id", cn).eq("nhan_vien_id", nv));
+  } else {
+    ({ error } = await db.from("lead_nguoi_nhan").update({ dang_truc: tt === "bat" }).eq("chi_nhanh_id", cn).eq("nhan_vien_id", nv));
+  }
+  if (error) return { loi: thongBaoLoi(error) };
+  lamMoi();
+  return { ok: true };
+}

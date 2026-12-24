@@ -9573,6 +9573,57 @@ export type Database = {
         }
         Relationships: []
       }
+      lead_nguoi_nhan: {
+        Row: {
+          chi_nhanh_id: string
+          dang_truc: boolean
+          lan_giao_cuoi: string | null
+          nhan_vien_id: string
+          so_lan_giao: number
+          tao_boi: string | null
+          tao_luc: string
+        }
+        Insert: {
+          chi_nhanh_id: string
+          dang_truc?: boolean
+          lan_giao_cuoi?: string | null
+          nhan_vien_id: string
+          so_lan_giao?: number
+          tao_boi?: string | null
+          tao_luc?: string
+        }
+        Update: {
+          chi_nhanh_id?: string
+          dang_truc?: boolean
+          lan_giao_cuoi?: string | null
+          nhan_vien_id?: string
+          so_lan_giao?: number
+          tao_boi?: string | null
+          tao_luc?: string
+        }
+        Relationships: []
+      }
+      lead_nguoi_theo_doi: {
+        Row: {
+          chi_nhanh_id: string
+          nhan_vien_id: string
+          tao_boi: string | null
+          tao_luc: string
+        }
+        Insert: {
+          chi_nhanh_id: string
+          nhan_vien_id: string
+          tao_boi?: string | null
+          tao_luc?: string
+        }
+        Update: {
+          chi_nhanh_id?: string
+          nhan_vien_id?: string
+          tao_boi?: string | null
+          tao_luc?: string
+        }
+        Relationships: []
+      }
       lead_nhac: {
         Row: {
           da_bao_luc: string | null

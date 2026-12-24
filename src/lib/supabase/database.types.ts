@@ -2799,6 +2799,8 @@ export type Database = {
           bac_si_id: string | null
           bat_dau_boi: string | null
           bat_dau_luc: string | null
+          bo_qua_cam_ket_boi: string | null
+          bo_qua_cam_ket_ly_do: string | null
           buoi_id: string | null
           buoi_ids: string[]
           hoa_don_dong_id: string | null
@@ -2835,6 +2837,8 @@ export type Database = {
           bac_si_id?: string | null
           bat_dau_boi?: string | null
           bat_dau_luc?: string | null
+          bo_qua_cam_ket_boi?: string | null
+          bo_qua_cam_ket_ly_do?: string | null
           buoi_id?: string | null
           buoi_ids?: string[]
           hoa_don_dong_id?: string | null
@@ -2871,6 +2875,8 @@ export type Database = {
           bac_si_id?: string | null
           bat_dau_boi?: string | null
           bat_dau_luc?: string | null
+          bo_qua_cam_ket_boi?: string | null
+          bo_qua_cam_ket_ly_do?: string | null
           buoi_id?: string | null
           buoi_ids?: string[]
           hoa_don_dong_id?: string | null
@@ -3961,6 +3967,162 @@ export type Database = {
           },
         ]
       }
+      thiet_bi: {
+        Row: {
+          chi_nhanh_id: string
+          hoat_dong: boolean
+          id: string
+          so_luong: number
+          tao_luc: string
+          ten: string
+          thu_tu: number
+        }
+        Insert: {
+          chi_nhanh_id: string
+          hoat_dong?: boolean
+          id?: string
+          so_luong?: number
+          tao_luc?: string
+          ten: string
+          thu_tu?: number
+        }
+        Update: {
+          chi_nhanh_id?: string
+          hoat_dong?: boolean
+          id?: string
+          so_luong?: number
+          tao_luc?: string
+          ten?: string
+          thu_tu?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "thiet_bi_chi_nhanh_id_fkey"
+            columns: ["chi_nhanh_id"]
+            isOneToOne: false
+            referencedRelation: "chi_nhanh"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dich_vu_thiet_bi: {
+        Row: {
+          dich_vu_id: string
+          thiet_bi_id: string
+        }
+        Insert: {
+          dich_vu_id: string
+          thiet_bi_id: string
+        }
+        Update: {
+          dich_vu_id?: string
+          thiet_bi_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dich_vu_thiet_bi_dich_vu_id_fkey"
+            columns: ["dich_vu_id"]
+            isOneToOne: false
+            referencedRelation: "dich_vu"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dich_vu_thiet_bi_thiet_bi_id_fkey"
+            columns: ["thiet_bi_id"]
+            isOneToOne: false
+            referencedRelation: "thiet_bi"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      phieu_cam_ket: {
+        Row: {
+          anh_chu_ky: string
+          chi_nhanh_id: string
+          dich_vu_id: string
+          id: string
+          khach_id: string
+          ky_luc: string
+          luot_id: string
+          nguoi_lam_chung_id: string
+          noi_dung: string
+          phien_ban: number
+          tao_boi: string | null
+          tao_luc: string
+        }
+        Insert: {
+          anh_chu_ky: string
+          chi_nhanh_id?: string
+          dich_vu_id?: string
+          id?: string
+          khach_id?: string
+          ky_luc?: string
+          luot_id: string
+          nguoi_lam_chung_id: string
+          noi_dung: string
+          phien_ban: number
+          tao_boi?: string | null
+          tao_luc?: string
+        }
+        Update: {
+          anh_chu_ky?: string
+          chi_nhanh_id?: string
+          dich_vu_id?: string
+          id?: string
+          khach_id?: string
+          ky_luc?: string
+          luot_id?: string
+          nguoi_lam_chung_id?: string
+          noi_dung?: string
+          phien_ban?: number
+          tao_boi?: string | null
+          tao_luc?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "phieu_cam_ket_luot_id_fkey"
+            columns: ["luot_id"]
+            isOneToOne: false
+            referencedRelation: "buoi_cho_lam"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "phieu_cam_ket_khach_id_fkey"
+            columns: ["khach_id"]
+            isOneToOne: false
+            referencedRelation: "khach_hang"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "phieu_cam_ket_chi_nhanh_id_fkey"
+            columns: ["chi_nhanh_id"]
+            isOneToOne: false
+            referencedRelation: "chi_nhanh"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "phieu_cam_ket_dich_vu_id_fkey"
+            columns: ["dich_vu_id"]
+            isOneToOne: false
+            referencedRelation: "dich_vu"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "phieu_cam_ket_nguoi_lam_chung_id_fkey"
+            columns: ["nguoi_lam_chung_id"]
+            isOneToOne: false
+            referencedRelation: "nhan_vien"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "phieu_cam_ket_tao_boi_fkey"
+            columns: ["tao_boi"]
+            isOneToOne: false
+            referencedRelation: "nhan_vien"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chuc_danh_dm: {
         Row: {
           hoat_dong: boolean
@@ -4933,6 +5095,9 @@ export type Database = {
           doi_tuong: string
           cho_sua_gia: boolean
           chong_chi_dinh_thai: boolean
+          cam_ket_noi_dung: string | null
+          cam_ket_phien_ban: number
+          xam_lan: boolean
           in_gio_phuc_vu: boolean
           khoang_cach_ngay: number | null
           tai_kham_sau_ngay: number | null
@@ -4962,6 +5127,9 @@ export type Database = {
           doi_tuong?: string
           cho_sua_gia?: boolean
           chong_chi_dinh_thai?: boolean
+          cam_ket_noi_dung?: string | null
+          cam_ket_phien_ban?: number
+          xam_lan?: boolean
           in_gio_phuc_vu?: boolean
           khoang_cach_ngay?: number | null
           tai_kham_sau_ngay?: number | null
@@ -4991,6 +5159,9 @@ export type Database = {
           doi_tuong?: string
           cho_sua_gia?: boolean
           chong_chi_dinh_thai?: boolean
+          cam_ket_noi_dung?: string | null
+          cam_ket_phien_ban?: number
+          xam_lan?: boolean
           in_gio_phuc_vu?: boolean
           khoang_cach_ngay?: number | null
           tai_kham_sau_ngay?: number | null
@@ -16018,6 +16189,18 @@ export type Database = {
           p_ten: string
         }
         Returns: undefined
+      }
+      kiem_trung_lich: {
+        Args: { p_bo_qua?: string[]; p_cn: string; p_muc: Json }
+        Returns: {
+          bat_dau: string
+          chan: boolean
+          ket_thuc: string
+          khach: string
+          loai: string
+          muc: number
+          ten: string
+        }[]
       }
       kiem_token_cron: { Args: { p: string }; Returns: boolean }
       loc_khach: {

@@ -3208,6 +3208,7 @@ export type Database = {
           ht_vi_dien_tu: number | null
           id: string
           mo_luc: string
+          nguoi_chot_ho_id: string | null
           nguoi_nhan_ca_id: string | null
           thu_ngan_id: string
           tien_dau_ca: number
@@ -3231,6 +3232,7 @@ export type Database = {
           ht_vi_dien_tu?: number | null
           id?: string
           mo_luc?: string
+          nguoi_chot_ho_id?: string | null
           nguoi_nhan_ca_id?: string | null
           thu_ngan_id: string
           tien_dau_ca: number
@@ -3254,6 +3256,7 @@ export type Database = {
           ht_vi_dien_tu?: number | null
           id?: string
           mo_luc?: string
+          nguoi_chot_ho_id?: string | null
           nguoi_nhan_ca_id?: string | null
           thu_ngan_id?: string
           tien_dau_ca?: number
@@ -15103,12 +15106,16 @@ export type Database = {
         Args: { p_ca: string; p_ghi_chu?: string; p_nguoi_nhan?: string; p_nv: string; p_tien_dem: number }
         Returns: Database["public"]["Tables"]["ca_thu_ngan"]["Row"]
       }
+      chot_ho_ca_thu_ngan: {
+        Args: { p_ca: string; p_ghi_chu: string; p_nguoi: string; p_tien_dem: number }
+        Returns: Database["public"]["Tables"]["ca_thu_ngan"]["Row"]
+      }
       mo_ca_thu_ngan: {
         Args: { p_cn: string; p_ghi_chu?: string; p_nv: string; p_tien_dau_ca: number }
         Returns: string
       }
       so_he_thong_ca: {
-        Args: { p_cn: string; p_den: string; p_tu: string }
+        Args: { p_cn: string; p_den: string; p_nv: string; p_tu: string }
         Returns: {
           chuyen_khoan: number
           hoan_khac: number

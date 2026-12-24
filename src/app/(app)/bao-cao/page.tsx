@@ -190,6 +190,7 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
     const ngayRows = (data ?? []).map((r) => tachCodThucThu({ ngay: r.ngay, so_don: Number(r.so_don), doanh_thu: Number(r.doanh_thu), thu_don_moi: Number(r.thu_don_moi), thu_no_cu: Number(r.thu_no_cu), thuc_thu: Number(r.thuc_thu), tien_mat: Number(r.tien_mat), chuyen_khoan: Number(r.chuyen_khoan), quet_the: Number(r.quet_the), tru_the_tien: Number(r.tru_the_tien), momo: Number(viNgay.get(r.ngay)?.momo ?? 0), vnpay: Number(viNgay.get(r.ngay)?.vnpay ?? 0), shopee: Number(viNgay.get(r.ngay)?.shopee ?? 0), grab: Number(viNgay.get(r.ngay)?.grab ?? 0), vi_khac: Number(viNgay.get(r.ngay)?.vi_khac ?? 0), no_moi: Number(r.no_moi), so_buoi: Number(r.so_buoi), doanh_thu_buoi: Number(r.doanh_thu_buoi) }, codNgay.get(r.ngay)));
     const ds = gomTheoKy(ngayRows.filter((r) => r.so_don > 0 || r.thuc_thu !== 0 || r.cod_cho_ve !== 0 || r.so_buoi > 0 || r.tru_the_tien !== 0), gom, ["so_don", "doanh_thu", "thu_don_moi", "thu_no_cu", "thuc_thu", "tien_mat", "chuyen_khoan", "quet_the", "momo", "vnpay", "shopee", "grab", "vi_khac", "cod_cho_ve", "tru_the_tien", "no_moi", "so_buoi", "doanh_thu_buoi"]);
     const coCod = ngayRows.some((r) => r.cod_cho_ve !== 0);
+    const tongCod = ngayRows.reduce((t, r) => t + r.cod_cho_ve, 0);
     const tongBuoi = ngayRows.reduce((t, r) => t + r.so_buoi, 0), tongDtBuoi = ngayRows.reduce((t, r) => t + r.doanh_thu_buoi, 0);
     const linkGom = (g: string) => `/bao-cao?tab=doanh-thu&gom=${g}${sp.tu ? `&tu=${sp.tu}` : ""}${sp.den ? `&den=${sp.den}` : ""}${sp.cn ? `&cn=${sp.cn}` : ""}${sp.so ? `&so=${sp.so}` : ""}`;
     const soDong = soDongTrang(sp.so), cuoiTrang = Math.max(1, Math.ceil(ds.length / soDong)), trangNay = Math.min(soTrang(sp.trang), cuoiTrang);
@@ -213,6 +214,8 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
         {lc}
         <HangChiSo muc={[
           { nhan: "Tổng tiền đã thu", so: tienVN(cs.banMoi + cs.thuNo), ghiChu: `Bán mới ${tienVN(cs.banMoi)} · Thu nợ ${tienVN(cs.thuNo)}` },
+          // Ship COD chưa về quỹ (0423): không nằm trong Tổng tiền đã thu / Thực thu, hiện riêng khi có.
+          ...(tongCod ? [{ nhan: "COD chờ về", so: tienVN(tongCod), ghiChu: "Ship COD còn ở bên giao hàng, chưa vào quỹ, không tính vào Thực thu" }] : []),
           { nhan: "Tổng số đơn hàng", so: soVN(cs.soDon) },
           { nhan: "Thu tiền mặt", so: tienVN(cs.tmBan + cs.tmNo), ghiChu: `Bán mới ${tienVN(cs.tmBan)} · Thu nợ ${tienVN(cs.tmNo)}` },
           { nhan: "Thu quẹt thẻ", so: tienVN(cs.qtBan + cs.qtNo), ghiChu: `Bán mới ${tienVN(cs.qtBan)} · Thu nợ ${tienVN(cs.qtNo)}` },
@@ -235,6 +238,7 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
               { nhan: "Thu bán mỹ phẩm", so: tienVN(cc.myPham), ghiChu: noi(phanTram(cc.myPham)) },
               { nhan: "Thu đặt cọc", so: tienVN(cc.datCoc), ghiChu: noi(phanTram(cc.datCoc), "dùng cọc trả đơn sau không tính lại") },
               ...(cc.khac ? [{ nhan: "Khác", so: tienVN(cc.khac), ghiChu: "Đơn huỷ, sổ dư đầu, đơn không chia được theo dòng" }] : []),
+              ...(tongCod ? [{ nhan: "COD chờ về (ngoài Thực thu)", so: tienVN(tongCod), ghiChu: "Ship COD chưa về quỹ, không cộng vào tổng trên" }] : []),
             ]} />
           </>
         )}

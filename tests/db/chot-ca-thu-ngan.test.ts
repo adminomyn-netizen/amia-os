@@ -9,6 +9,7 @@ const q = async <T = Record<string, unknown>>(sql: string, p: unknown[] = []) =>
 let CN: string, CN2: string, KH: string, DV: string;
 const NV = { a: u(1), b: u(2) };
 let hdSo = 0;
+const nghi = () => new Promise((r) => setTimeout(r, 15));
 
 async function hoaDon(cn: string, o: { ngay?: string; lichSu?: boolean } = {}) {
   hdSo++;
@@ -20,9 +21,14 @@ async function hoaDon(cn: string, o: { ngay?: string; lichSu?: boolean } = {}) {
   await q(`update hoa_don set trang_thai = 'hoan_thanh' where id = $1`, [id]);
   return id;
 }
-const thu = (hd: string, pt: string, tien: number, o: { loai?: string; luc?: string; ngay?: string } = {}) =>
-  q(`insert into thanh_toan (hoa_don_id, loai, phuong_thuc, so_tien, nguoi_id, loai_vi, tao_luc, ngay) values ($1, $2, $3, $4, $5, $6, coalesce($7::timestamptz, now()), coalesce($8::date, current_date))`,
-    [hd, o.loai ?? "thu", pt, tien, NV.a, pt === "vi_dien_tu" ? "MOMO" : null, o.luc ?? null, o.ngay ?? null]);
+// Đồng hồ now() của PGlite thô (có thể trùng mili giây): mỗi khoản thu cách mốc mở / chốt ca một chút để khung giờ tách bạch.
+const thu = async (hd: string, pt: string, tien: number, o: { loai?: string; luc?: string; ngay?: string; nv?: string } = {}) => {
+  await nghi();
+  const r = await q(`insert into thanh_toan (hoa_don_id, loai, phuong_thuc, so_tien, nguoi_id, loai_vi, tao_luc, ngay) values ($1, $2, $3, $4, $5, $6, coalesce($7::timestamptz, now()), coalesce($8::date, current_date))`,
+    [hd, o.loai ?? "thu", pt, tien, o.nv ?? NV.a, pt === "vi_dien_tu" ? "MOMO" : null, o.luc ?? null, o.ngay ?? null]);
+  await nghi();
+  return r;
+};
 
 beforeAll(async () => {
   db = await taoDbVoiMigration();
@@ -57,6 +63,7 @@ describe("chốt ca thu ngân", () => {
     await thu(h, "chuyen_khoan", 50000, { loai: "hoan" });
     await thu(h2, "tien_mat", 8000000); // chi nhánh khác: không tính
     await thu(hLs, "tien_mat", 6000000); // nhập lịch sử SalonHero: không tính
+    await thu(h, "tien_mat", 3000000, { nv: NV.b }); // thu ngân B (ca trùng giờ, cùng chi nhánh) ghi: không vào ca của A
 
     // Lệch mà không ghi chú: chặn.
     await expect(q(`select * from chot_ca_thu_ngan($1, $2, 1300000)`, [ca, NV.a])).rejects.toThrow(/phải ghi chú/);
@@ -94,6 +101,42 @@ describe("chốt ca thu ngân", () => {
   });
 });
 
+describe("hai ca trùng giờ và chốt hộ", () => {
+  it("hai thu ngân mở ca trùng giờ ở cùng chi nhánh: mỗi ca chỉ tính khoản của chính mình, không cộng trùng", async () => {
+    const NV3 = u(3), NV4 = u(4);
+    await q(`insert into nhan_vien (id, ho_ten, vai_tro, chi_nhanh_id) values ('${NV3}','Thu ngân C','thu_ngan',$1),('${NV4}','Thu ngân D','thu_ngan',$1)`, [CN]);
+    const h = await hoaDon(CN);
+    const c3 = (await q<{ id: string }>(`select mo_ca_thu_ngan($1, $2, 0) as id`, [CN, NV3]))[0].id;
+    const c4 = (await q<{ id: string }>(`select mo_ca_thu_ngan($1, $2, 100000) as id`, [CN, NV4]))[0].id;
+    await thu(h, "tien_mat", 400000, { nv: NV3 });
+    await thu(h, "chuyen_khoan", 900000, { nv: NV3 });
+    await thu(h, "tien_mat", 250000, { nv: NV4 });
+    await thu(h, "quet_the", 70000, { nv: NV4 });
+    const r3 = (await q(`select ht_tien_mat::int, ht_chuyen_khoan::int, ht_quet_the::int, chenh_lech::int from chot_ca_thu_ngan($1, $2, 400000)`, [c3, NV3]))[0];
+    const r4 = (await q(`select ht_tien_mat::int, ht_chuyen_khoan::int, ht_quet_the::int, chenh_lech::int from chot_ca_thu_ngan($1, $2, 350000)`, [c4, NV4]))[0];
+    expect(r3).toEqual({ ht_tien_mat: 400000, ht_chuyen_khoan: 900000, ht_quet_the: 0, chenh_lech: 0 });
+    expect(r4).toEqual({ ht_tien_mat: 250000, ht_chuyen_khoan: 0, ht_quet_the: 70000, chenh_lech: 0 });
+  });
+
+  it("chốt hộ ca bị quên: bắt buộc ghi chú, ghi người chốt hộ, số vẫn tính theo thu ngân của ca", async () => {
+    const NV5 = u(5), CHU = u(6);
+    await q(`insert into nhan_vien (id, ho_ten, vai_tro, chi_nhanh_id) values ('${NV5}','Thu ngân E','thu_ngan',$1),('${CHU}','Chủ','chu',null)`, [CN]);
+    const h = await hoaDon(CN);
+    const ca = (await q<{ id: string }>(`select mo_ca_thu_ngan($1, $2, 200000) as id`, [CN, NV5]))[0].id;
+    await thu(h, "tien_mat", 300000, { nv: NV5 });
+    await thu(h, "tien_mat", 999000, { nv: CHU }); // người chốt hộ tự thu: không vào ca của E
+    await expect(q(`select * from chot_ho_ca_thu_ngan($1, $2, 500000, '  ')`, [ca, CHU])).rejects.toThrow(/phải ghi chú/);
+    await expect(q(`select * from chot_ho_ca_thu_ngan($1, $2, 500000, 'tự chốt')`, [ca, NV5])).rejects.toThrow(/chốt ca bình thường/);
+    // Ghi thẳng bảng cũng không lách được ghi chú.
+    await expect(q(`update ca_thu_ngan set trang_thai = 'dong', tien_mat_dem = 500000, nguoi_chot_ho_id = $2 where id = $1`, [ca, CHU])).rejects.toThrow(/phải ghi chú/);
+    const r = (await q(`select trang_thai, nguoi_chot_ho_id, thu_ngan_id, ht_tien_mat::int, tien_mat_ly_thuyet::int, chenh_lech::int, ghi_chu from chot_ho_ca_thu_ngan($1, $2, 500000, 'E quên chốt ca chiều')`, [ca, CHU]))[0];
+    expect(r).toEqual({ trang_thai: "dong", nguoi_chot_ho_id: CHU, thu_ngan_id: NV5, ht_tien_mat: 300000, tien_mat_ly_thuyet: 500000, chenh_lech: 0, ghi_chu: "E quên chốt ca chiều" });
+    await expect(q(`select * from chot_ho_ca_thu_ngan($1, $2, 0, 'lần hai')`, [ca, CHU])).rejects.toThrow(/đã chốt/);
+    // Chốt bình thường (không chốt hộ) thì không có người chốt hộ.
+    expect((await q(`select count(*)::int as n from ca_thu_ngan where trang_thai = 'dong' and nguoi_chot_ho_id is not null`))[0]).toEqual({ n: 1 });
+  });
+});
+
 describe("Ship COD không vào Thực thu (bc_cod_ngay)", () => {
   it("tách COD đơn mới / nợ cũ theo ngày; trừ khỏi thực thu của bc_doanh_thu_ngay thì còn đúng tiền đã về quỹ", async () => {
     const hMoi = await hoaDon(CN2, { ngay: "2026-11-05" }), hCu = await hoaDon(CN2, { ngay: "2026-11-01" });
@@ -108,5 +151,10 @@ describe("Ship COD không vào Thực thu (bc_cod_ngay)", () => {
     const { tachCodThucThu } = await import("../../src/lib/cod-cho-ve");
     expect(tachCodThucThu(dt, { cod_moi: 400000, cod_no_cu: 200000 })).toEqual({ thuc_thu: 100000, thu_don_moi: 100000, thu_no_cu: 0, cod_cho_ve: 600000 });
     expect(await q(`select * from bc_cod_ngay('2026-11-01', '2026-11-30', $1)`, [CN])).toEqual([]);
+    // Thẻ "Tổng tiền đã thu" và "Cơ cấu thực thu" cùng trang: cũng bỏ COD, khớp Thực thu của bảng (100.000).
+    const cs = (await q(`select ban_moi::int, thu_no::int, thu_no_trong_ky::int, tm_ban::int from bc_doanh_thu_chi_so('2026-11-05', '2026-11-05', $1)`, [CN2]))[0];
+    expect(cs).toEqual({ ban_moi: 100000, thu_no: 0, thu_no_trong_ky: 0, tm_ban: 100000 });
+    const cc = (await q<Record<string, number>>(`select thuc_thu::int, thu_no::int, ban_moi::int, dich_vu::int, my_pham::int, dat_coc::int, khac::int from bc_doanh_thu_co_cau('2026-11-05', '2026-11-05', $1)`, [CN2]))[0];
+    expect(cc).toEqual({ thuc_thu: 100000, thu_no: 0, ban_moi: 100000, dich_vu: 100000, my_pham: 0, dat_coc: 0, khac: 0 });
   });
 });

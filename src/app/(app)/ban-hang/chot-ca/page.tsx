@@ -10,9 +10,9 @@ import { duocVaoChotCa, duocXemMoiCa, goiYTienDauCa, tienMatLyThuyet } from "@/l
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { Bang } from "@/components/ui/Table";
 import { NutHop } from "@/components/ui/BieuMau";
-import { chotCa, moCa, xemTruocChotCa } from "./actions";
+import { chotCa, chotHoCa, moCa, xemTruocChotCa } from "./actions";
 
-const COT = "id, chi_nhanh_id, thu_ngan_id, mo_luc, dong_luc, tien_dau_ca, ghi_chu_mo, ht_tien_mat, ht_chuyen_khoan, ht_quet_the, ht_vi_dien_tu, ht_ship_cod, ht_hoan_tien_mat, ht_hoan_khac, tien_mat_ly_thuyet, tien_mat_dem, chenh_lech, ghi_chu, nguoi_nhan_ca_id, trang_thai";
+const COT = "id, chi_nhanh_id, thu_ngan_id, mo_luc, dong_luc, tien_dau_ca, ghi_chu_mo, ht_tien_mat, ht_chuyen_khoan, ht_quet_the, ht_vi_dien_tu, ht_ship_cod, ht_hoan_tien_mat, ht_hoan_khac, tien_mat_ly_thuyet, tien_mat_dem, chenh_lech, ghi_chu, nguoi_nhan_ca_id, nguoi_chot_ho_id, trang_thai";
 
 /** Chốt ca thu ngân (rà soát 10.2, 24/12/2026): mở ca (tiền mặt đầu két) → chốt ca (đếm tiền, hệ thống tự tính theo từng hình thức, thừa / thiếu).
  *  Thu ngân ("ban.tao") mở / chốt ca của mình và xem ca của mình; Chủ và người có "kho.duyet" (kế toán) xem mọi ca. Màn riêng, không đổi màn kế toán. */
@@ -35,7 +35,7 @@ export default async function TrangChotCa() {
   const caMo = (ds ?? []).filter((c) => c.trang_thai === "mo" && c.thu_ngan_id === nd.nhanVienId);
   // Số hệ thống tạm tính tới lúc này cho ca đang mở của mình (số chốt thật DB tính lại lúc bấm Chốt).
   const tam = new Map(await Promise.all(caMo.map(async (c) => {
-    const { data } = await db.rpc("so_he_thong_ca", { p_cn: c.chi_nhanh_id, p_tu: c.mo_luc, p_den: new Date().toISOString() });
+    const { data } = await db.rpc("so_he_thong_ca", { p_cn: c.chi_nhanh_id, p_nv: c.thu_ngan_id, p_tu: c.mo_luc, p_den: new Date().toISOString() });
     return [c.id, data?.[0] ?? null] as const;
   })));
   const nvCua = (cnId: string) => (nv ?? []).filter((n) => n.id !== nd.nhanVienId && (!n.chi_nhanh_id || n.chi_nhanh_id === cnId)).map((n) => ({ gia_tri: n.id, nhan: n.ho_ten }));
@@ -92,9 +92,12 @@ export default async function TrangChotCa() {
           { nhan: "Đếm thực", phai: true, hienThi: (r) => (r.tien_mat_dem == null ? "" : tienVN(r.tien_mat_dem)) },
           { nhan: "Thừa / thiếu", phai: true, hienThi: (r) => <span className={r.chenh_lech ? "font-medium text-loi" : ""}>{lech(r.chenh_lech)}</span> },
           { nhan: "CK / thẻ / ví", phai: true, hienThi: (r) => (r.trang_thai === "dong" ? tienVN(Number(r.ht_chuyen_khoan) + Number(r.ht_quet_the) + Number(r.ht_vi_dien_tu) - Number(r.ht_hoan_khac)) : "") },
-          { nhan: "Ghi chú", hienThi: (r) => [r.ghi_chu, r.nguoi_nhan_ca_id ? `Nhận ca: ${tenNv.get(r.nguoi_nhan_ca_id) ?? ""}` : ""].filter(Boolean).join(" · ") },
+          { nhan: "Ghi chú", hienThi: (r) => [r.ghi_chu, r.nguoi_nhan_ca_id ? `Nhận ca: ${tenNv.get(r.nguoi_nhan_ca_id) ?? ""}` : "", r.nguoi_chot_ho_id ? `Chốt hộ: ${tenNv.get(r.nguoi_chot_ho_id) ?? ""}` : ""].filter(Boolean).join(" · ") },
+          // Chủ / kho.duyet chốt hộ ca bị quên của người khác (bắt buộc ghi chú, ghi người chốt hộ).
+          ...(xemMoi ? [{ nhan: "", hienThi: (r: NonNullable<typeof ds>[number]) => (r.trang_thai === "mo" && r.thu_ngan_id !== nd.nhanVienId ? <NutHop kieu="chu" nhan="Chốt hộ" tieuDe={`Chốt hộ ca của ${tenNv.get(r.thu_ngan_id) ?? ""}`} moTa="Dùng khi thu ngân quên chốt ca. Đếm tiền mặt trong két rồi nhập; số hệ thống tính theo các khoản thu ngân đó ghi trong ca. Bắt buộc ghi chú."
+            an={{ ca_id: r.id }} truong={[{ ten: "tien_mat_dem", nhan: "Tiền mặt đếm thực", loai: "tien", batBuoc: true }, { ten: "ghi_chu", nhan: "Lý do chốt hộ", loai: "nhieu_dong", batBuoc: true }]} nhanLuu="Chốt hộ" action={chotHoCa} /> : null) }] : []),
         ]} />
-      <p className="mt-3 text-[12px] text-muc-3">Số hệ thống = các khoản thu / hoàn ghi sổ trong giờ ca ở chi nhánh (kể cả thu nợ), không tính trừ thẻ tiền và dữ liệu chuyển từ SalonHero. Ship COD hiện để biết, không vào két. <Link href="/ban-hang" className="text-nhan-dam hover:underline">Về Bán hàng</Link></p>
+      <p className="mt-3 text-[12px] text-muc-3">Số hệ thống = các khoản thu / hoàn chính thu ngân của ca ghi sổ trong giờ ca ở chi nhánh (kể cả thu nợ), không tính trừ thẻ tiền và dữ liệu chuyển từ SalonHero. Ship COD hiện để biết, không vào két. <Link href="/ban-hang" className="text-nhan-dam hover:underline">Về Bán hàng</Link></p>
     </div>
   );
 }

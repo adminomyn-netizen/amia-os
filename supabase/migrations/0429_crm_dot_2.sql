@@ -252,7 +252,7 @@ create table if not exists public.danh_thuc_khach (
 create index if not exists danh_thuc_khach_khach_idx on public.danh_thuc_khach (khach_id);
 create index if not exists danh_thuc_khach_nguoi_idx on public.danh_thuc_khach (nguoi_goi_id);
 
--- Tạo đợt: khách ngủ đông (ds_khach_ngu_dong) trong khoảng ngày, theo nhóm (tuỳ chọn), chưa nằm trong đợt khác còn mở trong 30 ngày; chia đều xoay vòng cho người gọi.
+-- Tạo đợt: khách ngủ đông (ds_khach_ngu_dong) trong khoảng ngày, theo nhóm (tuỳ chọn), thuộc chi nhánh đang hoạt động, chưa nằm trong đợt khác còn mở trong 30 ngày; chia đều xoay vòng cho người gọi.
 create or replace function public.danh_thuc_tao_dot(p_ten text, p_cn uuid, p_tu int, p_den int, p_nhom uuid, p_so int, p_nguoi uuid[], p_tao_boi uuid)
 returns uuid language plpgsql set search_path = public, pg_temp as $$
 declare v_id uuid; v_n int; v_nguoi uuid[];
@@ -268,6 +268,8 @@ begin
     from (select x.* from public.ds_khach_ngu_dong(p_cn, p_tu, 5000) x
            where (p_den is null or x.so_ngay <= p_den)
              and (p_nhom is null or exists (select 1 from public.khach_nhom kn where kn.khach_id = x.khach_id and kn.nhom_id = p_nhom))
+             -- Chỉ khách thuộc chi nhánh đang hoạt động (Đà Lạt dừng 15/11: không giao nhân viên Vinh gọi khách Đà Lạt).
+             and exists (select 1 from public.khach_hang k join public.chi_nhanh c on c.id = k.chi_nhanh_id where k.id = x.khach_id and c.hoat_dong)
              and not exists (select 1 from public.danh_thuc_khach o join public.danh_thuc_dot d on d.id = o.dot_id
                               where o.khach_id = x.khach_id and d.dong_luc is null and d.ngay_bat_dau > public.hom_nay() - 30)
            order by x.cuoi desc, x.khach_id limit p_so) c;

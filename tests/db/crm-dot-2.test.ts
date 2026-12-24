@@ -168,6 +168,18 @@ describe("2.6 đợt đánh thức khách ngủ đông", () => {
     expect(ra.quay_lai_ngay).toBeTruthy();
     const rb = await one<{ goi_tt: string | null; quay_lai_ngay: string | null }>(`select goi_tt, quay_lai_ngay from ds_danh_thuc($1) where khach_id=$2`, [dot, b.id]);
     expect(rb).toEqual({ goi_tt: null, quay_lai_ngay: null });
+    // Khách của chi nhánh đã dừng không vào đợt (tạo đợt không chọn chi nhánh).
+    await q(`update chi_nhanh set hoat_dong=true where id=$1`, [CN_DL]);
+    const e = await khach("ND-E", CN_DL);
+    await daMua(e.id, null, 100);
+    await q(`update chi_nhanh set hoat_dong=false where id=$1`, [CN_DL]);
+    // A, B đã nằm trong đợt mở; C quá 365 ngày; E thuộc chi nhánh đã dừng → không còn ai.
+    await expect(q(`select danh_thuc_tao_dot('Đợt mọi chi nhánh', null, 90, 365, null, 50, array['${u(2)}']::uuid[], '${u(1)}')`)).rejects.toThrow(/Không có khách/);
+    await q(`update chi_nhanh set hoat_dong=true where id=$1`, [CN_DL]);
+    const dot3 = (await one<{ id: string }>(`select danh_thuc_tao_dot('Đợt có Đà Lạt', null, 90, 365, null, 50, array['${u(2)}']::uuid[], '${u(1)}') id`)).id;
+    expect((await q(`select 1 from ds_danh_thuc($1) where khach_id=$2`, [dot3, e.id])).length).toBe(1);
+    await q(`update danh_thuc_dot set dong_luc=now() where id=$1`, [dot3]);
+    await q(`update chi_nhanh set hoat_dong=false where id=$1`, [CN_DL]);
     // Màn Việc gọi: mọi đợt còn mở, lọc theo người gọi.
     const cua1 = await q(`select khach_id from ds_danh_thuc(null, '${u(1)}', null) where ma like 'ND-%'`);
     expect(cua1.length).toBe(1);

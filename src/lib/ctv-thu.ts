@@ -38,7 +38,7 @@ type DuLieu = { ten?: string; ngay?: string; ma?: string; so_tien?: number; so_d
 export function soanThu(loai: string, d: DuLieu): { tieuDe: string; dong: string[] } | null {
   const cong = `Xem chi tiết ở Cổng CTV: ${GOC}/ctv`;
   switch (loai) {
-    case "chao_mung": return { tieuDe: "Chào mừng anh/chị trở thành đối tác của AMIA", dong: [`Chào ${d.ten ?? "anh/chị"},`, "Cảm ơn anh/chị đã đăng ký đối tác giới thiệu của AMIA. Mã giới thiệu của anh/chị là số điện thoại đã đăng ký.", "Khi người thân, người quen đặt hẹn qua link hoặc mã QR của anh/chị và sử dụng dịch vụ, hoa hồng được ghi nhận tự động.", cong] };
+    case "chao_mung": return { tieuDe: "Chào mừng anh/chị trở thành đối tác của AMIA", dong: [`Chào ${d.ten ?? "anh/chị"},`, "Cảm ơn anh/chị đã đăng ký đối tác giới thiệu của AMIA. Link và mã QR giới thiệu của anh/chị (dùng mã giới thiệu, không hiện số điện thoại) có sẵn ở Cổng CTV.", "Khi người thân, người quen đặt hẹn qua link hoặc mã QR của anh/chị và sử dụng dịch vụ, hoa hồng được ghi nhận tự động.", cong] };
     case "da_dat_hen": return { tieuDe: "Người anh/chị giới thiệu đã đặt hẹn", dong: ["Chào anh/chị,", `Khách ${d.ten ?? ""} vừa đặt hẹn ngày ${d.ngay ?? ""} qua link giới thiệu của anh/chị.`, cong] };
     case "da_huy": return { tieuDe: "Lịch hẹn của người anh/chị giới thiệu đã huỷ", dong: ["Chào anh/chị,", `Lịch hẹn ngày ${d.ngay ?? ""} của khách ${d.ten ?? ""} đã được huỷ.`, cong] };
     case "da_su_dung": return { tieuDe: "Người anh/chị giới thiệu đã đến phòng khám", dong: ["Chào anh/chị,", `Khách ${d.ten ?? ""} đã đến phòng khám theo lịch ngày ${d.ngay ?? ""}. Hoa hồng (nếu có) được ghi nhận khi hoá đơn hoàn tất.`, cong] };

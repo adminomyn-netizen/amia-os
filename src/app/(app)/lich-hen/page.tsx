@@ -391,6 +391,7 @@ export default async function TrangLichHen({ searchParams }: { searchParams: Pro
           </div>
           <Link href={`/lich-hen/so-do-cho?cn=${cnId}`} className={nutPhu}>Sơ đồ chỗ</Link>
           <Link href={`/lich-hen/goi-y?cn=${cnId}`} className={nutPhu}>Gợi ý lịch sắp đến{soGoiY > 0 ? <span className="ml-1.5 rounded-full bg-nhan-dam px-1.5 text-[11.5px] font-semibold text-white tabular-nums">{soGoiY}</span> : null}</Link>
+          <Link href={`/lich-hen/khach-da-ve?cn=${cnId}&ngay=${ngay > homNay ? homNay : ngay}`} className={nutPhu}>Khách đã về</Link>
           <Link href={`/lich-hen/lich-su?cn=${cnId}`} className={nutPhu}>Lịch sử</Link>
           {quanLy && <Link href={`/lich-hen/lich-su-sua?cn=${cnId}`} className={nutPhu}>Lịch sử sửa</Link>}
           <ChonKhoang tu={tu} den={den} />

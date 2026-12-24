@@ -35,6 +35,7 @@ import { LocLoaiLich } from "@/components/lich-hen/LocSuaLich";
 import { khoaSuaLich, laLoaiLich, laQuanLyLich, nhanLoaiLich, quyenSuaLich } from "@/lib/lich-hen-sua";
 import { NHAN_HANH_DONG_SUA, dongThayDoi } from "@/lib/lich-hen-lich-su";
 import { demGoiYLichDenHan } from "@/lib/goi-y-lich";
+import { demSoiDa } from "@/lib/lich-hen-dem";
 
 const TT: Record<string, { nhan: string; kieu: "tot" | "cho" | "loi" | "tram" }> = {
   chua_xac_nhan: { nhan: "Chưa xác nhận", kieu: "tram" }, da_xac_nhan: { nhan: "Đã xác nhận", kieu: "cho" }, cho_phuc_vu: { nhan: "Chờ phục vụ", kieu: "cho" },
@@ -254,6 +255,9 @@ export default async function TrangLichHen({ searchParams }: { searchParams: Pro
   const nutPhu = "rounded-nho border border-vien-dam bg-giay-sang px-3.5 py-2 text-[13px] font-medium text-muc-2 hover:bg-giay-tram";
   const lichNgayHieuLuc = lichNgay.filter(homLich).length;
   const soHuy = lichNgay.length - lichNgayHieuLuc;
+  // Đếm soi da trong ngày đang chọn (Seoul Spa 24/12/2026, mục 3): dịch vụ tên có "soi da"; lịch cũ SalonHero dùng tên dịch vụ ghi sẵn. Theo bộ lọc nhân viên / chỗ / loại / trạng thái, không theo ô tìm.
+  const soiDa = demSoiDa(lichNgayRong, (l) => [...ld.filter((x) => x.lich_id === l.id).map((x) => tenDv.get(x.dich_vu_id)), l.dich_vu_ten]);
+  const locDangBat = !!(nvLoc.length || sp.cho || tt || loai);
 
   const tenYeuCau = (ids: string[]) => ids.map((d) => tenDv.get(d)).filter(Boolean).join(", ");
   type KhachGon = { ma?: string | null; ho_ten?: string | null; dien_thoai?: string | null; nguoi_phu_trach_id?: string | null } | undefined;
@@ -508,6 +512,9 @@ export default async function TrangLichHen({ searchParams }: { searchParams: Pro
             <span>Hôm nay có <b className="text-[16px] font-semibold text-loi">{demHomNay ?? 0}</b> lịch hẹn. Bấm để xem</span>
           </Link>
           <Link href={url({ ngay: homNay })} className="nut-vang inline-flex h-10 items-center rounded-[50%] px-5 text-[13px] font-semibold uppercase">Hôm nay {homNay.slice(8, 10)}/{homNay.slice(5, 7)}</Link>
+          <p className="rounded-nho border border-vien bg-giay-sang px-3 py-2 text-[13px] text-muc-2 tabular-nums" aria-live="polite">
+            Soi da {ngay === homNay ? "hôm nay" : `ngày ${ngayVN(ngay)}`}{locDangBat ? " (theo bộ lọc)" : ""}: <b className="font-semibold text-muc">{soiDa.tong}</b> lịch · đã đến/đã làm <b className="font-semibold text-nhan-dam">{soiDa.daDen}</b> · chưa <b className="font-semibold text-canh-bao">{soiDa.chua}</b>
+          </p>
           <KhungNgay tieuDe={nhanNgayDai(ngay, homNay)} tong={`Tổng ${lichNgayHieuLuc} lịch / ${soHuy} huỷ`}>
             {lichNgay.length === 0 && <p className="rounded-nho border border-vien py-8 text-center text-[14px] text-muc-3">{nguon || q || tt ? "Không có lịch nào khớp bộ lọc trong ngày." : "Chưa có lịch hẹn nào trong ngày."}</p>}
             {lichNgay.map((l) => {

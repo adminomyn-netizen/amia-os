@@ -3,7 +3,9 @@ import { yeuCauMotTrong } from "@/lib/auth";
 import { coQuyen } from "@/lib/quyen";
 import { sb } from "@/lib/db";
 import { PHUT_XAC_NHAN } from "@/lib/marketing";
-import { capNhatTruoc, LOC_NHAC, MUC_CHAM_SOC, quaSla } from "@/lib/lead";
+import { capNhatTruoc, LOC_NHAC, MUC_CHAM_SOC } from "@/lib/lead";
+import { quaSlaGio } from "@/lib/sla-gio-mo-cua";
+import { docGioMoCua } from "@/lib/sla-gio-mo-cua-may-chu";
 import { apDungLoc, type LocLeadMay } from "@/lib/lead-loc";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { NutHop, type Truong } from "@/components/ui/BieuMau";
@@ -27,14 +29,15 @@ export default async function TrangLead({ searchParams }: { searchParams: Promis
   const trang = Math.max(1, Number(sp.trang) || 1);
   const loc: LocLeadMay = sp;
   const db = sb();
-  const [{ data: gdAll }, { data: lyDo }, { data: nguon }, { data: dt }, { data: nv }, { data: cn }, { count: chuaNhan }] = await Promise.all([
-    db.from("lead_giai_doan").select("id, ten, mau, thu_tu, sla_phut, la_thang, la_thua, dang_dung").order("thu_tu"),
+  const [{ data: gdAll }, { data: lyDo }, { data: nguon }, { data: dt }, { data: nv }, { data: cn }, { count: chuaNhan }, gioMo] = await Promise.all([
+    db.from("lead_giai_doan").select("id, ma, ten, mau, thu_tu, sla_phut, la_thang, la_thua, dang_dung").order("thu_tu"),
     db.from("lead_ly_do_thua").select("id, ten").eq("dang_dung", true).order("thu_tu"),
     db.from("nguon_lead").select("id, ten, hoat_dong, loai").order("thu_tu"),
     db.from("doi_tac_gt").select("id, ten").eq("hoat_dong", true).order("ten"),
     db.from("nhan_vien").select("id, ho_ten").eq("hoat_dong", true).order("ho_ten"),
     db.from("chi_nhanh").select("id, ten").eq("hoat_dong", true).order("thu_tu"),
     apDungLoc(db.from("lead").select("id", { count: "exact", head: true }), {}, nd).is("owner_id", null).eq("ket_qua", "open"),
+    docGioMoCua(),
   ]);
   const cot = (gdAll ?? []).filter((g) => g.dang_dung).sort((a, b) => Number(a.la_thang || a.la_thua) - Number(b.la_thang || b.la_thua) || a.thu_tu - b.thu_tu);
   const tenNv = new Map((nv ?? []).map((n) => [n.id, n.ho_ten])), tenCn = new Map((cn ?? []).map((n) => [n.id, n.ten]));
@@ -42,7 +45,9 @@ export default async function TrangLead({ searchParams }: { searchParams: Promis
   const slaCot = new Map((gdAll ?? []).map((g) => [g.id, g.sla_phut]));
   type Dong = { id: string; ma: string; ho_ten: string; sdt: string; email: string | null; chi_nhanh_id: string; giai_doan_id: string; owner_id: string | null; gia_tri_du_kien: number; nguon_id: string; ket_qua: string; cap_nhat_luc: string; giai_doan_luc: string; khach_id: string | null; so_tep: number; so_nhac_cho: number; nhac_som_nhat: string | null; so_tac_vu_mo: number; ho_tro_ids: string[] | null };
   const suaDuoc = (r: Dong) => ghi && (duyet || r.owner_id === nd.nhanVienId || (r.ho_tro_ids ?? []).includes(nd.nhanVienId));
-  const sla = (r: Dong) => quaSla(r.giai_doan_luc, slaCot.get(r.giai_doan_id) ?? null, r.ket_qua, bay);
+  // Cột "Mới": SLA tính trong giờ mở cửa của chi nhánh (Sếp chốt 24/12, câu 2); cột khác như đồng hồ thường.
+  const cotMoi = new Set((gdAll ?? []).filter((g) => g.ma === "moi").map((g) => g.id));
+  const sla = (r: Dong) => quaSlaGio(r.giai_doan_luc, slaCot.get(r.giai_doan_id) ?? null, r.ket_qua, bay, cotMoi.has(r.giai_doan_id) ? gioMo.theoCn(r.chi_nhanh_id) : null);
 
   let noiDung: React.ReactNode;
   if (xem === "kanban") {

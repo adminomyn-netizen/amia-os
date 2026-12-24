@@ -5,7 +5,9 @@ import { chiHoaDonCuaMinh, coQuyen } from "@/lib/quyen";
 import { sb } from "@/lib/db";
 import { gioVN, ngayGioVN, ngayVN, tienVN } from "@/lib/dinh-dang";
 import { KENH_LIEN_HE, KET_QUA_LIEN_HE, TT_LIEN_HE } from "@/lib/marketing";
-import { capNhatTruoc, HOAT_DONG_GHI_TAY, KET_QUA_LEAD, LOAI_HOAT_DONG, NHAN_TEP, SO_TEP_TAI_TAY, quaSla } from "@/lib/lead";
+import { capNhatTruoc, HOAT_DONG_GHI_TAY, KET_QUA_LEAD, LOAI_HOAT_DONG, NHAN_TEP, SO_TEP_TAI_TAY } from "@/lib/lead";
+import { quaSlaGio } from "@/lib/sla-gio-mo-cua";
+import { docGioMoCua } from "@/lib/sla-gio-mo-cua-may-chu";
 import { layLeadDuocXem } from "@/lib/lead-quyen";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { Tab } from "@/components/ui/Tab";
@@ -41,7 +43,7 @@ export default async function TrangLeadChiTiet({ params, searchParams }: { param
   const db = sb();
   const ghi = coQuyen(nd, "lead.xu_ly") && nd.vaiTro !== "chi_xem", duyet = coQuyen(nd, "mkt.duyet");
   const [{ data: gdAll }, { data: lyDo }, { data: htRows }, { data: nv }, { count: soTacVu }, { count: soNhac }, { count: soTep }] = await Promise.all([
-    db.from("lead_giai_doan").select("id, ten, mau, thu_tu, sla_phut, la_thang, la_thua, dang_dung").order("thu_tu"),
+    db.from("lead_giai_doan").select("id, ma, ten, mau, thu_tu, sla_phut, la_thang, la_thua, dang_dung").order("thu_tu"),
     db.from("lead_ly_do_thua").select("id, ten, dang_dung").order("thu_tu"),
     db.from("lead_nguoi_ho_tro").select("nhan_vien_id").eq("lead_id", id),
     db.from("nhan_vien").select("id, ho_ten, hoat_dong").order("ho_ten"),
@@ -311,7 +313,8 @@ export default async function TrangLeadChiTiet({ params, searchParams }: { param
 
   const muc = TAB.map((t) => ({ ...t, ten: t.ma === "tac-vu" && soTacVu ? `${t.ten} (${soTacVu})` : t.ma === "nhac" && soNhac ? `${t.ten} (${soNhac})` : t.ma === "tep" && soTep ? `${t.ten} (${soTep})` : t.ten }));
   const datLichDuoc = ghi && coQuyen(nd, "lich.sua") && (!!lead.khach_id || (sua && coQuyen(nd, "khach.sua")));
-  const tre = quaSla(lead.giai_doan_luc, gd?.sla_phut ?? null, lead.ket_qua);
+  // Cột "Mới": SLA trong giờ mở cửa (như Hộp Lead và Việc gọi hôm nay).
+  const tre = quaSlaGio(lead.giai_doan_luc, gd?.sla_phut ?? null, lead.ket_qua, Date.now(), gd?.ma === "moi" ? (await docGioMoCua()).theoCn(lead.chi_nhanh_id) : null);
   return (
     <div>
       <TieuDeNoi quayLai={{ href: "/marketing/lead", nhan: "Hộp Lead" }} tieuDe={lead.ho_ten}

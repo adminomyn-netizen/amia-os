@@ -3,6 +3,7 @@ import { CreditCard } from "lucide-react";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { yeuCauQuyen } from "@/lib/auth";
 import { coQuyen } from "@/lib/quyen";
+import { sdtTheoQuyen } from "@/lib/che-sdt";  // SĐT khách theo "khach.sdt" (rà soát 24/12/2026)
 import { sb } from "@/lib/db";
 import { homNayHCM, ngayVN, soVN, tienVN } from "@/lib/dinh-dang";
 import { docLocDungThe, LOAI_DUNG_THE as LOAI, thamSoDiaChi, thamSoRpc, TINH_TRANG_DUNG_THE as TINH_TRANG } from "@/lib/khach-dung-the";
@@ -119,7 +120,7 @@ export default async function KhachDungThe({ searchParams }: { searchParams: Pro
       <Bang noi duLieu={ds} khoa={(r) => r.id ?? ""} trong="Không có thẻ nào với điều kiện này."
         cot={[
           ...(choCap ? [{ nhan: "", hienThi: (r: (typeof ds)[number]) => (r.trang_thai !== "thu_hoi" && r.id ? <OChonThe id={r.id} ma={r.ma ?? ""} /> : null) }] : []),
-          { chinh: true, nhan: "Khách hàng", hienThi: (r) => { const k = khach.get(r.khach_id ?? ""); return k ? <div><Link href={`/khach-hang/${k.id}`} className="font-medium text-muc hover:underline">{k.ho_ten}</Link><div className="text-[12px] tabular-nums text-muc-3">{k.dien_thoai} · {k.ma}</div></div> : ""; } },
+          { chinh: true, nhan: "Khách hàng", hienThi: (r) => { const k = khach.get(r.khach_id ?? ""); return k ? <div><Link href={`/khach-hang/${k.id}`} className="font-medium text-muc hover:underline">{k.ho_ten}</Link><div className="text-[12px] tabular-nums text-muc-3">{sdtTheoQuyen(nd, k.dien_thoai)} · {k.ma}</div></div> : ""; } },
           { nhan: "Tên thẻ", hienThi: (r) => <div className="text-[13px]"><Link href={`/the/${r.id}`} className="font-medium text-nhan-dam hover:underline">{r.ma}</Link> <span className="text-muc-3">· {r.loai === "tien" ? "Thẻ tiền" : "Thẻ lần"}</span><div className="text-muc-3">{tenGoi.get(r.goi_id ?? "") ?? ""}</div></div> },
           { nhan: "Ngày cấp", hienThi: (r) => <span className="tabular-nums">{ngayVN(r.ngay_cap)}</span> },
           { nhan: "Hết hạn", hienThi: (r) => <span className="tabular-nums">{r.han_dung && r.han_dung >= "2000-01-01" ? ngayVN(r.han_dung) : "Không hạn"}</span> },

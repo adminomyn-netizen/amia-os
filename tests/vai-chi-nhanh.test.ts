@@ -53,7 +53,8 @@ describe("Vai trò theo từng chi nhánh — tính vai hiệu lực", () => {
   it("quyền riêng chỉ áp ở chi nhánh chính", () => {
     const hs: HoSoVai = { vai_tro: "le_tan", chi_nhanh_id: VINH, quyen_rieng: ["khach.xem", "baocao.tien"] };
     const them = [{ chi_nhanh_id: DL, vai_tro: "le_tan" }];
-    expect(tinhVaiHieuLuc(hs, them, VINH).quyen).toEqual(["khach.xem", "baocao.tien", "baocao.tong", "baocao.tien_tong"]); // danh sách riêng cũ có "Xem số tiền" thì tự có số tổng (12/12/2026)
+    // Lễ tân KHÔNG còn tự suy số tổng từ danh sách riêng cũ: ĐỔI CÓ CHỦ Ý 24/12/2026 (việc 9, Lễ tân / Thu ngân ra khỏi VAI_XEM_TONG). Trước: + "baocao.tong", "baocao.tien_tong".
+    expect(tinhVaiHieuLuc(hs, them, VINH).quyen).toEqual(["khach.xem", "baocao.tien"]);
     expect(tinhVaiHieuLuc(hs, them, DL).quyen).toEqual(QUYEN_MAC_DINH("le_tan"));
   });
 

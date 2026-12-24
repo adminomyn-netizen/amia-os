@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { yeuCauQuyen } from "@/lib/auth";
-import { coQuyen } from "@/lib/quyen";
+import { coDoanhSoTong, coQuyen } from "@/lib/quyen";
+import { cheSdt } from "@/lib/che-sdt";
 import { sb } from "@/lib/db";
 import { gioVN, ngayGioVN, ngayVN, tienVN } from "@/lib/dinh-dang";
 
@@ -37,6 +38,9 @@ export default async function TrangHoaDon({ searchParams }: { searchParams: Prom
     tongToanKy((tu0, den0) => goiHan(apLocHoaDon(db.from("v_hoa_don_loc").select("trang_thai, tong_phai_thu, con_no"), { ...loc, tt: "" }, nd.chiNhanhId, tra)).order("ngay_hd").order("id").range(tu0, den0), (loc.tt ? demTat : count) ?? 0),
   ]);
   const tenK = new Map((k ?? []).map((x) => [x.id, x]));
+  // Rà soát 24/12/2026 (việc 9): SĐT khách theo quyền "khach.sdt" (che ở máy chủ); tổng tiền toàn kỳ của CẢ cơ sở = doanh số tổng, chỉ người có số tổng / doanh số tổng
+  // (người chỉ thấy đơn mình lập thì tổng là của chính mình, vẫn hiện). Thu ngân / Lễ tân vẫn thấy số đơn và từng hoá đơn để làm việc ở quầy.
+  const xemSdt = coQuyen(nd, "khach.sdt"), xemTongTien = !toanCoSo || coDoanhSoTong(nd);
   const tenNv = new Map((nv ?? []).map((x) => [x.id, x.ho_ten]));
   // Danh sách chọn nhân viên cho bộ lọc (bỏ tài khoản hệ thống chứa dữ liệu nhập từ SalonHero).
   const dsNv = (nv ?? []).filter((x) => !x.ho_ten.startsWith("Dữ liệu SalonHero")).sort((a, b) => a.ho_ten.localeCompare(b.ho_ten, "vi")).map((x) => ({ gia_tri: x.id, nhan: x.ho_ten }));
@@ -47,7 +51,7 @@ export default async function TrangHoaDon({ searchParams }: { searchParams: Prom
   thamSo.set("tu", tu); thamSo.set("den", den);
   thamSo.delete("ids");
   const dongBang: DongHoaDon[] = (ds ?? []).map((r) => ({
-    id: r.id ?? "", ma: r.ma ?? "", khach: r.khach_id ? tenK.get(r.khach_id)?.ho_ten ?? "" : "Khách lẻ", sdt: r.khach_id ? dinhSdt(tenK.get(r.khach_id)?.dien_thoai) : "", ngay: ngayVN(r.ngay_hd), gio: r.tao_luc ? gioVN(r.tao_luc) : "",
+    id: r.id ?? "", ma: r.ma ?? "", khach: r.khach_id ? tenK.get(r.khach_id)?.ho_ten ?? "" : "Khách lẻ", sdt: r.khach_id ? (xemSdt ? dinhSdt(tenK.get(r.khach_id)?.dien_thoai) : cheSdt(tenK.get(r.khach_id)?.dien_thoai)) : "", ngay: ngayVN(r.ngay_hd), gio: r.tao_luc ? gioVN(r.tao_luc) : "",
     nguoiLap: (r.la_lich_su ? r.thu_ngan_ten ?? "" : tenNv.get(r.nguoi_lap_id ?? "") ?? ""), phaiThu: tienVN(r.tong_phai_thu), daThu: tienVN(r.da_thu),
     conNo: r.trang_thai === "hoan_thanh" && Number(r.con_no) > 0 ? tienVN(r.con_no) : "", trangThai: (r.trang_thai ?? "nhap") as DongHoaDon["trangThai"],
     vat: r.trang_thai !== "hoan_thanh" ? "" : r.vat_hd_luc ? "co" : "chua", vatSo: r.vat_hd_so ?? "",
@@ -63,8 +67,8 @@ export default async function TrangHoaDon({ searchParams }: { searchParams: Prom
       <LocHoaDon tu={tu} den={den} chiNhanh={dsCn} nhanVien={dsNv} />
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-[13px] text-muc-2">
         {tongKy ? (
-          <p role="status">Hoàn thành: <b className="tabular-nums">{tongKy.hoanThanh.don.toLocaleString("vi-VN")}</b> đơn - Tổng tiền: <b className="tabular-nums">{tienVN(tongKy.hoanThanh.phaiThu)}</b> - Còn nợ: <b className={`tabular-nums ${tongKy.hoanThanh.conNo > 0 ? "text-canh-bao" : ""}`}>{tienVN(tongKy.hoanThanh.conNo)}</b>
-            {" | "}Đang xử lý: <b className="tabular-nums">{tongKy.nhap.don.toLocaleString("vi-VN")}</b> đơn - Tổng tiền: <b className="tabular-nums">{tienVN(tongKy.nhap.phaiThu)}</b></p>
+          <p role="status">Hoàn thành: <b className="tabular-nums">{tongKy.hoanThanh.don.toLocaleString("vi-VN")}</b> đơn{xemTongTien && <> - Tổng tiền: <b className="tabular-nums">{tienVN(tongKy.hoanThanh.phaiThu)}</b> - Còn nợ: <b className={`tabular-nums ${tongKy.hoanThanh.conNo > 0 ? "text-canh-bao" : ""}`}>{tienVN(tongKy.hoanThanh.conNo)}</b></>}
+            {" | "}Đang xử lý: <b className="tabular-nums">{tongKy.nhap.don.toLocaleString("vi-VN")}</b> đơn{xemTongTien && <> - Tổng tiền: <b className="tabular-nums">{tienVN(tongKy.nhap.phaiThu)}</b></>}</p>
         ) : (count ?? 0) > GIOI_HAN_TONG ? <p className="text-muc-3">Quá {GIOI_HAN_TONG.toLocaleString("vi-VN")} hoá đơn, chọn khoảng ngày ngắn hơn để xem tổng.</p> : <span />}
         <ChonCoTrang n={moiTrang} />
       </div>

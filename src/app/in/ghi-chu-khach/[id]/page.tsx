@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { yeuCauQuyen } from "@/lib/auth";
 import { coQuyen } from "@/lib/quyen";
 import { sb } from "@/lib/db";
+import { cungChiNhanh } from "@/lib/chi-nhanh-chan";
+import { cheSdt } from "@/lib/che-sdt";
 import { ngayGioVN, ngayVN } from "@/lib/dinh-dang";
 import { khoGiayIn, ToInChung } from "@/components/in/ToInChung";
 
@@ -14,7 +16,7 @@ export default async function InGhiChuKhach({ params, searchParams }: { params: 
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const db = sb();
   const { data: k } = await db.from("khach_hang").select("id, ma, ho_ten, dien_thoai, ngay_sinh, gioi_tinh, chi_nhanh_id").eq("id", id).maybeSingle();
-  if (!k) notFound();
+  if (!k || !cungChiNhanh(nd.chiNhanhId, k.chi_nhanh_id)) notFound();  // chặn chéo chi nhánh (rà soát 24/12/2026), như hồ sơ /khach-hang/[id]
   const ngay = /^\d{4}-\d{2}-\d{2}$/;
   let q = db.from("khach_ghi_chu").select("*").eq("khach_id", id).order("tao_luc", { ascending: false }).limit(1000);
   if (sp.tu && ngay.test(sp.tu)) q = q.gte("tao_luc", `${sp.tu}T00:00:00+07:00`);
@@ -27,7 +29,7 @@ export default async function InGhiChuKhach({ params, searchParams }: { params: 
   const muc: [string, string | null][] = [["Tình trạng", "tinh_trang"], ["Yêu cầu của khách", "yeu_cau"], ["Phương án điều trị", "phuong_an"], ["Kết quả", "ket_qua"]];
   return (
     <ToInChung giay={giay} tieuDe="Ghi chú khách hàng" chiNhanh={cn}
-      phu={<p>{k.ho_ten} · {k.ma}{coQuyen(nd, "khach.sdt") && k.dien_thoai ? ` · ${k.dien_thoai}` : ""}{k.ngay_sinh ? ` · SN ${ngayVN(k.ngay_sinh)}` : ""}</p>}>
+      phu={<p>{k.ho_ten} · {k.ma}{k.dien_thoai ? ` · ${coQuyen(nd, "khach.sdt") ? k.dien_thoai : cheSdt(k.dien_thoai)}` : ""}{k.ngay_sinh ? ` · SN ${ngayVN(k.ngay_sinh)}` : ""}</p>}>
       {(gc ?? []).length === 0 ? <p className="py-6 text-center text-muc-3">Khách chưa có ghi chú.</p> : (
         <ol className="space-y-3">
           {(gc ?? []).map((g) => (

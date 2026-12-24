@@ -1,4 +1,5 @@
 import "server-only";
+import { cheSdt } from "@/lib/che-sdt";
 import QRCode from "qrcode";
 import type { sb } from "@/lib/db";
 import { nhanKhoanThu } from "@/lib/ban-hang";
@@ -21,7 +22,8 @@ const coId = (ids: string[]) => (ids.length ? ids : KHONG_CO);
 /** Dựng dữ liệu tờ in cho một hoặc nhiều hoá đơn (trang /in/hoa-don/[id] và /in/hoa-don-nhieu dùng chung), đọc theo lô.
  *  Theo mẫu SalonHero: đầu tờ (cơ sở, chi nhánh, địa chỉ, giấy phép), tình trạng thanh toán, dòng "(N. viên: …)", "Sử dụng <dịch vụ>",
  *  thanh toán theo hình thức, số tiền bằng chữ, tiền trừ thẻ và tình trạng thẻ. Chỉ đọc. `nnEp` = ngôn ngữ ép theo ?nn (không có thì theo Thiết lập in). */
-export async function dungToInHoaDon(db: Db, hds: Tables<"hoa_don">[], nnEp?: NgonNguIn): Promise<ToIn[]> {
+/** `xemSdt` = người in có quyền "khach.sdt"; không có thì SĐT khách in dạng 09xx…123 (rà soát 24/12/2026, che ở máy chủ). */
+export async function dungToInHoaDon(db: Db, hds: Tables<"hoa_don">[], nnEp: NgonNguIn | undefined, xemSdt: boolean): Promise<ToIn[]> {
   const idsHd = hds.map((h) => h.id);
   const idsKh = [...new Set(hds.map((h) => h.khach_id).filter((x): x is string => !!x))];
   const idsCn = [...new Set(hds.map((h) => h.chi_nhanh_id))];
@@ -122,7 +124,7 @@ export async function dungToInHoaDon(db: Db, hds: Tables<"hoa_don">[], nnEp?: Ng
       cuaHang: { ten: c?.ten ?? "AMIA", tenCoSo: ch1?.ten_phap_nhan || CO_SO.ten, phu: `${CO_SO.linhVuc} · ${nn === "en" ? "License" : "Giấy phép"} ${CO_SO.giayPhep}`, diaChi: c?.dia_chi, dienThoai: c?.dien_thoai ?? ch1?.dien_thoai },
       // Đơn chuyển từ SalonHero: in tên thu ngân thật (thu_ngan_ten), không phải tài khoản hệ thống.
       thuNgan: h.la_lich_su ? h.thu_ngan_ten : mNl.get(h.nguoi_lap_id ?? ""), ghiChu: h.ghi_chu, gioVaoRa: gioPhucVu.replace("–", " – ") || null,
-      khach: k ? { ten: k.ho_ten, ma: k.ma, sdt: k.dien_thoai, gioiTinh: k.gioi_tinh, namSinh: namSinh(k.ngay_sinh), diem: Number(k.diem_so_du) } : null,
+      khach: k ? { ten: k.ho_ten, ma: k.ma, sdt: xemSdt ? k.dien_thoai : cheSdt(k.dien_thoai), gioiTinh: k.gioi_tinh, namSinh: namSinh(k.ngay_sinh), diem: Number(k.diem_so_du) } : null,
       dong: dongHd.map((x) => ({ ten: tenDongIn(x.ten, x.loai === "dich_vu" && x.the_khach_sh_id != null, nn), ghiChu: x.ghi_chu, soLuong: Number(x.so_luong), donGia: Number(x.don_gia), giamGia: Number(x.giam_gia), thanhTien: Number(x.thanh_tien ?? 0), nhanVien: nvTheoDong.get(x.id),
         gioPhucVu: x.loai === "dich_vu" && x.dich_vu_id && dvCoGio.has(x.dich_vu_id) && gioPhucVu ? gioPhucVu : undefined })),
       tongHang: Number(h.tong_hang), giamDon: Number(h.giam_gia_don), vatPct: Number(h.vat_pct), vatTien: Number(h.vat_tien), phuPhi: Number(h.phu_phi), tip: Number(h.tip), phaiThu: Number(h.tong_phai_thu),

@@ -13,11 +13,12 @@ describe("gộp chi nhánh và che số tiền", () => {
     const g = gopMoc([moc(null, 5), moc(null, 7)]);
     expect(g.chiTieu).toBeNull(); expect(g.thuc).toBe(12); expect(g.mau).toBe("chua");
   });
-  it("không quyền xem tiền: bỏ chỉ tiêu, thực đạt, chênh; còn % và còn cần", () => {
+  // ĐỔI CÓ CHỦ Ý 24/12/2026 (rà soát, việc 9): "còn cần" cũng là VNĐ, kèm % thì tính ngược ra doanh số chi nhánh → không quyền tiền thì conThieu = null.
+  it("không quyền xem tiền: bỏ chỉ tiêu, thực đạt, chênh, còn cần; chỉ còn %", () => {
     const m = moc(1000, 400, 500);
     const an = gonMoc(m, false);
     expect(an.chiTieu).toBeNull(); expect(an.thuc).toBeNull(); expect(an.chenh).toBeNull();
-    expect(an.pct).toBeCloseTo(0.4); expect(an.conThieu).toBe(600);
+    expect(an.pct).toBeCloseTo(0.4); expect(an.conThieu).toBeNull(); expect(gonMoc(m, true).conThieu).toBe(600);
     expect(JSON.stringify(an)).not.toContain("1000"); expect(gonMoc(m, true).thuc).toBe(400);
   });
   it("câu chi nhánh theo quyền", () => {

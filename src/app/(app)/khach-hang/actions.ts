@@ -16,6 +16,7 @@ import { cotDoi } from "@/lib/lich-su-sua-khach";
 import { ngaySinhHopLe } from "@/lib/ngay-sinh";
 import { dsCocThieuPhieu, taoBuPhieuCoc, type CocThieuHienThi } from "@/lib/phieu-coc";
 import { ANH_TOI_DA, DANH_DAU_HOSTING, ghiAnhDaiDien, loaiAnh, xoaAnhDaiDien } from "@/lib/anh-dai-dien-khach";
+import { cungChiNhanh, khachCuaChiNhanh, KHONG_THAY_KHACH } from "@/lib/chi-nhanh-chan";
 
 type KQ = { ok?: true; loi?: string; id?: string; canhBao?: string };
 const NGUON_HOP_LE = ["mkt", "telesale", "tu_van", "khach_cu_gioi_thieu", "khac"];
@@ -33,12 +34,15 @@ export async function luuKhach(fd: FormData): Promise<KQ> {
   if (!NGUON_HOP_LE.includes(nguon)) return { loi: "Chọn nguồn khách (bắt buộc)." };
   if (!chuoi(fd, "nguoi_phu_trach_id")) return { loi: "Chọn người phụ trách (bắt buộc)." };
   if (!chuoi(fd, "chi_nhanh_id")) return { loi: "Chọn chi nhánh." };
+  // Chặn chéo chi nhánh (24/12/2026): người gắn chi nhánh chỉ tạo / chuyển khách VÀO chi nhánh mình, và chỉ sửa khách đang ở chi nhánh mình.
+  if (!cungChiNhanh(nd.chiNhanhId, chuoi(fd, "chi_nhanh_id"))) return { loi: "Tài khoản chỉ lưu được khách cho chi nhánh của mình." };
 
-  const { data: trung } = await db.from("khach_hang").select("id, ma, ho_ten").eq("dien_thoai", sdt).maybeSingle();
-  if (trung && trung.id !== id) return { loi: `Số này đã có khách: ${trung.ho_ten} (${trung.ma}).` };
+  const { data: trung } = await db.from("khach_hang").select("id, ma, ho_ten, chi_nhanh_id").eq("dien_thoai", sdt).maybeSingle();
+  if (trung && trung.id !== id) return { loi: cungChiNhanh(nd.chiNhanhId, trung.chi_nhanh_id) ? `Số này đã có khách: ${trung.ho_ten} (${trung.ma}).` : "Số này đã có khách ở chi nhánh khác, nhờ quản lý chuyển khách sang." };
 
   // Khi sửa: đọc bản ghi hiện tại để giữ người giới thiệu nếu người dùng không đổi (form hiện sẵn mã người giới thiệu cũ).
   const { data: cu } = id ? await db.from("khach_hang").select("*").eq("id", id).maybeSingle() : { data: null };
+  if (id && (!cu || !cungChiNhanh(nd.chiNhanhId, cu.chi_nhanh_id))) return { loi: KHONG_THAY_KHACH };
   let nguoiGt: string | null = cu?.nguoi_gioi_thieu_id ?? null;
   // Ngày sinh phải trước hôm nay: ô ngày mở sẵn tháng hiện tại và có nút "Hôm nay" → dễ bấm nhầm thành ngày tạo khách (KH000014 ngày 10/11/2026
   // lọt vào "sinh nhật hôm nay", lệch SalonHero 25/24). Chỉ kiểm khi ngày sinh đổi, để không chặn sửa khách cũ chuyển từ SalonHero.
@@ -132,7 +136,9 @@ async function soTiep(khoa: string) {
 }
 
 export async function danhDauMat(fd: FormData): Promise<KQ> {
-  if (!(await kiemQuyen("khach.sua"))) return { loi: KHONG_DU_QUYEN };
+  const nd = await kiemQuyen("khach.sua");
+  if (!nd) return { loi: KHONG_DU_QUYEN };
+  if (!(await khachCuaChiNhanh(sb(), nd, chuoi(fd, "id")))) return { loi: KHONG_THAY_KHACH };
   const { error } = await sb().from("khach_hang").update({ danh_dau_mat: bat(fd, "mat") }).eq("id", chuoi(fd, "id"));
   revalidatePath("/khach-hang", "layout");
   return error ? { loi: thongBaoLoi(error) } : { ok: true };
@@ -144,8 +150,8 @@ export async function xoaKhach(fd: FormData): Promise<KQ> {
   if (!nd) return { loi: "Chỉ quản lý (quyền nhập khách) mới xoá được hồ sơ khách." };
   const id = chuoi(fd, "id");
   const db = sb();
-  const { data: k } = await db.from("khach_hang").select("id, ma, ho_ten, dien_thoai").eq("id", id).maybeSingle();
-  if (!k) return { loi: "Không tìm thấy khách." };
+  const { data: k } = await db.from("khach_hang").select("id, ma, ho_ten, dien_thoai, chi_nhanh_id").eq("id", id).maybeSingle();
+  if (!k || !cungChiNhanh(nd.chiNhanhId, k.chi_nhanh_id)) return { loi: "Không tìm thấy khách." };
   const [{ count: anh }, { count: gc }, { count: anhCu }] = await Promise.all([
     db.from("khach_anh").select("id", { count: "exact", head: true }).eq("khach_id", id),
     db.from("khach_ghi_chu").select("id", { count: "exact", head: true }).eq("khach_id", id),
@@ -170,7 +176,7 @@ export async function suaDiemKhach(fd: FormData): Promise<KQ> {
   if (!lyDo) return { loi: "Nhập lý do chỉnh điểm." };
   const db = sb();
   const { data: k } = await db.from("khach_hang").select("id, diem_so_du, chi_nhanh_id").eq("id", id).maybeSingle();
-  if (!k) return { loi: "Không tìm thấy khách." };
+  if (!k || !cungChiNhanh(nd.chiNhanhId, k.chi_nhanh_id)) return { loi: "Không tìm thấy khách." };
   if (k.diem_so_du + so < 0) return { loi: `Khách chỉ còn ${k.diem_so_du} điểm, không trừ được ${-so}.` };
   const { error } = await db.from("khach_diem_so").insert({ khach_id: id, loai: "sua_tay", so_diem: so, ly_do: lyDo, chi_nhanh_id: nd.chiNhanhId ?? k.chi_nhanh_id, nguoi_id: nd.nhanVienId, nguoi_tao_ten: nd.hoTen });
   if (error) return { loi: thongBaoLoi(error) };
@@ -202,6 +208,7 @@ export async function luuGhiChu(fd: FormData): Promise<KQ> {
   if (!nd || !duocThemGhiChu(nd)) return { loi: KHONG_DU_QUYEN };
   const row = { khach_id: chuoi(fd, "khach_id"), tinh_trang: chuoiHoacNull(fd, "tinh_trang"), yeu_cau: chuoiHoacNull(fd, "yeu_cau"), phuong_an: chuoiHoacNull(fd, "phuong_an"), ket_qua: chuoiHoacNull(fd, "ket_qua"), bac_si_id: chuoiHoacNull(fd, "bac_si_id") ?? (nd.vaiTro === "bac_si" ? nd.nhanVienId : null), tao_boi: nd.nhanVienId };
   if (!row.tinh_trang && !row.yeu_cau && !row.phuong_an && !row.ket_qua) return { loi: "Nhập ít nhất một mục: tình trạng, yêu cầu, phương án hoặc kết quả." };
+  if (!(await khachCuaChiNhanh(sb(), nd, row.khach_id))) return { loi: KHONG_THAY_KHACH };
   const { error } = await sb().from("khach_ghi_chu").insert(row);
   revalidatePath(`/khach-hang/${row.khach_id}`);
   return error ? { loi: thongBaoLoi(error) } : { ok: true };
@@ -215,6 +222,7 @@ export async function luuGhiChuCskh(fd: FormData): Promise<KQ> {
   const khachId = chuoi(fd, "khach_id"), noiDung = chuoiHoacNull(fd, "tinh_trang"), muc = chuoiHoacNull(fd, "yeu_cau");
   if (!noiDung) return { loi: "Nhập nội dung ghi chú." };
   if (muc && !MUC_CSKH.includes(muc)) return { loi: "Mục không hợp lệ." };
+  if (!(await khachCuaChiNhanh(sb(), nd, khachId))) return { loi: KHONG_THAY_KHACH };
   const { error } = await sb().from("khach_ghi_chu").insert({ khach_id: khachId, loai: "cskh", tinh_trang: noiDung, yeu_cau: muc, tao_boi: nd.nhanVienId });
   revalidatePath(`/khach-hang/${khachId}`);
   return error ? { loi: thongBaoLoi(error) } : { ok: true };
@@ -227,6 +235,7 @@ export async function suaGhiChuCskh(fd: FormData): Promise<KQ> {
   if (!noiDung) return { loi: "Nhập nội dung ghi chú." };
   if (muc && !MUC_CSKH.includes(muc)) return { loi: "Mục không hợp lệ." };
   const db = sb();
+  if (!(await khachCuaChiNhanh(db, nd, khachId))) return { loi: KHONG_THAY_KHACH };
   const { data: cu } = await db.from("khach_ghi_chu").select("id, nhap_dot, tao_boi").eq("id", id).eq("khach_id", khachId).eq("loai", "cskh").maybeSingle();
   if (!cu) return { loi: "Không tìm thấy ghi chú." };
   if (!coQuyen(nd, "hoso.sua") && cu.tao_boi !== nd.nhanVienId) return { loi: "Chỉ sửa được ghi chú do chính bạn ghi." };
@@ -245,6 +254,7 @@ export async function suaGhiChu(fd: FormData): Promise<KQ> {
   const moi = { tinh_trang: chuoiHoacNull(fd, "tinh_trang"), yeu_cau: chuoiHoacNull(fd, "yeu_cau"), phuong_an: chuoiHoacNull(fd, "phuong_an"), ket_qua: chuoiHoacNull(fd, "ket_qua") };
   if (!moi.tinh_trang && !moi.yeu_cau && !moi.phuong_an && !moi.ket_qua) return { loi: "Ghi chú không được để trống cả bốn mục." };
   const db = sb();
+  if (!(await khachCuaChiNhanh(db, nd, khachId))) return { loi: KHONG_THAY_KHACH };
   const { data: cu } = await db.from("khach_ghi_chu").select("id, nhap_dot, tao_boi").eq("id", id).eq("khach_id", khachId).maybeSingle();
   if (!cu) return { loi: "Không tìm thấy ghi chú." };
   if (!coQuyen(nd, "hoso.sua") && cu.tao_boi !== nd.nhanVienId) return { loi: "Chỉ sửa được ghi chú do chính bạn ghi." };
@@ -256,17 +266,22 @@ export async function suaGhiChu(fd: FormData): Promise<KQ> {
 }
 
 export async function luuNguoiThan(fd: FormData): Promise<KQ> {
-  if (!(await kiemQuyen("khach.sua"))) return { loi: KHONG_DU_QUYEN };
+  const nd = await kiemQuyen("khach.sua");
+  if (!nd) return { loi: KHONG_DU_QUYEN };
   const row = { khach_id: chuoi(fd, "khach_id"), ho_ten: chuoi(fd, "ho_ten"), quan_he: chuoiHoacNull(fd, "quan_he"), dien_thoai: chuoiHoacNull(fd, "dien_thoai") };
   if (!row.ho_ten) return { loi: "Nhập họ tên người thân." };
-  const { error } = chuoi(fd, "id") ? await sb().from("khach_nguoi_than").update(row).eq("id", chuoi(fd, "id")) : await sb().from("khach_nguoi_than").insert(row);
+  if (!(await khachCuaChiNhanh(sb(), nd, row.khach_id))) return { loi: KHONG_THAY_KHACH };
+  // Sửa: chỉ dòng người thân CỦA khách này (không lấy id của khách khác rồi đổi khach_id).
+  const { error } = chuoi(fd, "id") ? await sb().from("khach_nguoi_than").update(row).eq("id", chuoi(fd, "id")).eq("khach_id", row.khach_id) : await sb().from("khach_nguoi_than").insert(row);
   revalidatePath(`/khach-hang/${row.khach_id}`);
   return error ? { loi: thongBaoLoi(error) } : { ok: true };
 }
 
 export async function xoaNguoiThan(fd: FormData): Promise<KQ> {
-  if (!(await kiemQuyen("khach.sua"))) return { loi: KHONG_DU_QUYEN };
-  await sb().from("khach_nguoi_than").delete().eq("id", chuoi(fd, "id"));
+  const nd = await kiemQuyen("khach.sua");
+  if (!nd) return { loi: KHONG_DU_QUYEN };
+  if (!(await khachCuaChiNhanh(sb(), nd, chuoi(fd, "khach_id")))) return { loi: KHONG_THAY_KHACH };
+  await sb().from("khach_nguoi_than").delete().eq("id", chuoi(fd, "id")).eq("khach_id", chuoi(fd, "khach_id"));
   revalidatePath(`/khach-hang/${chuoi(fd, "khach_id")}`);
   return { ok: true };
 }
@@ -278,6 +293,7 @@ export async function layAnhCu(fd: FormData): Promise<KQ> {
   if (!nd) return { loi: KHONG_DU_QUYEN };
   const khachId = chuoi(fd, "khach_id");
   const db = sb();
+  if (!(await khachCuaChiNhanh(db, nd, khachId))) return { loi: KHONG_THAY_KHACH };
   const { data: lt } = await db.from("khach_anh_luu_tru").select("so_anh").eq("khach_id", khachId).maybeSingle();
   if (!lt || lt.so_anh === 0) return { loi: "Khách này không có ảnh cũ ở kho lưu trữ." };
   const { error } = await db.from("yeu_cau_lay_anh").insert({ khach_id: khachId, tao_boi: nd.nhanVienId });
@@ -290,7 +306,8 @@ export async function layAnhCu(fd: FormData): Promise<KQ> {
 
 /** Hỏi nhẹ (1 dòng) xem việc lấy ảnh cũ của khách đã xong chưa — thay cho làm mới cả hồ sơ khách mỗi vài giây (tiết kiệm egress Supabase Free). */
 export async function trangThaiLayAnh(khachId: string): Promise<{ dangLay: boolean }> {
-  if (!(await kiemQuyen("anh.xem")) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(khachId)) return { dangLay: false };
+  const nd = await kiemQuyen("anh.xem");
+  if (!nd || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(khachId) || !(await khachCuaChiNhanh(sb(), nd, khachId))) return { dangLay: false };
   const { data } = await sb().from("yeu_cau_lay_anh").select("trang_thai").eq("khach_id", khachId).order("tao_luc", { ascending: false }).limit(1).maybeSingle();
   return { dangLay: data?.trang_thai === "cho" || data?.trang_thai === "dang_lay" };
 }
@@ -298,14 +315,18 @@ export async function trangThaiLayAnh(khachId: string): Promise<{ dangLay: boole
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Trang ảnh kế tiếp của khách (cuộn xuống thì lấy thêm). `tu` = số ảnh đã có. */
 export async function trangAnh(khachId: string, tu: number): Promise<{ ds: AnhKhach[]; loi?: string }> {
-  if (!(await kiemQuyen("anh.xem"))) return { ds: [], loi: KHONG_DU_QUYEN };
+  const nd = await kiemQuyen("anh.xem");
+  if (!nd) return { ds: [], loi: KHONG_DU_QUYEN };
   if (!UUID.test(khachId) || !Number.isInteger(tu) || tu < 0 || tu > 100_000) return { ds: [], loi: "Yêu cầu không hợp lệ." };
+  if (!(await khachCuaChiNhanh(sb(), nd, khachId))) return { ds: [], loi: KHONG_THAY_KHACH };
   return { ds: await docTrangAnh(khachId, tu) };
 }
 /** Cấp lại link xem cho vài ảnh khi link cũ đã hết hạn. */
 export async function linkAnhMoi(khachId: string, ids: string[]): Promise<{ ds: AnhKhach[]; loi?: string }> {
-  if (!(await kiemQuyen("anh.xem"))) return { ds: [], loi: KHONG_DU_QUYEN };
+  const nd = await kiemQuyen("anh.xem");
+  if (!nd) return { ds: [], loi: KHONG_DU_QUYEN };
   if (!UUID.test(khachId) || ids.length === 0 || ids.length > 30 || !ids.every((x) => UUID.test(x))) return { ds: [], loi: "Yêu cầu không hợp lệ." };
+  if (!(await khachCuaChiNhanh(sb(), nd, khachId))) return { ds: [], loi: KHONG_THAY_KHACH };
   return { ds: await docAnhTheoMa(khachId, ids) };
 }
 
@@ -316,6 +337,7 @@ export async function xoaAnhKhach(khachId: string, anhId: string): Promise<KQ> {
   if (!nd) return { loi: KHONG_DU_QUYEN };
   if (!UUID.test(khachId) || !UUID.test(anhId)) return { loi: "Yêu cầu không hợp lệ." };
   const db = sb();
+  if (!(await khachCuaChiNhanh(db, nd, khachId))) return { loi: KHONG_THAY_KHACH };
   const { data: a } = await db.from("khach_anh").select("id, duong_dan, loai, ngay_chup, tao_boi, tao_luc").eq("id", anhId).eq("khach_id", khachId).maybeSingle();
   if (!a) return { loi: "Ảnh không còn (có thể đã bị xoá)." };
   if (a.tao_boi !== nd.nhanVienId && !(await kiemQuyen("hoso.sua"))) return { loi: "Chỉ người tải ảnh lên hoặc người ghi hồ sơ điều trị mới xoá được ảnh này." };
@@ -337,8 +359,8 @@ export async function taiAnh(fd: FormData): Promise<KQ> {
   if (!duoi) return { loi: "Chỉ nhận ảnh JPG, PNG hoặc WebP." };
   if (tep.size > 10 * 1024 * 1024) return { loi: "Ảnh quá 10 MB." };
   const db = sb();
-  const { data: k } = await db.from("khach_hang").select("dong_y_dung_hinh").eq("id", khachId).maybeSingle();
-  if (!k) return { loi: "Không tìm thấy khách." };
+  const { data: k } = await db.from("khach_hang").select("dong_y_dung_hinh, chi_nhanh_id").eq("id", khachId).maybeSingle();
+  if (!k || !cungChiNhanh(nd.chiNhanhId, k.chi_nhanh_id)) return { loi: "Không tìm thấy khách." };
   const ngay = chuoi(fd, "ngay_chup") || homNayHCM();
   const duong = `${khachId}/${ngay}/${randomUUID()}.${duoi}`;
   if (!(await luuAnh(duong, Buffer.from(await tep.arrayBuffer()), tep.type))) return { loi: "Không tải được ảnh lên kho riêng. Thử lại." };

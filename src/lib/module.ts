@@ -74,7 +74,7 @@ export const MODULE: Module[] = [
       { nhan: "Bán hàng", the: [
         { ten: "Bán hàng tại quầy", moTa: "Lên đơn, dùng buổi thẻ, gia hạn, thu tiền, in hoá đơn.", duongDan: "/ban-hang", trangThai: "san_sang", quyen: ["ban.tao"] },
         { ten: "Danh sách hoá đơn", moTa: "Hoá đơn bán hàng, thu nợ, huỷ.", duongDan: "/hoa-don", trangThai: "san_sang", quyen: ["ban.xem"] },
-        { ten: "Hoá đơn trong ngày", moTa: "Hoá đơn dịch vụ và hoá đơn bán hàng theo ngày, kiểm khách đã lên đủ chưa.", duongDan: "/bao-cao?tab=hoa-don-ngay", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
+        { ten: "Hoá đơn trong ngày", moTa: "Hoá đơn dịch vụ và hoá đơn bán hàng theo ngày, kiểm khách đã lên đủ chưa.", duongDan: "/bao-cao?tab=hoa-don-ngay", trangThai: "san_sang", quyen: ["baocao.tien_tong", "no.thu"] },  // "no.thu": báo cáo quầy cho Thu ngân / Lễ tân (24/12/2026), trang tự kẹp chi nhánh + 7 ngày
         { ten: "KPI mục tiêu theo ngày", moTa: "Mục tiêu doanh số tháng và từng ngày của chi nhánh, phòng ban, từng người; xem khách phát sinh doanh thu mỗi ngày.", duongDan: "/bao-cao/kpi", trangThai: "san_sang", quyen: ["baocao.xem_ds_tong"] },
         { ten: "Theo dõi chỉ tiêu năm quý tháng ngày giờ", moTa: "Cả đội theo năm, quý, tháng, ngày, giờ: ai đỏ/vàng, ai chưa xem số liệu hôm nay.", duongDan: "/bao-cao/kpi/theo-doi", trangThai: "san_sang", quyen: ["baocao.xem_ds_tong"] },
         { ten: "Mục tiêu từng ngày (khen thưởng)", moTa: "Quản lý nhập mục tiêu tháng từng người, chia ra từng ngày, sửa tay được.", duongDan: "/bao-cao/kpi/muc-tieu-ngay", trangThai: "san_sang", quyen: ["baocao.xem_ds_tong"] },
@@ -130,7 +130,7 @@ export const MODULE: Module[] = [
       ] },
       { thuMuc: "Hoá đơn", nhan: "Báo cáo", the: [
         { ten: "Danh sách hoá đơn", moTa: "Hoá đơn bán hàng, thu nợ, huỷ.", duongDan: "/hoa-don", trangThai: "san_sang", quyen: ["ban.xem"] },
-        { ten: "Hoá đơn trong ngày", moTa: "Hoá đơn dịch vụ và hoá đơn bán hàng theo ngày, kiểm khách đã lên đủ chưa.", duongDan: "/bao-cao?tab=hoa-don-ngay", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
+        { ten: "Hoá đơn trong ngày", moTa: "Hoá đơn dịch vụ và hoá đơn bán hàng theo ngày, kiểm khách đã lên đủ chưa.", duongDan: "/bao-cao?tab=hoa-don-ngay", trangThai: "san_sang", quyen: ["baocao.tien_tong", "no.thu"] },  // "no.thu": báo cáo quầy cho Thu ngân / Lễ tân (24/12/2026), trang tự kẹp chi nhánh + 7 ngày
       ] },
       { thuMuc: "Quyết toán & kế toán", nhan: "Chức năng", the: [
         { ten: "Bảng tính hoa hồng tháng", moTa: "Chính sách từ 11/2026: tính thử từng người, số Kế toán chốt, ca không tính phí, chốt vào bảng lương.", duongDan: "/hoa-hong/thang", trangThai: "san_sang", quyen: ["luong.xem"] },

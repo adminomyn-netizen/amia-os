@@ -1,5 +1,6 @@
 "use server";
 
+import { cheTenCongKhai } from "@/lib/che-sdt";
 import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 import { after } from "next/server";
@@ -24,7 +25,8 @@ export async function traGioiThieu(ref: string): Promise<{ ref: string; ten: str
   if (!/^[0-9A-Za-z+ ]{3,30}$/.test(r)) return null;
   const { data } = await sb().rpc("ghi_luot_ghe_ref", { p_ref: r, p_ip_bam: await dauVetIp() });
   const ten = (data as { ten?: string } | null)?.ten;
-  return ten ? { ref: r, ten } : null;
+  // Trang CÔNG KHAI: mã giới thiệu chính là SĐT nên ai thử số cũng dò được tên thật CTV / khách (rà soát 24/12/2026). Chỉ trả tên đã che ("H***").
+  return ten ? { ref: r, ten: cheTenCongKhai(ten) } : null;
 }
 
 /** Băm IP + muối bí mật: đủ để đếm giới hạn theo IP mà không lưu IP thật. */

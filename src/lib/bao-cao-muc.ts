@@ -19,6 +19,9 @@ export type MucBaoCao = {
   ds_tong?: boolean;
   /** Cả báo cáo là giá nhập / giá vốn: cần "gia_von.xem" (chỉ Chủ, rà soát 24/12/2026). */
   gia_von?: boolean;
+  /** Báo cáo QUẦY (rà soát 24/12/2026, việc 9): Thu ngân / Lễ tân không còn "baocao.tong" nhưng vẫn cần hằng ngày (đối chiếu sổ quỹ, kiểm khách lên đủ hoá đơn).
+   *  Người có "Xem số tiền" + "Thu nợ" (no.thu) VÀ gắn một chi nhánh xem được, chỉ chi nhánh mình, chỉ QUAY_SO_NGAY ngày gần nhất (xem khoangQuay). */
+  quay?: boolean;
 };
 
 export const NHOM_BAO_CAO: { ma: MaNhomBaoCao; ten: string }[] = [
@@ -30,10 +33,10 @@ export const NHOM_BAO_CAO: { ma: MaNhomBaoCao; ten: string }[] = [
 
 export const MUC_BAO_CAO: MucBaoCao[] = [
   { ma: "doanh-thu", ten: "Doanh số theo ngày", nhom: "doanh-so", moTa: "Thực thu, doanh số, tiền mặt, chuyển khoản, nợ mới theo ngày, tuần, tháng.", goiY: "doanh thu ngay thang", can_tong: true, ds_tong: true },
-  { ma: "hoa-don-ngay", ten: "Hoá đơn trong ngày", nhom: "doanh-so", moTa: "Từng hoá đơn dịch vụ, bán hàng trong ngày; kiểm khách đã lên đủ chưa.", can_tong: true },
+  { ma: "hoa-don-ngay", ten: "Hoá đơn trong ngày", nhom: "doanh-so", moTa: "Từng hoá đơn dịch vụ, bán hàng trong ngày; kiểm khách đã lên đủ chưa.", can_tong: true, quay: true },
   { ma: "chi-nhanh", ten: "Theo chi nhánh", nhom: "doanh-so", moTa: "So doanh thu, số đơn, còn nợ giữa các chi nhánh.", can_tong: true, ds_tong: true },
   { ma: "khach-hang", ten: "Theo khách hàng", nhom: "doanh-so", moTa: "Khách nào mua nhiều nhất, khách mới và khách quay lại.", can_tong: true },
-  { ma: "thu-ngan", ten: "Theo thu ngân", nhom: "doanh-so", moTa: "Mỗi thu ngân thu bao nhiêu, bằng hình thức nào; đối chiếu sổ quỹ.", goiY: "so quy tien mat chuyen khoan", can_tong: true },
+  { ma: "thu-ngan", ten: "Theo thu ngân", nhom: "doanh-so", moTa: "Mỗi thu ngân thu bao nhiêu, bằng hình thức nào; đối chiếu sổ quỹ.", goiY: "so quy tien mat chuyen khoan", can_tong: true, quay: true },
   { ma: "no", ten: "Khách còn nợ", nhom: "doanh-so", moTa: "Ai đang nợ bao nhiêu, các lần trả nợ; bấm để thu nợ.", goiY: "cong no tra no thu no" },
   { ma: "nhan-vien", ten: "Theo nhân viên", nhom: "nhan-vien", moTa: "Doanh số bán và ca trị liệu của từng người.", goiY: "ktv tri lieu ban hang doanh so nhan vien", can_tong: true },
   { ma: "chi-tiet-ca", ten: "Chi tiết từng ca", nhom: "nhan-vien", moTa: "Từng ca dịch vụ: ai làm, ai bán, khách nào.", goiY: "ca su dung dich vu nhan vien thuc hien nguoi lam ktv ky thuat vien bac si tri lieu tu van" },
@@ -60,10 +63,26 @@ export const MUC_BAO_CAO: MucBaoCao[] = [
 const THEO_MA = new Map(MUC_BAO_CAO.map((m) => [m.ma, m]));
 export const timMucBaoCao = (ma: string | undefined | null) => (ma ? THEO_MA.get(ma) : undefined);
 
+/** Số ngày gần nhất người quầy (không "baocao.tong") xem được ở báo cáo quầy: hôm nay và 6 ngày trước. */
+export const QUAY_SO_NGAY = 7;
+type NguoiXemBc = CoQuyen & { chiNhanhId?: string | null };
+/** Người quầy: có "Xem số tiền" + "Thu nợ", gắn đúng một chi nhánh, KHÔNG có số tổng. Tài khoản không gắn chi nhánh thì không mở theo đường này (an toàn). */
+export const laNguoiQuay = (nd: NguoiXemBc) => !coQuyen(nd, "baocao.tong") && coQuyen(nd, "baocao.tien") && coQuyen(nd, "no.thu") && !!nd.chiNhanhId;
+const cong = (d: string, n: number) => { const t = new Date(`${d}T00:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+/** Khoảng ngày thật được đọc: người có "baocao.tong" hoặc báo cáo không phải quầy thì giữ nguyên; người quầy thì kẹp vào QUAY_SO_NGAY ngày gần nhất. */
+export function khoangQuay(nd: NguoiXemBc, m: MucBaoCao | undefined, tu: string, den: string, homNay: string): { tu: string; den: string; kep: boolean } {
+  if (!m?.quay || coQuyen(nd, "baocao.tong")) return { tu, den, kep: false };
+  const dau = cong(homNay, -(QUAY_SO_NGAY - 1));
+  const d2 = den > homNay ? homNay : den < dau ? dau : den;
+  const t2 = tu < dau ? dau : tu > d2 ? d2 : tu;
+  return { tu: t2, den: d2, kep: t2 !== tu || d2 !== den };
+}
+
 /** Người này được mở báo cáo này không: "Xem báo cáo" (đã chặn ở đầu trang), tab có tiền cần "Xem số tiền", tab số tổng cần "baocao.tong" (riêng tab chỉ có doanh số: "baocao.ds_tong" là đủ). Dùng chung cho trang, API xuất Excel và danh sách chọn báo cáo. */
-export function duocXemBaoCao(nd: CoQuyen, m: MucBaoCao): boolean {
+export function duocXemBaoCao(nd: NguoiXemBc, m: MucBaoCao): boolean {
   if (!coQuyen(nd, "baocao.xem")) return false;
   if (m.gia_von && !coQuyen(nd, "gia_von.xem")) return false;
+  if (m.quay && laNguoiQuay(nd)) return true;   // báo cáo quầy: chi nhánh mình, 7 ngày (khoangQuay)
   if (m.ds_tong && coQuyen(nd, "baocao.ds_tong")) return true;   // chỉ doanh số tổng: không đòi "Xem số tiền" / "baocao.tong"
   // Người chỉ được mở doanh số tổng (không "Xem số tiền"): không thấy tab so sánh từng đồng nghiệp (sao đánh giá, % chốt, quá giờ).
   if (["danh-gia", "ti-le-chot", "thoi-gian-dv"].includes(m.ma) && coQuyen(nd, "baocao.ds_tong") && !coQuyen(nd, "baocao.tien")) return false;
@@ -72,4 +91,4 @@ export function duocXemBaoCao(nd: CoQuyen, m: MucBaoCao): boolean {
   return true;
 }
 
-export const dsBaoCaoDuocXem = (nd: CoQuyen) => MUC_BAO_CAO.filter((m) => duocXemBaoCao(nd, m));
+export const dsBaoCaoDuocXem = (nd: NguoiXemBc) => MUC_BAO_CAO.filter((m) => duocXemBaoCao(nd, m));

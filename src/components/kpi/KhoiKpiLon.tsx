@@ -18,7 +18,7 @@ function The({ nhan, m, coTien, phuThem, laNgay = false }: { nhan: string; m: Mo
       <p className="mt-1 text-[28px] font-bold leading-none tabular-nums text-muc">{p == null ? "—" : pct(p)}</p>
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-giay-tram" role="progressbar" aria-valuenow={Math.round(rong)} aria-valuemin={0} aria-valuemax={100} aria-label={nhan}><div className={`h-full rounded-full ${THANH[m.mau as Muc]}`} style={{ width: `${rong}%` }} /></div>
       <p className="mt-2 text-[13px] tabular-nums text-muc-2">
-        {m.chiTieu == null && m.pct == null ? (coTien && m.thuc != null ? `Đạt ${gonTien(m.thuc)} · chưa đặt chỉ tiêu` : "Chưa đặt chỉ tiêu, bù sau") : coTien && m.thuc != null && m.chiTieu != null ? `${gonTien(m.thuc)} / ${gonTien(m.chiTieu)}` : m.conThieu > 0 ? `Còn cần ${gonTien(m.conThieu)}` : "Đã đủ chỉ tiêu"}
+        {m.chiTieu == null && m.pct == null ? (coTien && m.thuc != null ? `Đạt ${gonTien(m.thuc)} · chưa đặt chỉ tiêu` : "Chưa đặt chỉ tiêu, bù sau") : coTien && m.thuc != null && m.chiTieu != null ? `${gonTien(m.thuc)} / ${gonTien(m.chiTieu)}` : m.conThieu != null ? (m.conThieu > 0 ? `Còn cần ${gonTien(m.conThieu)}` : "Đã đủ chỉ tiêu") : m.pct != null && m.pct >= 1 ? "Đã đủ chỉ tiêu" : "Chưa đủ chỉ tiêu"}
         {coTien && m.chenh != null && m.thuc != null && ` · ${cauTienDo(m.thuc, m.chenh, laNgay)}`}
       </p>
       {phuThem && <p className="mt-0.5 text-[12px] text-muc-3">{phuThem}</p>}

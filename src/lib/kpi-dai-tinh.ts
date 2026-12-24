@@ -19,10 +19,11 @@ export function gopMoc(ds: Moc[]): Moc {
   return tinhMoc({ chiTieu: co.reduce((s, m) => s + (m.chiTieu ?? 0), 0), thuc: co.reduce((s, m) => s + m.thuc, 0), luyKe: co.reduce((s, m) => s + m.luyKe, 0), conNgay: Math.max(...co.map((m) => m.conNgay)) });
 }
 
-/** Kỳ gọn gửi xuống trình duyệt. coTien = false thì BỎ hết số tiền tuyệt đối (chỉ còn %, màu, "còn cần"): che ở máy chủ, không chỉ ẩn ở giao diện. */
-export type MocGon = { chiTieu: number | null; thuc: number | null; chenh: number | null; pct: number | null; conThieu: number; mau: Muc };
+/** Kỳ gọn gửi xuống trình duyệt. coTien = false thì BỎ hết số tiền tuyệt đối (chỉ còn %, màu): che ở máy chủ, không chỉ ẩn ở giao diện.
+ *  Rà soát 24/12/2026 (việc 9): "còn cần" (conThieu) cũng là tiền VNĐ — gửi kèm % thì tính ngược ra đúng doanh số chi nhánh (thuc = conThieu·pct/(1−pct)), nên cũng null. */
+export type MocGon = { chiTieu: number | null; thuc: number | null; chenh: number | null; pct: number | null; conThieu: number | null; mau: Muc };
 export function gonMoc(m: Moc, coTien: boolean): MocGon {
-  return { chiTieu: coTien ? m.chiTieu : null, thuc: coTien ? m.thuc : null, chenh: coTien && m.chiTieu != null ? m.chenh : null, pct: m.pct, conThieu: m.conThieu, mau: m.mau };
+  return { chiTieu: coTien ? m.chiTieu : null, thuc: coTien ? m.thuc : null, chenh: coTien && m.chiTieu != null ? m.chenh : null, pct: m.pct, conThieu: coTien ? m.conThieu : null, mau: m.mau };
 }
 
 /** Các tháng (1-12) CHƯA có chỉ tiêu chi nhánh (dòng chi nhánh hoặc tổng từng người), cho cả năm. Với nhiều chi nhánh: tháng chưa ai đặt. */
@@ -182,9 +183,10 @@ export function cauTienDo(thuc: number, chenh: number, laNgay = false): string {
   if (laNgay) return chenh < 0 ? `đến giờ này cần ${gonTien(thuc - chenh)}, đang thiếu ${gonTien(-chenh)}` : `đã vượt tiến độ đến giờ này ${gonTien(chenh)}`;
   return chenh < 0 ? `chậm ${gonTien(-chenh)} so tiến độ` : `vượt ${gonTien(chenh)} so tiến độ`;
 }
-/** Câu một dòng cho người KHÔNG có chỉ tiêu cá nhân (hoặc để kèm): chi nhánh hôm nay. Người không có quyền xem tiền chỉ thấy % và "còn cần". */
+/** Câu một dòng cho người KHÔNG có chỉ tiêu cá nhân (hoặc để kèm): chi nhánh hôm nay. Người không có quyền xem tiền chỉ thấy % (không "còn cần X", 24/12/2026). */
 export function cauChiNhanh(ten: string, ngay: MocGon, coTien: boolean): string {
   if (ngay.chiTieu == null && ngay.pct == null) return coTien && ngay.thuc != null ? `${ten}: hôm nay thực thu ${gonTien(ngay.thuc)}, tháng này chưa đặt chỉ tiêu.` : `${ten}: tháng này chưa đặt chỉ tiêu.`;
-  const con = ngay.conThieu > 0 ? `còn cần ${gonTien(ngay.conThieu)}` : "đã đủ chỉ tiêu ngày";
+  const du = ngay.conThieu != null ? ngay.conThieu <= 0 : ngay.pct != null && ngay.pct >= 1;
+  const con = du ? "đã đủ chỉ tiêu ngày" : ngay.conThieu != null ? `còn cần ${gonTien(ngay.conThieu)}` : "chưa đủ chỉ tiêu ngày";
   return coTien && ngay.thuc != null && ngay.chiTieu != null ? `${ten}: hôm nay ${gonTien(ngay.thuc)}/${gonTien(ngay.chiTieu)}, ${con}.` : `${ten}: hôm nay đạt ${pc(ngay.pct)}, ${con}.`;
 }

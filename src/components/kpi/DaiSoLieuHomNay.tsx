@@ -44,7 +44,7 @@ export function DaiSoLieuHomNay() {
 
   if (!d || !d.bat) return null;
   const { toi, cn, namInfo } = d;
-  const cau = toi ? cauHomNay({ chiTieu: toi.ngay.chiTieu, thuc: toi.ngay.thuc ?? 0, conThieu: toi.ngay.conThieu }) : cauChiNhanh(cn.ten, cn.ngay, d.coTien);
+  const cau = toi ? cauHomNay({ chiTieu: toi.ngay.chiTieu, thuc: toi.ngay.thuc ?? 0, conThieu: toi.ngay.conThieu ?? 0 }) : cauChiNhanh(cn.ten, cn.ngay, d.coTien);
   const dongHo = toi ? "" : d.mau === "do" ? " Đang chậm so với tiến độ." : d.mau === "vang" ? " Hơi chậm so với tiến độ." : "";
   const namChip = cn.nam.pct != null ? pc(cn.nam.pct) : "chưa đặt chỉ tiêu năm";
   return (
@@ -65,7 +65,7 @@ export function DaiSoLieuHomNay() {
             </>
           ) : (
             <>
-              <Chip href={d.href} nhan={d.coTien ? "Thực thu hôm nay" : "Hôm nay"} mau={cn.ngay.mau}>{giaTri(cn.ngay)}{cn.ngay.chiTieu != null && cn.ngay.pct != null && d.coTien && cn.ngay.conThieu > 0 ? ` · còn cần ${gonTien(cn.ngay.conThieu)}` : ""}</Chip>
+              <Chip href={d.href} nhan={d.coTien ? "Thực thu hôm nay" : "Hôm nay"} mau={cn.ngay.mau}>{giaTri(cn.ngay)}{cn.ngay.chiTieu != null && cn.ngay.pct != null && d.coTien && cn.ngay.conThieu != null && cn.ngay.conThieu > 0 ? ` · còn cần ${gonTien(cn.ngay.conThieu)}` : ""}</Chip>
               <Chip href={d.href} nhan={d.coTien ? "Thực thu tháng" : "Tháng"} mau={cn.thang.mau}>{giaTri(cn.thang)}{cn.thang.chenh != null && cn.thang.thuc != null ? ` · ${cauTienDo(cn.thang.thuc, cn.thang.chenh)}` : ""}</Chip>
             </>
           )}

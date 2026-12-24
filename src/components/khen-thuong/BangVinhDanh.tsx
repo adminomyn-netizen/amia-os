@@ -14,7 +14,7 @@ export type DongVinhDanh = TheThanhTich & { ngay: string; thucCuoi: number };
 export function BangVinhDanh({ ds, theoThang, ngay, thang, xemHetTien, nguoiXem }: {
   ds: DongVinhDanh[] | null; theoThang: boolean; ngay: string; thang: string; xemHetTien: boolean; nguoiXem: string;
 }) {
-  const xemTien = (x: DongVinhDanh) => xemHetTien || x.nhanVienId === nguoiXem;
+  const xemTien = (x: DongVinhDanh) => !x.anTien && (xemHetTien || x.nhanVienId === nguoiXem);
   const pct = (x: DongVinhDanh) => phanTramDat(x.thucCuoi, x.mucTieu);
   const trongNgay = [...(ds ?? [])].sort((a, b) => pct(b) - pct(a));
   const nhan = theoThang ? `tháng ${Number(thang.slice(5))}/${thang.slice(0, 4)}` : `ngày ${ngayVN(ngay)}`;

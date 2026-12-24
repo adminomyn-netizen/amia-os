@@ -14,6 +14,7 @@ import { chuanTenNganHang, coNganHang } from "@/lib/ngan-hang-ten";
 import { coGtgtDangXuat } from "@/lib/hoa-don-gtgt-may-chu";
 import { duocGhiVatBoSung, thangKhoaSo } from "@/lib/vat-bo-sung";
 import { kyDaKhoa } from "@/lib/vat-bo-sung-truy-van";
+import { cungChiNhanh } from "@/lib/chi-nhanh-chan";
 
 type KQ = { ok?: true; loi?: string };
 const PT_THU_NO = PHUONG_THUC_TIEN.map((p) => p.gia_tri);
@@ -42,10 +43,18 @@ export async function thuNo(fd: FormData): Promise<KQ> {
   if (loaiVi === undefined) return { loi: "Thu bằng ví điện tử phải chọn loại ví." };
   if (soTien <= 0) return { loi: "Nhập số tiền thu." };
   const id = chuoi(fd, "hoa_don_id");
-  const { data: h } = await sb().from("hoa_don").select("trang_thai, con_no, chi_nhanh_id, la_lich_su").eq("id", id).maybeSingle();
-  if (!h || h.trang_thai !== "hoan_thanh") return { loi: "Chỉ thu nợ được trên hoá đơn đã hoàn thành." };
+  const { data: h } = await sb().from("hoa_don").select("trang_thai, con_no, chi_nhanh_id, la_lich_su, khach_id").eq("id", id).maybeSingle();
+  // Chặn chéo chi nhánh (rà soát 24/12/2026): người gắn chi nhánh chỉ thu nợ hoá đơn chi nhánh mình (như thuNoNhieuDon / lapPhieuThuNo).
+  if (!h || !cungChiNhanh(nd.chiNhanhId, h.chi_nhanh_id)) return { loi: "Không tìm thấy hoá đơn." };
+  if (h.trang_thai !== "hoan_thanh") return { loi: "Chỉ thu nợ được trên hoá đơn đã hoàn thành." };
   if (soTien > Number(h.con_no)) return { loi: "Số thu lớn hơn số còn nợ." };
   if (pt === "the_tien" && h.la_lich_su) return { loi: "Đơn chuyển từ SalonHero không trừ thẻ ở đây được." };
+  if (pt === "the_tien") {
+    // Thẻ trừ phải là thẻ tiền / cọc còn dùng được CỦA ĐÚNG khách trên hoá đơn (trước chỉ kiểm ở thuNoNhieuDon).
+    const { data: the } = await sb().from("v_the_khach").select("id, khach_id, loai, tinh_trang").eq("id", theId).maybeSingle();
+    if (!the || the.loai !== "tien" || !["hoat_dong", "sap_het"].includes(the.tinh_trang ?? "")) return { loi: "Thẻ này không dùng để trừ được (hết hạn, đã hết tiền hoặc không phải thẻ tiền / cọc)." };
+    if (!h.khach_id || the.khach_id !== h.khach_id) return { loi: "Thẻ không phải của khách có hoá đơn này." };
+  }
   const tk = await taiKhoanThuNo(fd, pt, [h.chi_nhanh_id]);
   if ("loi" in tk) return { loi: tk.loi };
   const { error } = await sb().from("thanh_toan").insert({ hoa_don_id: id, loai: "thu", phuong_thuc: pt, the_id: theId || null, loai_vi: loaiVi, so_tien: soTien, ngan_hang: tk.nganHang, tai_khoan_id: tk.tkId, nguoi_id: nd.nhanVienId, ghi_chu: chuoi(fd, "ghi_chu") || (pt === "the_tien" ? "Thu nợ bằng thẻ tiền" : "Thu nợ"), ngay: chuoi(fd, "ngay") || undefined });
@@ -95,6 +104,9 @@ export async function huyHoaDon(fd: FormData): Promise<KQ> {
   const nd = await kiemQuyen("ban.huy");
   if (!nd) return { loi: KHONG_DU_QUYEN };
   const id = chuoi(fd, "hoa_don_id");
+  // Chặn chéo chi nhánh (rà soát 24/12/2026): hàm huy_hoa_don không biết người gọi ở chi nhánh nào, nên kiểm ở đây.
+  const { data: h } = await sb().from("hoa_don").select("chi_nhanh_id").eq("id", id).maybeSingle();
+  if (!h || !cungChiNhanh(nd.chiNhanhId, h.chi_nhanh_id)) return { loi: "Không tìm thấy hoá đơn." };
   const { error } = await sb().rpc("huy_hoa_don", { p_id: id, p_ly_do: chuoi(fd, "ly_do"), p_nguoi: nd.nhanVienId });
   revalidatePath(`/hoa-don/${id}`);
   revalidatePath("/hoa-don");

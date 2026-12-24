@@ -33,8 +33,12 @@ describe("Tư vấn chỉ thấy hoá đơn và doanh số của mình", () => {
   it("giới hạn chỉ áp cho Tư vấn; được cấp riêng thì xem như thường", () => {
     expect(chiHoaDonCuaMinh(nd("tu_van"))).toBe(true);
     expect(chiDoanhSoCuaMinh(nd("tu_van"))).toBe(true);
-    // Doanh số cá nhân: mọi vai KHÔNG thuộc VAI_XEM_TONG (từ 12/12/2026); hoá đơn của mình: riêng Tư vấn.
-    for (const v of VAI_TRO.filter((x) => x !== "tu_van")) expect([v, chiHoaDonCuaMinh(nd(v)), chiDoanhSoCuaMinh(nd(v))]).toEqual([v, false, !VAI_XEM_TONG.includes(v)]);
+    // Doanh số cá nhân: mọi vai KHÔNG thuộc VAI_XEM_TONG (từ 12/12/2026).
+    // Hoá đơn của mình: ĐỔI CÓ CHỦ Ý 24/12/2026 (rà soát, việc 9) — trước chỉ riêng Tư vấn nên Marketing tải được Excel mọi hoá đơn 366 ngày;
+    // nay mọi người KHÔNG có "ban.toan_co_so" (giống màn /hoa-don): Tư vấn, Marketing, Chỉ xem, và vai không có "ban.xem".
+    for (const v of VAI_TRO.filter((x) => x !== "tu_van")) expect([v, chiHoaDonCuaMinh(nd(v)), chiDoanhSoCuaMinh(nd(v))]).toEqual([v, !QUYEN_THEO_VAI_TRO[v].includes("ban.toan_co_so"), !VAI_XEM_TONG.includes(v)]);
+    for (const v of ["marketing", "chi_xem"] as const) expect([v, chiHoaDonCuaMinh(nd(v))]).toEqual([v, true]);
+    for (const v of ["thu_ngan", "le_tan", "ke_toan", "quan_ly"] as const) expect([v, chiHoaDonCuaMinh(nd(v))]).toEqual([v, false]);
     expect(chiHoaDonCuaMinh(nd("tu_van", ["ban.xem", "ban.toan_co_so"]))).toBe(false);
     expect(chiDoanhSoCuaMinh(nd("tu_van", ["ban.xem", "baocao.xem"]))).toBe(true);   // xem báo cáo mà không có số tổng vẫn chỉ doanh số của mình
     expect(chiDoanhSoCuaMinh(nd("tu_van", ["ban.xem", "baocao.xem", "baocao.tong"]))).toBe(false);

@@ -6,6 +6,7 @@ import { boDau, chuanSdt } from "@/lib/dinh-dang";
 import { coMotQuyen, locMenu } from "@/lib/nav";
 import { MODULE } from "@/lib/module";
 import { chiHoaDonCuaMinh, coQuyen } from "@/lib/quyen";
+import { emailTheoQuyen, sdtTheoQuyen } from "@/lib/che-sdt";
 
 export type KqTim = { nhom: string; muc: { ten: string; phu?: string; href: string }[] };
 
@@ -52,7 +53,8 @@ export async function timChung(tu: string): Promise<KqTim[]> {
     coQuyen(nd, "nhanvien.quanly") ? db.from("nhan_vien").select("id, ho_ten, chuc_danh, ma_nv").or(`ho_ten.ilike.%${an}%,ma_nv.ilike.%${an}%`).eq("hoat_dong", true).limit(5) : Promise.resolve({ data: null }),
   ]);
   const kh = rkh.data, hd = rhd.data, sp = rsp.data, dv = rdv.data, nv = rnv.data;
-  if (kh?.length) ra.push({ nhom: "Khách hàng", muc: kh.map((k) => ({ ten: k.ho_ten, phu: `${k.ma} · ${k.dien_thoai}${k.email && k.email.toLowerCase().includes(an.toLowerCase()) ? ` · ${k.email}` : ""}`, href: `/khach-hang/${k.id}` })) });
+  // SĐT / email khách theo quyền "khach.sdt" / "khach.email", che ở máy chủ (rà soát 24/12/2026: trước trả thẳng cho mọi người có "khach.xem").
+  if (kh?.length) ra.push({ nhom: "Khách hàng", muc: kh.map((k) => ({ ten: k.ho_ten, phu: `${k.ma} · ${sdtTheoQuyen(nd, k.dien_thoai)}${k.email && k.email.toLowerCase().includes(an.toLowerCase()) ? ` · ${emailTheoQuyen(nd, k.email)}` : ""}`, href: `/khach-hang/${k.id}` })) });
   if (hd?.length) ra.push({ nhom: "Hoá đơn", muc: hd.map((h) => ({ ten: h.ma, phu: `${h.ngay_hd.slice(8)}/${h.ngay_hd.slice(5, 7)}/${h.ngay_hd.slice(0, 4)}`, href: `/hoa-don/${h.id}` })) });
   const dm = [...(sp ?? []).map((x) => ({ ten: x.ten, phu: `Sản phẩm · ${x.ma}`, href: "/danh-muc?tab=san-pham" })), ...(dv ?? []).map((x) => ({ ten: x.ten, phu: `Dịch vụ · ${x.ma}`, href: "/danh-muc?tab=dich-vu" }))];
   if (dm.length) ra.push({ nhom: "Sản phẩm & dịch vụ", muc: dm });

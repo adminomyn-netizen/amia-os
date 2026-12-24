@@ -1,6 +1,7 @@
 import { kiemQuyen } from "@/lib/auth";
 import { docDanhGiaNo, NHAN_DANH_GIA } from "@/lib/cong-no-danh-gia";
 import { chiDoanhSoCuaMinh, coQuyen, type Quyen } from "@/lib/quyen";
+import { sdtTheoQuyen } from "@/lib/che-sdt";  // khach-dung-the: SĐT theo "khach.sdt" (rà soát 24/12/2026)
 import { sb } from "@/lib/db";
 import { congNgay, homNayHCM } from "@/lib/dinh-dang";
 import { khoangNgay } from "@/lib/bao-cao";
@@ -223,7 +224,7 @@ export async function GET(req: Request) {
     const TT: Record<string, string> = { hoat_dong: "Đang dùng", sap_het: "Sắp hết", het_han: "Hết hạn", hoan_thanh: "Hoàn thành", thu_hoi: "Thu hồi", khoa: "Đã khoá" };
     bangs.push({ ten: "Khách dùng thẻ", dong: the.map((t) => {
       const k = khach.get(t.khach_id ?? ""), tongBuoi = t.so_buoi_tong ?? 0, con = t.so_buoi_con ?? 0, khongGh = tongBuoi >= 999999;
-      return { khach: k?.ho_ten ?? "", ma_khach: k?.ma ?? "", dt: k?.dien_thoai ?? "", the: t.ma ?? "", goi: goi.get(t.goi_id ?? "") ?? "", loai: t.loai === "tien" ? "Thẻ tiền" : "Thẻ lần", cap: ngay(t.ngay_cap), han: t.han_dung && t.han_dung >= "2000-01-01" ? ngay(t.han_dung) : "Không hạn",
+      return { khach: k?.ho_ten ?? "", ma_khach: k?.ma ?? "", dt: sdtTheoQuyen(nd, k?.dien_thoai), the: t.ma ?? "", goi: goi.get(t.goi_id ?? "") ?? "", loai: t.loai === "tien" ? "Thẻ tiền" : "Thẻ lần", cap: ngay(t.ngay_cap), han: t.han_dung && t.han_dung >= "2000-01-01" ? ngay(t.han_dung) : "Không hạn",
         gan: ngay(ganNhat.get(t.id ?? "")), lan: t.loai === "tien" ? "" : `${Math.max(0, tongBuoi - con)} / ${khongGh ? "Không giới hạn" : tongBuoi}`,
         con: t.loai === "tien" ? Number(t.so_du_tien ?? 0) : khongGh ? 0 : Math.max(0, con) * Number(t.gia_tri_buoi ?? 0), tt: TT[t.tinh_trang ?? "hoat_dong"] ?? "" };
     }),

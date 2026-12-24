@@ -107,7 +107,10 @@ QUYEN_THEO_VAI_TRO.tu_van = [...new Set([...QUYEN_THEO_VAI_TRO.tu_van, "baocao.x
 /** "baocao.tong" = xem SỐ TỔNG của cả cơ sở / chi nhánh: doanh số tổng, giá mua / giá vốn vật tư, kho (kế toán đề nghị 12/12/2026).
  *  Chủ phòng khám chốt 12/12/2026: chỉ các vai VAI_XEM_TONG mới tự có (mặc định và khi suy cho danh sách riêng cũ). Mọi vai khác (Tư vấn, Bác sĩ, Chuyên viên trị liệu,
  *  Nhân sự, Marketing, Thủ kho, Nhân viên…) chỉ xem doanh số CÁ NHÂN; chỉ có số tổng khi danh sách riêng ghi rõ "baocao.tong" (màn Phân quyền tích tay). */
-export const VAI_XEM_TONG: readonly VaiTro[] = ["chu", "ky_thuat", "quan_ly", "ke_toan", "thu_ngan", "le_tan", "nha_dau_tu", "chi_xem"];
+// RÀ SOÁT 24/12/2026 (việc 9, đã chốt): bỏ "thu_ngan", "le_tan" khỏi VAI_XEM_TONG — quầy không thấy hoa hồng mọi người, doanh số tổng, kho, công nợ tổng.
+// Việc hằng ngày của quầy (Hoá đơn trong ngày, Theo thu ngân / đối chiếu sổ quỹ của CHI NHÁNH MÌNH, 7 ngày gần nhất) mở bằng cờ "quay" ở lib/bao-cao-muc (cần "baocao.tien" + "no.thu").
+// Ai cần lại số tổng: tích tay "baocao.tong" ở màn Phân quyền cho từng người.
+export const VAI_XEM_TONG: readonly VaiTro[] = ["chu", "ky_thuat", "quan_ly", "ke_toan", "nha_dau_tu", "chi_xem"];
 export const AN_TONG = "baocao.an_tong";
 const themTong = (vt: VaiTro, ds: Quyen[], an: boolean): Quyen[] => {
   const r = ds.filter((q) => q !== "baocao.xem_tong" && q !== "baocao.tien_tong" && q !== "baocao.xem_ds_tong" && !(an && q === "baocao.tong"));
@@ -182,7 +185,9 @@ export const duocSuaNganHang = (nd: { vaiTro: VaiTro } | null | undefined) => !!
 // Tư vấn (sửa được khách) cũng thêm được ghi chú tình trạng khách (nhóm AVI 23/12/2026).
 export const duocThemGhiChu = (nd: CoQuyen | null | undefined) => coQuyen(nd, "hoso.sua") || ((coQuyen(nd, "hoso.xem") || nd?.vaiTro === "tu_van") && coQuyen(nd, "khach.sua"));
 /** Tư vấn chỉ mở được hoá đơn do chính mình lập: chi tiết, bản in, Excel, ô tìm kiếm (chị Lâm 11/12/2026). Vai khác giữ nguyên như trước. */
-export const chiHoaDonCuaMinh = (nd: CoQuyen) => nd.vaiTro === "tu_van" && !coQuyen(nd, "ban.toan_co_so");
+// Rà soát 24/12/2026 (việc 9): trước chỉ chặn Tư vấn nên Marketing (có "ban.xem", không "ban.toan_co_so") tải được Excel MỌI hoá đơn 366 ngày.
+// Nay giống màn /hoa-don: ai không có "xem toàn cơ sở" chỉ thấy / in / xuất hoá đơn do mình lập (Tư vấn, Marketing, Chỉ xem, danh sách riêng không tích).
+export const chiHoaDonCuaMinh = (nd: CoQuyen) => !coQuyen(nd, "ban.toan_co_so");
 /** Người không có số tổng ("baocao.tong") chỉ xem được doanh số của chính mình (chị Lâm 11/12/2026 cho Tư vấn; chủ phòng khám 12/12/2026 mở cho MỌI vai
  *  ngoài VAI_XEM_TONG: Bác sĩ, Chuyên viên trị liệu, Nhân sự, Marketing…). Được tích riêng số tổng thì xem như người khác. */
 export const chiDoanhSoCuaMinh = (nd: CoQuyen) => !coQuyen(nd, "baocao.tong");

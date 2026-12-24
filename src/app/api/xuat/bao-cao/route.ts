@@ -1,7 +1,7 @@
 import { layDanhSachNo } from "@/lib/bao-cao-no";
 import { kiemQuyen } from "@/lib/auth";
 import { coQuyen } from "@/lib/quyen";
-import { timMucBaoCao } from "@/lib/bao-cao-muc";
+import { duocXemBaoCao, khoangQuay, timMucBaoCao } from "@/lib/bao-cao-muc";
 import { sb } from "@/lib/db";
 import { docHet, ngayXuat as ngay, phanHoiExcel, type BangXuat as Bang, type Cot } from "@/lib/xuat-excel";
 import { khoangNgay } from "@/lib/bao-cao";
@@ -29,12 +29,16 @@ export async function GET(req: Request) {
   // Giá vốn / giá nhập / lợi nhuận: chỉ "gia_von.xem" (Chủ, rà soát 24/12/2026). Báo cáo toàn giá thì chặn hẳn; báo cáo lẫn thì bỏ cột (xem cuối hàm).
   const xemVon = coQuyen(nd, "gia_von.xem");
   if (timMucBaoCao(tab)?.gia_von && !xemVon) return new Response("Giá vốn, giá nhập chỉ Chủ được xem", { status: 403 });
-  // Tab chỉ có doanh số (doanh-thu, chi-nhanh): "baocao.ds_tong" là đủ, như trên trang (duocXemBaoCao ở bao-cao-muc).
-  if (!(timMucBaoCao(tab)?.ds_tong && coQuyen(nd, "baocao.ds_tong"))) {
+  // Tab có trong danh mục báo cáo: chặn ĐÚNG như trang (duocXemBaoCao ở bao-cao-muc) — gồm luật ds_tong, báo cáo quầy, và tab so sánh đồng nghiệp
+  // (đánh giá, % chốt) của người chỉ có doanh số tổng (rà soát 24/12/2026: trước đây Excel bỏ sót, Tư vấn xuất được). Tab ngoài danh mục giữ luật cũ.
+  const muc = timMucBaoCao(tab);
+  if (muc) { if (!duocXemBaoCao(nd, muc)) return new Response("Không đủ quyền xem báo cáo này", { status: 403 }); }
+  else {
     if (!TAB_KHONG_TIEN.has(tab) && !coQuyen(nd, "baocao.tien")) return new Response("Không đủ quyền xem số tiền", { status: 403 });
     if (timMucBaoCao(tab)?.can_tong && !coQuyen(nd, "baocao.tong")) return new Response("Không đủ quyền xem số tổng, giá vốn, kho", { status: 403 });
   }
-  const { tu, den } = khoangNgay(u.searchParams.get("tu") ?? undefined, u.searchParams.get("den") ?? undefined);
+  const kn = khoangNgay(u.searchParams.get("tu") ?? undefined, u.searchParams.get("den") ?? undefined);
+  const { tu, den } = khoangQuay(nd, muc, kn.tu, kn.den, kn.homNay);  // người quầy: chỉ 7 ngày gần nhất
   const cn = nd.chiNhanhId ?? (u.searchParams.get("cn") || undefined);
   const db = sb();
   const bangs: Bang[] = [];

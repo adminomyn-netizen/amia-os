@@ -71,7 +71,8 @@ export default async function TrangLeadChiTiet({ params, searchParams }: { param
       lead.khach_id ? db.from("khach_hang").select("id, ma, ho_ten, dien_thoai").eq("id", lead.khach_id).maybeSingle() : db.from("khach_hang").select("id, ma, ho_ten, dien_thoai").eq("dien_thoai", lead.sdt).maybeSingle(),
       lead.chien_dich_id ? db.from("chien_dich").select("id, ten").eq("id", lead.chien_dich_id).maybeSingle() : Promise.resolve({ data: null }),
       db.from("lich_hen").select("id, bat_dau, trang_thai, chi_nhanh_id").eq("lead_id", id).order("bat_dau", { ascending: false }).limit(50),
-      db.from("hoa_don").select("id, ma, ngay_hd, tong_phai_thu, da_thu, trang_thai").match({ lead_id: id, ...(chiHoaDonCuaMinh(nd) ? { nguoi_lap_id: nd.nhanVienId } : {}) }).order("ngay_hd", { ascending: false }).limit(50),
+      // Hoá đơn CỦA LEAD này (đo chuyển đổi): giữ như cũ, chỉ Tư vấn bị giới hạn đơn mình lập (chiHoaDonCuaMinh 24/12/2026 rộng hơn, Marketing vẫn cần thấy lead đã mua chưa).
+      db.from("hoa_don").select("id, ma, ngay_hd, tong_phai_thu, da_thu, trang_thai").match({ lead_id: id, ...(nd.vaiTro === "tu_van" && chiHoaDonCuaMinh(nd) ? { nguoi_lap_id: nd.nhanVienId } : {}) }).order("ngay_hd", { ascending: false }).limit(50),
     ]);
     let tk: { den: number; gan: string | null; huy: number; no: number } | null = null;
     if (kh && coQuyen(nd, "khach.xem")) {

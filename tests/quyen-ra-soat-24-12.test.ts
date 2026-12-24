@@ -14,7 +14,9 @@ describe("gia_von.xem: giá vốn / giá nhập / lãi / giá trị kho chỉ Ch
   });
   it("thu ngân, lễ tân, thủ kho, quản lý, nhà đầu tư, kế toán, chỉ xem: không có dù vẫn xem số tổng", () => {
     for (const v of ["thu_ngan", "le_tan", "thu_kho", "quan_ly", "nha_dau_tu", "ke_toan", "chi_xem"] as VaiTro[]) expect(xemGiaVon(nd(v)), v).toBe(false);
-    expect(co("thu_ngan", "baocao.tong")).toBe(true); // doanh số tổng vẫn giữ, chỉ tách vốn ra
+    // ĐỔI CÓ CHỦ Ý 24/12/2026 (việc 9): Thu ngân / Lễ tân ra khỏi VAI_XEM_TONG (không hoa hồng mọi người / doanh số tổng); Kế toán, Quản lý vẫn giữ số tổng.
+    expect(co("thu_ngan", "baocao.tong")).toBe(false);
+    expect(co("ke_toan", "baocao.tong")).toBe(true); // doanh số tổng vẫn giữ, chỉ tách vốn ra
   });
   it("Chủ tích quyền riêng cho từng người (ví dụ kế toán trưởng) thì có; danh sách riêng cũ không có thì không", () => {
     expect(co("ke_toan", "gia_von.xem", ["baocao.xem", "baocao.tien", "gia_von.xem"])).toBe(true);

@@ -47,7 +47,19 @@ export const trieu = (x: number) => `${(Math.floor(x / 100_000) / 10).toLocaleSt
 export type TheThanhTich = {
   id: string; nhanVienId: string; ten: string; anh: string | null;
   thuc: number; mucTieu: number; thuTu: number; chuoi: number; datLuc: string; chucMung: string[]; daChuc: boolean;
+  /** true = người xem không được thấy tiền của người này: thuc / mucTieu (và thucCuoi) đã đổi sang thang 100 (thuc = % đạt, mucTieu = 100), thẻ không in "x tr / cần y tr". */
+  anTien?: boolean;
 };
+
+/** Rà soát 24/12/2026 (việc 9): thẻ / bảng vinh danh lộ doanh số + mục tiêu VNĐ của từng đồng nghiệp cho MỌI nhân viên.
+ *  Chỉ chính chủ và người có số tổng ("baocao.tong": Chủ, Quản lý, Kế toán…) thấy tiền; người khác nhận bản đã quy về % ở MÁY CHỦ (cheTienThe). */
+export const duocXemTienThe = (nd: { nhanVienId?: string | null; quyen: readonly string[] }, nhanVienId: string) => (!!nd.nhanVienId && nd.nhanVienId === nhanVienId) || nd.quyen.includes("baocao.tong");
+export function cheTienThe<T extends TheThanhTich & { thucCuoi?: number }>(t: T, xem: boolean): T {
+  if (xem) return t;
+  const ra: T = { ...t, thuc: phanTramDat(t.thuc, t.mucTieu), mucTieu: 100, anTien: true };
+  if (t.thucCuoi != null) ra.thucCuoi = phanTramDat(t.thucCuoi, t.mucTieu);
+  return ra;
+}
 
 export const gioGhiNhan = (iso: string) => {
   const d = new Date(Date.parse(iso) + 7 * 3_600_000).toISOString();
@@ -134,7 +146,7 @@ ${chu(540, 886, 184, `url(#l${k})`, `<tspan data-pct="${phanTramDat(t.thuc, t.mu
 <rect x="${THANH.x}" y="${THANH.y}" width="${THANH.rong}" height="${THANH.cao}" rx="15" fill="#f1ece2"/>
 <rect data-thanh="${day.toFixed(1)}" x="${THANH.x}" y="${THANH.y}" width="${day.toFixed(1)}" height="${THANH.cao}" rx="15" fill="url(#t${k})"/>
 <rect x="${Math.min(THANH.x + vach, THANH.x + THANH.rong - 6).toFixed(1)}" y="${THANH.y - 9}" width="6" height="${THANH.cao + 18}" rx="3" fill="#7d5f22"/>
-<text x="${THANH.x}" y="1008" font-size="38" font-weight="700" fill="#00564c">${trieu(t.thuc)}</text><text x="${THANH.x + THANH.rong}" y="1008" font-size="34" fill="#5a6864" text-anchor="end">cần ${trieu(t.mucTieu)}</text>
+${t.anTien ? "" : `<text x="${THANH.x}" y="1008" font-size="38" font-weight="700" fill="#00564c">${trieu(t.thuc)}</text><text x="${THANH.x + THANH.rong}" y="1008" font-size="34" fill="#5a6864" text-anchor="end">cần ${trieu(t.mucTieu)}</text>`}
 ${huy(90, "#f6efdf", "#e5d3a8", "#7d5f22", CUP, `Người thứ ${t.thuTu}`, "đạt hôm nay")}
 ${huy(560, "#fdf0da", "#f0d2a4", "#b4410f", LUA, `${t.chuoi} ngày`, "liên tiếp")}
 ${chu(540, 1232, 24, "#8c8777", "AMIA OS · VINH DANH", 500, 'letter-spacing="6"')}

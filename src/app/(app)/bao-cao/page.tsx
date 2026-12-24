@@ -9,7 +9,7 @@ import { boDau, congNgay, gioVN, ngayVN, soVN, tienVN } from "@/lib/dinh-dang";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { NUT_PHU, O_NHAP } from "@/components/ui/dinh-dang";
 import { TabNhom } from "@/components/ui/TabNhom";
-import { dsBaoCaoDuocXem, NHOM_BAO_CAO, timMucBaoCao } from "@/lib/bao-cao-muc";
+import { dsBaoCaoDuocXem, khoangQuay, NHOM_BAO_CAO, QUAY_SO_NGAY, timMucBaoCao } from "@/lib/bao-cao-muc";
 import { CotNgang } from "@/components/bieu-do/CotNgang";
 import { CotTheoKy } from "@/components/bieu-do/CotTheoKy";
 import { ChonSoDong } from "@/components/bao-cao/ChonSoDong";
@@ -71,8 +71,10 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
   const kn = khoangNgay(sp.tu, sp.den);
   // Mặc định của SalonHero: Nhập xuất kho hàng = hôm nay; Hoá đơn trong ngày = hôm nay (thu ngân kiểm khách lên đủ chưa); Chi phí dịch vụ = 7 ngày gần nhất; còn lại từ đầu tháng.
   const macDinhNgay = !sp.tu && !sp.den;
-  const tu = macDinhNgay && (tab === "nhap-xuat-kho" || tab === "hoa-don-ngay") ? kn.homNay : macDinhNgay && tab === "chi-phi-dv" ? congNgay(kn.homNay, -6) : kn.tu;
-  const den = kn.den;
+  const tu0 = macDinhNgay && (tab === "nhap-xuat-kho" || tab === "hoa-don-ngay") ? kn.homNay : macDinhNgay && tab === "chi-phi-dv" ? congNgay(kn.homNay, -6) : kn.tu;
+  // Người quầy (Thu ngân / Lễ tân không có số tổng, rà soát 24/12/2026): báo cáo quầy chỉ đọc QUAY_SO_NGAY ngày gần nhất.
+  const quay = khoangQuay(nd, timMucBaoCao(tab), tu0, kn.den, kn.homNay);
+  const { tu, den } = quay;
   const db = sb();
   const { data: dsCn } = await dsChiNhanhRutGon();
   const cn = nd.chiNhanhId ?? (sp.cn || undefined);
@@ -372,6 +374,7 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
         {tab !== "thoi-gian-dv" && (tien || tab === "dat-lich" || tab === "danh-gia" || tab === "ti-le-chot" || tab === "ton-lo") && <a href={xuat} download aria-label={`Xuất Excel báo cáo ${tabs.find((t) => t.ma === tab)?.ten ?? ""} theo bộ lọc đang chọn`} className="h-10 rounded-nho border border-vien-dam px-4 text-[14px] font-medium leading-10 text-muc-2 hover:bg-giay-tram">Xuất Excel</a>}
       </TieuDeNoi>
       <TabNhom muc={tabs} nhom={NHOM_BAO_CAO} dang={tab} goc="/bao-cao" them={them} />
+      {quay.kep && <p role="status" className="mb-3 rounded-nho bg-canh-bao-nen px-3 py-2 text-[13.5px] text-canh-bao">Báo cáo quầy chỉ xem được {QUAY_SO_NGAY} ngày gần nhất của chi nhánh mình, đang hiện từ {ngayVN(tu)} đến {ngayVN(den)}.</p>}
       {noiDung}
     </>
   );

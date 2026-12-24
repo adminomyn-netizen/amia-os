@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { yeuCauQuyen } from "@/lib/auth";
 import { sb } from "@/lib/db";
+import { sdtTheoQuyen } from "@/lib/che-sdt";
 import { nhanKhoanThu } from "@/lib/ban-hang";
 import { ngayGioVN, ngayVN, tienVN } from "@/lib/dinh-dang";
 import { docSoTien, maPhieuThu } from "@/lib/phieu-thu";
@@ -28,7 +29,7 @@ export default async function InPhieuThu({ params }: { params: Promise<{ id: str
   // Khổ giấy theo Cài đặt › Thiết lập in (hoá đơn) của chi nhánh, không khoá cứng A5 (rà 15/11/2026).
   const giay = await khoGiayIn(h.chi_nhanh_id), cuon = KHO_CUON(giay);
   const dong: [string, string][] = [
-    ["Khách hàng", k ? `${k.ho_ten} · ${k.ma}` : "Khách lẻ"], ...(k?.dien_thoai ? [["Điện thoại", k.dien_thoai] as [string, string]] : []),
+    ["Khách hàng", k ? `${k.ho_ten} · ${k.ma}` : "Khách lẻ"], ...(k?.dien_thoai ? [["Điện thoại", sdtTheoQuyen(nd, k.dien_thoai)] as [string, string]] : []),  // che theo "khach.sdt" (24/12/2026)
     ["Thu nợ hoá đơn", h.sh_ma ? `${h.ma} (SalonHero ${h.sh_ma})` : h.ma], ["Hình thức", `${nhanKhoanThu(t.phuong_thuc, t.loai_vi)}${t.ngan_hang ? ` · ${t.ngan_hang}` : ""}`],
     ["Số tiền", tienVN(so)], ["Bằng chữ", docSoTien(so)], ["Nợ còn lại", tienVN(Math.max(Number(h.con_no), 0))], ...(t.ghi_chu ? [["Ghi chú", t.ghi_chu] as [string, string]] : []),
   ];

@@ -8,6 +8,7 @@ import { bat, chuoi, chuoiHoacNull, so } from "@/lib/form";
 import { chuanSdt, homNayHCM } from "@/lib/dinh-dang";
 import { guiChoNhanVien, nguoiCoQuyen } from "@/lib/push";
 import { soDuongHoacNull, thamSoBaoHanh, tinhBaoHanh } from "@/lib/khieu-nai";
+import { cungChiNhanh, khachCuaChiNhanh } from "@/lib/chi-nhanh-chan";
 
 type KQ = { ok?: true; loi?: string; id?: string };
 const dem = async (k: string, tien: string) => `${tien}${String(Number((await sb().rpc("so_tiep_theo", { p_khoa: k })).data ?? 0)).padStart(6, "0")}`;
@@ -80,7 +81,7 @@ export async function deXuatPhuongAn(fd: FormData): Promise<KQ> {
   if (!nd || !(coQuyen(nd, "kn.ghi") || coQuyen(nd, "kn.duyet"))) return { loi: KHONG_DU_QUYEN };
   const db = sb(), id = chuoi(fd, "id");
   const { data: kn } = await db.from("khieu_nai").select("id, khach_id, chi_nhanh_id, dich_vu_id, buoi_id, noi_dung, trang_thai, loai").eq("id", id).maybeSingle();
-  if (!kn) return { loi: "Không tìm thấy khiếu nại." };
+  if (!kn || !cungChiNhanh(nd.chiNhanhId, kn.chi_nhanh_id)) return { loi: "Không tìm thấy khiếu nại." };  // chặn chéo chi nhánh (24/12/2026)
   if (kn.trang_thai !== "moi") return { loi: "Khiếu nại này không còn ở bước đề xuất phương án." };
   const loai = chuoi(fd, "loai") || kn.loai;
   if (loai === "y_khoa") {
@@ -113,8 +114,8 @@ export async function duyetKhieuNai(fd: FormData): Promise<KQ> {
   const nd = await layNguoiDungHienTai();
   if (!nd || !coQuyen(nd, "kn.duyet")) return { loi: KHONG_DU_QUYEN };
   const db = sb(), id = chuoi(fd, "id"), quyet = chuoi(fd, "quyet");
-  const { data: kn } = await db.from("khieu_nai").select("id, khach_id, trang_thai, nguoi_tiep_nhan_id, nguoi_de_xuat_id").eq("id", id).maybeSingle();
-  if (!kn) return { loi: "Không tìm thấy khiếu nại." };
+  const { data: kn } = await db.from("khieu_nai").select("id, khach_id, chi_nhanh_id, trang_thai, nguoi_tiep_nhan_id, nguoi_de_xuat_id").eq("id", id).maybeSingle();
+  if (!kn || !cungChiNhanh(nd.chiNhanhId, kn.chi_nhanh_id)) return { loi: "Không tìm thấy khiếu nại." };
   if (kn.trang_thai !== "cho_duyet") return { loi: "Khiếu nại này không ở trạng thái chờ duyệt." };
   if (kn.nguoi_tiep_nhan_id === nd.nhanVienId || kn.nguoi_de_xuat_id === nd.nhanVienId) return { loi: "Bạn là người ghi nhận hoặc đề xuất nên không tự duyệt được. Nhờ một Quản lý khác." };
   if (quyet === "tra_lai") {
@@ -136,8 +137,8 @@ export async function dongKhieuNai(fd: FormData): Promise<KQ> {
   const nd = await layNguoiDungHienTai();
   if (!nd || !(coQuyen(nd, "kn.ghi") || coQuyen(nd, "kn.duyet"))) return { loi: KHONG_DU_QUYEN };
   const db = sb(), id = chuoi(fd, "id");
-  const { data: kn } = await db.from("khieu_nai").select("id, khach_id, trang_thai").eq("id", id).maybeSingle();
-  if (!kn) return { loi: "Không tìm thấy khiếu nại." };
+  const { data: kn } = await db.from("khieu_nai").select("id, khach_id, chi_nhanh_id, trang_thai").eq("id", id).maybeSingle();
+  if (!kn || !cungChiNhanh(nd.chiNhanhId, kn.chi_nhanh_id)) return { loi: "Không tìm thấy khiếu nại." };
   if (kn.trang_thai !== "da_duyet") return { loi: "Chỉ đóng được khi phương án đã duyệt." };
   if (!bat(fd, "khach_xac_nhan")) return { loi: "Chưa đóng được: khách phải xác nhận đồng ý với cách xử lý." };
   const cach = chuoi(fd, "cach_xac_nhan");
@@ -170,8 +171,8 @@ export async function khamBienChung(fd: FormData): Promise<KQ> {
   const nd = await layNguoiDungHienTai();
   if (!nd || !coQuyen(nd, "bc.xu_ly")) return { loi: KHONG_DU_QUYEN };
   const db = sb(), id = chuoi(fd, "id");
-  const { data: bc } = await db.from("bien_chung").select("id, khach_id, trang_thai").eq("id", id).maybeSingle();
-  if (!bc) return { loi: "Không tìm thấy ca." };
+  const { data: bc } = await db.from("bien_chung").select("id, khach_id, chi_nhanh_id, trang_thai").eq("id", id).maybeSingle();
+  if (!bc || !cungChiNhanh(nd.chiNhanhId, bc.chi_nhanh_id)) return { loi: "Không tìm thấy ca." };
   if (!["moi", "dang_xu_ly"].includes(bc.trang_thai)) return { loi: "Ca này đã cam kết hoặc đã đóng, không sửa phần khám nữa." };
   const cd = chuoi(fd, "chan_doan"), pa = chuoi(fd, "phuong_an");
   if (!cd || !pa) return { loi: "Ghi chẩn đoán và phương án khắc phục bằng văn bản." };
@@ -186,8 +187,8 @@ export async function camKetBienChung(fd: FormData): Promise<KQ> {
   const nd = await layNguoiDungHienTai();
   if (!nd || !coQuyen(nd, "bc.xu_ly")) return { loi: KHONG_DU_QUYEN };
   const db = sb(), id = chuoi(fd, "id");
-  const { data: bc } = await db.from("bien_chung").select("id, khach_id, trang_thai").eq("id", id).maybeSingle();
-  if (!bc) return { loi: "Không tìm thấy ca." };
+  const { data: bc } = await db.from("bien_chung").select("id, khach_id, chi_nhanh_id, trang_thai").eq("id", id).maybeSingle();
+  if (!bc || !cungChiNhanh(nd.chiNhanhId, bc.chi_nhanh_id)) return { loi: "Không tìm thấy ca." };
   if (bc.trang_thai !== "dang_xu_ly") return { loi: "Cần bác sĩ khám và lập phương án trước khi cam kết." };
   const ck = chuoi(fd, "cam_ket");
   if (!ck) return { loi: "Ghi nội dung cam kết với khách." };
@@ -202,8 +203,8 @@ export async function dongBienChung(fd: FormData): Promise<KQ> {
   const nd = await layNguoiDungHienTai();
   if (!nd || !coQuyen(nd, "bc.xu_ly")) return { loi: KHONG_DU_QUYEN };
   const db = sb(), id = chuoi(fd, "id");
-  const { data: bc } = await db.from("bien_chung").select("id, khach_id, trang_thai").eq("id", id).maybeSingle();
-  if (!bc) return { loi: "Không tìm thấy ca." };
+  const { data: bc } = await db.from("bien_chung").select("id, khach_id, chi_nhanh_id, trang_thai").eq("id", id).maybeSingle();
+  if (!bc || !cungChiNhanh(nd.chiNhanhId, bc.chi_nhanh_id)) return { loi: "Không tìm thấy ca." };
   if (bc.trang_thai !== "da_cam_ket") return { loi: "Chỉ đóng được sau khi đã cam kết với khách." };
   const goc = chuoi(fd, "nguyen_nhan_goc"), ngua = chuoi(fd, "phong_ngua");
   if (!goc || !ngua) return { loi: "Ghi nguyên nhân gốc và hành động phòng ngừa." };
@@ -219,6 +220,7 @@ export async function ghiBaoHanh(fd: FormData): Promise<KQ> {
   if (!nd || !coQuyen(nd, "kn.ghi")) return { loi: KHONG_DU_QUYEN };
   const db = sb(), khachId = chuoi(fd, "khach_id"), dvId = chuoi(fd, "dich_vu_id");
   if (!khachId || !dvId) return { loi: "Chọn dịch vụ được làm lại." };
+  if (!(await khachCuaChiNhanh(db, nd, khachId))) return { loi: "Không tìm thấy khách." };  // chặn chéo chi nhánh (24/12/2026)
   const [{ data: buoi }, { data: dv }, { data: ch }] = await Promise.all([
     db.from("buoi_thuc_hien").select("id, ngay_lam").eq("khach_id", khachId).eq("dich_vu_id", dvId).eq("trang_thai", "da_lam").order("ngay_lam", { ascending: false }).limit(1),
     db.from("dich_vu").select("id, dich_vu_nhom(kieu_bao_hanh)").eq("id", dvId).maybeSingle(),

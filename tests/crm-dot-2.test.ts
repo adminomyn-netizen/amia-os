@@ -1,0 +1,82 @@
+import { describe, expect, it } from "vitest";
+import { chonChiNhanhLead, chienDichTheoThe, chuanSdt, lucUtc } from "../scripts/pancake/luat-lead.mjs";
+import { tinhTrangDongBo, thoiGianDep } from "@/lib/dong-bo-pancake";
+import { ngayCuoiDenHan, ngayGon, ngayThieuChiPhi, type CdChiPhi } from "@/lib/chi-phi-qc-thieu";
+
+// CRM Đợt 2 — phần thuần: cơ sở cho lead (2.3), cảnh báo đồng bộ Pancake (2.5), ngày thiếu chi phí QC (2.8).
+
+describe("2.3 chọn cơ sở cho lead Pancake", () => {
+  const dsCn = [
+    { id: "vinh", ma: "VINH", ten: "AMIA Vinh", hoat_dong: true },
+    { id: "dl", ma: "DALAT", ten: "AMIA Đà Lạt", hoat_dong: false },
+    { id: "hn", ma: "HN", ten: "AMIA Hà Nội", hoat_dong: true },
+  ];
+  it("thẻ khách chọn đứng trước chiến dịch, chiến dịch trước hồ sơ khách, cuối cùng là mặc định", () => {
+    expect(chonChiNhanhLead({ the: ["Hà Nội"], chienDichCn: "vinh", khachCn: "vinh", dsCn, macDinhMa: "VINH" })).toBe("hn");
+    expect(chonChiNhanhLead({ the: ["ha noi"], dsCn, macDinhMa: "VINH" })).toBe("hn");
+    expect(chonChiNhanhLead({ the: ["Khuyến mãi"], chienDichCn: "hn", khachCn: "vinh", dsCn, macDinhMa: "VINH" })).toBe("hn");
+    expect(chonChiNhanhLead({ khachCn: "hn", dsCn, macDinhMa: "VINH" })).toBe("hn");
+    expect(chonChiNhanhLead({ dsCn, macDinhMa: "VINH" })).toBe("vinh");
+  });
+  it("chi nhánh đã dừng (Đà Lạt) không nhận lead mới dù thẻ / chiến dịch / hồ sơ chỉ vào", () => {
+    expect(chonChiNhanhLead({ the: ["Đà Lạt"], chienDichCn: "dl", khachCn: "dl", dsCn, macDinhMa: "VINH" })).toBe("vinh");
+    expect(chonChiNhanhLead({ dsCn: dsCn.map((c) => ({ ...c, hoat_dong: false })), macDinhMa: "VINH" })).toBeNull();
+  });
+  it("chiến dịch khớp thẻ theo tên hoặc mã; SĐT và giờ Pancake chuẩn hoá", () => {
+    const cds = [{ id: "c1", ma: "tet-2027", ten: "Tết 2027" }];
+    expect(chienDichTheoThe(["TET-2027"], cds)?.id).toBe("c1");
+    expect(chienDichTheoThe(["tết 2027"], cds)?.id).toBe("c1");
+    expect(chienDichTheoThe([], cds)).toBeNull();
+    expect(chuanSdt("+84 912.345.678")).toBe("0912345678");
+    expect(chuanSdt("12345")).toBeNull();
+    expect(lucUtc("2026-12-24T03:00:00")?.toISOString()).toBe("2026-12-24T03:00:00.000Z");
+    expect(lucUtc(null)).toBeNull();
+  });
+});
+
+describe("2.5 cảnh báo đồng bộ Pancake ngừng quá 30 phút", () => {
+  const bay = Date.parse("2026-12-24T10:00:00Z");
+  const luc = (phut: number) => new Date(bay - phut * 60e3).toISOString();
+  it("dưới 30 phút: ổn; quá 30 phút hoặc chưa chạy được lần nào: ngừng; lượt lỗi vẫn tính từ lần chạy được cuối", () => {
+    const tt = tinhTrangDongBo([
+      { ten: "pancake-lead", lan_chay: luc(1), lan_ok: luc(29), loi: null },
+      { ten: "pancake-hop-thu", lan_chay: luc(1), lan_ok: luc(31), loi: "Pancake 500" },
+      { ten: "khac", lan_chay: luc(1), lan_ok: null, loi: null },
+    ], bay);
+    expect(tt.map((x) => [x.ten, x.ngung, x.phutTuLanOk])).toEqual([["pancake-hop-thu", true, 31], ["pancake-lead", false, 29]]);
+    expect(tinhTrangDongBo([{ ten: "pancake-lead", lan_chay: luc(1), lan_ok: null, loi: "x" }], bay)[0]).toMatchObject({ ngung: true, phutTuLanOk: null });
+    expect(tinhTrangDongBo([], bay)).toEqual([]);
+  });
+  it("hiện thời gian gọn", () => {
+    expect(thoiGianDep(45)).toBe("45 phút");
+    expect(thoiGianDep(150)).toBe("2,5 giờ");
+    expect(thoiGianDep(3000)).toBe("2 ngày");
+  });
+});
+
+describe("2.8 ngày thiếu chi phí quảng cáo", () => {
+  const cd = (id: string, ma: string, trang_thai: string, bat_dau: string | null = null, ket_thuc: string | null = null): CdChiPhi => ({ id, ma, ten: id, trang_thai, bat_dau, ket_thuc });
+  it("hạn nhập 10:00 sáng hôm sau (giờ Việt Nam)", () => {
+    expect(ngayCuoiDenHan("2026-12-24T02:59:00Z")).toBe("2026-12-22"); // 09:59 VN
+    expect(ngayCuoiDenHan("2026-12-24T03:00:00Z")).toBe("2026-12-23"); // 10:00 VN
+  });
+  it("kênh khác: ngày chạy không có dòng là thiếu, dòng 0 đ là đã nhập; nháp / tạm dừng / kết thúc không rõ ngày không tính", () => {
+    const cds = [cd("tiktok", "tt-1", "dang_chay", "2026-12-20"), cd("nhap", "x", "nhap"), cd("dung", "y", "tam_dung"), cd("xong", "z", "ket_thuc"),
+      cd("xong2", "z2", "ket_thuc", "2026-12-01", "2026-12-02"), cd("pancake", "pancake-hoi-thoai", "dang_chay")];
+    const cp = [{ chien_dich_id: "tiktok", ngay: "2026-12-20" }, { chien_dich_id: "tiktok", ngay: "2026-12-22" }, { chien_dich_id: "xong2", ngay: "2026-12-01" }];
+    const r = ngayThieuChiPhi(cds, cp, "2026-12-01", "2026-12-24", "2026-12-24T05:00:00Z");
+    expect(r.denNgay).toBe("2026-12-23");
+    expect(r.khac.map((x) => [x.cd.id, x.ngay])).toEqual([["tiktok", ["2026-12-21", "2026-12-23"]], ["xong2", ["2026-12-02"]]]);
+    expect(r.meta).toEqual([]);
+  });
+  it("Meta: chỉ báo ngày trống cả Meta kể từ ngày có số Meta đầu tiên trong kỳ", () => {
+    const cds = [cd("m1", "meta-1", "dang_chay"), cd("m2", "meta-n-tet", "dang_chay")];
+    const cp = [{ chien_dich_id: "m1", ngay: "2026-12-10" }, { chien_dich_id: "m2", ngay: "2026-12-11" }, { chien_dich_id: "m1", ngay: "2026-12-13" }];
+    expect(ngayThieuChiPhi(cds, cp, "2026-12-01", "2026-12-14", "2026-12-24T05:00:00Z").meta).toEqual(["2026-12-12", "2026-12-14"]);
+    expect(ngayThieuChiPhi(cds, [], "2026-12-01", "2026-12-14", "2026-12-24T05:00:00Z").meta).toEqual([]);
+  });
+  it("kỳ chưa tới hạn thì không báo; danh sách ngày gọn", () => {
+    expect(ngayThieuChiPhi([cd("a", "a", "dang_chay")], [], "2026-12-24", "2026-12-24", "2026-12-24T05:00:00Z")).toEqual({ meta: [], khac: [], denNgay: null });
+    expect(ngayGon(["2026-12-01", "2026-12-02", "2026-12-03"], 2)).toBe("01/12, 02/12 +1 ngày");
+  });
+});

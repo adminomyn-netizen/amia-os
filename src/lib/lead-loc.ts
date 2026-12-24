@@ -2,7 +2,7 @@ import "server-only";
 import { congNgay, homNayHCM } from "@/lib/dinh-dang";
 
 // Bộ lọc Hộp Lead (đọc từ địa chỉ trang) áp lên view v_lead_ds (0313). Dùng chung cho Kanban, Bảng.
-export type LocLeadMay = { q?: string; gd?: string; kq?: string; cn?: string; pt?: string; ht?: string; dt?: string; ng?: string; tv?: string; nh?: string; cs?: string };
+export type LocLeadMay = { q?: string; gd?: string; kq?: string; cn?: string; pt?: string; ht?: string; dt?: string; ng?: string; tv?: string; nh?: string; cs?: string; lc?: string };
 type Q<T> = {
   eq: (c: string, v: string) => T; is: (c: string, v: null) => T; or: (f: string) => T; contains: (c: string, v: string[]) => T;
   gt: (c: string, v: string | number) => T; gte: (c: string, v: string) => T; lt: (c: string, v: string) => T; lte: (c: string, v: string) => T;
@@ -28,6 +28,8 @@ export function apDungLoc<T extends Q<T>>(q: T, loc: LocLeadMay, nd: { nhanVienI
   if (loc.dt === "co") q = q.or("doi_tac_id.not.is.null");
   else if (loc.dt && LA_UUID.test(loc.dt)) q = q.eq("doi_tac_id", loc.dt);
   if (loc.ng && LA_UUID.test(loc.ng)) q = q.eq("nguon_id", loc.ng);
+  // CRM Đợt 2 (2.1): tách lead mới / cơ hội khách cũ (0429 lead.loai_co_hoi).
+  if (loc.lc === "lead_moi" || loc.lc === "khach_cu") q = q.eq("loai_co_hoi", loc.lc);
   if (loc.tv === "mo") q = q.gt("so_tac_vu_mo", 0);
   else if (loc.tv === "khong") q = q.eq("so_tac_vu_mo", "0");
   const bay = new Date().toISOString(), homNay = homNayHCM(), mai = dauNgay(congNgay(homNay, 1));

@@ -16,9 +16,10 @@ import { BoLocLead, type LocLead } from "@/components/lead/BoLocLead";
 import { KanbanLead, type CotKanban } from "@/components/lead/KanbanLead";
 import { BangLead, type DongLead } from "@/components/lead/BangLead";
 import { taoLead } from "../actions";
+import { CanhBaoDongBo } from "@/components/marketing/CanhBaoDongBo";
 
 const MOI_TRANG = 50, MOI_COT = 50;
-const COT_THE = "id, ma, ho_ten, sdt, email, chi_nhanh_id, giai_doan_id, owner_id, gia_tri_du_kien, nguon_id, ket_qua, cap_nhat_luc, giai_doan_luc, khach_id, so_tep, so_nhac_cho, nhac_som_nhat, so_tac_vu_mo, ho_tro_ids";
+const COT_THE = "id, ma, ho_ten, sdt, email, chi_nhanh_id, giai_doan_id, owner_id, gia_tri_du_kien, nguon_id, ket_qua, cap_nhat_luc, giai_doan_luc, khach_id, so_tep, so_nhac_cho, nhac_som_nhat, so_tac_vu_mo, ho_tro_ids, loai_co_hoi";
 
 /** Hộp Lead (M3, như BeDental): Kanban kéo thả theo giai đoạn hoặc Bảng nhập nhanh; tìm + lọc trên địa chỉ trang; bấm lead mở khung làm việc 5 tab. */
 export default async function TrangLead({ searchParams }: { searchParams: Promise<LocLead & { trang?: string; sla?: string }> }) {
@@ -44,7 +45,7 @@ export default async function TrangLead({ searchParams }: { searchParams: Promis
   const tenNv = new Map((nv ?? []).map((n) => [n.id, n.ho_ten])), tenCn = new Map((cn ?? []).map((n) => [n.id, n.ten]));
   const bayD = new Date(), bay = bayD.getTime(), bayIso = bayD.toISOString();
   const slaCot = new Map((gdAll ?? []).map((g) => [g.id, g.sla_phut]));
-  type Dong = { id: string; ma: string; ho_ten: string; sdt: string; email: string | null; chi_nhanh_id: string; giai_doan_id: string; owner_id: string | null; gia_tri_du_kien: number; nguon_id: string; ket_qua: string; cap_nhat_luc: string; giai_doan_luc: string; khach_id: string | null; so_tep: number; so_nhac_cho: number; nhac_som_nhat: string | null; so_tac_vu_mo: number; ho_tro_ids: string[] | null };
+  type Dong = { id: string; ma: string; ho_ten: string; sdt: string; email: string | null; chi_nhanh_id: string; giai_doan_id: string; owner_id: string | null; gia_tri_du_kien: number; nguon_id: string; ket_qua: string; cap_nhat_luc: string; giai_doan_luc: string; khach_id: string | null; so_tep: number; so_nhac_cho: number; nhac_som_nhat: string | null; so_tac_vu_mo: number; ho_tro_ids: string[] | null; loai_co_hoi: string | null };
   const suaDuoc = (r: Dong) => ghi && (duyet || r.owner_id === nd.nhanVienId || (r.ho_tro_ids ?? []).includes(nd.nhanVienId));
   // Cột "Mới": SLA tính trong giờ mở cửa của chi nhánh (Sếp chốt 24/12, câu 2); cột khác như đồng hồ thường.
   const cotMoi = new Set((gdAll ?? []).filter((g) => g.ma === "moi").map((g) => g.id));
@@ -60,7 +61,7 @@ export default async function TrangLead({ searchParams }: { searchParams: Promis
       id: c.id, ten: c.ten, mau: c.mau, sla_phut: c.sla_phut, la_thang: c.la_thang, la_thua: c.la_thua, tong: theoCot[i].count ?? 0,
       the: ((theoCot[i].data ?? []) as unknown as Dong[]).map((r) => ({
         id: r.id, ma: r.ma, ho_ten: r.ho_ten, sdt: r.sdt, gia_tri: Number(r.gia_tri_du_kien), cap_nhat: capNhatTruoc(r.cap_nhat_luc, new Date(bay)), qua_sla: sla(r),
-        phu_trach: r.owner_id ? tenNv.get(r.owner_id) ?? "?" : null, so_tep: r.so_tep ?? 0, so_nhac: r.so_nhac_cho ?? 0, nhac_qua_han: !!r.nhac_som_nhat && r.nhac_som_nhat < bayIso, so_tac_vu: r.so_tac_vu_mo ?? 0, la_khach: !!r.khach_id,
+        phu_trach: r.owner_id ? tenNv.get(r.owner_id) ?? "?" : null, so_tep: r.so_tep ?? 0, so_nhac: r.so_nhac_cho ?? 0, nhac_qua_han: !!r.nhac_som_nhat && r.nhac_som_nhat < bayIso, so_tac_vu: r.so_tac_vu_mo ?? 0, la_khach: !!r.khach_id, khach_cu: r.loai_co_hoi === "khach_cu",
       })),
     }));
     noiDung = <KanbanLead cot={dsCot} lyDoThua={(lyDo ?? []).map((l) => ({ gia_tri: l.id, nhan: l.ten }))} ghi={ghi} them="" />;
@@ -99,9 +100,11 @@ export default async function TrangLead({ searchParams }: { searchParams: Promis
         <Link href="/marketing/lead/cau-hinh" className={`${NUT_PHU} inline-flex items-center`}>Cấu hình cột & nguồn</Link>
         {ghi && <NutHop nhan="Thêm lead" tieuDe="Thêm lead" truong={truongTao} action={taoLead} giaTri={{ nguon_id: (nguon ?? []).find((n) => n.hoat_dong)?.id ?? "", doi_tac_id: "", gia_tri_du_kien: 0, nhan_ngay: true }} rong />}
       </TieuDeNoi>
+      <CanhBaoDongBo />
       <BoLocLead loc={sp} chon={{
         gd: cot.map((c) => ({ gia_tri: c.id, nhan: c.ten })),
         kq: [{ gia_tri: "open", nhan: "Đang mở" }, { gia_tri: "won", nhan: "Thắng" }, { gia_tri: "lost", nhan: "Thua" }],
+        lc: [{ gia_tri: "lead_moi", nhan: "Lead mới" }, { gia_tri: "khach_cu", nhan: "Cơ hội khách cũ" }],
         cn: nd.chiNhanhId ? null : (cn ?? []).map((n) => ({ gia_tri: n.id, nhan: n.ten })),
         pt: [{ gia_tri: "toi", nhan: "Của tôi" }, { gia_tri: "chua", nhan: "Chưa ai nhận" }, ...nvChon],
         ht: [{ gia_tri: "toi", nhan: "Tôi hỗ trợ" }, ...nvChon],

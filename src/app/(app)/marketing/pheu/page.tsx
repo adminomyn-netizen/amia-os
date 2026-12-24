@@ -10,12 +10,17 @@ import { MucTrang } from "@/components/ui/MucTrang";
 import { Bang, type Cot } from "@/components/ui/Table";
 import { ChonKhoangNgay } from "@/components/trang-chu/ChonKhoangNgay";
 import { ChiTieuDot1 } from "@/components/marketing/ChiTieuDot1";
+import { CanhBaoDongBo } from "@/components/marketing/CanhBaoDongBo";
+import { ngayGon, ngayThieuChiPhi } from "@/lib/chi-phi-qc-thieu";
 
 /** Phễu Lead → Doanh thu (0381, chị Lâm 08/12/2026: "đấu nối đến tận cuối cùng"). CHỈ ĐỌC.
  *  - Mỗi lead phát sinh trong kỳ một dòng (bc_pheu_lead): liên hệ được, đặt lịch, đã đến, mua, thực thu (lịch/hoá đơn gắn lead bằng trigger).
  *  - Chi phí QC: chi_phi_qc_ngay trong kỳ theo chiến dịch (bỏ chiến dịch giả pancake-hoi-thoai); theo nguồn = nguồn của chiến dịch.
  *    Chi phí không có cột chi nhánh: khi lọc chi nhánh chỉ cộng chiến dịch của chi nhánh đó + chiến dịch dùng chung (không gắn chi nhánh).
- *  - Kiểm soát dữ liệu: ds_ngoai_le_mkt (7 ngày) để quản lý dọn mỗi ngày. */
+ *  - Kiểm soát dữ liệu: ds_ngoai_le_mkt (7 ngày) để quản lý dọn mỗi ngày.
+ *  - CRM Đợt 2 (Sếp duyệt P4 câu 3): tách "Lead mới" (mặc định) và "Cơ hội khách cũ" (bc_pheu_lead.la_khach_cu) để không thổi phồng khách mới;
+ *    chi phí QC chỉ chia cho lead mới (cơ hội khách cũ không có CPL). Cảnh báo ngày thiếu chi phí QC (2.8) và đồng bộ Pancake ngừng (2.5). */
+const LOAI = [{ ma: "lead_moi", nhan: "Lead mới" }, { ma: "khach_cu", nhan: "Cơ hội khách cũ" }, { ma: "tat_ca", nhan: "Tất cả" }] as const;
 
 const NGAY = /^\d{4}-\d{2}-\d{2}$/;
 const TRANG = 1000;
@@ -42,7 +47,7 @@ type Ngoai = {
   lead_chua_nguoi: number; hoa_don_khach_moi_khong_lead: number;
 };
 
-export default async function TrangPheuLead({ searchParams }: { searchParams: Promise<{ tu?: string; den?: string; cn?: string }> }) {
+export default async function TrangPheuLead({ searchParams }: { searchParams: Promise<{ tu?: string; den?: string; cn?: string; loai?: string }> }) {
   const nd = await yeuCauQuyen("mkt.xem");
   const sp = await searchParams, hom = homNayHCM();
   let tu = NGAY.test(sp.tu ?? "") ? sp.tu! : `${hom.slice(0, 8)}01`;
@@ -50,16 +55,19 @@ export default async function TrangPheuLead({ searchParams }: { searchParams: Pr
   if (tu > den) [tu, den] = [den, tu];
   const dsCn = nd.chiNhanhId ? [] : await chiNhanhHoatDong().catch(() => []);
   const cn = nd.chiNhanhId ?? (dsCn.some((c) => c.id === sp.cn) ? sp.cn! : null);
+  const loai = LOAI.some((l) => l.ma === sp.loai) ? sp.loai as (typeof LOAI)[number]["ma"] : "lead_moi";
   const db = sb();
 
-  const [dong, cp, { data: cd }, { data: nguon }, { data: ngoaiJson, error: loiNgoai }] = await Promise.all([
+  const [dongTatCa, cp, { data: cd }, { data: nguon }, { data: ngoaiJson, error: loiNgoai }] = await Promise.all([
     layHet((a, b) => db.rpc("bc_pheu_lead", { p_tu: tu, p_den: den, p_cn: cn ?? undefined }).order("lead_id").range(a, b), "bc_pheu_lead"),
-    layHet((a, b) => db.from("chi_phi_qc_ngay").select("id, chien_dich_id, chi_phi").gte("ngay", tu).lte("ngay", den).order("id").range(a, b), "chi_phi_qc_ngay"),
-    db.from("chien_dich").select("id, ma, ten, nguon_id, chi_nhanh_id"),
+    layHet((a, b) => db.from("chi_phi_qc_ngay").select("id, chien_dich_id, chi_phi, ngay").gte("ngay", tu).lte("ngay", den).order("id").range(a, b), "chi_phi_qc_ngay"),
+    db.from("chien_dich").select("id, ma, ten, nguon_id, chi_nhanh_id, trang_thai, bat_dau, ket_thuc"),
     db.from("nguon_lead").select("id, ten").order("thu_tu"),
     db.rpc("ds_ngoai_le_mkt", { p_cn: cn ?? undefined, p_ngay: 7 }),
   ]);
   const ngoai = (ngoaiJson ?? {}) as Partial<Ngoai>;
+  const soKhachCu = dongTatCa.filter((d) => d.la_khach_cu).length;
+  const dong = loai === "tat_ca" ? dongTatCa : dongTatCa.filter((d) => !!d.la_khach_cu === (loai === "khach_cu"));
   const lichThieu = ngoai.lich_thieu_nguon ?? [], khachThieu = ngoai.khach_moi_thieu_nguon ?? [], htChuaLead = ngoai.hoi_thoai_chua_lead ?? [], quaHan = ngoai.lead_qua_han ?? [];
 
   const cdTheoId = new Map((cd ?? []).map((c) => [c.id, c]));
@@ -68,11 +76,13 @@ export default async function TrangPheuLead({ searchParams }: { searchParams: Pr
   // Vai khác không có số tổng (Marketing… — chủ phòng khám 12/12/2026) vẫn thấy mọi lead và chi phí quảng cáo, chỉ ẩn thực thu / ROAS (là doanh thu chung).
   const chiMinh = chiDoanhSoCuaMinh(nd) && nd.vaiTro === "tu_van";
   const anThu = chiDoanhSoCuaMinh(nd) && !chiMinh;
-  const cpKy = chiMinh ? [] : cp.filter((r) => {
+  const cpCn = chiMinh ? [] : cp.filter((r) => {
     if (r.chien_dich_id === idPancake) return false;
     const c = cdTheoId.get(r.chien_dich_id);
     return !cn || !c?.chi_nhanh_id || c.chi_nhanh_id === cn;
   });
+  // Cơ hội khách cũ không gánh chi phí quảng cáo (không có CPL / ROAS).
+  const cpKy = loai === "khach_cu" ? [] : cpCn;
   const tongChi = cpKy.reduce((s, r) => s + Number(r.chi_phi), 0);
   const ds: DongPheu[] = chiMinh ? (dong as DongPheu[]).filter((d) => d.owner_id === nd.nhanVienId) : dong;
   const tong = tongPheu(ds, tongChi);
@@ -107,7 +117,11 @@ export default async function TrangPheuLead({ searchParams }: { searchParams: Pr
   ];
   const cotTen = (nhan: string, ten: (k: string) => string): Cot<NhomPheu> => ({ nhan, chinh: true, hienThi: (r) => (r.khoa ? ten(r.khoa) : <span className="text-muc-3">Chưa gắn</span>) });
 
+  const coChi = !chiMinh && loai !== "khach_cu";
+  // 2.8: ngày thiếu chi phí QC của các chiến dịch trong phạm vi chi nhánh đang xem (dòng 0 đ vẫn tính là đã nhập).
+  const thieuCp = chiMinh ? null : ngayThieuChiPhi((cd ?? []).filter((c) => !cn || !c.chi_nhanh_id || c.chi_nhanh_id === cn), cpCn, tu, den, new Date().toISOString());
   const goc = `/marketing/pheu?tu=${tu}&den=${den}`;
+  const lkLoai = (m: string) => `${goc}${cn ? `&cn=${cn}` : ""}${m === "lead_moi" ? "" : `&loai=${m}`}`;
   const o = [
     { nhan: "Lead", so: soVN(tong.lead), phu: `liên hệ được ${pt(tong.lienHe, tong.lead)}` },
     { nhan: "Đặt lịch", so: soVN(tong.datLich), phu: `${pt(tong.datLich, tong.lead)} số lead` },
@@ -117,7 +131,7 @@ export default async function TrangPheuLead({ searchParams }: { searchParams: Pr
     { nhan: "Chi phí QC", so: tienGon(tongChi), phu: `CPL ${tienHoac(tong.cpl)}` },
     { nhan: "Chi phí/khách đến", so: tong.cpDen == null ? "–" : tienGon(tong.cpDen), phu: anThu ? "" : tong.roas == null ? "ROAS –" : `ROAS ${tong.roas.toLocaleString("vi-VN", { maximumFractionDigits: 2 })}x` },
     { nhan: "Phản hồi đầu", so: phutDep(tong.phanHoiTrungVi), phu: "trung vị từ lúc lead vào" },
-  ].filter((x) => (!chiMinh || !x.nhan.startsWith("Chi phí")) && (!anThu || x.nhan !== "Thực thu"));
+  ].filter((x) => (coChi || !x.nhan.startsWith("Chi phí")) && (!anThu || x.nhan !== "Thực thu"));
 
   return (
     <div>
@@ -132,8 +146,31 @@ export default async function TrangPheuLead({ searchParams }: { searchParams: Pr
           ))}
         </div>
       )}
-      <div className="mt-2"><ChonKhoangNgay goc={`/marketing/pheu?cn=${cn ?? ""}`} tu={tu} den={den} /></div>
+      <div className="mt-2"><ChonKhoangNgay goc={`/marketing/pheu?cn=${cn ?? ""}${loai === "lead_moi" ? "" : `&loai=${loai}`}`} tu={tu} den={den} /></div>
       <p className="-mt-3 mb-4 text-[12.5px] text-muc-3">Từ {ngayVN(tu)} đến {ngayVN(den)} · tính theo ngày lead phát sinh · bỏ lead trùng / không hợp lệ.</p>
+      <CanhBaoDongBo />
+      <div role="group" aria-label="Loại lead" className="mb-2 inline-flex flex-wrap gap-1 rounded-vua bg-vien/40 p-1">
+        {LOAI.map((l) => (
+          <Link key={l.ma} href={lkLoai(l.ma)} scroll={false} aria-current={loai === l.ma ? "true" : undefined}
+            className={`whitespace-nowrap rounded-nho px-3 py-1.5 text-[13.5px] font-medium ${loai === l.ma ? "bg-giay-sang text-nhan-dam shadow-sm" : "text-muc-3 hover:text-muc"}`}>
+            {l.nhan} <span className="tabular-nums">{soVN(l.ma === "tat_ca" ? dongTatCa.length : l.ma === "khach_cu" ? soKhachCu : dongTatCa.length - soKhachCu)}</span>
+          </Link>
+        ))}
+      </div>
+      <p className="mb-4 text-[12.5px] text-muc-3">{loai === "khach_cu"
+        ? "Cơ hội khách cũ: khách đã từng mua / đến hỏi hoặc đặt dịch vụ mới (tự tạo từ tin nhắn page, lịch dịch vụ mới, hoặc tạo tay). Không tính chi phí quảng cáo, không có CPL."
+        : loai === "lead_moi" ? "Lead mới: người chưa từng mua / đến. Chi phí quảng cáo chia cho lead mới." : "Gồm cả lead mới và cơ hội khách cũ; CPL tính trên tất cả nên thấp hơn thực tế."}</p>
+      {thieuCp && (thieuCp.meta.length > 0 || thieuCp.khac.length > 0) && (
+        <div role="alert" className="mb-4 rounded-the border border-canh-bao/40 bg-canh-bao-nen px-4 py-3 text-[13.5px] text-muc">
+          <b className="font-semibold">Thiếu chi phí quảng cáo</b> <span className="text-muc-3">(tính tới {ngayVN(thieuCp.denNgay!)}, hạn nhập 10:00 sáng hôm sau)</span>: CPL, chi phí/khách đến và ROAS bên dưới đang thấp hơn thực tế.
+          <ul className="mt-1 list-disc pl-5">
+            {thieuCp.meta.length > 0 && <li>Meta (tự kéo lúc 5:30): không có số các ngày {ngayGon(thieuCp.meta)}. Báo Kỹ thuật kiểm kết nối Meta.</li>}
+            {thieuCp.khac.slice(0, 8).map((x) => <li key={x.cd.id}>{x.cd.ten}: {ngayGon(x.ngay)}</li>)}
+            {thieuCp.khac.length > 8 && <li>và {thieuCp.khac.length - 8} chiến dịch khác.</li>}
+          </ul>
+          <Link href="/marketing/quang-cao" className="mt-1 inline-block font-medium text-nhan-dam hover:underline">Nhập chi phí quảng cáo theo ngày</Link>
+        </div>
+      )}
 
       <div className="mb-6"><ChiTieuDot1 ds={chiMinh ? dong.filter((d) => d.owner_id === nd.nhanVienId) : dong} /></div>
       <dl className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
@@ -148,11 +185,11 @@ export default async function TrangPheuLead({ searchParams }: { searchParams: Pr
 
       <div className="space-y-6">
         <MucTrang noi tieuDe="Theo nguồn">
-          <Bang cot={[cotTen("Nguồn", (k) => tenNguon.get(k) ?? "Nguồn đã xoá"), ...cotChung(!chiMinh)]} duLieu={theoNguon} khoa={(r) => r.khoa || "-"} trong="Chưa có lead trong khoảng này." />
+          <Bang cot={[cotTen("Nguồn", (k) => tenNguon.get(k) ?? "Nguồn đã xoá"), ...cotChung(coChi)]} duLieu={theoNguon} khoa={(r) => r.khoa || "-"} trong="Chưa có lead trong khoảng này." />
           <p className="mt-2 text-[12px] text-muc-3">Chi phí theo nguồn = chi phí các chiến dịch gắn nguồn đó; chiến dịch chưa gắn nguồn nằm ở dòng Chưa gắn.</p>
         </MucTrang>
         <MucTrang noi tieuDe="Theo chiến dịch">
-          <Bang cot={[cotTen("Chiến dịch", (k) => cdTheoId.get(k)?.ten ?? "Chiến dịch đã xoá"), ...cotChung(!chiMinh)]} duLieu={theoCd} khoa={(r) => r.khoa || "-"} trong="Chưa có lead hay chi phí trong khoảng này." />
+          <Bang cot={[cotTen("Chiến dịch", (k) => cdTheoId.get(k)?.ten ?? "Chiến dịch đã xoá"), ...cotChung(coChi)]} duLieu={theoCd} khoa={(r) => r.khoa || "-"} trong="Chưa có lead hay chi phí trong khoảng này." />
         </MucTrang>
         <MucTrang noi tieuDe="Theo người phụ trách">
           <Bang cot={[cotTen("Người phụ trách", (k) => tenNv.get(k) ?? "?"), ...cotChung(false)]} duLieu={theoNguoi} khoa={(r) => r.khoa || "-"} trong="Chưa có lead trong khoảng này." />

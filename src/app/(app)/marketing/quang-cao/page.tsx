@@ -7,6 +7,7 @@ import { Bang } from "@/components/ui/Table";
 import { NutHop, type Truong } from "@/components/ui/BieuMau";
 import { luuQuangCao } from "../actions";
 import { tenChienDich } from "@/lib/ten-chien-dich";
+import { laCdMeta, laCdPancake } from "@/lib/chi-phi-qc-thieu";
 
 export default async function TrangQuangCao() {
   const nd = await yeuCauQuyen("mkt.xem");
@@ -28,14 +29,15 @@ export default async function TrangQuangCao() {
   const tong = [...theoNgay.values()].sort((a, b) => b.ngay.localeCompare(a.ngay));
   const ten = new Map((cd ?? []).map((c) => [c.id, tenChienDich(c.ten)]));
   const truong: Truong[] = [
-    { ten: "chien_dich_id", nhan: "Chiến dịch", loai: "chon", batBuoc: true, rong: true, luaChon: (cd ?? []).map((c) => ({ gia_tri: c.id, nhan: tenChienDich(c.ten) })) },
+    // Kênh khác Meta nhập tay (2.8); chiến dịch Meta tự kéo mỗi sáng nên không nằm trong danh sách nhập tay (nhập tay sẽ bị lần kéo sau ghi đè).
+    { ten: "chien_dich_id", nhan: "Chiến dịch", loai: "chon", batBuoc: true, rong: true, ghiChu: "Chiến dịch kênh khác Meta (TikTok, Google, Zalo, KOC…). Ngày chạy mà không tốn tiền cũng nhập 0 để phễu biết là đã đủ.", luaChon: (cd ?? []).filter((c) => !laCdMeta(c.ma) && !laCdPancake(c.ma)).map((c) => ({ gia_tri: c.id, nhan: tenChienDich(c.ten) })) },
     { ten: "ngay", nhan: "Ngày", loai: "ngay", batBuoc: true }, { ten: "chi_phi", nhan: "Chi phí", loai: "tien", batBuoc: true },
     { ten: "hien_thi", nhan: "Lượt hiển thị", loai: "so" }, { ten: "tiep_can", nhan: "Tiếp cận", loai: "so" }, { ten: "click", nhan: "Lượt click", loai: "so" },
     { ten: "tin_nhan_moi", nhan: "Tin nhắn mới", loai: "so" }, { ten: "lead_so", nhan: "Lead (theo nền tảng)", loai: "so" },
   ];
   return (
     <div>
-      <TieuDeNoi quayLai={{ href: "/marketing", nhan: "Marketing" }} tieuDe="Quảng cáo theo ngày" phu="Nhập số liệu từng ngày theo chiến dịch. Nhập lại cùng ngày và chiến dịch sẽ ghi đè số cũ. Chiến dịch có mã meta-… được hệ thống tự kéo từ Meta lúc 5:30 mỗi sáng (3 ngày gần nhất), không nhập tay.">
+      <TieuDeNoi quayLai={{ href: "/marketing", nhan: "Marketing" }} tieuDe="Quảng cáo theo ngày" phu="Nhập số liệu từng ngày theo chiến dịch kênh khác Meta, hạn 10:00 sáng hôm sau; ngày thiếu sẽ được cảnh báo ở Phễu lead. Nhập lại cùng ngày và chiến dịch sẽ ghi đè số cũ. Chiến dịch có mã meta-… được hệ thống tự kéo từ Meta lúc 5:30 mỗi sáng (3 ngày gần nhất), không nhập tay.">
         {sua && <NutHop nhan="Nhập số liệu" tieuDe="Nhập số liệu quảng cáo" truong={truong} action={luuQuangCao} giaTri={{ ngay: homNayHCM(), chien_dich_id: "" }} rong />}
       </TieuDeNoi>
       <h2 className="mb-2 mt-4 text-[14px] font-medium">Tổng theo ngày (21 ngày gần nhất)</h2>

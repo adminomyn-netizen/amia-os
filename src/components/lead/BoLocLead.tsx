@@ -8,7 +8,7 @@ import { Chon, type LuaChon } from "@/components/ui/Chon";
 import { O_NHAP } from "@/components/ui/dinh-dang";
 
 const GOC = "/marketing/lead";
-export const KHOA_LOC = ["gd", "kq", "cn", "pt", "ht", "dt", "ng", "tv", "nh", "cs"] as const;
+export const KHOA_LOC = ["gd", "kq", "lc", "cn", "pt", "ht", "dt", "ng", "tv", "nh", "cs"] as const;
 export type LocLead = Partial<Record<(typeof KHOA_LOC)[number] | "q" | "xem", string>>;
 
 function useDoiUrl() {
@@ -32,7 +32,7 @@ export function BoLocLead({ loc, chon, children }: { loc: LocLead; chon: Record<
   const tim = () => { if (chu.trim() !== (loc.q ?? "")) doi({ q: chu.trim() }); };
   const xem = loc.xem === "bang" ? "bang" : "kanban";
   const ganXem = (v: string) => { const u = new URLSearchParams(sp.toString()); u.delete("trang"); if (v === "kanban") u.delete("xem"); else u.set("xem", v); return `${GOC}${u.size ? `?${u}` : ""}`; };
-  const NHAN: Record<(typeof KHOA_LOC)[number], string> = { gd: "Giai đoạn", kq: "Trạng thái", cn: "Chi nhánh", pt: "Người phụ trách", ht: "Người hỗ trợ", dt: "Người giới thiệu", ng: "Kênh / nguồn", tv: "Tác vụ", nh: "Nhắc việc", cs: "Mức chăm sóc" };
+  const NHAN: Record<(typeof KHOA_LOC)[number], string> = { gd: "Giai đoạn", kq: "Trạng thái", lc: "Loại", cn: "Chi nhánh", pt: "Người phụ trách", ht: "Người hỗ trợ", dt: "Người giới thiệu", ng: "Kênh / nguồn", tv: "Tác vụ", nh: "Nhắc việc", cs: "Mức chăm sóc" };
   return (
     <div className="mb-4 space-y-3">
       <div className="flex flex-wrap items-center gap-2">

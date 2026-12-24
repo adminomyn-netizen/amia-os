@@ -19,8 +19,9 @@ const tien = (fd: FormData, k: string) => Math.max(0, Math.round(so(fd, k)));
 // ─── Lead ───────────────────────────────────────────────────────────────────
 // Giai đoạn, kết quả open/won/lost và dòng thời gian do trigger 0313 lo; ở đây chỉ kiểm quyền + dữ liệu. Mọi lần sửa ghi sua_boi để dòng thời gian đúng người.
 // Phần pipeline (kéo thả, hỗ trợ, tác vụ, nhắc, tệp, cấu hình cột) ở ./lead/actions.ts.
+// CRM Đợt 2 (0429): một SĐT chỉ một lead ĐANG MỞ; lead đã thắng / thua không chặn cơ hội mới.
 const SO_CON_MO = (db: ReturnType<typeof sb>, sdt: string) =>
-  db.from("lead").select("ma").eq("sdt", sdt).neq("ket_qua", "lost").not("trang_thai_phan_bo", "in", "(lead_trung,khong_hop_le)").limit(1).maybeSingle();
+  db.from("lead").select("ma").eq("sdt", sdt).eq("ket_qua", "open").not("trang_thai_phan_bo", "in", "(lead_trung,khong_hop_le)").limit(1).maybeSingle();
 export async function taoLead(fd: FormData): Promise<KQ> {
   const nd = await kiemQuyen("lead.xu_ly");
   if (!nd) return { loi: KHONG_DU_QUYEN };
@@ -31,17 +32,18 @@ export async function taoLead(fd: FormData): Promise<KQ> {
   if (!coSdtHopLe(sdt)) return { loi: "Số điện thoại chưa hợp lệ (bắt đầu bằng 0, 10–11 số)." };
   if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { loi: "Email chưa hợp lệ." };
   const [{ data: khach }, { data: dup }, { data: ng }] = await Promise.all([
-    db.from("khach_hang").select("ma, ho_ten").eq("dien_thoai", sdt).maybeSingle(),
+    db.from("khach_hang").select("id, ma, ho_ten, an_sh_xoa").eq("dien_thoai", sdt).order("an_sh_xoa").limit(1).maybeSingle(),
     SO_CON_MO(db, sdt),
     db.from("nguon_lead").select("id").eq("id", nguon).eq("hoat_dong", true).maybeSingle(),
   ]);
-  if (khach) return { loi: `Số này đã là khách ${khach.ho_ten} (${khach.ma}). Không tạo lead mới cho khách cũ.` };
+  // Khách cũ có nhu cầu mới (Sếp duyệt P4 câu 3): tạo được, lead gắn hồ sơ cũ và tự thành "Cơ hội khách cũ" (trigger 0429), không tính là lead mới trong phễu.
+  if (khach?.an_sh_xoa) return { loi: `Số này thuộc hồ sơ đã ẩn ${khach.ma}. Khôi phục hồ sơ ở màn Khách hàng trước khi tạo lead.` };
   if (dup) return { loi: `Số này đang có lead ${dup.ma}. Mở lead đó để cập nhật.` };
   if (!ng) return { loi: "Nguồn không hợp lệ hoặc đã ngừng." };
   const nhanNgay = bat(fd, "nhan_ngay");
   const { error } = await db.from("lead").insert({
     ma: await dem("lead", "LD"), ho_ten: hoTen, sdt, email, gia_tri_du_kien: tien(fd, "gia_tri_du_kien"), nguon_id: nguon, chien_dich_id: chuoiHoacNull(fd, "chien_dich_id"), doi_tac_id: chuoiHoacNull(fd, "doi_tac_id"), chi_nhanh_id: cn,
-    dich_vu_quan_tam: chuoiHoacNull(fd, "dich_vu_quan_tam"), nhu_cau: chuoiHoacNull(fd, "nhu_cau"), tao_boi: nd.nhanVienId, sua_boi: nd.nhanVienId,
+    dich_vu_quan_tam: chuoiHoacNull(fd, "dich_vu_quan_tam"), nhu_cau: chuoiHoacNull(fd, "nhu_cau"), tao_boi: nd.nhanVienId, sua_boi: nd.nhanVienId, khach_id: khach?.id ?? null,
     ...(nhanNgay ? { owner_id: nd.nhanVienId, owner_xac_nhan_luc: new Date().toISOString(), trang_thai_phan_bo: "da_xac_nhan" } : {}),
   });
   if (error) return { loi: error.code === "23505" ? "Số này đang có lead khác." : thongBaoLoi(error) };

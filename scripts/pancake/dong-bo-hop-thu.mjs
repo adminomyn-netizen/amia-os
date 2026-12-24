@@ -2,6 +2,7 @@
 // Kéo hội thoại Messenger của fanpage AMIA cập nhật trong N phút gần nhất (API công khai Pancake, page_access_token) và các tin của hội thoại đó
 // vào hop_thu_hoi_thoai / hop_thu_tin (nguon 'pancake'). CHỈ ĐỌC Pancake: không nhắn khách, không gắn thẻ — trả lời vẫn làm trên Pancake.
 // Chạy lại nhiều lần không trùng (mã tin ma_ngoai). Không tiền, không thẻ, không kho.
+// CRM Đợt 2 (2.5): mỗi lượt (chạy liền: tối đa 1 lần / phút) ghi mốc vào dong_bo_nhip ('pancake-hop-thu') để phần mềm cảnh báo khi ngừng quá 30 phút.
 // Dùng: PW=… node scripts/pancake/dong-bo-hop-thu.mjs [phút=15] [--ghi] [--lap=<giây>]   (không có --ghi = chạy thử; --lap = chạy liền, cứ N giây kéo một lượt)
 import { execFileSync } from "node:child_process";
 import { ketNoi } from "../chuyen-salonhero/lib.mjs";
@@ -33,6 +34,12 @@ async function goi(duong) {
 }
 
 let db = null;
+let nhipCuoi = 0;
+/** Mốc đồng bộ (2.5): lượt lỗi ghi ngay; lượt được ghi tối đa 1 lần / phút. Hỏng (vd chưa chạy 0429) thì bỏ qua. */
+async function ghiNhip(ok, loi) {
+  if (!GHI || !db || (ok && Date.now() - nhipCuoi < 60_000)) return;
+  try { await db.query("select public.ghi_nhip_dong_bo('pancake-hop-thu', $1, $2, null)", [ok, loi]); if (ok) nhipCuoi = Date.now(); } catch { /* bỏ */ }
+}
 async function motLuot() {
 const dem = { hoiThoai: 0, boQua: 0, moi: 0, tinMoi: 0, loi: 0 };
 try {
@@ -85,7 +92,8 @@ try {
     } catch (e) { await db.query("rollback").catch(() => {}); dem.loi++; console.error(`  LỖI ghi ${c.id.slice(-6)}: ${e.message}`); }
   }
   if (!LAP || dem.tinMoi || dem.loi) console.log(`${new Date().toISOString()} hop-thu ${GHI ? "GHI" : "THỬ"} ${PHUT}p ${JSON.stringify(dem)}`);
-} catch (e) { console.error(new Date().toISOString(), "LỖI:", e.message); process.exitCode = 1; throw e; }
+  await ghiNhip(true, null);
+} catch (e) { console.error(new Date().toISOString(), "LỖI:", e.message); process.exitCode = 1; await ghiNhip(false, String(e.message).slice(0, 300)); throw e; }
 }
 
 if (!LAP) { db = await ketNoi(); try { await motLuot(); } catch { /* đã in */ } finally { await db.end(); } }

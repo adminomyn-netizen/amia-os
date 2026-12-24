@@ -9,7 +9,7 @@ import { useDoiGiaiDoan, type CotNho } from "./DoiGiaiDoan";
 /** Thẻ lead đã tính sẵn ở máy chủ (chữ "Cập nhật…", quá SLA) để không lệch giờ giữa máy chủ và trình duyệt. */
 export type TheLead = {
   id: string; ma: string; ho_ten: string; sdt: string; gia_tri: number; cap_nhat: string; qua_sla: boolean;
-  phu_trach: string | null; so_tep: number; so_nhac: number; nhac_qua_han: boolean; so_tac_vu: number; la_khach: boolean;
+  phu_trach: string | null; so_tep: number; so_nhac: number; nhac_qua_han: boolean; so_tac_vu: number; la_khach: boolean; khach_cu?: boolean;
 };
 export type CotKanban = CotNho & { mau: string; sla_phut: number | null; tong: number; the: TheLead[] };
 
@@ -59,7 +59,7 @@ export function KanbanLead({ cot, lyDoThua, ghi, them }: { cot: CotKanban[]; lyD
                       {t.so_tep > 0 && <span className="inline-flex items-center gap-1"><Paperclip className="h-3 w-3" aria-hidden />{t.so_tep} tệp</span>}
                       {t.so_nhac > 0 && <span className={`inline-flex items-center gap-1 ${t.nhac_qua_han ? "text-loi" : ""}`}><Bell className="h-3 w-3" aria-hidden />{t.so_nhac} nhắc</span>}
                       {t.so_tac_vu > 0 && <span className="inline-flex items-center gap-1"><ListChecks className="h-3 w-3" aria-hidden />{t.so_tac_vu} tác vụ</span>}
-                      {t.la_khach && <span className="text-nhan-dam">Đã là khách</span>}
+                      {t.khach_cu ? <span className="text-nhan-dam">Cơ hội khách cũ</span> : t.la_khach && <span className="text-nhan-dam">Đã là khách</span>}
                     </div>
                   </Link>
                 </li>

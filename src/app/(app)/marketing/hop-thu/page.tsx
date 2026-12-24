@@ -5,6 +5,7 @@ import { sb } from "@/lib/db";
 import { ngayGioVN } from "@/lib/dinh-dang";
 import { tenKenh } from "@/lib/tin-nhan";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
+import { CanhBaoDongBo } from "@/components/marketing/CanhBaoDongBo";
 import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
 import { OTraLoi } from "@/components/hop-thu/OTraLoi";
 import { TuLamMoi } from "@/components/hop-thu/TuLamMoi";
@@ -58,6 +59,7 @@ export default async function TrangHopThu({ searchParams }: { searchParams: Prom
   return (
     <div>
       <TieuDeNoi tieuDe="Hộp thư" phu="Tin khách nhắn fanpage (Messenger, lấy qua Pancake) và Zalo OA ở một chỗ. Trang tự cập nhật." />
+      <CanhBaoDongBo ghiChuKhiChuaCo />
       <TuLamMoi />
       <div className="grid gap-5 lg:grid-cols-[320px_1fr]">
         <nav aria-label="Danh sách hội thoại" className={`${dang ? "hidden lg:block" : ""} max-h-[70vh] overflow-y-auto border-vien lg:border-r lg:pr-4`}>

@@ -13,10 +13,12 @@ import { docYKhoaChoLam } from "@/lib/y-khoa-may-chu";
 import { xemDaiQuaGio } from "@/lib/buoi-qua-gio-tinh";
 import { docBuoiQuaGio, layNguongQuaGio } from "@/lib/buoi-qua-gio";
 import { DaiBuoiQuaGio } from "@/components/the/DaiBuoiQuaGio";
+import { xemBaoCaoGhiChu } from "@/lib/ghi-chu-ktv";
+import { BaoCaoGhiChuKtv } from "@/components/the/BaoCaoGhiChuKtv";
 
 /** Khách chờ làm: thu ngân / lễ tân chuyển khách cho chuyên viên trị liệu bằng nút Gửi chuyên viên làm.
  *  Tab "Của tôi" = khách chuyển cho chính người đang xem; tab "Cả chi nhánh" = bảng theo dõi trong ngày cho thu ngân / quản lý. */
-export default async function TrangKhachChoLam({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+export default async function TrangKhachChoLam({ searchParams }: { searchParams: Promise<{ tab?: string; tu?: string; den?: string; nv?: string; cn?: string; thieu?: string }> }) {
   // Chuyên viên trị liệu / bác sĩ không có "the.xem" nhưng có "the.thuchien": vẫn phải mở được khách chuyển cho mình
   // (chị Lâm 17/11/2026: bấm thông báo trên chuông bị đẩy về Trang chủ "Vai trò của bạn không mở được trang vừa chọn").
   const nd = await yeuCauMotTrong(["the.xem", "the.thuchien", "ban.tao"]);
@@ -25,7 +27,21 @@ export default async function TrangKhachChoLam({ searchParams }: { searchParams:
   const homNay = homNayHCM();
   const thaoTacChung = coQuyen(nd, "ban.tao") || coQuyen(nd, "the.dieuchinh");
   const macDinh = ["ktv", "bac_si"].includes(nd.vaiTro) ? "toi" : "chi_nhanh";
-  const tab = !xemChung ? "toi" : sp.tab === "toi" || sp.tab === "chi_nhanh" ? sp.tab : macDinh;
+  // Tab "Ghi chú KTV" (Seoul Spa 24/12/2026): báo cáo ghi chú buổi đã làm xong, cho Chủ / Kỹ thuật / Quản lý / Bác sĩ / Chỉ xem.
+  const xemGhiChu = xemBaoCaoGhiChu(nd);
+  const tab = sp.tab === "ghi_chu" && xemGhiChu ? "ghi_chu" : !xemChung ? "toi" : sp.tab === "toi" || sp.tab === "chi_nhanh" ? sp.tab : macDinh;
+  const dsTab = [{ ma: "toi", ten: "Của tôi" }, ...(xemChung ? [{ ma: "chi_nhanh", ten: "Cả chi nhánh hôm nay" }] : []), ...(xemGhiChu ? [{ ma: "ghi_chu", ten: "Ghi chú KTV" }] : [])];
+  const hienTab = dsTab.length > 1;
+  if (tab === "ghi_chu") {
+    return (
+      <>
+        <TieuDeNoi tieuDe="Khách chờ làm" quayLai={xemChung ? { href: "/the", nhan: "Thẻ liệu trình" } : undefined}
+          phu="Ghi chú chuyên viên trị liệu ghi lúc Kết thúc buổi, kèm ngày và nội dung lần tới. Lọc buổi thiếu ghi chú để nhắc chuyên viên ghi đủ." />
+        {hienTab && <Tab goc="/the/cho-lam" dang={tab} muc={dsTab} />}
+        <BaoCaoGhiChuKtv loc={sp} chiNhanhCoDinh={nd.chiNhanhId} homNay={homNay} />
+      </>
+    );
+  }
   const db = sb();
   // Dải đỏ buổi đang làm quá giờ (Seoul Spa 24/12/2026, mục 1): quản lý + thu ngân thấy cả chi nhánh, ngưỡng ở Cài đặt › Các thiết lập khác (mặc định 3 giờ).
   const pQuaGio = xemDaiQuaGio(nd) ? layNguongQuaGio().then(async (n) => ({ nguong: n, ds: await docBuoiQuaGio(nd.chiNhanhId, n) })).catch(() => null) : Promise.resolve(null);
@@ -51,7 +67,7 @@ export default async function TrangKhachChoLam({ searchParams }: { searchParams:
       <TieuDeNoi tieuDe="Khách chờ làm" quayLai={xemChung ? { href: "/the", nhan: "Thẻ liệu trình" } : undefined}
         phu={`Thu ngân bấm "Gửi chuyên viên làm" (Thu ngân, thẻ, hồ sơ khách, lịch hẹn) thì khách hiện ở đây. Chuyên viên bấm Bắt đầu làm (xác nhận dịch vụ), làm bước nào tích bước đó, trả khách thì bấm Kết thúc: lúc đó mới trừ 1 buổi, ghi doanh thu và ra phiếu vật tư. Hôm nay ${ngayVN(homNay)}.`} />
       {quaGio && <DaiBuoiQuaGio ds={quaGio.ds} nguongGio={quaGio.nguong} homNay={homNay} />}
-      {xemChung && <Tab goc="/the/cho-lam" dang={tab} muc={[{ ma: "toi", ten: "Của tôi" }, { ma: "chi_nhanh", ten: "Cả chi nhánh hôm nay" }]} />}
+      {hienTab && <Tab goc="/the/cho-lam" dang={tab} muc={dsTab} />}
       <p className="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-[13.5px] text-muc-3" aria-live="polite">
         <span>Chờ làm <b className="font-semibold text-canh-bao">{dem("cho_lam")}</b></span>
         <span>Đang làm <b className="font-semibold text-nhan-dam">{dem("dang_lam")}</b></span>

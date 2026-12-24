@@ -7,12 +7,14 @@ import { sb } from "@/lib/db";
 import { congNgay, gioVN, homNayHCM } from "@/lib/dinh-dang";
 import { MAU_TRANG_THAI, NHAN_TRANG_THAI, tenNvHoa } from "@/lib/lich-hen";
 import type { Tables } from "@/lib/supabase/database.types";
+import { demTheoKhu, KHU_CHUA_XEP, thuTuKhu } from "@/lib/lich-hen-dem";
 
 type Sp = { cn?: string };
 /** Trạng thái còn đang diễn ra trong ngày: hiện trên sơ đồ. Đã xong / huỷ / không đến thì không chiếm chỗ. */
 const CON_HIEU_LUC = ["chua_xac_nhan", "da_xac_nhan", "cho_phuc_vu", "dang_phuc_vu"];
 
-/** Sơ đồ chỗ (chỉ xem): mỗi giường/phòng của chi nhánh là một ô, cho biết hôm nay ai đang nằm, ai đã đến đang chờ và các lịch sắp tới. Chưa chia khu / tầng (danh mục chỗ hiện chỉ có tên và thứ tự). */
+/** Sơ đồ chỗ (chỉ xem): mỗi giường/phòng của chi nhánh là một ô, cho biết hôm nay ai đang nằm, ai đã đến đang chờ và các lịch sắp tới.
+ *  Ô gom theo khu (cho_lam.khu, nhập ở Danh mục › Chỗ / giường); mỗi khu và cả chi nhánh có số Tổng (lịch còn hiệu lực hôm nay, kể cả đã hoàn thành) / Khách mới (Seoul Spa 24/12/2026). */
 export default async function TrangSoDoCho({ searchParams }: { searchParams: Promise<Sp> }) {
   const nd = await yeuCauQuyen("lich.xem");
   const sp = await searchParams;
@@ -23,10 +25,13 @@ export default async function TrangSoDoCho({ searchParams }: { searchParams: Pro
   const dauNgay = new Date(`${homNay}T00:00:00+07:00`).toISOString(), cuoiNgay = new Date(`${congNgay(homNay, 1)}T00:00:00+07:00`).toISOString();
   const [{ data: cho }, { data: lichTho }, { data: nv }] = await Promise.all([
     db.from("cho_lam").select("id, ten, thu_tu, khu, suc_chua").eq("chi_nhanh_id", cnId).eq("hoat_dong", true).order("thu_tu").order("ten"),
-    db.from("lich_hen").select("*").eq("chi_nhanh_id", cnId).gte("bat_dau", dauNgay).lt("bat_dau", cuoiNgay).in("trang_thai", CON_HIEU_LUC).order("bat_dau").limit(1000),
+    db.from("lich_hen").select("*").eq("chi_nhanh_id", cnId).gte("bat_dau", dauNgay).lt("bat_dau", cuoiNgay).not("trang_thai", "in", "(huy,khong_den)").order("bat_dau").limit(1000),
     db.from("nhan_vien").select("id, ho_ten"),
   ]);
-  const lich = (lichTho ?? []) as Tables<"lich_hen">[];
+  // Số Tổng / Khách mới tính trên mọi lịch còn hiệu lực trong ngày (kể cả đã hoàn thành); ô chỗ chỉ hiện lịch đang diễn ra.
+  const lichNgay = (lichTho ?? []) as Tables<"lich_hen">[];
+  const dem = demTheoKhu(cho ?? [], lichNgay);
+  const lich = lichNgay.filter((l) => CON_HIEU_LUC.includes(l.trang_thai));
   const ids = lich.map((l) => l.id), idsK = [...new Set(lich.map((l) => l.khach_id))];
   const [{ data: ks }, { data: ldv }] = await Promise.all([
     idsK.length ? db.rpc("khach_cho_lich", { p_ids: idsK }) : Promise.resolve({ data: [] as { id: string; ho_ten: string; hang: string | null }[] }),
@@ -39,7 +44,7 @@ export default async function TrangSoDoCho({ searchParams }: { searchParams: Pro
 
   const khoa = (t: string | null) => (t ?? "").trim().toLowerCase();
   const trongDm = new Set((cho ?? []).map((c) => khoa(c.ten)));
-  const o: { khoa: string; ten: string; ngoaiDm: boolean; khu: string; sucChua: number | null }[] = (cho ?? []).map((c) => ({ khoa: khoa(c.ten), ten: c.ten, ngoaiDm: false, khu: c.khu ?? "", sucChua: c.suc_chua }));
+  const o: { khoa: string; ten: string; ngoaiDm: boolean; khu: string; sucChua: number | null }[] = (cho ?? []).map((c) => ({ khoa: khoa(c.ten), ten: c.ten, ngoaiDm: false, khu: (c.khu ?? "").trim(), sucChua: c.suc_chua }));
   // Chỗ chỉ có trong chữ ghi ở lịch (lịch nhập tay / lịch cũ) vẫn hiện để không bỏ sót người đang nằm.
   for (const t of [...new Set(lich.map((l) => (l.phong ?? "").trim()).filter(Boolean))]) if (!trongDm.has(khoa(t))) o.push({ khoa: khoa(t), ten: t, ngoaiDm: true, khu: "", sucChua: null });
   const chuaXep = lich.filter((l) => !(l.phong ?? "").trim());
@@ -83,6 +88,11 @@ export default async function TrangSoDoCho({ searchParams }: { searchParams: Pro
           <Link href={`/lich-hen/so-do-cho?cn=${cnId}`} className="rounded-nho border border-vien-dam bg-giay-sang px-3.5 py-2 font-medium text-muc-2 hover:bg-giay-tram">Làm mới</Link>
         </div>
       </TieuDeNoi>
+      <p className="the-noi the-noi-thap mb-4 flex flex-wrap gap-x-5 gap-y-1 px-4 py-3 text-[13.5px] text-muc-3 tabular-nums" aria-live="polite">
+        <span>Cả chi nhánh hôm nay: Tổng <b className="font-semibold text-muc">{dem.tong.tong}</b> lịch</span>
+        <span>Khách mới <b className="font-semibold text-loi">{dem.tong.moi}</b></span>
+        <span>Đang diễn ra <b className="font-semibold text-nhan-dam">{lich.length}</b></span>
+      </p>
       {o.length === 0 && chuaXep.length === 0 ? (
         <div className="the-noi py-12 text-center">
           <p className="chu-tieu-de text-[22px] text-muc-3">Chi nhánh này chưa có chỗ nào.</p>
@@ -90,15 +100,21 @@ export default async function TrangSoDoCho({ searchParams }: { searchParams: Pro
         </div>
       ) : (
         <div className="space-y-5">
-          {[...new Set(o.map((c) => c.khu))].map((khu) => (
-            <div key={khu || "-"}>
-              {(khu || o.some((c) => c.khu)) && <h2 className="mb-2 text-[13px] font-semibold uppercase tracking-wide text-muc-3">{khu || "Chưa đặt khu"}</h2>}
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {o.filter((c) => c.khu === khu).map((c) => oCho(c.ten, lich.filter((l) => khoa(l.phong) === c.khoa), c.ngoaiDm ? "(chỉ có trong lịch)" : undefined, false, c.sucChua))}
+          {thuTuKhu(o.map((c) => c.khu), chuaXep.length > 0 || (dem.theoKhu.get(KHU_CHUA_XEP)?.tong ?? 0) > 0).map((khu) => {
+            const d = dem.theoKhu.get(khu) ?? { tong: 0, moi: 0 };
+            return (
+              <div key={khu || "-"}>
+                <h2 className="mb-2 flex flex-wrap items-baseline gap-x-3 text-[13px] font-semibold uppercase tracking-wide text-muc-3">
+                  <span>{khu || "Chưa xếp khu"}</span>
+                  <span className="text-[12.5px] font-medium normal-case tracking-normal tabular-nums text-muc-2">Tổng <b className="font-semibold text-muc">{d.tong}</b> · Khách mới <b className="font-semibold text-loi">{d.moi}</b></span>
+                </h2>
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  {o.filter((c) => c.khu === khu).map((c) => oCho(c.ten, lich.filter((l) => khoa(l.phong) === c.khoa), c.ngoaiDm ? "(chỉ có trong lịch)" : undefined, false, c.sucChua))}
+                  {khu === KHU_CHUA_XEP && chuaXep.length > 0 && oCho("Chưa xếp chỗ", chuaXep, undefined, true)}
+                </div>
               </div>
-            </div>
-          ))}
-          {chuaXep.length > 0 && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{oCho("Chưa xếp chỗ", chuaXep, undefined, true)}</div>}
+            );
+          })}
         </div>
       )}
     </>

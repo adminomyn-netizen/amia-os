@@ -11,6 +11,9 @@ import { sapGoiNgay, tongGoiNgay, type DongGoiNgay } from "@/lib/bao-cao-goi-nga
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { HangChiSo } from "@/components/ui/HangChiSo";
 import { Bang, type Cot } from "@/components/ui/Table";
+import { ChiTieuDot1 } from "@/components/marketing/ChiTieuDot1";
+import { dauTuanVN } from "@/lib/pheu-lead";
+import { docHet } from "@/lib/kpi-muc-tieu";
 
 const NHOM_GOI = new Set(["tu_van", "tri_lieu", "telesale"]);
 // Không đưa vào báo cáo (nhóm AVI 23/12): Bác sĩ, Bác sĩ CTV, Hành chính Nhân sự, Kế toán viên, Tạp vụ. Giữ Quản lý chi nhánh (chị Thuý).
@@ -36,7 +39,13 @@ export default async function TrangGoiDien({ searchParams }: { searchParams: Pro
   const thay = (nv ?? []).filter((x) => !boKhoiBaoCao(x) && duocXemChecklistNguoi(v, { nvId: x.id, pbId: x.phong_ban_id, cnId: cn }));
   const hoSo = new Map(thay.map((x) => [x.id, x]));
   const tatCa = sp.tatca !== "0"; // mặc định hiện TOÀN BỘ nhân sự (chị Thúy 29/11)
-  const dong = sapGoiNgay(await layBaoCaoGoiNgay(cn, ngay, thay.map((x) => x.id)));
+  // Chỉ tiêu Đợt 1 CRM (câu 10): 3 số theo tuần của chi nhánh, 8 tuần gần nhất tính tới ngày đang xem (chỉ số đếm lead, không tiền).
+  const tuTuan = congNgay(dauTuanVN(`${ngay}T12:00:00+07:00`), -7 * 7);
+  const [dongGoi, pheu] = await Promise.all([
+    layBaoCaoGoiNgay(cn, ngay, thay.map((x) => x.id)),
+    docHet((a, b) => sb().rpc("bc_pheu_lead", { p_tu: tuTuan, p_den: ngay, p_cn: cn }).order("lead_id").range(a, b)).catch(() => []),
+  ]);
+  const dong = sapGoiNgay(dongGoi);
   // Mặc định hiện toàn bộ nhân sự trong phạm vi được xem; nút lọc chỉ giữ người làm gọi/tư vấn hoặc có số trong ngày.
   const coSo = (d: DongGoiNgay) => d.tongGhi + d.ghiChu + d.tuVan + d.lichDat + d.khachDen + d.thucThu + d.nhapTay > 0;
   const hien = dong.filter((d) => hoSo.has(d.nv) && (tatCa || coSo(d) || NHOM_GOI.has(hoSo.get(d.nv)?.nhom_hh ?? "")));
@@ -95,6 +104,7 @@ export default async function TrangGoiDien({ searchParams }: { searchParams: Pro
       <div className="mt-4">
         <Bang cot={cot} duLieu={hien} khoa={(d) => d.nv} trong="Không có nhân sự nào trong phạm vi bạn được xem." noi />
       </div>
+      <div className="mt-4"><ChiTieuDot1 ds={pheu} /></div>
       <ul className="mt-4 list-disc space-y-1 pl-5 text-[12px] text-muc-3">
         <li>Khách gọi / thăm hỏi: số khách khác nhau mà người đó bấm “Ghi kết quả” trong ngày (Chăm sóc khách). Kết quả tính theo lần ghi mới nhất của từng khách. Lead liên lạc: số lead khác nhau người đó ghi liên hệ gọi, Zalo hoặc SMS (Hộp Lead).</li>
         <li>Ghi chú: số khách khác nhau người đó viết ghi chú trong ngày (bỏ ghi chú nạp từ SalonHero). Tư vấn: số khách khác nhau có phiếu tư vấn người đó ghi trong ngày. Khách được chăm sóc: số khách khác nhau mỗi người đã gọi, ghi chú, tư vấn hoặc đặt lịch; dòng tổng cộng theo người nên một khách do hai người cùng chăm sóc được đếm hai lần.</li>

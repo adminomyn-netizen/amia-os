@@ -9,6 +9,7 @@ import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { MucTrang } from "@/components/ui/MucTrang";
 import { Bang, type Cot } from "@/components/ui/Table";
 import { ChonKhoangNgay } from "@/components/trang-chu/ChonKhoangNgay";
+import { ChiTieuDot1 } from "@/components/marketing/ChiTieuDot1";
 
 /** Phễu Lead → Doanh thu (0381, chị Lâm 08/12/2026: "đấu nối đến tận cuối cùng"). CHỈ ĐỌC.
  *  - Mỗi lead phát sinh trong kỳ một dòng (bc_pheu_lead): liên hệ được, đặt lịch, đã đến, mua, thực thu (lịch/hoá đơn gắn lead bằng trigger).
@@ -134,6 +135,7 @@ export default async function TrangPheuLead({ searchParams }: { searchParams: Pr
       <div className="mt-2"><ChonKhoangNgay goc={`/marketing/pheu?cn=${cn ?? ""}`} tu={tu} den={den} /></div>
       <p className="-mt-3 mb-4 text-[12.5px] text-muc-3">Từ {ngayVN(tu)} đến {ngayVN(den)} · tính theo ngày lead phát sinh · bỏ lead trùng / không hợp lệ.</p>
 
+      <div className="mb-6"><ChiTieuDot1 ds={chiMinh ? dong.filter((d) => d.owner_id === nd.nhanVienId) : dong} /></div>
       <dl className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
         {o.map((m) => (
           <div key={m.nhan} className="the-noi min-w-0 px-4 pb-4 pt-5">

@@ -75,3 +75,31 @@ export function chiPhiTheo(cp: ChiPhiCd[], khoaCd: (chienDichId: string) => stri
   }
   return m;
 }
+
+/** Chỉ tiêu Đợt 1 CRM (Sếp chốt câu 10, 24/12/2026): 3 số theo TUẦN phát sinh lead (thứ Hai → Chủ nhật, giờ Việt Nam).
+ *  Phản hồi đầu = trung vị phút từ lúc lead phát sinh tới lần liên hệ đầu (phút đồng hồ, như cột phễu; chưa trừ giờ đóng cửa).
+ *  Tỉ lệ ra lịch = lead có lịch / lead đã liên hệ được. Tỉ lệ đến = lead đã đến / lead có lịch. */
+export type DongTuanVao = { phat_sinh: string | null; phut_phan_hoi: number | string | null; da_lien_he: boolean; dat_lich: boolean; da_den: boolean };
+export type ChiTieuTuan = { tuan: string; lead: number; lienHe: number; datLich: number; daDen: number; phanHoiTrungVi: number | null; tiLeRaLich: number | null; tiLeDen: number | null };
+
+/** Thứ Hai (YYYY-MM-DD) của tuần chứa thời điểm `iso`, theo giờ Việt Nam. */
+export function dauTuanVN(iso: string): string {
+  const d = new Date(Date.parse(iso) + 7 * 3600e3);
+  const lui = (d.getUTCDay() + 6) % 7;
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - lui)).toISOString().slice(0, 10);
+}
+
+export function chiTieuTheoTuan(ds: DongTuanVao[]): ChiTieuTuan[] {
+  const m = new Map<string, DongTuanVao[]>();
+  for (const d of ds) {
+    if (!d.phat_sinh) continue;
+    const k = dauTuanVN(d.phat_sinh);
+    const a = m.get(k);
+    if (a) a.push(d); else m.set(k, [d]);
+  }
+  return [...m.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([tuan, a]) => {
+    const lienHe = a.filter((d) => d.da_lien_he).length, datLich = a.filter((d) => d.dat_lich).length, daDen = a.filter((d) => d.da_den).length;
+    const phut = a.map((d) => (d.phut_phan_hoi == null ? NaN : Number(d.phut_phan_hoi))).filter((p) => Number.isFinite(p) && p >= 0);
+    return { tuan, lead: a.length, lienHe, datLich, daDen, phanHoiTrungVi: trungVi(phut), tiLeRaLich: tiLe(datLich, lienHe), tiLeDen: tiLe(daDen, datLich) };
+  });
+}

@@ -11,7 +11,7 @@ import { FormPhieu, type DichVuPhieu } from "@/components/phieu-cap/FormPhieu";
 import { NutHop } from "@/components/ui/BieuMau";
 import { nhanPhieuBuoi, tinhCaCanPhieu } from "@/lib/phieu-cap";
 import { demPhieuChuaChot, type PhieuChuaChot } from "@/lib/phieu-chua-chot";
-import { chotPhieuNgay, taoPhieu } from "./actions";
+import { chotPhieuNgay, taoPhieu, truKhoBuPhieuBuoi } from "./actions";
 
 export const TT_PHIEU: Record<string, { nhan: string; kieu: "tot" | "cho" | "loi" | "tram" }> = {
   cho_cap: { nhan: "Chờ cấp", kieu: "cho" }, da_cap: { nhan: "Đã cấp", kieu: "cho" }, da_nhan: { nhan: "Chuyên viên trị liệu đã nhận", kieu: "tot" },
@@ -163,7 +163,11 @@ export default async function TrangPhieuCap({ searchParams }: { searchParams: Pr
             { chinh: true, nhan: "Khách", hienThi: (r) => tenK.get(r.khach_id) ?? "" }, { nhan: "Dịch vụ", hienThi: (r) => tenDv.get(r.dich_vu_id) ?? "" },
             { nhan: "Chuyên viên trị liệu", hienThi: (r) => tenNv.get(r.ktv_id ?? "") ?? "" }, { nhan: "Số vật tư", hienThi: (r) => (dong ?? []).filter((d) => d.phieu_id === r.id).length, phai: true },
             { nhan: "Xác nhận", hienThi: (r) => (r.xac_nhan_luc ? `${tenNv.get(r.xac_nhan_boi ?? "") ?? ""} · ${gioVN(r.xac_nhan_luc)}` : "") },
-            { nhan: "Trạng thái", hienThi: (r) => { const t = nhanPhieuBuoi(r) ?? TT_PHIEU[r.trang_thai]; return <span className="flex flex-wrap gap-1.5"><NhanTrangThai kieu={t.kieu}>{t.nhan}</NhanTrangThai>{r.chua_tru_kho && <NhanTrangThai kieu="loi">Chưa trừ kho</NhanTrangThai>}</span>; } },
+            { nhan: "Trạng thái", hienThi: (r) => { const t = nhanPhieuBuoi(r) ?? TT_PHIEU[r.trang_thai]; return <span className="flex flex-wrap gap-1.5"><NhanTrangThai kieu={t.kieu}>{t.nhan}</NhanTrangThai>{r.chua_tru_kho && <NhanTrangThai kieu="loi">Chưa trừ kho</NhanTrangThai>}{r.chua_tru_kho && r.trang_thai !== "huy" && coQuyen(nd, "phieu.cap") && (
+              <NutHop kieu="chu" nhan="Trừ kho bù" tieuDe={`Trừ kho bù phiếu ${r.ma}`} nhanLuu="Trừ kho bù" an={{ id: r.id }}
+                moTa="Chỉ ghi phần còn thiếu theo số dùng cuối cùng trên phiếu (ngày dùng giữ theo buổi, ngày ghi sổ là hôm nay). Còn vật tư thiếu tồn / hết hạn thì không ghi dòng nào và báo lý do từng dòng."
+                truong={[{ ten: "xac_nhan_trong", nhan: "Phiếu trống: xác nhận buổi không dùng vật tư", loai: "gat" as const, rong: true }]} action={truKhoBuPhieuBuoi} />
+            )}</span>; } },
           ]} />
       </>
     );

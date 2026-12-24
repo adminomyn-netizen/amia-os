@@ -5,6 +5,9 @@
 /** Người không gắn chi nhánh (chiNhanhId rỗng) = làm mọi chi nhánh. Người gắn chi nhánh chỉ khớp bản ghi CÙNG chi nhánh (bản ghi không có chi nhánh cũng không khớp). */
 export const cungChiNhanh = (cnNguoi: string | null | undefined, cnBanGhi: string | null | undefined) => !cnNguoi || cnNguoi === cnBanGhi;
 
+/** Như cungChiNhanh nhưng bản ghi CHƯA gắn chi nhánh thì ai cũng xem được (khiếu nại / ca biến chứng của khách chưa có chi nhánh — giống màn /khieu-nai/[id]). */
+export const cungChiNhanhHoacChung = (cnNguoi: string | null | undefined, cnBanGhi: string | null | undefined) => !cnBanGhi || cungChiNhanh(cnNguoi, cnBanGhi);
+
 export const KHONG_THAY_KHACH = "Không tìm thấy khách.";
 
 import type { sb } from "@/lib/db";

@@ -6,7 +6,7 @@ import { QUYEN_THEO_VAI_TRO, VAI_XEM_TONG, chiHoaDonCuaMinh, coQuyen, quyenHieuL
 import { cauChiNhanh, gonMoc } from "@/lib/kpi-dai-tinh";
 import { tinhMoc } from "@/lib/kpi-chi-tieu-tinh";
 import { cheTienThe, duocXemTienThe, phanTramDat, svgThe, type TheThanhTich } from "@/lib/khen-thuong-tinh";
-import { cungChiNhanh, khachCuaChiNhanh } from "@/lib/chi-nhanh-chan";
+import { cungChiNhanh, cungChiNhanhHoacChung, khachCuaChiNhanh } from "@/lib/chi-nhanh-chan";
 import { cheSdt, cheTenCongKhai, emailTheoQuyen, sdtTheoQuyen } from "@/lib/che-sdt";
 import { MUC_BAO_CAO, QUAY_SO_NGAY, duocXemBaoCao, khoangQuay, laNguoiQuay, timMucBaoCao } from "@/lib/bao-cao-muc";
 
@@ -82,6 +82,14 @@ describe("Chặn xem / sửa chéo chi nhánh", () => {
     expect(cungChiNhanh("cn-1", "cn-1")).toBe(true);
     expect(cungChiNhanh("cn-1", "cn-2")).toBe(false);
     expect(cungChiNhanh("cn-1", null)).toBe(false);
+    // Khiếu nại / biến chứng chưa gắn chi nhánh: theo màn /khieu-nai/[id] (ai cũng mở được).
+    expect(cungChiNhanhHoacChung("cn-1", null)).toBe(true);
+    expect(cungChiNhanhHoacChung("cn-1", "cn-2")).toBe(false);
+  });
+  it("chuông nợ: quầy chỉ thấy SỐ hoá đơn còn nợ, tổng tiền nợ cả cơ sở chỉ cho baocao.tien_tong", () => {
+    const c = goc("src/lib/canh-bao.ts");
+    expect(c).toContain('coQuyen(nd, "baocao.tien_tong") || coQuyen(nd, "no.thu") ? loc(');
+    expect(c).toContain("hoá đơn còn nợ cần thu");
   });
   it("khachCuaChiNhanh đọc chi nhánh của khách", async () => {
     const db = (cn: string | null | undefined) => ({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: cn === undefined ? null : { chi_nhanh_id: cn } }) }) }) }) }) as never;
@@ -93,7 +101,7 @@ describe("Chặn xem / sửa chéo chi nhánh", () => {
   });
   // Mỗi Server Action nhận id khách / khiếu nại / hoá đơn phải có kiểm chi nhánh. Danh sách bỏ qua: action đã khoá chi nhánh bằng cách khác.
   const ham = (f: string) => goc(f).split(/\nexport async function /).slice(1).map((x) => ({ ten: x.slice(0, x.indexOf("(")), than: x }));
-  const CO_CHAN = /cungChiNhanh\(|khachCuaChiNhanh\(|nd\.chiNhanhId && \w+\.chi_nhanh_id !== nd\.chiNhanhId|timKhach\(fd, nd\.chiNhanhId\)|lapPhieuThuNo\(ids, hds \?\? \[\], nd\.chiNhanhId\)|chiNhanhId: nd\.chiNhanhId|p_cn: nd\.chiNhanhId/;
+  const CO_CHAN = /cungChiNhanh\(|cungChiNhanhHoacChung\(|khachCuaChiNhanh\(|nd\.chiNhanhId && \w+\.chi_nhanh_id !== nd\.chiNhanhId|timKhach\(fd, nd\.chiNhanhId\)|lapPhieuThuNo\(ids, hds \?\? \[\], nd\.chiNhanhId\)|chiNhanhId: nd\.chiNhanhId|p_cn: nd\.chiNhanhId/;
   it.each([
     ["src/app/(app)/khach-hang/actions.ts", ["luuKhach", "nhapKhachExcel", "layCocThieuPhieu", "taoBuPhieuCocHoaDon"]],
     ["src/app/(app)/khieu-nai/actions.ts", []],

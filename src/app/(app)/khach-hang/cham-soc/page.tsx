@@ -6,24 +6,17 @@ import { yeuCauQuyen } from "@/lib/auth";
 import { coQuyen } from "@/lib/quyen";
 import { gioVN, ngayGioVN, ngayVN, soVN } from "@/lib/dinh-dang";
 import { chiNhanhXem, demChamSoc, docChamSoc, docNguongCSKH, soTrongKhoang } from "@/lib/cham-soc-khach";
-import { CHI_TIET_GOI, DONG_MOI_TRANG, HANG, MOC_SAU_DIEU_TRI, TRANG_THAI_GOI, laMaHang, nhanHang, nhanTrangThaiGoi, sdtHienThi, sdtTel, type MaHang } from "@/lib/cham-soc-hang-doi";
+import { DONG_MOI_TRANG, HANG, MOC_SAU_DIEU_TRI, laMaHang, nhanHang, nhanTrangThaiGoi, sdtHienThi, sdtTel, type MaHang } from "@/lib/cham-soc-hang-doi";
 import { Bang } from "@/components/ui/Table";
 import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
-import { NutHop, type Truong } from "@/components/ui/BieuMau";
+import { NutHop } from "@/components/ui/BieuMau";
+import { TRUONG_GOI } from "@/lib/truong-goi";
 import { NUT_PHU } from "@/components/ui/dinh-dang";
 import { Chon } from "@/components/ui/Chon";
 import { ghiKetQuaGoi, luuNguongSauDieuTri } from "./goi-actions";
 
 const NHAN_LICH: Record<string, string> = { chua_xac_nhan: "Chưa xác nhận", da_xac_nhan: "Đã xác nhận" };
 
-/** Biểu mẫu "Ghi kết quả": chi tiết đổi theo kết quả đã chọn; ngày gọi lại hoặc "không cần gọi lại". */
-const TRUONG_GOI: Truong[] = [
-  { ten: "trang_thai", nhan: "Kết quả", loai: "chon", batBuoc: true, rong: true, luaChon: TRANG_THAI_GOI.map((t) => ({ gia_tri: t.ma, nhan: t.nhan })) },
-  ...TRANG_THAI_GOI.map((t): Truong => ({ ten: `ct_${t.ma}`, nhan: "Chi tiết", loai: "chon", rong: true, hienKhi: { ten: "trang_thai", la: [t.ma] }, luaChon: [{ gia_tri: "", nhan: "Không chọn" }, ...CHI_TIET_GOI[t.ma].map((c) => ({ gia_tri: c, nhan: c }))] })),
-  { ten: "noi_dung", nhan: "Nội dung trao đổi", loai: "nhieu_dong", goiY: "Khách nói gì, đã tư vấn gì..." },
-  { ten: "ngay_goi_lai", nhan: "Ngày gọi lại", loai: "ngay", ghiChu: "Để trống nếu không hẹn. Đúng ngày, khách tự hiện lại ở hàng Hẹn gọi lại." },
-  { ten: "khong_can_goi_lai", nhan: "Không cần gọi lại", loai: "gat", hienKhi: { ten: "trang_thai", la: ["da_lien_lac", "khong_nghe_may", "tu_choi", "da_dat_lich"] } },
-];
 
 /** /khach-hang/cham-soc — Danh sách chăm sóc TỰ SINH cho CSKH: các hàng đợi gọi/nhắn tính từ lịch hẹn, hoá đơn, buổi thẻ, ngày sinh (không lưu thêm dữ liệu), kèm ghi kết quả gọi. Tự thiết kế, chưa đối chiếu SalonHero. */
 export default async function ChamSocKhach({ searchParams }: { searchParams: Promise<{ loai?: string; cn?: string; n?: string; trang?: string }> }) {

@@ -4,9 +4,10 @@ import { yeuCauMotTrong } from "@/lib/auth";
 import { chiHoaDonCuaMinh, coQuyen } from "@/lib/quyen";
 import { sb } from "@/lib/db";
 import { gioVN, ngayGioVN, ngayVN, tienVN } from "@/lib/dinh-dang";
-import { KENH_LIEN_HE, KET_QUA_LIEN_HE, TT_LIEN_HE } from "@/lib/marketing";
+import { KENH_LIEN_HE, TT_LIEN_HE } from "@/lib/marketing";
 import { capNhatTruoc, HOAT_DONG_GHI_TAY, KET_QUA_LEAD, LOAI_HOAT_DONG, NHAN_TEP, SO_TEP_TAI_TAY } from "@/lib/lead";
 import { quaSlaGio } from "@/lib/sla-gio-mo-cua";
+import { TRUONG_LIEN_HE_LEAD } from "@/lib/truong-goi";
 import { docGioMoCua } from "@/lib/sla-gio-mo-cua-may-chu";
 import { layLeadDuocXem } from "@/lib/lead-quyen";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
@@ -60,11 +61,7 @@ export default async function TrangLeadChiTiet({ params, searchParams }: { param
   const cotChon = (gdAll ?? []).filter((g) => g.dang_dung).sort((a, b) => Number(a.la_thang || a.la_thua) - Number(b.la_thang || b.la_thua) || a.thu_tu - b.thu_tu);
   const lyDoChon = (lyDo ?? []).filter((l) => l.dang_dung).map((l) => ({ gia_tri: l.id, nhan: l.ten }));
   const nguoiLead = [...new Set([...(lead.owner_id ? [lead.owner_id] : []), ...hoTro])].map((x) => ({ gia_tri: x, nhan: tenNv.get(x) ?? "?" }));
-  const truongLH: Truong[] = [
-    { ten: "kenh", nhan: "Kênh", loai: "chon", batBuoc: true, luaChon: Object.entries(KENH_LIEN_HE).map(([gia_tri, nhan]) => ({ gia_tri, nhan })) },
-    { ten: "ket_qua", nhan: "Kết quả", loai: "chon", batBuoc: true, luaChon: KET_QUA_LIEN_HE.map((k) => ({ gia_tri: k, nhan: TT_LIEN_HE[k].ten })) },
-    { ten: "han_tiep", nhan: "Hẹn liên hệ tiếp", loai: "ngay", ghiChu: "Tự tạo nhắc việc 08:00 ngày đó cho người phụ trách." }, { ten: "ghi_chu", nhan: "Ghi chú (bắt buộc khi kết thúc lead)", loai: "nhieu_dong", rong: true },
-  ];
+  const truongLH = TRUONG_LIEN_HE_LEAD;
 
   let noiDung: React.ReactNode = null;
   if (tab === "thong-tin") {
@@ -314,7 +311,7 @@ export default async function TrangLeadChiTiet({ params, searchParams }: { param
   const muc = TAB.map((t) => ({ ...t, ten: t.ma === "tac-vu" && soTacVu ? `${t.ten} (${soTacVu})` : t.ma === "nhac" && soNhac ? `${t.ten} (${soNhac})` : t.ma === "tep" && soTep ? `${t.ten} (${soTep})` : t.ten }));
   const datLichDuoc = ghi && coQuyen(nd, "lich.sua") && (!!lead.khach_id || (sua && coQuyen(nd, "khach.sua")));
   // Cột "Mới": SLA trong giờ mở cửa (như Hộp Lead và Việc gọi hôm nay).
-  const tre = quaSlaGio(lead.giai_doan_luc, gd?.sla_phut ?? null, lead.ket_qua, Date.now(), gd?.ma === "moi" ? (await docGioMoCua()).theoCn(lead.chi_nhanh_id) : null);
+  const tre = quaSlaGio(lead.giai_doan_luc, gd?.sla_phut ?? null, lead.ket_qua, new Date().getTime(), gd?.ma === "moi" ? (await docGioMoCua()).theoCn(lead.chi_nhanh_id) : null);
   return (
     <div>
       <TieuDeNoi quayLai={{ href: "/marketing/lead", nhan: "Hộp Lead" }} tieuDe={lead.ho_ten}

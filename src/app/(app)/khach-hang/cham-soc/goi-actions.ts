@@ -5,7 +5,7 @@ import { kiemQuyen, KHONG_DU_QUYEN } from "@/lib/auth";
 import { sb, thongBaoLoi } from "@/lib/db";
 import { bat, chuoi, chuoiHoacNull, soHoacNull } from "@/lib/form";
 import { homNayHCM } from "@/lib/dinh-dang";
-import { CHI_TIET_GOI, LOAI_GOC, TRANG_THAI_GOI, type TrangThaiGoi } from "@/lib/cham-soc-hang-doi";
+import { CHI_TIET_GOI, LOAI_GOC, LOAI_GOI_THEM, TRANG_THAI_GOI, type TrangThaiGoi } from "@/lib/cham-soc-hang-doi";
 
 type KQ = { ok?: true; loi?: string };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -16,7 +16,7 @@ export async function ghiKetQuaGoi(fd: FormData): Promise<KQ> {
   const nd = await kiemQuyen("khach.sua");
   if (!nd) return { loi: KHONG_DU_QUYEN };
   const khachId = chuoi(fd, "khach_id"), loai = chuoi(fd, "loai"), ngayGoc = chuoi(fd, "ngay_goc"), tt = chuoi(fd, "trang_thai") as TrangThaiGoi;
-  if (!UUID.test(khachId) || !NGAY.test(ngayGoc) || !(LOAI_GOC as string[]).includes(loai)) return { loi: "Dữ liệu cuộc gọi không hợp lệ." };
+  if (!UUID.test(khachId) || !NGAY.test(ngayGoc) || ![...LOAI_GOC, ...LOAI_GOI_THEM].includes(loai)) return { loi: "Dữ liệu cuộc gọi không hợp lệ." };
   if (!TRANG_THAI_GOI.some((t) => t.ma === tt)) return { loi: "Chọn kết quả cuộc gọi." };
   const ngayGoiLai = chuoiHoacNull(fd, "ngay_goi_lai"), khongCan = bat(fd, "khong_can_goi_lai");
   if (ngayGoiLai && !NGAY.test(ngayGoiLai)) return { loi: "Ngày gọi lại không hợp lệ." };
@@ -41,6 +41,7 @@ export async function ghiKetQuaGoi(fd: FormData): Promise<KQ> {
   if (error || !moi) return { loi: thongBaoLoi(error) };
   await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "ghi_cuoc_goi_cham_soc", doi_tuong: "khach_hang", doi_tuong_id: khachId, chi_tiet: { cuoc_goi_id: moi.id, loai, trang_thai: tt } });
   revalidatePath("/khach-hang/cham-soc");
+  revalidatePath("/khach-hang/viec-goi");
   revalidatePath(`/khach-hang/${khachId}`);
   return { ok: true };
 }

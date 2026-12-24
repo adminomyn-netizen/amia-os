@@ -101,3 +101,16 @@ describe("1.6 quầy: khách gốc chi nhánh khác", () => {
     expect((await tiepNhanKhach("091100000")).loi).toContain("đủ 10 số");
   });
 });
+
+describe("1.2 Ghi kết quả ở Việc gọi hôm nay dùng đúng hành động màn Chăm sóc", () => {
+  const K = "33333333-3333-3333-3333-333333333333";
+  it("nhận loại thẻ sắp hết / cọc đến hạn, vẫn chặn loại lạ", async () => {
+    bangGia.khach_hang = [{ id: K, chi_nhanh_id: VINH }];
+    const { ghiKetQuaGoi } = await import("../../src/app/(app)/khach-hang/cham-soc/goi-actions");
+    for (const loai of ["the_sap_het", "coc_den_han"]) {
+      expect(await ghiKetQuaGoi(fd({ khach_id: K, loai, ngay_goc: "2026-12-01", trang_thai: "da_lien_lac" }))).toEqual({ ok: true });
+    }
+    expect(ghi.filter((g) => g.bang === "cham_soc_cuoc_goi").map((g) => (g.du as { loai: string }).loai)).toEqual(["the_sap_het", "coc_den_han"]);
+    expect(await ghiKetQuaGoi(fd({ khach_id: K, loai: "loai_la", ngay_goc: "2026-12-01", trang_thai: "da_lien_lac" }))).toEqual({ loi: "Dữ liệu cuộc gọi không hợp lệ." });
+  });
+});

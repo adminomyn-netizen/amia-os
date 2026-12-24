@@ -11,7 +11,7 @@ import { CAN_LY_DO, KET_QUA_LIEN_HE, docMucHoaHong } from "@/lib/marketing";
 import { layLeadChoXuLy } from "@/lib/lead-quyen";
 
 type KQ = { ok?: true; loi?: string };
-const lamMoi = () => { revalidatePath("/marketing", "layout"); };
+const lamMoi = () => { revalidatePath("/marketing", "layout"); revalidatePath("/khach-hang/viec-goi"); };
 const NGAY = /^\d{4}-\d{2}-\d{2}$/;
 const dem = async (k: string, tien: string, n = 6) => `${tien}${String(Number((await sb().rpc("so_tiep_theo", { p_khoa: k })).data ?? 0)).padStart(n, "0")}`;
 const tien = (fd: FormData, k: string) => Math.max(0, Math.round(so(fd, k)));

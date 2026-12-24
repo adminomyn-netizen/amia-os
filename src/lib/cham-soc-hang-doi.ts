@@ -15,7 +15,10 @@ export const HANG: { ma: MaHang; nhan: string; mota: string }[] = [
 ];
 export const MA_HANG = HANG.map((h) => h.ma);
 export const laMaHang = (v: unknown): v is MaHang => typeof v === "string" && (MA_HANG as string[]).includes(v);
-export const nhanHang = (ma: string) => HANG.find((h) => h.ma === ma)?.nhan ?? ma;
+export const nhanHang = (ma: string) => HANG.find((h) => h.ma === ma)?.nhan ?? NHAN_LOAI_GOI_THEM[ma] ?? ma;
+/** Hai loại gốc ghi từ màn "Việc gọi hôm nay" (0428, CRM Đợt 1): không thành hàng riêng ở màn Chăm sóc, chỉ hiện lại ở "Hẹn gọi lại" khi có hẹn. */
+export const LOAI_GOI_THEM = ["the_sap_het", "coc_den_han"];
+const NHAN_LOAI_GOI_THEM: Record<string, string> = { the_sap_het: "Thẻ sắp hết", coc_den_han: "Cọc đến hạn" };
 
 /** Loại gốc của một dòng gọi (hàng "hen_goi_lai" vẫn mang loại gốc của nó). */
 export const LOAI_GOC = HANG.filter((h) => h.ma !== "hen_goi_lai").map((h) => h.ma);

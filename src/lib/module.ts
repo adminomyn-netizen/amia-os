@@ -60,6 +60,7 @@ export const MODULE: Module[] = [
         { ten: "Thẻ liệu trình", moTa: "Thẻ lần, thẻ tiền, thực hiện buổi.", duongDan: "/the", trangThai: "san_sang", quyen: ["the.xem"] },
         { ten: "Khách dùng thẻ", moTa: "Khách đang dùng thẻ, số buổi còn.", duongDan: "/khach-hang/dung-the", trangThai: "san_sang", quyen: ["the.xem"] },
         { ten: "Thẻ sắp hết", moTa: "Thẻ còn ít buổi hoặc sắp hết hạn.", duongDan: "/khach-hang/the-sap-het", trangThai: "san_sang", quyen: ["the.xem"] },
+        { ten: "Việc gọi hôm nay", moTa: "Một danh sách gọi chung: lead mới, nhắc lịch, không đến, sau điều trị, đến mà không mua, hẹn gọi lại, thẻ sắp hết, cọc đến hạn; cờ đã có người liên hệ trong 24 giờ.", duongDan: "/khach-hang/viec-goi", trangThai: "san_sang", quyen: ["khach.xem"] },  // CRM Đợt 1 (1.2), đứng cạnh các màn cũ
         { ten: "Chăm sóc khách", moTa: "Việc gọi, nhắn chăm sóc khách.", duongDan: "/khach-hang/cham-soc", trangThai: "san_sang", quyen: ["khach.xem"] },
         { ten: "Lịch nhắc chăm sóc", moTa: "Nhắc chăm sóc theo ngày.", duongDan: "/khach-hang/nhac-nho", trangThai: "san_sang", quyen: ["khach.xem"] },
         { ten: "Nhắc tái khám", moTa: "Khách có thẻ đến hạn buổi kế tiếp (theo gói thẻ).", duongDan: "/khach-hang/tai-kham", trangThai: "san_sang", quyen: ["the.xem"] },

@@ -54,13 +54,15 @@ import { HopTaoNhac } from "@/components/khach/HopTaoNhac";
 import { NutTrangThaiNhac } from "@/components/khach/NutTrangThaiNhac";
 import { taoNhacTay } from "../nhac-nho/actions";
 import { moTaDoi } from "@/lib/lich-su-sua-khach";
+import { docDongThoiGian } from "@/lib/dong-thoi-gian-may-chu";
+import { DongThoiGianChung } from "@/components/khach/DongThoiGianChung";
 
 /** Nhãn trạng thái của lịch hẹn sắp tới (chỉ 3 trạng thái chưa diễn ra). */
 const NHAN_TT_LICH: Record<string, string> = { chua_xac_nhan: "Chưa xác nhận", da_xac_nhan: "Đã xác nhận", cho_phuc_vu: "Chờ phục vụ" };
 
 /** Sự kiện vừa xảy ra trong vòng `ms` mili giây qua? */
 const moiXayRa = (iso: string, ms: number) => Date.now() - new Date(iso).getTime() < ms;
-const TAB = [{ ma: "thong-tin", ten: "Thông tin" }, { ma: "thanh-toan", ten: "Thanh toán" }, { ma: "ghi-chu", ten: "Ghi chú" }, { ma: "ghi-chu-cskh", ten: "Ghi chú CSKH" }, { ma: "nguoi-than", ten: "Người thân" }, { ma: "lich-su", ten: "Lịch sử giao dịch" }, { ma: "lich-hen", ten: "Lịch hẹn" }, { ma: "lich-su-lam", ten: "Lịch sử làm dịch vụ" }, { ma: "the", ten: "Thẻ dịch vụ" }, { ma: "diem-thuong", ten: "Điểm thưởng" }, { ma: "nhac-nho", ten: "Nhắc nhở" }, { ma: "anh", ten: "Ảnh khách hàng" }, { ma: "tu-van", ten: "Tư vấn" }, { ma: "sau-dieu-tri", ten: "Hài lòng sau điều trị" }, { ma: "khieu-nai", ten: "Khiếu nại & bảo hành" }];
+const TAB = [{ ma: "thong-tin", ten: "Thông tin" }, { ma: "thanh-toan", ten: "Thanh toán" }, { ma: "ghi-chu", ten: "Ghi chú" }, { ma: "ghi-chu-cskh", ten: "Ghi chú CSKH" }, { ma: "dong-thoi-gian", ten: "Dòng thời gian" }, { ma: "nguoi-than", ten: "Người thân" }, { ma: "lich-su", ten: "Lịch sử giao dịch" }, { ma: "lich-hen", ten: "Lịch hẹn" }, { ma: "lich-su-lam", ten: "Lịch sử làm dịch vụ" }, { ma: "the", ten: "Thẻ dịch vụ" }, { ma: "diem-thuong", ten: "Điểm thưởng" }, { ma: "nhac-nho", ten: "Nhắc nhở" }, { ma: "anh", ten: "Ảnh khách hàng" }, { ma: "tu-van", ten: "Tư vấn" }, { ma: "sau-dieu-tri", ten: "Hài lòng sau điều trị" }, { ma: "khieu-nai", ten: "Khiếu nại & bảo hành" }];
 
 /** Mỗi trang lịch sử điểm thưởng. */
 const DIEM_MOI_TRANG = 50;
@@ -347,6 +349,15 @@ export default async function HoSoKhach({ params, searchParams }: { params: Prom
           ))}
         </ol>
         {(gc ?? []).length === 300 && <p className="mt-4 text-[12px] text-muc-3">Đang hiện 300 ghi chú mới nhất.</p>}
+      </>
+    );
+  } else if (tab === "dong-thoi-gian") {
+    // 2.2 CRM Đợt 2: một dòng thời gian — liên hệ lead (mọi lead của khách), gọi chăm sóc, phiếu tư vấn. Không có tiền.
+    const { ds, ten } = await docDongThoiGian({ khachId: id, sdt: k.dien_thoai, phan: ["lead", "cham_soc", "tu_van"], toiDa: 150 });
+    noiDung = (
+      <>
+        <p className="mb-4 text-[13px] text-muc-3">Ai đã nói gì, hứa gì với khách: liên hệ lead (Hộp Lead), cuộc gọi chăm sóc (Chăm sóc khách / Việc gọi hôm nay), phiếu tư vấn. Mới nhất trên cùng, tối đa 150 dòng.</p>
+        <DongThoiGianChung ds={ds} ten={ten} trong="Khách chưa có lần liên hệ, cuộc gọi hay phiếu tư vấn nào." />
       </>
     );
   } else if (tab === "nguoi-than") {

@@ -6,6 +6,7 @@ import { linkDatLich, maLinkGioiThieu } from "@/lib/ctv";
 import { conPhaiGoi, ptDot, tongDot, type DongDanhThuc } from "@/lib/danh-thuc";
 import { nhanHang, tomTatDiem, LOAI_GOI_THEM } from "@/lib/cham-soc-hang-doi";
 import { truongGoiTheoLoai } from "@/lib/truong-goi";
+import { gopDongThoiGian, tuCuocGoi, tuGhiChuLead, tuLienHeLead, tuPhieuTuVan } from "@/lib/dong-thoi-gian";
 
 // CRM Đợt 2 — phần thuần: cơ sở cho lead (2.3), cảnh báo đồng bộ Pancake (2.5), ngày thiếu chi phí QC (2.8).
 
@@ -133,5 +134,31 @@ describe("2.7 điểm hài lòng khi gọi Sau điều trị", () => {
   it("tóm tắt điểm: trung bình 1 số lẻ, số lượt, lượt thấp; bỏ giá trị lạ", () => {
     expect(tomTatDiem([5, 4, 2, null, 7])).toEqual({ tb: 3.7, n: 3, thap: 1 });
     expect(tomTatDiem([])).toBeNull();
+  });
+});
+
+describe("2.2 dòng thời gian chung", () => {
+  const ma = new Map([["L1", "LD000001"]]);
+  it("gộp liên hệ lead, ghi chú tay, gọi chăm sóc, phiếu tư vấn — mới nhất trước, bỏ dòng hệ thống, không có báo giá", () => {
+    const ds = gopDongThoiGian([
+      tuLienHeLead([{ id: 1, lead_id: "L1", kenh: "goi", ket_qua: "hen_goi_lai", ghi_chu: "Chị hẹn tối gọi lại", han_tiep: "2026-12-25T01:00:00Z", nguoi_id: "nv1", tao_luc: "2026-12-20T02:00:00Z" }], ma),
+      tuGhiChuLead([{ id: 2, lead_id: "L1", loai: "doi_giai_doan", noi_dung: "Mới → Đang liên hệ", nguoi_id: null, tao_luc: "2026-12-20T02:01:00Z" },
+                    { id: 3, lead_id: "L1", loai: "ghi_chu", noi_dung: "Đã hứa tặng 1 buổi soi da", nguoi_id: "nv1", tao_luc: "2026-12-21T02:00:00Z" }], ma),
+      tuCuocGoi([{ id: "c1", loai: "sau_dieu_tri", ngay_goc: "2026-12-22", trang_thai: "da_lien_lac", chi_tiet: "Khách hài lòng", noi_dung: null, ngay_goi_lai: null, diem: 5, y_kien: "Da đỡ hẳn", nguoi_id: "nv2", tao_luc: "2026-12-23T02:00:00Z" }], "K1"),
+      tuPhieuTuVan([{ id: "p1", ma: "TV01", ngay_tu_van: "2026-12-22", ket_qua: "khong_chot", goi_quan_tam: "Trị nám", ly_do_khong_chot: "Cần hỏi chồng", ngay_hen_lai: "2026-12-30", tu_van_vien_id: "nv3", tao_luc: "2026-12-22T05:00:00Z" }], "K1"),
+    ]);
+    expect(ds.map((x) => x.nguon)).toEqual(["cham_soc", "tu_van", "lead", "lead"]);
+    expect(ds[0].chiTiet).toMatch(/Điểm hài lòng 5\/5/);
+    expect(ds[1].tieuDe).toMatch(/TV01 · Không chốt/);
+    expect(ds[1].chiTiet).toMatch(/Cần hỏi chồng/);
+    expect(ds[2].chiTiet).toBe("Đã hứa tặng 1 buổi soi da");
+    expect(ds[3].tieuDe).toMatch(/Gọi điện · Hẹn gọi lại \(lead LD000001\)/);
+    expect(ds.some((x) => /Đổi giai đoạn|Mới → Đang liên hệ/.test(`${x.tieuDe} ${x.chiTiet}`))).toBe(false);
+    expect(JSON.stringify(ds)).not.toMatch(/bao_gia|báo giá/i);
+  });
+  it("bỏ trùng theo khoá và cắt số dòng", () => {
+    const a = tuCuocGoi([{ id: "c1", loai: "nhac_lich", ngay_goc: "2026-12-22", trang_thai: "khong_nghe_may", chi_tiet: null, noi_dung: null, ngay_goi_lai: null, nguoi_id: null, tao_luc: "2026-12-23T02:00:00Z" }], "K1");
+    expect(gopDongThoiGian([a, a]).length).toBe(1);
+    expect(gopDongThoiGian([a], 0).length).toBe(0);
   });
 });

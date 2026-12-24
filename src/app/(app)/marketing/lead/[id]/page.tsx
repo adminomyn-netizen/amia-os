@@ -11,6 +11,8 @@ import { TRUONG_LIEN_HE_LEAD } from "@/lib/truong-goi";
 import { docGioMoCua } from "@/lib/sla-gio-mo-cua-may-chu";
 import { layLeadDuocXem } from "@/lib/lead-quyen";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
+import { docDongThoiGian } from "@/lib/dong-thoi-gian-may-chu";
+import { NHAN_NGUON_DTG } from "@/lib/dong-thoi-gian";
 import { Tab } from "@/components/ui/Tab";
 import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
 import { NutHop, type Truong } from "@/components/ui/BieuMau";
@@ -195,9 +197,12 @@ export default async function TrangLeadChiTiet({ params, searchParams }: { param
       db.from("lead_hoat_dong").select("id, loai, noi_dung, nguoi_id, tao_luc").eq("lead_id", id).order("tao_luc", { ascending: false }).limit(so + 1),
       db.from("lead_lien_he").select("id, kenh, ket_qua, ghi_chu, han_tiep, nguoi_id, tao_luc").eq("lead_id", id).order("tao_luc", { ascending: false }).limit(so + 1),
     ]);
+    const dtg = lead.khach_id && coQuyen(nd, "khach.xem") ? await docDongThoiGian({ khachId: lead.khach_id, sdt: lead.sdt, phan: ["lead", "cham_soc", "tu_van"], boLeadId: id, toiDa: so + 1 }) : null;
     const ds = [
       ...(hd ?? []).map((h) => ({ khoa: `h${h.id}`, loai: h.loai, chu: h.noi_dung ?? "", nguoi: h.nguoi_id, luc: h.tao_luc })),
       ...(lh ?? []).map((l) => ({ khoa: `l${l.id}`, loai: "lien_he", chu: `${KENH_LIEN_HE[l.kenh] ?? l.kenh} · ${TT_LIEN_HE[l.ket_qua]?.ten ?? l.ket_qua}${l.ghi_chu ? ` · ${l.ghi_chu}` : ""}${l.han_tiep ? ` · hẹn ${ngayVN(l.han_tiep)}` : ""}`, nguoi: l.nguoi_id, luc: l.tao_luc })),
+      // 2.2 CRM Đợt 2: cùng dòng thời gian với hồ sơ khách — cuộc gọi chăm sóc, phiếu tư vấn, liên hệ ở lead khác của khách (người có quyền xem khách).
+      ...(dtg?.ds ?? []).map((x) => ({ khoa: `k${x.khoa}`, loai: `dtg_${x.nguon}`, chu: [x.tieuDe, x.chiTiet].filter(Boolean).join("\n"), nguoi: x.nguoiId, luc: x.luc })),
     ].sort((a, b) => (a.luc < b.luc ? 1 : -1));
     noiDung = (
       <The tieuDe="Dòng thời gian" hanhDong={sua && (
@@ -210,8 +215,8 @@ export default async function TrangLeadChiTiet({ params, searchParams }: { param
           <ol className="relative space-y-3 border-l border-vien pl-4">
             {ds.slice(0, so).map((x) => (
               <li key={x.khoa} className="relative">
-                <span aria-hidden className={`absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-tag ${["ghi_chu", "goi", "nhan_tin", "lien_he"].includes(x.loai) ? "bg-nhan" : "bg-vien-dam"}`} />
-                <div className="text-[12.5px] text-muc-3">{gioVN(x.luc)} {ngayVN(new Date(x.luc).toLocaleDateString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" }))} · {LOAI_HOAT_DONG[x.loai] ?? x.loai}{x.nguoi ? ` · ${tenNv.get(x.nguoi) ?? ""}` : ""}</div>
+                <span aria-hidden className={`absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-tag ${["ghi_chu", "goi", "nhan_tin", "lien_he", "dtg_lead"].includes(x.loai) ? "bg-nhan" : x.loai.startsWith("dtg_") ? "bg-canh-bao" : "bg-vien-dam"}`} />
+                <div className="text-[12.5px] text-muc-3">{gioVN(x.luc)} {ngayVN(new Date(x.luc).toLocaleDateString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" }))} · {LOAI_HOAT_DONG[x.loai] ?? (x.loai.startsWith("dtg_") ? `${NHAN_NGUON_DTG[x.loai.slice(4) as keyof typeof NHAN_NGUON_DTG]} (hồ sơ khách)` : x.loai)}{x.nguoi ? ` · ${tenNv.get(x.nguoi) ?? ""}` : ""}</div>
                 <div className="whitespace-pre-line text-[14px] text-muc [overflow-wrap:anywhere]">{x.chu}</div>
               </li>
             ))}
@@ -315,7 +320,7 @@ export default async function TrangLeadChiTiet({ params, searchParams }: { param
   return (
     <div>
       <TieuDeNoi quayLai={{ href: "/marketing/lead", nhan: "Hộp Lead" }} tieuDe={lead.ho_ten}
-        phu={<>{lead.ma} · {lead.sdt} · {capNhatTruoc(lead.cap_nhat_luc)}{gd && <> · <span style={{ color: gd.mau }} className="font-medium">{gd.ten}</span></>}{tre && <span className="font-medium text-canh-bao"> · Quá SLA cột</span>}</>}>
+        phu={<>{lead.ma}{lead.loai_co_hoi === "khach_cu" && <span className="font-medium text-nhan-dam"> · Cơ hội khách cũ</span>} · {lead.sdt} · {capNhatTruoc(lead.cap_nhat_luc)}{gd && <> · <span style={{ color: gd.mau }} className="font-medium">{gd.ten}</span></>}{tre && <span className="font-medium text-canh-bao"> · Quá SLA cột</span>}</>}>
         {ghi && !lead.owner_id && mo && <NutHop nhan="Nhận lead" tieuDe="Nhận lead" xacNhan={`Nhận lead ${lead.ma} về mình?`} action={nhanLead} an={{ id }} nhanLuu="Nhận" />}
         {datLichDuoc && (lead.khach_id
           ? <Link href={`/lich-hen?khach=${lead.khach_id}&cn=${lead.chi_nhanh_id}`} className="nut-vang inline-flex h-10 items-center rounded-nho px-4 text-[14px]">Đặt lịch</Link>

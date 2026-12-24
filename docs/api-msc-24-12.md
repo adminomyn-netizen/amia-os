@@ -101,7 +101,7 @@ Mảng `dong`, mỗi phần tử là một bộ (chi nhánh, nhân viên). Một
 | `doanh_so_tu_van`, `so_don_tu_van` | Ghi công vai **Tư vấn** (gồm cả buổi có người tư vấn) |
 | `so_phieu_tu_van`, `so_phieu_chot`, `so_phieu_cho_chot`, `ty_le_chot` | Lấy từ phiếu tư vấn theo ngày tư vấn. `ty_le_chot = chốt / tổng phiếu` (0..1); bằng `null` khi người đó chưa có phiếu. |
 | `so_ca_phuc_vu`, `doanh_thu_buoi_ghi_cong` | Vai **Phục vụ** (KTV): số ca và doanh thu dịch vụ ghi công. Số này khớp báo cáo "Theo nhân viên" của AMIA, đã có test. |
-| `so_luot_co_gio`, `gio_thuc_hien` | Giờ thực hiện dịch vụ, cộng (lúc xong − lúc bắt đầu) của các lượt chờ làm đã xong có tên người đó. Đây là giờ làm dịch vụ, **không phải giờ chấm công** (chấm công ở MSC). |
+| `so_luot_co_gio`, `gio_thuc_hien` | Giờ thực hiện dịch vụ, cộng (lúc xong − lúc bắt đầu) của các lượt chờ làm đã xong có tên người đó. Đây là giờ làm dịch vụ, **không phải giờ chấm công**. AMIA vẫn còn bảng chấm công cũ `cham_cong` (vào/ra), nhưng màn Nhân sự đã chuyển sang MSC nên cổng này không trả số đó. Nếu cần giờ chấm công thì hỏi lại bên AMIA. |
 
 Lưu ý: cách định giá dòng SalonHero khác nhau giữa hai cổng. `doanh_thu_buoi_ghi_cong` dùng tổng tiền thẻ / tổng buổi (luật hoa hồng), còn `doanh_thu_da_thuc_hien` dùng giá 1 buổi. Vì vậy tổng số của cổng hiệu suất **không** bằng doanh thu đã thực hiện. Dùng cổng hiệu suất để xếp hạng người, không dùng để cộng lãi lỗ.
 

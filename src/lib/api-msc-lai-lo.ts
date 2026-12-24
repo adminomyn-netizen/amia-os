@@ -138,7 +138,7 @@ export const GHI_CHU_HIEU_SUAT = {
   ty_le_chot: "Theo phiếu tư vấn (AMIA › Báo cáo › Tỉ lệ chốt): so_phieu_chot / so_phieu_tu_van theo ngày tư vấn, phiếu còn chờ chốt tính vào tổng; null khi chưa có phiếu. Tỉ lệ 0..1.",
   so_ca_phuc_vu: "Số ca vai Phục vụ (mỗi buổi đã làm / mỗi dòng dịch vụ hoá đơn người đó phục vụ tính 1, như cột \"Số lần phục vụ\" của báo cáo Theo nhân viên).",
   doanh_thu_buoi_ghi_cong: "Doanh thu dịch vụ ghi công vai Phục vụ × tỉ lệ: buổi trừ thẻ AMIA = giá 1 buổi; dòng dùng thẻ SalonHero = tổng tiền thẻ / tổng buổi (luật hoa hồng); dịch vụ lẻ = doanh số dòng. Vì luật định giá dòng SalonHero khác, Σ số này KHÔNG bằng doanh_thu_da_thuc_hien của /api/msc/doanh-thu-buoi.",
-  gio_thuc_hien: "Giờ thực hiện dịch vụ = Σ(lúc xong − lúc bắt đầu) của các lượt chờ làm đã xong mà người đó có tên trong danh sách người làm (cả lượt có nhiều người: mỗi người tính đủ). Chỉ lượt bấm Bắt đầu trên AMIA mới có giờ (so_luot_co_gio); KHÔNG phải giờ chấm công (chấm công ở MSC OS).",
+  gio_thuc_hien: "Giờ thực hiện dịch vụ = Σ(lúc xong − lúc bắt đầu) của các lượt chờ làm đã xong mà người đó có tên trong danh sách người làm (cả lượt có nhiều người: mỗi người tính đủ). Chỉ lượt bấm Bắt đầu trên AMIA mới có giờ (so_luot_co_gio); KHÔNG phải giờ chấm công: bảng chấm công cũ của AMIA (màn Nhân sự đã chuyển sang MSC OS) không trả ở cổng này.",
   nhan_vien: "nhan_vien_id = id nhân viên AMIA (MSC khớp qua nhan_su.amia_nhan_vien_id), ma_nv = mã nhân viên AMIA. Không trả tên nhân viên.",
   don_vi: "Tiền: đồng (VND), số nguyên. Giờ: số thập phân 2 chữ số. Ngày: giờ Việt Nam.",
 } as const;

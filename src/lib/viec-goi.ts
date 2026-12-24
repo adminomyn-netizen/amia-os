@@ -50,3 +50,12 @@ export function cocDenHan(p: { tt: string; ngayCoc: string; hanTatToan: string; 
   const dau = p.mocNhac.length ? Math.min(...p.mocNhac) : 7;
   return ngayThu >= dau;
 }
+
+/** Thứ tự tab lead: lead cột Mới đã quá SLA → lead cột Mới còn trong SLA → lead cột khác đã quá SLA; trong mỗi nhóm cũ trước.
+ *  Lead cột Mới KHÔNG bao giờ bị cắt (cột khác giới hạn `toiDaKhac` dòng) để lead vừa vào luôn thấy ngay. */
+export function sapDongLead<T extends { laMoi: boolean; quaSla: boolean; luc: string }>(ds: T[], toiDaKhac = 100): T[] {
+  const nhom = (x: T) => (x.laMoi ? (x.quaSla ? 0 : 1) : 2);
+  const sap = [...ds].sort((a, b) => nhom(a) - nhom(b) || a.luc.localeCompare(b.luc));
+  const moi = sap.filter((x) => x.laMoi), khac = sap.filter((x) => !x.laMoi && x.quaSla).slice(0, toiDaKhac);
+  return [...moi, ...khac];
+}

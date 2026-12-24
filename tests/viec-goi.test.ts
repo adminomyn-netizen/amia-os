@@ -60,3 +60,15 @@ describe("1.3 cờ đã có người liên hệ trong 24 giờ", () => {
     expect(lienHeGanNhat(ds, {}, bay)).toBeNull();
   });
 });
+
+describe("1.2 tab lead: lead vừa vào cột Mới không bị lead cũ cột khác đẩy ra ngoài", () => {
+  it("Mới quá SLA → Mới trong SLA → cột khác quá SLA; cột khác bị giới hạn, cột Mới thì không", async () => {
+    const { sapDongLead } = await import("@/lib/viec-goi");
+    const khac = Array.from({ length: 150 }, (_, i) => ({ id: `k${i}`, laMoi: false, quaSla: true, luc: `2026-11-${String((i % 28) + 1).padStart(2, "0")}T00:00:00Z` }));
+    const moi = [{ id: "m-moi", laMoi: true, quaSla: false, luc: "2026-12-24T09:55:00Z" }, { id: "m-tre", laMoi: true, quaSla: true, luc: "2026-12-24T01:00:00Z" }];
+    const r = sapDongLead([...khac, ...moi, { id: "k-chua-tre", laMoi: false, quaSla: false, luc: "2026-10-01T00:00:00Z" }], 100);
+    expect(r.slice(0, 2).map((x) => x.id)).toEqual(["m-tre", "m-moi"]);
+    expect(r).toHaveLength(102);
+    expect(r.some((x) => x.id === "k-chua-tre")).toBe(false);
+  });
+});

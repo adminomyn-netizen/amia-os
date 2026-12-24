@@ -22,7 +22,7 @@ export function loiTrung(p: PhanLoaiTrung): string {
   switch (p.loai) {
     case "khong": return "";
     case "an": return p.cungCn
-      ? `Số này thuộc hồ sơ đang ẩn (khách đã xoá bên SalonHero, mã ${p.ma}). Tích "Khôi phục hồ sơ ẩn" rồi lưu lại để dùng lại hồ sơ cũ, giữ thẻ và hoá đơn.`
+      ? `Số này thuộc hồ sơ đang ẩn (khách đã xoá bên SalonHero, mã ${p.ma}). Khôi phục hồ sơ ẩn này để dùng lại hồ sơ cũ, giữ thẻ và hoá đơn: bấm nút Khôi phục, hoặc tích ô "Khôi phục hồ sơ ẩn" rồi lưu lại.`
       : "Số này thuộc một hồ sơ đang ẩn ở chi nhánh khác. Nhờ quản lý khôi phục, không tạo hồ sơ mới.";
     case "cung_cn": return `Số này đã có khách: ${p.ho_ten} (${p.ma}).`;
     case "khac_cn": return "Số này đã có khách ở chi nhánh khác. Gõ đủ 10 số ở ô tìm khách (Thu ngân / Lịch hẹn) rồi bấm \"Tiếp nhận khách tại chi nhánh này\".";

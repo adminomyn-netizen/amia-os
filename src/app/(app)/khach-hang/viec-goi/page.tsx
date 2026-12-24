@@ -37,7 +37,7 @@ export default async function ViecGoiHomNay({ searchParams }: { searchParams: Pr
   let ds: DongGoi[] = [], tongCs = 0;
   if (tab === "lead") ds = await docTabLead(cn, bay);
   else if (tab === "the_sap_het") ds = await docTabThe(cn, hom);
-  else if (tab === "coc_den_han") ds = await docTabCoc(cn, hom, (await docQuyDinh()).cocNhacNgay);
+  else if (tab === "coc_den_han") ds = await docTabCoc(cn, hom, (await docQuyDinh()).cocNhacNgay, ["quan_ly", "chu", "ky_thuat"].includes(nd.vaiTro) ? null : nd.nhanVienId);
   else {
     const r = await docTabChamSoc(muc.hang ?? [], cn, sauDt);
     ds = r.ds; tongCs = r.tong;

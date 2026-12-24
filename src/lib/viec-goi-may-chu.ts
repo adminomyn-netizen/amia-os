@@ -6,7 +6,7 @@ import { NGAY_BAT_DAU_COC } from "@/lib/phieu-coc";
 import { trangThaiCoc } from "@/lib/quy-dinh-tinh";
 import { quaSlaGio } from "@/lib/sla-gio-mo-cua";
 import { docGioMoCua } from "@/lib/sla-gio-mo-cua-may-chu";
-import { cocDenHan, conHienSauGoi, GIO_CO_LIEN_HE, type LanLienHe } from "@/lib/viec-goi";
+import { cocDenHan, conHienSauGoi, GIO_CO_LIEN_HE, sapDongLead, type LanLienHe } from "@/lib/viec-goi";
 
 // Đọc dữ liệu màn "Việc gọi hôm nay" (CRM Đợt 1, 1.2 + 1.3). CHỈ ĐỌC lại các nguồn sẵn có; ghi kết quả dùng đúng hành động của từng màn cũ.
 
@@ -36,29 +36,36 @@ export async function docTabChamSoc(hang: string[], cn: string | null, sauDt: nu
   return { ds, tong: kq.reduce((s, x) => s + (x[0]?.tong ?? 0), 0) };
 }
 
-/** Lead còn mở ở cột Mới, hoặc đã quá SLA cột (cột Mới tính theo giờ mở cửa). Cũ nhất trước. */
+/** Lead còn mở ở cột Mới (đủ hết, không cắt), và lead cột khác đã quá SLA (cột Mới tính theo giờ mở cửa). Hai truy vấn riêng để lead cũ ở cột khác không đẩy lead vừa vào ra ngoài. */
 export async function docTabLead(cn: string | null, bay: number): Promise<DongGoi[]> {
   const db = sb();
-  let q = db.from("v_lead_ds").select("id, ma, ho_ten, sdt, chi_nhanh_id, giai_doan_id, owner_id, giai_doan_luc, thoi_diem_phat_sinh, ket_qua, khach_id, ho_tro_ids, dich_vu_quan_tam")
-    .eq("ket_qua", "open").not("trang_thai_phan_bo", "in", "(lead_trung,khong_hop_le)").order("giai_doan_luc").limit(500);
-  if (cn) q = q.eq("chi_nhanh_id", cn);
-  const [{ data, error }, { data: gd }, gio] = await Promise.all([q, db.from("lead_giai_doan").select("id, ma, ten, sla_phut"), docGioMoCua()]);
-  if (error) { console.error("[viec-goi lead]", error.message); throw new Error("Không đọc được danh sách lead, thử lại."); }
+  const [{ data: gd }, gio] = await Promise.all([db.from("lead_giai_doan").select("id, ma, ten, sla_phut"), docGioMoCua()]);
   const cot = new Map((gd ?? []).map((g) => [g.id, g]));
-  const ra: DongGoi[] = [];
-  for (const r of data ?? []) {
+  const idMoi = (gd ?? []).filter((g) => g.ma === "moi").map((g) => g.id), idKhacSla = (gd ?? []).filter((g) => g.ma !== "moi" && g.sla_phut).map((g) => g.id);
+  const COT = "id, ma, ho_ten, sdt, chi_nhanh_id, giai_doan_id, owner_id, giai_doan_luc, thoi_diem_phat_sinh, ket_qua, khach_id, ho_tro_ids, dich_vu_quan_tam";
+  const lay = (ids: string[], gioiHan: number) => {
+    if (!ids.length) return Promise.resolve({ data: [], error: null });
+    let q = db.from("v_lead_ds").select(COT).eq("ket_qua", "open").not("trang_thai_phan_bo", "in", "(lead_trung,khong_hop_le)").in("giai_doan_id", ids).order("giai_doan_luc").limit(gioiHan);
+    if (cn) q = q.eq("chi_nhanh_id", cn);
+    return q;
+  };
+  const [moi, khac] = await Promise.all([lay(idMoi, 1000), lay(idKhacSla, 1000)]);
+  if (moi.error || khac.error) { console.error("[viec-goi lead]", (moi.error ?? khac.error)?.message); throw new Error("Không đọc được danh sách lead, thử lại."); }
+  const ra: (DongGoi & { laMoi: boolean; quaSla: boolean; luc: string })[] = [];
+  for (const r of [...(moi.data ?? []), ...(khac.data ?? [])]) {
     const g = r.giai_doan_id ? cot.get(r.giai_doan_id) : undefined;
     if (!g || !r.id || !r.giai_doan_luc) continue;
-    const qua = quaSlaGio(r.giai_doan_luc, g.sla_phut, r.ket_qua ?? "", bay, g.ma === "moi" ? gio.theoCn(r.chi_nhanh_id) : null);
-    if (g.ma !== "moi" && !qua) continue;
+    const laMoi = g.ma === "moi";
+    const qua = quaSlaGio(r.giai_doan_luc, g.sla_phut, r.ket_qua ?? "", bay, laMoi ? gio.theoCn(r.chi_nhanh_id) : null);
+    if (!laMoi && !qua) continue;
     ra.push({
       khoa: `lead-${r.id}`, kieu: "lead", khachId: r.khach_id, ma: r.ma ?? "", hoTen: r.ho_ten ?? "", sdt: r.sdt ?? "", chiNhanhId: r.chi_nhanh_id,
       lyDo: qua ? `Quá SLA cột ${g.ten}` : `Lead mới (${g.ten})`, moc: r.thoi_diem_phat_sinh, gio: r.thoi_diem_phat_sinh, phu: r.dich_vu_quan_tam,
       lead: { id: r.id, ownerId: r.owner_id, hoTroIds: r.ho_tro_ids ?? [], quaSla: qua, giaiDoan: g.ten, khachId: r.khach_id },
+      laMoi, quaSla: qua, luc: r.giai_doan_luc,
     });
   }
-  // Quá SLA lên trước, rồi lead cũ trước.
-  return ra.sort((a, b) => Number(!!b.lead?.quaSla) - Number(!!a.lead?.quaSla) || String(a.moc).localeCompare(String(b.moc))).slice(0, 100);
+  return sapDongLead(ra, 100);
 }
 
 /** Lead có nhắc "liên hệ lại" đến hạn (hết hôm nay) và lead còn mở: thêm vào tab Hẹn gọi lại. */
@@ -126,10 +133,11 @@ export async function docTabThe(cn: string | null, hom: string): Promise<DongGoi
 }
 
 /** Phiếu cọc chưa tất toán đã tới mốc nhắc đầu tiên hoặc quá hạn. Ngày gốc = ngày cọc. Không hiện số tiền (tuyến đầu không có quyền tiền). */
-export async function docTabCoc(cn: string | null, hom: string, mocNhac: number[]): Promise<DongGoi[]> {
+export async function docTabCoc(cn: string | null, hom: string, mocNhac: number[], chiTuVanId: string | null): Promise<DongGoi[]> {
   const db = sb();
   let q = db.from("phieu_coc").select("id, khach_id, the_id, ngay_coc, han_tat_toan, bao_luu_den, huy_luc, chi_nhanh_id").is("huy_luc", null).gte("ngay_coc", NGAY_BAT_DAU_COC).order("han_tat_toan").limit(500);
   if (cn) q = q.eq("chi_nhanh_id", cn);
+  if (chiTuVanId) q = q.eq("tu_van_id", chiTuVanId);  // như màn Phiếu cọc: ngoài quản lý / Chủ / Kỹ thuật chỉ thấy phiếu mình tư vấn
   const { data, error } = await q;
   if (error) { console.error("[viec-goi coc]", error.message); throw new Error("Không đọc được phiếu cọc, thử lại."); }
   const ds = data ?? [];

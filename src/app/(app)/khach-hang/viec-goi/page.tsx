@@ -11,11 +11,12 @@ import { yeuCauQuyen } from "@/lib/auth";
 import { coQuyen } from "@/lib/quyen";
 import { gioVN, homNayHCM, ngayGioVN, ngayVN, soVN } from "@/lib/dinh-dang";
 import { chiNhanhXem, demChamSoc, docNguongCSKH } from "@/lib/cham-soc-khach";
-import { DONG_MOI_TRANG, nhanHang, nhanTrangThaiGoi, sdtHienThi, sdtTel } from "@/lib/cham-soc-hang-doi";
+import { DONG_MOI_TRANG, nhanHang, nhanTrangThaiGoi, sdtHienThi, sdtTel, tomTatDiem } from "@/lib/cham-soc-hang-doi";
+import { sb } from "@/lib/db";
 import { docQuyDinh } from "@/lib/quy-dinh";
-import { TRUONG_GOI, TRUONG_LIEN_HE_LEAD } from "@/lib/truong-goi";
+import { truongGoiTheoLoai, TRUONG_LIEN_HE_LEAD } from "@/lib/truong-goi";
 import { TAB_VIEC_GOI, laTabViecGoi, lienHeGanNhat, type TabViecGoi } from "@/lib/viec-goi";
-import { docHenLead, docLienHe24h, docTabChamSoc, docTabCoc, docTabLead, docTabThe, type DongGoi } from "@/lib/viec-goi-may-chu";
+import { docHenLead, docLienHe24h, docTabChamSoc, docTabCoc, docTabDanhThuc, docTabLead, docTabThe, type DongGoi } from "@/lib/viec-goi-may-chu";
 import { ghiKetQuaGoi } from "../cham-soc/goi-actions";
 import { ghiLienHe, nhanLead } from "@/app/(app)/marketing/actions";
 
@@ -38,10 +39,19 @@ export default async function ViecGoiHomNay({ searchParams }: { searchParams: Pr
   if (tab === "lead") ds = await docTabLead(cn, bay);
   else if (tab === "the_sap_het") ds = await docTabThe(cn, hom);
   else if (tab === "coc_den_han") ds = await docTabCoc(cn, hom, (await docQuyDinh()).cocNhacNgay, ["quan_ly", "chu", "ky_thuat"].includes(nd.vaiTro) ? null : nd.nhanVienId);
+  else if (tab === "danh_thuc") ds = await docTabDanhThuc(cn, hom, ["quan_ly", "chu", "ky_thuat"].includes(nd.vaiTro) ? null : nd.nhanVienId);
   else {
     const r = await docTabChamSoc(muc.hang ?? [], cn, sauDt);
     ds = r.ds; tongCs = r.tong;
     if (tab === "hen_goi_lai" && xemLead) ds = [...ds, ...(await docHenLead(cn, hom))];
+  }
+
+  // 2.7: điểm hài lòng 30 ngày qua (ghi khi gọi Sau điều trị).
+  let diem: ReturnType<typeof tomTatDiem> = null;
+  if (tab === "sau_dieu_tri") {
+    let qd = sb().from("cham_soc_cuoc_goi").select("diem").eq("loai", "sau_dieu_tri").not("diem", "is", null).gte("tao_luc", new Date(bay - 30 * 864e5).toISOString()).limit(5000);
+    if (cn) qd = qd.eq("chi_nhanh_id", cn);
+    diem = tomTatDiem(((await qd).data ?? []).map((x) => x.diem));
   }
 
   // 1.3: ai đã liên hệ khách / lead này trong 24 giờ (gọi chăm sóc + liên hệ lead).
@@ -81,7 +91,9 @@ export default async function ViecGoiHomNay({ searchParams }: { searchParams: Pr
         </form>
       )}
 
-      <p className="text-[13px] text-muc-3">{muc.mota}</p>
+      <p className="text-[13px] text-muc-3">{muc.mota}{tab === "sau_dieu_tri" && " Gọi được khách thì hỏi điểm 1–5 và ý kiến, ghi trong Ghi kết quả."}
+        {tab === "danh_thuc" && <> <Link href="/khach-hang/ngu-dong" className="font-medium text-nhan-dam hover:underline">Tạo / xem đợt ở màn Khách ngủ đông</Link></>}</p>
+      {tab === "sau_dieu_tri" && <p className="text-[13px] text-muc">Điểm hài lòng 30 ngày qua: {diem ? <><b className="tabular-nums">{diem.tb.toLocaleString("vi-VN")}/5</b> · {soVN(diem.n)} lượt chấm{diem.thap ? <> · <span className="text-loi">{soVN(diem.thap)} lượt 1–2 điểm</span></> : ""}</> : <span className="text-muc-3">chưa có lượt chấm nào</span>}</p>}
       <p className="text-[13px] text-muc"><b className="tabular-nums">{soVN(ds.length)}</b> dòng ở «{muc.nhan}»{cn ? ` · ${tenCn.get(cn) ?? ""}` : ""}
         {tongCs > ds.filter((d) => d.kieu === "cs").length && <> · hiện {DONG_MOI_TRANG} dòng đầu mỗi hàng, <Link href={`/khach-hang/cham-soc?loai=${muc.hang?.[0] ?? ""}`} className="font-medium text-nhan-dam hover:underline">xem đủ ở Chăm sóc khách</Link></>}</p>
 
@@ -112,7 +124,7 @@ export default async function ViecGoiHomNay({ searchParams }: { searchParams: Pr
           { nhan: "", hienThi: (r) => (
             <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
               {duocGoi(r) && <a href={`tel:${sdtTel(r.sdt)}`} className="rounded-nho border border-vien-dam px-2.5 py-1 text-[13px] font-medium text-nhan-dam hover:border-nhan">Gọi</a>}
-              {r.kieu === "cs" && sua && r.khachId && r.loai && r.ngayGoc && <NutHop kieu="chu" nhan="Ghi kết quả" tieuDe={`Kết quả gọi: ${r.hoTen}`} moTa={`${nhanHang(r.loai)} · ${ngayVN(r.ngayGoc)}`} truong={TRUONG_GOI} nhanLuu="Lưu kết quả"
+              {r.kieu === "cs" && sua && r.khachId && r.loai && r.ngayGoc && <NutHop kieu="chu" nhan="Ghi kết quả" tieuDe={`Kết quả gọi: ${r.hoTen}`} moTa={`${nhanHang(r.loai)} · ${ngayVN(r.ngayGoc)}`} truong={truongGoiTheoLoai(r.loai)} nhanLuu="Lưu kết quả"
                 an={{ khach_id: r.khachId, loai: r.loai, ngay_goc: r.ngayGoc, chi_nhanh_id: r.chiNhanhId ?? "" }} giaTri={{ trang_thai: "da_lien_lac" }} action={ghiKetQuaGoi} />}
               {r.kieu === "lead" && xuLyLead && !r.lead!.ownerId && <NutHop kieu="chu" nhan="Nhận lead" tieuDe={`Nhận lead ${r.hoTen}`} moTa="Nhận làm người phụ trách lead này, sau đó Ghi kết quả liên hệ." nhanLuu="Nhận lead" an={{ id: r.lead!.id }} action={nhanLead} />}
               {r.kieu === "lead" && xuLyLead && (duyet || r.lead!.ownerId === nd.nhanVienId || r.lead!.hoTroIds.includes(nd.nhanVienId)) && (

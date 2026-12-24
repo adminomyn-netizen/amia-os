@@ -3,7 +3,7 @@
 // Phần THUẦN (không đọc CSDL), có test.
 import { soNgayGiua } from "@/lib/quy-dinh-tinh";
 
-export type TabViecGoi = "lead" | "nhac_lich" | "khong_den" | "sau_dieu_tri" | "den_khong_mua" | "hen_goi_lai" | "the_sap_het" | "coc_den_han";
+export type TabViecGoi = "lead" | "nhac_lich" | "khong_den" | "sau_dieu_tri" | "den_khong_mua" | "hen_goi_lai" | "the_sap_het" | "coc_den_han" | "danh_thuc";
 export const TAB_VIEC_GOI: { ma: TabViecGoi; nhan: string; mota: string; hang?: string[] }[] = [
   { ma: "lead", nhan: "Lead mới, quá SLA", mota: "Lead ở cột Mới và lead còn mở đã quá SLA của cột. SLA cột Mới 15 phút trong giờ mở cửa; ngoài giờ tính từ đầu ca sáng hôm sau." },
   { ma: "nhac_lich", nhan: "Nhắc lịch ngày mai", mota: "Khách có lịch hẹn ngày mai: gọi nhắc và xác nhận.", hang: ["nhac_lich"] },
@@ -13,6 +13,7 @@ export const TAB_VIEC_GOI: { ma: TabViecGoi; nhan: string; mota: string; hang?: 
   { ma: "hen_goi_lai", nhan: "Hẹn gọi lại", mota: "Khách hẹn gọi lại hôm nay hoặc đã quá ngày, và lead có nhắc liên hệ lại đến hạn.", hang: ["hen_goi_lai"] },
   { ma: "the_sap_het", nhan: "Thẻ sắp hết", mota: "Thẻ còn ít buổi hoặc sắp hết hạn (ngưỡng như màn Thẻ sắp hết)." },
   { ma: "coc_den_han", nhan: "Cọc đến hạn", mota: "Phiếu cọc chưa tất toán đã tới mốc nhắc đầu tiên hoặc quá hạn tất toán." },
+  { ma: "danh_thuc", nhan: "Đánh thức khách", mota: "Khách ngủ đông trong các đợt đánh thức còn mở (tạo ở màn Khách ngủ đông) được giao cho bạn; quản lý thấy cả đợt. Khách đã đặt lịch lại hoặc đã quay lại thì tự rời danh sách." },
 ];
 export const laTabViecGoi = (v: unknown): v is TabViecGoi => typeof v === "string" && TAB_VIEC_GOI.some((t) => t.ma === v);
 

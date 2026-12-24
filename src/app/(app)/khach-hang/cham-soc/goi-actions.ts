@@ -27,6 +27,11 @@ export async function ghiKetQuaGoi(fd: FormData): Promise<KQ> {
   const chiTiet = (chuoiHoacNull(fd, `ct_${tt}`) ?? "").slice(0, 120) || null;
   if (chiTiet && !CHI_TIET_GOI[tt].includes(chiTiet)) return { loi: "Chi tiết không thuộc kết quả đã chọn." };
   const noiDung = chuoiHoacNull(fd, "noi_dung")?.slice(0, 1000) ?? null;
+  // 2.7: điểm hài lòng 1–5 + ý kiến, chỉ khi gọi "Sau điều trị" (loại khác bỏ qua ô này).
+  const diemChu = loai === "sau_dieu_tri" ? chuoi(fd, "diem") : "";
+  const diem = diemChu ? Number(diemChu) : null;
+  if (diem !== null && !(Number.isInteger(diem) && diem >= 1 && diem <= 5)) return { loi: "Điểm hài lòng từ 1 đến 5." };
+  const yKien = loai === "sau_dieu_tri" ? chuoiHoacNull(fd, "y_kien")?.slice(0, 1000) ?? null : null;
 
   const db = sb();
   const { data: k } = await db.from("khach_hang").select("id, chi_nhanh_id").eq("id", khachId).maybeSingle();
@@ -37,12 +42,14 @@ export async function ghiKetQuaGoi(fd: FormData): Promise<KQ> {
   if (nd.chiNhanhId && k.chi_nhanh_id !== nd.chiNhanhId && cn !== nd.chiNhanhId) return { loi: KHONG_DU_QUYEN };
   const { data: moi, error } = await db.from("cham_soc_cuoc_goi").insert({
     khach_id: khachId, loai, ngay_goc: ngayGoc, trang_thai: tt, chi_tiet: chiTiet, noi_dung: noiDung, ngay_goi_lai: ngayGoiLai, khong_can_goi_lai: khongCan, chi_nhanh_id: cn, nguoi_id: nd.nhanVienId,
+    diem, y_kien: yKien,
   }).select("id").single();
   if (error || !moi) return { loi: thongBaoLoi(error) };
-  await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "ghi_cuoc_goi_cham_soc", doi_tuong: "khach_hang", doi_tuong_id: khachId, chi_tiet: { cuoc_goi_id: moi.id, loai, trang_thai: tt } });
+  await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "ghi_cuoc_goi_cham_soc", doi_tuong: "khach_hang", doi_tuong_id: khachId, chi_tiet: { cuoc_goi_id: moi.id, loai, trang_thai: tt, ...(diem ? { diem } : {}) } });
   revalidatePath("/khach-hang/cham-soc");
   revalidatePath("/khach-hang/viec-goi");
   revalidatePath(`/khach-hang/${khachId}`);
+  if (loai === "danh_thuc") revalidatePath("/khach-hang/ngu-dong", "layout");
   return { ok: true };
 }
 

@@ -4,8 +4,8 @@ import { LOAI_GOC, LOAI_GOI_THEM, nhanHang } from "@/lib/cham-soc-hang-doi";
 import { MODULE } from "@/lib/module";
 
 describe("1.2 Việc gọi hôm nay: tab và luật ẩn sau khi gọi", () => {
-  it("đủ 8 tab theo đề bài, gom Không đến + Huỷ vào một tab", () => {
-    expect(TAB_VIEC_GOI.map((t) => t.ma)).toEqual(["lead", "nhac_lich", "khong_den", "sau_dieu_tri", "den_khong_mua", "hen_goi_lai", "the_sap_het", "coc_den_han"]);
+  it("đủ 8 tab theo đề bài + tab Đánh thức khách (Đợt 2), gom Không đến + Huỷ vào một tab", () => {
+    expect(TAB_VIEC_GOI.map((t) => t.ma)).toEqual(["lead", "nhac_lich", "khong_den", "sau_dieu_tri", "den_khong_mua", "hen_goi_lai", "the_sap_het", "coc_den_han", "danh_thuc"]);
     expect(TAB_VIEC_GOI.find((t) => t.ma === "khong_den")!.hang).toEqual(["khong_den", "huy_lich"]);
     expect(laTabViecGoi("coc_den_han")).toBe(true);
     expect(laTabViecGoi("xoa")).toBe(false);

@@ -7,6 +7,7 @@ import { trangThaiCoc } from "@/lib/quy-dinh-tinh";
 import { quaSlaGio } from "@/lib/sla-gio-mo-cua";
 import { docGioMoCua } from "@/lib/sla-gio-mo-cua-may-chu";
 import { cocDenHan, conHienSauGoi, GIO_CO_LIEN_HE, sapDongLead, type LanLienHe } from "@/lib/viec-goi";
+import { conPhaiGoi } from "@/lib/danh-thuc";
 
 // Đọc dữ liệu màn "Việc gọi hôm nay" (CRM Đợt 1, 1.2 + 1.3). CHỈ ĐỌC lại các nguồn sẵn có; ghi kết quả dùng đúng hành động của từng màn cũ.
 
@@ -163,6 +164,21 @@ export async function docTabCoc(cn: string | null, hom: string, mocNhac: number[
       loai: "coc_den_han", ngayGoc: x.ngay_coc, goiTruoc: g ? { tt: g.moi.trang_thai, luc: g.moi.tao_luc, nguoi: ten.get(g.moi.nguoi_id ?? "") ?? null, soLan: g.soLan } : null,
     }];
   }).slice(0, 100);
+}
+
+/** 2.6: khách của các đợt đánh thức còn mở (ds_danh_thuc), giao cho `nguoi` (null = cả đợt, cho quản lý), còn phải gọi. Ngày gốc = ngày bắt đầu đợt. */
+export async function docTabDanhThuc(cn: string | null, hom: string, nguoi: string | null): Promise<DongGoi[]> {
+  const { data, error } = await sb().rpc("ds_danh_thuc", { p_nguoi: nguoi, p_cn: cn });
+  if (error) { console.error("[viec-goi danh thuc]", error.message); throw new Error("Không đọc được danh sách đánh thức, thử lại."); }
+  const ds = (data ?? []).filter((x) => conPhaiGoi(x, hom));
+  const ten = await tenNguoi(ds.flatMap((x) => [x.goi_nguoi_id, x.nguoi_goi_id]));
+  return ds.slice(0, 200).map((x): DongGoi => ({
+    khoa: `dt-${x.dot_id}-${x.khach_id}`, kieu: "cs", khachId: x.khach_id, ma: x.ma, hoTen: x.ho_ten, sdt: x.dien_thoai, chiNhanhId: x.chi_nhanh_id,
+    lyDo: `Ngủ đông ${x.so_ngay_ngu ?? "?"} ngày`, moc: x.cuoi, gio: null,
+    phu: [x.cuoi ? `Lần cuối ${x.cuoi.split("-").reverse().join("/")}` : null, x.nguoi_goi_id ? `Giao: ${ten.get(x.nguoi_goi_id) ?? "?"}` : null].filter(Boolean).join(" · "),
+    loai: "danh_thuc", ngayGoc: x.ngay_bat_dau, henNgay: x.goi_tt === "hen_goi_lai" ? x.ngay_goi_lai : null,
+    goiTruoc: x.goi_tt ? { tt: x.goi_tt, luc: x.goi_luc, nguoi: ten.get(x.goi_nguoi_id ?? "") ?? null, soLan: x.so_lan_goi } : null,
+  }));
 }
 
 /** 1.3: mọi lần liên hệ trong 24 giờ với các khách / lead của trang (gọi chăm sóc + liên hệ lead), kèm lead của từng khách và tên người liên hệ. */

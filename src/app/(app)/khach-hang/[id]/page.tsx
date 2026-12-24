@@ -415,6 +415,11 @@ export default async function HoSoKhach({ params, searchParams }: { params: Prom
       ...lichRieng.map((l) => ({ khoa: l.id, ngay: l.bat_dau.slice(0, 10), nhan: <span className="text-muc-2">Lịch hẹn (chưa có hoá đơn)</span>, dv: (dvLich ?? []).map((d) => (d.dich_vu as unknown as { ten: string } | null)?.ten).filter(Boolean).join(", "), an: { lich_hen_id: l.id } })),
     ].sort((a, b) => (a.ngay < b.ngay ? 1 : -1)).slice(0, 30);
     const duocGhi = coQuyen(nd, "ban.tao") || coQuyen(nd, "lich.sua");
+    // 2.7 CRM Đợt 2: điểm hài lòng ghi khi CSKH gọi "Sau điều trị" (sổ gọi chỉ thêm dòng).
+    const { data: diemGoi } = await db.from("cham_soc_cuoc_goi").select("id, ngay_goc, diem, y_kien, nguoi_id, tao_luc").eq("khach_id", id).eq("loai", "sau_dieu_tri").not("diem", "is", null).order("tao_luc", { ascending: false }).limit(30);
+    const idNgDiem = [...new Set((diemGoi ?? []).map((g) => g.nguoi_id).filter((x): x is string => !!x))];
+    const { data: ngDiem } = idNgDiem.length ? await db.from("nhan_vien").select("id, ho_ten").in("id", idNgDiem) : { data: [] as { id: string; ho_ten: string }[] };
+    const tenNgDiem = new Map((ngDiem ?? []).map((n) => [n.id, n.ho_ten]));
     noiDung = (
       <>
         <h3 className="mb-1 text-[14px] font-medium text-muc">Khách hài lòng sau điều trị</h3>
@@ -423,6 +428,15 @@ export default async function HoSoKhach({ params, searchParams }: { params: Prom
           { nhan: "Ngày", hienThi: (r) => ngayVN(r.ngay) }, { nhan: "Hoá đơn / lịch", chinh: true, hienThi: (r) => r.nhan }, { nhan: "Dịch vụ", hienThi: (r) => <span className="text-[13px]">{r.dv}</span> },
           { nhan: "Khách cảm thấy", hienThi: (r) => { const d = dgCua.get(r.khoa); return d ? <div><NhanTrangThai kieu={KET_QUA_DG[d.ket_qua].kieu}>{KET_QUA_DG[d.ket_qua].ten}</NhanTrangThai>{d.ly_do && <div className="mt-0.5 text-[12px] text-muc-3">{LY_DO_KHONG_HAI_LONG[d.ly_do]}</div>}{d.khieu_nai_id && <Link href={`/khieu-nai/${d.khieu_nai_id}`} className="text-[12px] font-medium text-nhan-dam hover:underline">Xem khiếu nại</Link>}</div> : <span className="text-muc-3">Chưa ghi</span>; } },
           ...(duocGhi ? [{ nhan: "", hienThi: (r: DongSdt) => { const d = dgCua.get(r.khoa); return <NutHop kieu="chu" nhan={d ? "Sửa" : "Ghi đánh giá"} tieuDe="Khách hài lòng sau điều trị" moTa="Sửa được (có nhật ký). Không hài lòng sẽ tự tạo khiếu nại." an={r.an} giaTri={{ ket_qua: d?.ket_qua ?? "hai_long", ly_do: d?.ly_do ?? "", ghi_chu: d?.ghi_chu ?? "" }} truong={truongSauDieuTri()} action={luuDanhGiaSauDieuTri} />; } }] : []),
+        ]} />
+        <h3 className="mb-1 mt-6 text-[14px] font-medium text-muc">Điểm hài lòng qua cuộc gọi Sau điều trị</h3>
+        <p className="mb-3 text-[13px] text-muc-3">CSKH hỏi điểm 1–5 và ghi ý kiến khi gọi hỏi thăm (màn Việc gọi hôm nay / Chăm sóc khách). 1–2 điểm: báo quản lý, ghi khiếu nại nếu khách phản ánh.</p>
+        <Bang noi duLieu={diemGoi ?? []} khoa={(r) => r.id} trong="Chưa có điểm nào từ cuộc gọi Sau điều trị." cot={[
+          { nhan: "Lúc gọi", chinh: true, hienThi: (r) => ngayGioVN(r.tao_luc) },
+          { nhan: "Điều trị ngày", hienThi: (r) => ngayVN(r.ngay_goc) },
+          { nhan: "Điểm", hienThi: (r) => <NhanTrangThai kieu={(r.diem ?? 0) >= 4 ? "tot" : (r.diem ?? 0) <= 2 ? "loi" : "cho"}>{r.diem}/5</NhanTrangThai> },
+          { nhan: "Ý kiến của khách", hienThi: (r) => <span className="line-clamp-3 whitespace-pre-line text-[13px]">{r.y_kien ?? ""}</span> },
+          { nhan: "Người gọi", hienThi: (r) => tenNgDiem.get(r.nguoi_id ?? "") ?? "" },
         ]} />
       </>
     );

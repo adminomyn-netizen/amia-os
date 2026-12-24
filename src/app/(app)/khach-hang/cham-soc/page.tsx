@@ -10,7 +10,7 @@ import { DONG_MOI_TRANG, HANG, MOC_SAU_DIEU_TRI, laMaHang, nhanHang, nhanTrangTh
 import { Bang } from "@/components/ui/Table";
 import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
 import { NutHop } from "@/components/ui/BieuMau";
-import { TRUONG_GOI } from "@/lib/truong-goi";
+import { truongGoiTheoLoai } from "@/lib/truong-goi";
 import { NUT_PHU } from "@/components/ui/dinh-dang";
 import { Chon } from "@/components/ui/Chon";
 import { ghiKetQuaGoi, luuNguongSauDieuTri } from "./goi-actions";
@@ -95,7 +95,7 @@ export default async function ChamSocKhach({ searchParams }: { searchParams: Pro
           { nhan: "", hienThi: (r) => (
             <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
               {xemSdt && r.dien_thoai && <a href={`tel:${sdtTel(r.dien_thoai)}`} className="rounded-nho border border-vien-dam px-2.5 py-1 text-[13px] font-medium text-nhan-dam hover:border-nhan">Gọi</a>}
-              {sua && <NutHop kieu="chu" nhan="Ghi kết quả" tieuDe={`Kết quả gọi: ${r.ho_ten}`} moTa={`${nhanHang(r.loai)} · ${ngayVN(r.ngay_goc)}`} truong={TRUONG_GOI} nhanLuu="Lưu kết quả"
+              {sua && <NutHop kieu="chu" nhan="Ghi kết quả" tieuDe={`Kết quả gọi: ${r.ho_ten}`} moTa={`${nhanHang(r.loai)} · ${ngayVN(r.ngay_goc)}`} truong={truongGoiTheoLoai(r.loai)} nhanLuu="Lưu kết quả"
                 an={{ khach_id: r.khach_id, loai: r.loai, ngay_goc: r.ngay_goc, chi_nhanh_id: r.chi_nhanh_id ?? "" }} giaTri={{ trang_thai: "da_lien_lac" }} action={ghiKetQuaGoi} />}
               {datLich && <Link href={`/lich-hen?khach=${r.khach_id}`} className="text-[13px] font-medium text-nhan-dam hover:underline">Đặt lịch</Link>}
             </span>) },

@@ -12,6 +12,21 @@ export const TRUONG_GOI: Truong[] = [
   { ten: "khong_can_goi_lai", nhan: "Không cần gọi lại", loai: "gat", hienKhi: { ten: "trang_thai", la: ["da_lien_lac", "khong_nghe_may", "tu_choi", "da_dat_lich"] } },
 ];
 
+/** 2.7 CRM Đợt 2: điểm hài lòng 1–5 (một câu hỏi) + ý kiến của khách, CHỈ khi gọi "Sau điều trị". Không bắt buộc (khách không nghe máy thì bỏ trống). */
+export const DIEM_HAI_LONG = [
+  { gia_tri: "5", nhan: "5 · Rất hài lòng" }, { gia_tri: "4", nhan: "4 · Hài lòng" }, { gia_tri: "3", nhan: "3 · Bình thường" },
+  { gia_tri: "2", nhan: "2 · Chưa hài lòng" }, { gia_tri: "1", nhan: "1 · Rất không hài lòng" },
+];
+export const TRUONG_GOI_SAU_DT: Truong[] = [
+  ...TRUONG_GOI.slice(0, -2),
+  { ten: "diem", nhan: "Chị chấm mấy điểm cho lần điều trị này?", loai: "chon", rong: true, hienKhi: { ten: "trang_thai", la: ["da_lien_lac", "da_dat_lich"] },
+    luaChon: [{ gia_tri: "", nhan: "Khách chưa chấm" }, ...DIEM_HAI_LONG], ghiChu: "Hỏi: \"Chị chấm giúp em từ 1 đến 5 điểm cho lần điều trị vừa rồi ạ?\" 1–2 điểm: báo quản lý / ghi khiếu nại nếu khách phản ánh." },
+  { ten: "y_kien", nhan: "Ý kiến của khách", loai: "nhieu_dong", rong: true, hienKhi: { ten: "trang_thai", la: ["da_lien_lac", "da_dat_lich"] }, goiY: "Chị góp ý gì cho phòng khám (ghi đúng lời khách)..." },
+  ...TRUONG_GOI.slice(-2),
+];
+/** Biểu mẫu Ghi kết quả theo loại gọi. */
+export const truongGoiTheoLoai = (loai: string | null | undefined) => (loai === "sau_dieu_tri" ? TRUONG_GOI_SAU_DT : TRUONG_GOI);
+
 /** Một lần liên hệ lead (ghi vào lead_lien_he qua ghiLienHe). */
 export const TRUONG_LIEN_HE_LEAD: Truong[] = [
   { ten: "kenh", nhan: "Kênh", loai: "chon", batBuoc: true, luaChon: Object.entries(KENH_LIEN_HE).map(([gia_tri, nhan]) => ({ gia_tri, nhan })) },

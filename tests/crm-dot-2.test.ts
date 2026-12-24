@@ -3,6 +3,9 @@ import { chonChiNhanhLead, chienDichTheoThe, chuanSdt, lucUtc } from "../scripts
 import { tinhTrangDongBo, thoiGianDep } from "@/lib/dong-bo-pancake";
 import { ngayCuoiDenHan, ngayGon, ngayThieuChiPhi, type CdChiPhi } from "@/lib/chi-phi-qc-thieu";
 import { linkDatLich, maLinkGioiThieu } from "@/lib/ctv";
+import { conPhaiGoi, ptDot, tongDot, type DongDanhThuc } from "@/lib/danh-thuc";
+import { nhanHang, tomTatDiem, LOAI_GOI_THEM } from "@/lib/cham-soc-hang-doi";
+import { truongGoiTheoLoai } from "@/lib/truong-goi";
 
 // CRM Đợt 2 — phần thuần: cơ sở cho lead (2.3), cảnh báo đồng bộ Pancake (2.5), ngày thiếu chi phí QC (2.8).
 
@@ -92,5 +95,43 @@ describe("2.4 link giới thiệu phát mới dùng mã, không lộ SĐT", () =
     const lk = linkDatLich("https://amia.vn/", maLinkGioiThieu({ ma_gioi_thieu: "GT3683", ma_ref: "0912345678" })!.ref);
     expect(lk).toBe("https://amia.vn/dat-lich?ref=GT3683");
     expect(lk).not.toMatch(/0912345678/);
+  });
+});
+
+describe("2.6 đợt đánh thức: đếm và còn phải gọi", () => {
+  const d = (o: Partial<DongDanhThuc>): DongDanhThuc => ({ khach_id: "k", goi_tt: null, goi_luc: null, ngay_goi_lai: null, khong_can_goi_lai: false, dat_lich_ngay: null, quay_lai_ngay: null, ...o });
+  const hom = "2026-12-24";
+  it("đếm khách, đã gọi, liên lạc được, đặt lịch lại (gồm đã quay lại), quay lại", () => {
+    const t = tongDot([d({}), d({ goi_tt: "khong_nghe_may" }), d({ goi_tt: "tu_choi" }), d({ goi_tt: "da_dat_lich", dat_lich_ngay: hom }), d({ quay_lai_ngay: hom })]);
+    expect(t).toEqual({ khach: 5, daGoi: 3, lienLac: 2, datLich: 2, quayLai: 1 });
+    expect(ptDot(1, 4)).toBe("25%");
+    expect(ptDot(0, 0)).toBe("–");
+  });
+  it("còn phải gọi: chưa gọi; không nghe máy từ hôm qua; hẹn gọi lại đến ngày; đã đặt lịch / quay lại / đã liên lạc thì thôi", () => {
+    expect(conPhaiGoi(d({}), hom)).toBe(true);
+    expect(conPhaiGoi(d({ goi_tt: "khong_nghe_may", goi_luc: "2026-12-23T03:00:00Z" }), hom)).toBe(true);
+    expect(conPhaiGoi(d({ goi_tt: "khong_nghe_may", goi_luc: "2026-12-24T03:00:00Z" }), hom)).toBe(false);
+    expect(conPhaiGoi(d({ goi_tt: "hen_goi_lai", ngay_goi_lai: "2026-12-26" }), hom)).toBe(false);
+    expect(conPhaiGoi(d({ goi_tt: "hen_goi_lai", ngay_goi_lai: "2026-12-24" }), hom)).toBe(true);
+    expect(conPhaiGoi(d({ goi_tt: "da_lien_lac", goi_luc: "2026-12-20T03:00:00Z" }), hom)).toBe(false);
+    expect(conPhaiGoi(d({ dat_lich_ngay: hom }), hom)).toBe(false);
+    expect(conPhaiGoi(d({ quay_lai_ngay: hom }), hom)).toBe(false);
+  });
+  it("loại gọi 'danh_thuc' ghi được bằng nút Ghi kết quả chung và có nhãn", () => {
+    expect(LOAI_GOI_THEM).toContain("danh_thuc");
+    expect(nhanHang("danh_thuc")).toBe("Đánh thức khách ngủ đông");
+  });
+});
+
+describe("2.7 điểm hài lòng khi gọi Sau điều trị", () => {
+  it("chỉ biểu mẫu Sau điều trị có ô điểm + ý kiến", () => {
+    const ten = (l: string) => truongGoiTheoLoai(l).map((t) => t.ten);
+    expect(ten("sau_dieu_tri")).toEqual(expect.arrayContaining(["diem", "y_kien", "trang_thai", "ngay_goi_lai"]));
+    expect(ten("nhac_lich")).not.toContain("diem");
+    expect(ten("danh_thuc")).not.toContain("diem");
+  });
+  it("tóm tắt điểm: trung bình 1 số lẻ, số lượt, lượt thấp; bỏ giá trị lạ", () => {
+    expect(tomTatDiem([5, 4, 2, null, 7])).toEqual({ tb: 3.7, n: 3, thap: 1 });
+    expect(tomTatDiem([])).toBeNull();
   });
 });

@@ -9,6 +9,7 @@ import { docBuoiCho, docQuyTrinh } from "@/lib/buoi-cho-lam";
 import { luaChonNhanVien } from "@/lib/lua-chon-nhan-vien";
 import { canhBaoChoNguoiDung } from "@/lib/cong-no-canh-bao-nd";
 import { duocBoQuaChan } from "@/lib/quy-dinh";
+import { docYKhoaChoLam } from "@/lib/y-khoa-may-chu";
 
 /** Khách chờ làm: thu ngân / lễ tân chuyển khách cho chuyên viên trị liệu bằng nút Gửi chuyên viên làm.
  *  Tab "Của tôi" = khách chuyển cho chính người đang xem; tab "Cả chi nhánh" = bảng theo dõi trong ngày cho thu ngân / quản lý. */
@@ -35,6 +36,8 @@ export default async function TrangKhachChoLam({ searchParams }: { searchParams:
   const mo = ds.filter((r) => r.trangThai === "cho_lam" || r.trangThai === "dang_lam"), dong = ds.filter((r) => !mo.includes(r));
   // Cảnh báo thu ngân (0400) cho khách đang chờ / đang làm. Công tắc tắt hoặc không có quyền no.thu (KTV, tư vấn) thì rỗng, không gọi RPC.
   const canhBao = Object.fromEntries(await canhBaoChoNguoiDung(nd, mo.map((r) => r.khachId)));
+  // Cảnh báo y khoa (việc 5): thai kỳ / dị ứng của khách đang chờ / đang làm, dịch vụ có cờ chống chỉ định thai kỳ. Đỏ ở từng lượt.
+  const yKhoa = await docYKhoaChoLam(nd, mo.map((r) => r.khachId), mo.map((r) => r.dichVuId));
   const dem = (t: string) => ds.filter((r) => r.trangThai === t).length;
 
   return (
@@ -49,7 +52,7 @@ export default async function TrangKhachChoLam({ searchParams }: { searchParams:
         {dem("tra_lai") + dem("huy") > 0 && <span>Trả lại / không làm <b className="font-semibold text-loi">{dem("tra_lai") + dem("huy")}</b></span>}
       </p>
       <section aria-label="Khách đang chờ và đang làm" className="space-y-3">
-        <KhachChoLam ds={mo} canhBao={canhBao} boQuaCamKet={duocBoQuaChan(nd)} coLienKetThe={xemChung} nhanVien={nvLC} bacSi={bacSiLC} thaoTacIds={thaoTacIds} ketThuc={duocKetThucBuoi(nd)} quyTrinh={quyTrinh}
+        <KhachChoLam ds={mo} canhBao={canhBao} boQuaCamKet={duocBoQuaChan(nd)} yKhoa={yKhoa} coLienKetThe={xemChung} nhanVien={nvLC} bacSi={bacSiLC} thaoTacIds={thaoTacIds} ketThuc={duocKetThucBuoi(nd)} quyTrinh={quyTrinh}
           trong={tab === "toi" ? "Chưa có khách nào chuyển cho bạn. Khi thu ngân chuyển, khách hiện ở đây và chuông thông báo sẽ báo." : "Chưa có khách nào đang chờ làm."} />
       </section>
       {dong.length > 0 && (

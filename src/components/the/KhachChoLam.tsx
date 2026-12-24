@@ -14,6 +14,8 @@ import { KyCamKet } from "@/components/the/KyCamKet";
 import { ngayVN } from "@/lib/dinh-dang";
 import { KhungCanhBaoThuThem } from "@/components/cong-no/KhungCanhBaoThuThem";
 import type { CanhBaoThuThem } from "@/lib/cong-no-canh-bao";
+import { canhBaoYKhoa, quyetThaiKy } from "@/lib/y-khoa";
+import type { YKhoaChoLam } from "@/lib/y-khoa-may-chu";
 
 const NHAN: Record<string, { chu: string; kieu: "tot" | "cho" | "loi" | "tram" }> = {
   cho_lam: { chu: "Chờ làm", kieu: "cho" }, dang_lam: { chu: "Đang làm", kieu: "tot" }, xong: { chu: "Đã làm xong", kieu: "tram" },
@@ -25,8 +27,9 @@ const phut = (tu: string, den?: string | null) => Math.max(0, Math.round(((den ?
 /** Nút "Bắt đầu làm": mở hộp nhận vật tư — quy trình chị Lâm chốt 17/11/2026: vật tư cấp TRƯỚC khi làm, chưa tích "Đã nhận đủ vật tư" thì không bắt đầu được.
  *  Kế toán trưởng 22/12/2026 (0412): hiện vật tư theo định mức của dịch vụ (tên, số lượng, đơn vị) để chuyên viên sửa số ngay đây; dòng "cố định" khoá.
  *  Số đã sửa dùng cho phiếu vật tư của buổi (Kết thúc là trừ kho theo số này). Dịch vụ chưa có định mức vẫn bắt đầu được. */
-function NutBatDau({ id, qt, dm, laThe, onDoi, thieuCamKet, boQuaCamKet }: { id: string; qt?: QuyTrinhKhach; dm: VatTuDinhMuc[]; laThe: boolean; onDoi?: () => Promise<void> | void;
-  /** Dịch vụ xâm lấn chưa có cam kết của lượt (0425); boQuaCamKet = quản lý / Chủ được bỏ qua có lý do. */ thieuCamKet?: boolean; boQuaCamKet?: boolean }) {
+function NutBatDau({ id, qt, dm, laThe, onDoi, thieuCamKet, boQuaCamKet, canLyDo }: { id: string; qt?: QuyTrinhKhach; dm: VatTuDinhMuc[]; laThe: boolean; onDoi?: () => Promise<void> | void;
+  /** Dịch vụ xâm lấn chưa có cam kết của lượt (0425); boQuaCamKet = quản lý / Chủ được bỏ qua có lý do. */ thieuCamKet?: boolean; boQuaCamKet?: boolean;
+  /** Quản lý / Chủ làm dịch vụ chống chỉ định thai kỳ khi công tắc chặn bật: phải ghi lý do (việc 5). */ canLyDo?: boolean }) {
   if (thieuCamKet && !boQuaCamKet) return <span className="text-[13px] font-medium text-loi">Dịch vụ xâm lấn: khách ký cam kết thủ thuật rồi mới bắt đầu làm.</span>;
   const vatTu = [...new Set((qt?.buoc ?? []).flatMap((b) => b.goiY).map((x) => x.trim()).filter(Boolean))];
   const goc = vatTu.length ? `Vật tư theo quy trình: ${vatTu.join("; ")}.` : "";
@@ -36,7 +39,10 @@ function NutBatDau({ id, qt, dm, laThe, onDoi, thieuCamKet, boQuaCamKet }: { id:
   const truong: Truong[] = [
     ...(laThe ? dm.map((v) => ({ ten: `vt_${v.spId}`, nhan: `${v.ten}${v.dvt ? ` (${v.dvt})` : ""}`, loai: "so" as const, voHieu: v.coDinh, ghiChu: v.coDinh ? "Cố định theo định mức, không sửa" : `Định mức ${String(v.sl).replace(".", ",")} ${v.dvt}`.trim() })) : []),
     { ten: "da_nhan_vat_tu", nhan: "Em đã nhận đủ vật tư cho buổi này", loai: "gat", rong: true },
-    ...(thieuCamKet ? [{ ten: "ly_do_bo_qua_cam_ket", nhan: "Khách chưa ký cam kết thủ thuật. Lý do quản lý vẫn cho làm (ghi nhật ký)", loai: "chu" as const, batBuoc: true, rong: true, goiY: "Vd: khách đã ký giấy, sẽ ký bù sau" }] : []),
+    // Một ô "Lý do bỏ qua" chung cho cam kết thủ thuật (0425) và chống chỉ định thai kỳ (việc 5); máy chủ ghi nhật ký riêng từng loại.
+    ...(thieuCamKet || canLyDo ? [{ ten: "ly_do_bo_qua", loai: "chu" as const, batBuoc: true, rong: true,
+      nhan: `${[thieuCamKet ? "Khách chưa ký cam kết thủ thuật" : "", canLyDo ? "Dịch vụ chống chỉ định thai kỳ" : ""].filter(Boolean).join(" + ")}. Lý do quản lý vẫn cho làm (ghi nhật ký)`,
+      goiY: thieuCamKet ? "Vd: khách đã ký giấy, sẽ ký bù sau" : "Vd: bác sĩ đã khám và đồng ý" }] : []),
   ];
   return (
     <NutHop nhan="Bắt đầu làm" tieuDe="Nhận vật tư trước khi làm" nhanLuu="Bắt đầu làm" an={{ id }} moTa={moTa} truong={truong}
@@ -46,10 +52,14 @@ function NutBatDau({ id, qt, dm, laThe, onDoi, thieuCamKet, boQuaCamKet }: { id:
 }
 
 /** Một khách chờ làm: thông tin thu ngân chuyển + các nút của chuyên viên trị liệu. */
-function TheKhach({ boQuaCamKet, canhBao, r, nhanVien, bacSi, thaoTac, ketThuc, coLienKetThe, qt, hienQt, dvCuaThe, theThayThe, onDoi, anKhach, inChung }: { r: BuoiCho; nhanVien: LuaChon[]; bacSi: LuaChon[]; thaoTac: boolean; /** Bấm được Kết thúc (chỉ chuyên viên trị liệu / Chủ). */ ketThuc: boolean; coLienKetThe: boolean; /** Quy trình hôm nay của khách (gộp mọi lượt). */ qt?: QuyTrinhKhach; /** Lượt này hiện khối quy trình (chỉ một lượt mỗi khách). */ hienQt?: boolean; /** Cảnh báo thu ngân của khách (0400), chỉ truyền cho một lượt mỗi khách. */ canhBao?: CanhBaoThuThem | null;
+function TheKhach({ yKhoa, boQuaCamKet, canhBao, r, nhanVien, bacSi, thaoTac, ketThuc, coLienKetThe, qt, hienQt, dvCuaThe, theThayThe, onDoi, anKhach, inChung }: { /** Cảnh báo y khoa (việc 5). */ yKhoa?: YKhoaChoLam; r: BuoiCho; nhanVien: LuaChon[]; bacSi: LuaChon[]; thaoTac: boolean; /** Bấm được Kết thúc (chỉ chuyên viên trị liệu / Chủ). */ ketThuc: boolean; coLienKetThe: boolean; /** Quy trình hôm nay của khách (gộp mọi lượt). */ qt?: QuyTrinhKhach; /** Lượt này hiện khối quy trình (chỉ một lượt mỗi khách). */ hienQt?: boolean; /** Cảnh báo thu ngân của khách (0400), chỉ truyền cho một lượt mỗi khách. */ canhBao?: CanhBaoThuThem | null;
   /** Dịch vụ đổi được của thẻ: có thì hiện nút "Sửa dịch vụ / người làm". */ dvCuaThe?: (theId: string) => LuaChon[]; /** Thẻ chọn thay khi thẻ của lượt đã thu hồi. */ theThayThe?: (r: BuoiCho) => LuaChon[]; onDoi?: () => Promise<void> | void; /** Ẩn tên khách (đã biết khách, vd Hoá đơn dịch vụ). */ anKhach?: boolean; /** Các lượt của khách để in chung một phiếu (chỉ lượt đại diện, khách có từ 2 dịch vụ). */ inChung?: string[]; /** Quản lý / Chủ: bỏ qua cam kết thủ thuật được (0425). */ boQuaCamKet?: boolean }) {
   const [kq, setKq] = useState<KetQuaBuoi | null>(null);
   const mo = r.trangThai === "cho_lam" || r.trangThai === "dang_lam";
+  const ykSk = yKhoa?.sk[r.khachId];
+  const ykCc = ykSk && yKhoa.dvCc.includes(r.dichVuId) ? [r.dichVuTen] : [];
+  const ykCb = canhBaoYKhoa(ykSk, { xemChiTiet: !!yKhoa?.xemChiTiet, dvChongChiDinh: ykCc });
+  const ykLyDo = !!yKhoa && (() => { const q = quyetThaiKy({ sk: ykSk, dvChongChiDinh: ykCc, chan: yKhoa.chan, boQua: yKhoa.boQua, lyDo: "" }); return !q.ok && q.canLyDo; })();
   // Gửi từ hôm trước mà giờ mới Kết thúc: hiện ô Ngày làm, điền sẵn ngày gửi (0379). Lượt hoá đơn không tạo buổi nên không có ngày.
   const chonNgay = !!r.theId && r.quaNgay;
   const nhanGoc = NHAN[r.trangThai] ?? { chu: r.trangThai, kieu: "tram" as const };
@@ -90,11 +100,12 @@ function TheKhach({ boQuaCamKet, canhBao, r, nhanVien, bacSi, thaoTac, ketThuc, 
         {r.tuVanTinhTrang && <><dt className="text-muc-3">Tình trạng da</dt><dd className="whitespace-pre-line text-muc-2">{r.tuVanTinhTrang}</dd></>}
         {r.lyDo && <><dt className="text-muc-3">Lý do</dt><dd className="text-loi">{r.lyDo}</dd></>}
       </dl>
+      {mo && ykCb.co && <div role="alert" className="mt-2.5 rounded-nho border border-loi bg-loi-nen px-3 py-2 text-[13.5px] font-medium text-loi">{ykCb.dong.map((x) => <p key={x}>{x}</p>)}</div>}
       {mo && qt && hienQt && <BuocQuyTrinh khachId={r.khachId} qt={qt} thaoTac={thaoTac} onDoi={onDoi} />}
       {mo && thaoTac && (
         <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
           {r.xamLan && <KyCamKet luotId={r.id} nhanVien={nhanVien} daKy={!!r.coCamKet} onDoi={onDoi} />}
-          {r.trangThai === "cho_lam" && <NutBatDau id={r.id} qt={qt} dm={r.vatTu ?? []} laThe={!!r.theId} onDoi={onDoi} thieuCamKet={!!r.xamLan && !r.coCamKet} boQuaCamKet={boQuaCamKet} />}
+          {r.trangThai === "cho_lam" && <NutBatDau id={r.id} qt={qt} dm={r.vatTu ?? []} laThe={!!r.theId} onDoi={onDoi} thieuCamKet={!!r.xamLan && !r.coCamKet} boQuaCamKet={boQuaCamKet} canLyDo={ykLyDo} />}
           {ketThuc ? <NutHop kieu={r.trangThai === "dang_lam" ? "chinh" : "phu"} nhan="Kết thúc (trả khách)" tieuDe={`Kết thúc · ${r.khachTen}`} rong nhanLuu={r.theId ? `Kết thúc, trừ ${r.soLuong} buổi` : "Kết thúc, xác nhận đã làm"}
             moTa={`${chonNgay ? `Khách được gửi ngày ${ngayVN(r.ngayGui)} nên Ngày làm điền sẵn ngày đó; nếu hôm khác mới làm thì chọn lại ngày. ` : ""}${r.theId ? `${r.dichVuTen} · thẻ ${r.theMa}. Bấm khi đã làm xong và trả khách: trừ ${r.soLuong} buổi của thẻ${r.soLuong > 1 ? ` (${r.soLuong} lần / người cùng làm)` : ""}, ghi doanh thu của buổi và ra phiếu vật tư theo định mức (tính là đã xác nhận, không phải bấm lại; dùng khác định mức thì mở phiếu sửa).` : `${r.dichVuTen}${r.hoaDonMa ? ` · hoá đơn ${r.hoaDonMa}` : ""}. Bấm khi đã làm xong và trả khách để xác nhận đã làm dịch vụ của hoá đơn. Không trừ thẻ, không đổi tiền.`}${qt && qt.buoc.some((b) => !b.daTich) ? ` Còn ${qt.buoc.filter((b) => !b.daTich).length} bước quy trình chưa tích.` : ""}`}
             an={{ id: r.id }} truong={truongBuoi({ nhanVien, bacSi, coNgay: chonNgay })}
@@ -128,12 +139,13 @@ function TheKhach({ boQuaCamKet, canhBao, r, nhanVien, bacSi, thaoTac, ketThuc, 
 }
 
 /** Danh sách khách thu ngân đã chuyển cho chuyên viên trị liệu. `thaoTac(r)` = người đang xem bấm được nút của dòng đó. */
-export function KhachChoLam({ boQuaCamKet, ds, nhanVien, bacSi, thaoTacIds, ketThuc, coLienKetThe = true, trong, quyTrinh, dvCuaThe, theThayThe, onDoi, gon, canhBao }: {
+export function KhachChoLam({ boQuaCamKet, ds, nhanVien, bacSi, thaoTacIds, ketThuc, coLienKetThe = true, trong, quyTrinh, dvCuaThe, theThayThe, onDoi, gon, canhBao, yKhoa }: {
   ds: BuoiCho[]; nhanVien: LuaChon[]; bacSi: LuaChon[]; /** id các lượt người đang xem thao tác được. */ thaoTacIds: string[]; /** Người đang xem bấm được Kết thúc (duocKetThucBuoi). */ ketThuc: boolean; coLienKetThe?: boolean; trong?: string;
   /** Quy trình hôm nay theo khách (0322). */ quyTrinh?: Record<string, QuyTrinhKhach>;
   /** Hoá đơn dịch vụ ở Thu ngân: sửa dòng, tải lại sau mỗi thao tác, một cột, ẩn tên khách. */ dvCuaThe?: (theId: string) => LuaChon[]; theThayThe?: (r: BuoiCho) => LuaChon[]; onDoi?: () => Promise<void> | void; gon?: boolean;
   /** Cảnh báo thu ngân theo mã khách (0400). Có khi công tắc bật và người xem có quyền no.thu; không có = không hiện. */ canhBao?: Record<string, CanhBaoThuThem>;
   /** Người xem là quản lý / Chủ: Bắt đầu làm khi khách chưa ký cam kết (ghi lý do) — 0425. */ boQuaCamKet?: boolean;
+  /** Cảnh báo y khoa (thai kỳ, dị ứng, dịch vụ chống chỉ định — việc 5). Không có = không hiện. */ yKhoa?: YKhoaChoLam;
 }) {
   if (!ds.length) return <p className="rounded-hop border border-dashed border-vien-dam px-4 py-6 text-center text-[14px] text-muc-3">{trong ?? "Chưa có khách nào được chuyển."}</p>;
   const cho = new Set(thaoTacIds);
@@ -147,6 +159,6 @@ export function KhachChoLam({ boQuaCamKet, ds, nhanVien, bacSi, thaoTacIds, ketT
   const gonChung = gon ? chung(ds[0].khachId) : undefined;
   return <>
     {gonChung && <Link href={`/in/phieu-lam-nhieu?ids=${gonChung.join(",")}`} target="_blank" className="nut-vang mb-3 flex h-10 items-center justify-center rounded-nho px-4 text-[14px] font-medium">In 1 phiếu chung cho {gonChung.length} dịch vụ</Link>}
-    <ul className={gon ? "grid gap-3" : "grid gap-3 lg:grid-cols-2"}>{ds.map((r) => <TheKhach key={r.id} r={r} nhanVien={nhanVien} bacSi={bacSi} thaoTac={cho.has(r.id)} ketThuc={ketThuc} coLienKetThe={coLienKetThe} qt={quyTrinh?.[r.khachId]} hienQt={hienO.get(r.khachId) === r.id} canhBao={hienO.get(r.khachId) === r.id ? canhBao?.[r.khachId] : undefined} dvCuaThe={dvCuaThe} theThayThe={theThayThe} onDoi={onDoi} anKhach={gon} inChung={hienO.get(r.khachId) === r.id ? chung(r.khachId) : undefined} boQuaCamKet={boQuaCamKet} />)}</ul>
+    <ul className={gon ? "grid gap-3" : "grid gap-3 lg:grid-cols-2"}>{ds.map((r) => <TheKhach key={r.id} yKhoa={yKhoa} r={r} nhanVien={nhanVien} bacSi={bacSi} thaoTac={cho.has(r.id)} ketThuc={ketThuc} coLienKetThe={coLienKetThe} qt={quyTrinh?.[r.khachId]} hienQt={hienO.get(r.khachId) === r.id} canhBao={hienO.get(r.khachId) === r.id ? canhBao?.[r.khachId] : undefined} dvCuaThe={dvCuaThe} theThayThe={theThayThe} onDoi={onDoi} anKhach={gon} inChung={hienO.get(r.khachId) === r.id ? chung(r.khachId) : undefined} boQuaCamKet={boQuaCamKet} />)}</ul>
   </>;
 }

@@ -5,7 +5,7 @@ import { taoSbGia, type KhoGia } from "./gia-lap-sb";
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
-vi.mock("@/lib/auth", () => ({ kiemQuyen: async () => ({ chiNhanhId: "cn", nhanVienId: "nv", vaiTro: "thu_ngan", quyen: ["ban.tao"] }), KHONG_DU_QUYEN: "Không đủ quyền." }));
+vi.mock("@/lib/auth", () => ({ kiemQuyen: async () => ({ chiNhanhId: "cn", nhanVienId: "nv", vaiTro: "ke_toan", quyen: ["ban.tao", "ban.lui_ngay"] }), KHONG_DU_QUYEN: "Không đủ quyền." }));
 let kho: KhoGia;
 vi.mock("@/lib/db", () => ({ thongBaoLoi: (e: unknown) => String(e), sb: () => taoSbGia(kho) }));
 

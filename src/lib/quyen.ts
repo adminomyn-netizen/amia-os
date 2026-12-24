@@ -45,6 +45,7 @@ export type Quyen =
   | "nhanvien.quanly" | "hr.hoso" | "qt.sua"
   | "kn.ghi" | "kn.duyet" | "bc.bao" | "bc.xu_ly"
   | "tongquan.xem"
+  | "ban.lui_ngay" // Lùi ngày hoá đơn ở Thu ngân (rà soát 24/12/2026, việc 5): chỉ Chủ và Kế toán; Kỹ thuật, Quản lý cũng không. Không nằm trong TAT_CA; cấp người khác bằng tích quyền riêng.
   | "gia_von.xem" // Giá vốn / giá nhập / lãi / giá trị kho (rà soát 24/12/2026): CHỈ Chủ (CEO), kể cả Kỹ thuật cũng không. Không nằm trong TAT_CA nên Quản lý không tự có; cấp người khác bằng danh sách quyền riêng hoặc VAI_XEM_GIA_VON_THEM.
   | "hethong.phanquyen";
 
@@ -141,6 +142,10 @@ for (const v of VAI_TRO) {
   if (VAI_XEM_GIA_VON_THEM.includes(v) && !QUYEN_THEO_VAI_TRO[v].includes("gia_von.xem")) QUYEN_THEO_VAI_TRO[v].push("gia_von.xem");
 }
 
+// Lùi ngày hoá đơn (rà soát 24/12/2026, việc 5): thêm SAU ganSalonHero và các bộ lọc (đặt ở MAC_DINH_CU sẽ bị ma trận SalonHero bỏ). Chỉ Chủ và Kế toán.
+export const VAI_LUI_NGAY: readonly VaiTro[] = ["chu", "ke_toan"];
+for (const v of VAI_LUI_NGAY) if (!QUYEN_THEO_VAI_TRO[v].includes("ban.lui_ngay")) QUYEN_THEO_VAI_TRO[v].push("ban.lui_ngay");
+
 export const QUYEN_MAC_DINH = (vt: VaiTro): Quyen[] => QUYEN_THEO_VAI_TRO[vt];
 
 /** Tập quyền thật của một người: Chủ và Kỹ thuật luôn đủ; người khác theo danh sách riêng (nếu Kỹ thuật đã đặt) hoặc mặc định của vai trò.
@@ -150,10 +155,12 @@ export const QUYEN_MAC_DINH = (vt: VaiTro): Quyen[] => QUYEN_THEO_VAI_TRO[vt];
 export function quyenHieuLuc(vt: VaiTro, rieng: readonly string[] | null | undefined): Quyen[] {
   if (vt === "ky_thuat" || vt === "chu") return QUYEN_THEO_VAI_TRO[vt];
   const goc = rieng ? TAT_CA.filter((q) => rieng.includes(q)) : QUYEN_THEO_VAI_TRO[vt];
-  const r = themTong(vt, boLuongQuanLy(vt, chiDoc(vt, boTuyenDau(vt, goc.filter((q) => q !== "hethong.phanquyen" && (vt === "ke_toan" || !CHI_KE_TOAN.includes(q)))))), !!rieng?.includes(AN_TONG));
+  const r = themTong(vt, boLuongQuanLy(vt, chiDoc(vt, boTuyenDau(vt, goc.filter((q) => q !== "hethong.phanquyen" && q !== "ban.lui_ngay" && (vt === "ke_toan" || !CHI_KE_TOAN.includes(q)))))), !!rieng?.includes(AN_TONG));
   // Giá vốn: theo vai (VAI_XEM_GIA_VON_THEM) hoặc danh sách riêng ghi rõ "gia_von.xem" (Chủ tích cho từng người, ví dụ kế toán trưởng).
   if (!r.includes("gia_von.xem") && (rieng ? rieng.includes("gia_von.xem") : QUYEN_THEO_VAI_TRO[vt].includes("gia_von.xem")) && vt !== "nha_dau_tu" && vt !== "chi_xem") r.push("gia_von.xem");
   if (!rieng && VAI_XEM_GIA_VON_THEM.includes(vt) && !r.includes("gia_von.xem")) r.push("gia_von.xem");
+  // Lùi ngày hoá đơn: theo vai (Kế toán) khi không có danh sách riêng, hoặc danh sách riêng ghi rõ "ban.lui_ngay" (màn Phân quyền tích). Nhà đầu tư / Chỉ xem không bao giờ có.
+  if (!r.includes("ban.lui_ngay") && (rieng ? rieng.includes("ban.lui_ngay") : QUYEN_THEO_VAI_TRO[vt].includes("ban.lui_ngay")) && vt !== "nha_dau_tu" && vt !== "chi_xem") r.push("ban.lui_ngay");
   return r;
 }
 
@@ -167,6 +174,8 @@ export const VAI_SUA_NGAN_HANG: readonly VaiTro[] = KE_TOAN_SUA_NGAN_HANG ? ["ch
 /** Đối chiếu / tạo bù phiếu cọc (chị Flora 24/12/2026): màn quản trị riêng, chỉ Chủ và người có "kho.duyet" (kế toán). */
 export const duocDoiChieuCoc = (nd: CoQuyen | null | undefined) => !!nd && (nd.vaiTro === "chu" || coQuyen(nd, "kho.duyet"));
 export const xemGiaVon = (nd: CoQuyen | null | undefined) => coQuyen(nd, "gia_von.xem");
+/** Lùi ngày hoá đơn ở Thu ngân (việc 5, rà soát 24/12/2026): chỉ người có "ban.lui_ngay" (mặc định Chủ, Kế toán). */
+export const duocLuiNgay = (nd: CoQuyen | null | undefined) => coQuyen(nd, "ban.lui_ngay");
 export const duocSuaNganHang = (nd: { vaiTro: VaiTro } | null | undefined) => !!nd && VAI_SUA_NGAN_HANG.includes(nd.vaiTro);
 /** Thêm ghi chú điều trị (chị Lâm 11/11/2026, nhân viên: "chỗ điện thoại thấy dấu cộng thêm note"): như SalonHero, ai xem được ghi chú và được sửa khách
  *  (chuyên viên trị liệu…) thì ghi thêm được. Sửa ghi chú người khác vẫn cần "hoso.sua"; ghi chú của chính mình thì tự sửa được. Vai Chỉ xem không có khach.sua. */
@@ -198,7 +207,7 @@ export const NHOM_QUYEN: { nhom: string; muc: { ma: Quyen; nhan: string }[] }[] 
   { nhom: "Tổng quan", muc: [{ ma: "tongquan.xem", nhan: "Có dashboard (Tổng quan)" }] },
   { nhom: "Khách hàng", muc: [{ ma: "khach.xem", nhan: "Xem khách" }, { ma: "khach.sua", nhan: "Thêm / sửa khách" }, { ma: "khach.nhap", nhan: "Nhập Excel khách" }, { ma: "khach.xuat", nhan: "Xuất Excel khách" }, { ma: "khach.sdt", nhan: "Xem SĐT khách" }, { ma: "khach.email", nhan: "Xem email khách" }, { ma: "hoso.xem", nhan: "Xem hồ sơ điều trị" }, { ma: "hoso.sua", nhan: "Ghi hồ sơ điều trị" }, { ma: "anh.xem", nhan: "Xem ảnh khách" }, { ma: "anh.them", nhan: "Thêm ảnh khách" }] },
   { nhom: "Lịch hẹn", muc: [{ ma: "lich.xem", nhan: "Xem lịch" }, { ma: "lich.sua", nhan: "Đặt / đổi / huỷ lịch" }, { ma: "lich.xuat", nhan: "Xuất Excel lịch hẹn" }] },
-  { nhom: "Bán hàng", muc: [{ ma: "ban.xem", nhan: "Xem hoá đơn" }, { ma: "ban.tao", nhan: "Bán hàng (thu ngân)" }, { ma: "ban.huy", nhan: "Huỷ hoá đơn" }, { ma: "ban.sua", nhan: "Sửa hoá đơn đã chốt (mở lại về nháp)" }, { ma: "ban.giamgia", nhan: "Giảm giá khi bán" }, { ma: "ban.sua_khoa", nhan: "Sửa hoá đơn đã khoá" }, { ma: "ban.toan_co_so", nhan: "Xem hoá đơn toàn cơ sở" }, { ma: "ban.tip", nhan: "Nhập tiền tip" }, { ma: "no.thu", nhan: "Thu nợ" }, { ma: "hd.vat", nhan: "Ghi nhận đã xuất hoá đơn VAT" }, { ma: "hd.ke_toan", nhan: "Xác nhận hoá đơn với Kế toán" }] },
+  { nhom: "Bán hàng", muc: [{ ma: "ban.xem", nhan: "Xem hoá đơn" }, { ma: "ban.tao", nhan: "Bán hàng (thu ngân)" }, { ma: "ban.huy", nhan: "Huỷ hoá đơn" }, { ma: "ban.sua", nhan: "Sửa hoá đơn đã chốt (mở lại về nháp)" }, { ma: "ban.giamgia", nhan: "Giảm giá khi bán" }, { ma: "ban.sua_khoa", nhan: "Sửa hoá đơn đã khoá" }, { ma: "ban.toan_co_so", nhan: "Xem hoá đơn toàn cơ sở" }, { ma: "ban.tip", nhan: "Nhập tiền tip" }, { ma: "ban.lui_ngay", nhan: "Lùi ngày hoá đơn (mặc định chỉ Chủ, Kế toán)" }, { ma: "no.thu", nhan: "Thu nợ" }, { ma: "hd.vat", nhan: "Ghi nhận đã xuất hoá đơn VAT" }, { ma: "hd.ke_toan", nhan: "Xác nhận hoá đơn với Kế toán" }] },
   { nhom: "Thẻ liệu trình", muc: [{ ma: "the.xem", nhan: "Xem thẻ" }, { ma: "the.thuchien", nhan: "Thực hiện buổi" }, { ma: "the.dieuchinh", nhan: "Điều chỉnh / cấp thẻ tay" }] },
   { nhom: "Vật tư & kho", muc: [{ ma: "phieu.xem", nhan: "Xem phiếu cấp vật tư" }, { ma: "phieu.chidinh", nhan: "Bác sĩ chỉ định vật tư" }, { ma: "phieu.cap", nhan: "Kho cấp vật tư" }, { ma: "phieu.nhan", nhan: "Chuyên viên trị liệu nhận vật tư" }, { ma: "phieu.doichieu", nhan: "Đối chiếu phiếu" }, { ma: "kho.xem", nhan: "Xem kho" }, { ma: "kho.nhap", nhan: "Nhập / kiểm kho" }, { ma: "kho.duyet", nhan: "Duyệt kiểm kê, xử lý vật tư, hậu kiểm xuất khẩn cấp" }] },
   { nhom: "Mua hàng", muc: [{ ma: "mua.xem", nhan: "Xem đơn mua, nhà cung cấp, công nợ" }, { ma: "mua.tao", nhan: "Lập đơn mua, nhà cung cấp" }, { ma: "mua.duyet", nhan: "Duyệt / từ chối đơn mua" }] },

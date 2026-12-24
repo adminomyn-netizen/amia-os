@@ -3,10 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { layBoSungThe } from "@/lib/the-bo-sung";
 import { kiemQuyen, KHONG_DU_QUYEN } from "@/lib/auth";
-import { coQuyen } from "@/lib/quyen";
+import { coQuyen, duocLuiNgay } from "@/lib/quyen";
+import { coDiUng, quyetThaiKy, thaiKyCua } from "@/lib/y-khoa";
 import { sb, thongBaoLoi } from "@/lib/db";
 import { boDau, chuanSdt, homNayHCM } from "@/lib/dinh-dang";
-import { kiemGiaDong, kiemGioiThieuDong, kiemNgayLui, kiemNoDong, kiemTaiKhoanKhoan, lamSachDongNhap, docHanDung, loiHanDung, loaiViKhoanThu, nganHangKhoanThu, PHUONG_THUC, tinhDon, GIA_SUA_TOI_DA, TOI_DA_NGUOI_HUONG, type DonBan, type DongDon } from "@/lib/ban-hang";
+import { cacChotChan, kiemGiaDong, kiemGioiThieuDong, kiemNgayLui, loiQuyenLuiNgay, kiemNoDong, kiemTaiKhoanKhoan, lamSachDongNhap, docHanDung, loiHanDung, loaiViKhoanThu, nganHangKhoanThu, PHUONG_THUC, tinhDon, GIA_SUA_TOI_DA, TOI_DA_NGUOI_HUONG, type DonBan, type DongDon } from "@/lib/ban-hang";
 import type { TablesInsert } from "@/lib/supabase/database.types";
 import { cauHinhDiem } from "@/lib/diem-thuong";
 import { guiChoNhanVien } from "@/lib/push";
@@ -55,6 +56,32 @@ export async function canhBaoThuThemKhach(khachId: string): Promise<CanhBaoThuTh
     if (!k || k.chi_nhanh_id !== nd.chiNhanhId) return null;
   }
   return (await canhBaoChoNguoiDung(nd, [khachId])).get(khachId) ?? null;
+}
+
+/** Cảnh báo y khoa ở Thu ngân (rà soát 24/12/2026, việc 5): thai kỳ + dị ứng từ hồ sơ sức khoẻ (0368), dịch vụ / gói có cờ chống chỉ định thai kỳ (0369).
+ *  Dị ứng nguyên văn chỉ trả cho người có "hoso.xem" (dữ liệu nhạy cảm); người khác chỉ biết "có ghi chú dị ứng". Không có hồ sơ / không có gì: null. */
+export type YKhoaKhach = { khachId: string; sk: { thai_ky: string | null; di_ung: string | null }; xemChiTiet: boolean; ccDv: string[]; ccGoi: Record<string, string[]>; tenDv: Record<string, string>; chan: boolean; boQua: boolean };
+export async function layYKhoaKhach(khachId: string): Promise<YKhoaKhach | null> {
+  const nd = await kiemQuyen("ban.tao");
+  if (!nd || !/^[0-9a-f-]{36}$/i.test(khachId)) return null;
+  const db = sb();
+  if (nd.chiNhanhId) {
+    const { data: k } = await db.from("khach_hang").select("chi_nhanh_id").eq("id", khachId).maybeSingle();
+    if (!k || k.chi_nhanh_id !== nd.chiNhanhId) return null;
+  }
+  const { data: sk } = await db.from("khach_suc_khoe").select("thai_ky, di_ung").eq("khach_id", khachId).maybeSingle();
+  if (!sk) return null;
+  const xemChiTiet = coQuyen(nd, "hoso.xem");
+  const sk2 = { thai_ky: sk.thai_ky, di_ung: xemChiTiet ? sk.di_ung : coDiUng(sk) ? "có" : null };
+  const thai = thaiKyCua(sk);
+  if (!thai && !coDiUng(sk)) return null;
+  const { data: cc } = thai ? await db.from("dich_vu").select("id, ten").eq("chong_chi_dinh_thai", true) : { data: [] as { id: string; ten: string }[] };
+  const ccDv = (cc ?? []).map((x) => x.id);
+  const { data: lk } = ccDv.length ? await db.from("goi_the_dich_vu").select("goi_id, dich_vu_id").in("dich_vu_id", ccDv) : { data: [] as { goi_id: string; dich_vu_id: string }[] };
+  const ccGoi: Record<string, string[]> = {};
+  for (const l of lk ?? []) (ccGoi[l.goi_id as string] ??= []).push(l.dich_vu_id as string);
+  const qd = await docQuyDinh();
+  return { khachId, sk: sk2, xemChiTiet, ccDv, ccGoi, tenDv: Object.fromEntries((cc ?? []).map((x) => [x.id, x.ten])), chan: qd.chanThaiKy, boQua: duocBoQuaChan(nd) };
 }
 
 /** Cột "Thẻ khách đang có" + hạng khách của màn Thu ngân (như SalonHero): thẻ liệu trình và thẻ tiền còn dùng được, kèm buổi/số dư/hạn. Người bị khoá chi nhánh chỉ xem khách cùng chi nhánh. */
@@ -259,24 +286,30 @@ export async function chotDonBanHang(json: string): Promise<KQ> {
     suaCu = { id: hs.id, ma: hs.ma, ngay_hd: hs.ngay_hd };
     don.ngayHd = "";
   }
-  // Lùi ngày hoá đơn (SalonHero: ai vào được Thu ngân là dùng được, chỉ lùi). Doanh thu và các khoản thu của đơn ghi về ngày lùi, như SalonHero (không thành "thu nợ cũ").
-  // Tháng đã khoá sổ kế toán thì không lùi vào được.
+  // Lùi ngày hoá đơn (chỉ lùi). Doanh thu và các khoản thu của đơn ghi về ngày lùi, như SalonHero (không thành "thu nợ cũ"). Tháng đã khoá sổ kế toán thì không lùi vào được.
+  // Rà soát 24/12/2026 (việc 5): chỉ người có "ban.lui_ngay" (mặc định Chủ, Kế toán); lùi ngày KHÔNG còn bỏ qua chốt chặn nào (giá sàn, trả trước, cọc có lịch, người phục vụ, thai kỳ).
   const lui = kiemNgayLui(don.ngayHd);
   if (!lui.ok) return { loi: lui.loi };
+  const loiLui = loiQuyenLuiNgay(lui.lui, duocLuiNgay(nd));
+  if (loiLui) return { loi: loiLui };
+  const chan = cacChotChan({ suaCu: !!suaCu, boQua: duocBoQuaChan(nd), coKhach: !!don.khachId });
   // Dòng DỊCH VỤ phải có người Phục vụ (chị Lâm 23/11/2026, vụ HD000056): không có thì chốt xong dịch vụ không về Hoá đơn dịch vụ của chuyên viên (guiDongDichVuChoCv bỏ qua dòng này).
-  // Chỉ áp đơn mới của khách có hồ sơ; đơn lùi ngày / sửa lại đơn cũ / khách lẻ giữ như trước.
-  if (!lui.lui && !suaCu && don.khachId) {
+  // Áp mọi đơn của khách có hồ sơ, kể cả đơn lùi ngày; sửa lại đơn cũ / khách lẻ giữ như trước.
+  if (chan.nguoiPhucVu) {
     const thieuNguoi = don.dong.filter((d) => d.loai === "dich_vu" && !(d.nv?.phuc_vu ?? []).some((x) => x.id)).map((d) => gia.get(`dich_vu:${d.ref}`)?.ten ?? "Dịch vụ");
     if (thieuNguoi.length) return { loi: `Dịch vụ chưa chọn người Phục vụ: ${[...new Set(thieuNguoi)].join(", ")}. Chọn người làm ở dòng đó (vai Phục vụ) rồi chốt lại, để dịch vụ về Hoá đơn dịch vụ của chuyên viên.` };
   }
   // Lịch gắn phiếu cọc (rà soát T02): chọn TRƯỚC khi chốt (lúc chốt lịch trên đơn chuyển sang hoàn thành). Đúng khách + đúng cơ sở của đơn;
   // lịch trên đơn sai thì không lấy lịch khác; nhiều lịch mà đơn không chọn lịch thì không tự chọn.
-  const lichCoc = !lui.lui && !suaCu && don.khachId && don.dong.some((d) => gia.get(`${d.loai}:${d.ref}`)?.coc)
+  const lichCoc = chan.lichCoc && don.khachId && don.dong.some((d) => gia.get(`${d.loai}:${d.ref}`)?.coc)
     ? await docLichChoCoc({ khachId: don.khachId, chiNhanhId: don.chiNhanhId, lichDonId: don.lichId ?? null }) : null;
+  const qd = suaCu ? null : await docQuyDinh();
+  // Hồ sơ sức khoẻ (bước 3) đọc một lần cho cả hai chốt: thiếu hồ sơ (quy định) và chống chỉ định thai kỳ.
+  const coDichVu = don.dong.some((d) => d.loai === "dich_vu" || d.loai === "goi_the");
+  const { data: sk } = qd && don.khachId && coDichVu ? await db.from("khach_suc_khoe").select("thai_ky, di_ung").eq("khach_id", don.khachId).maybeSingle() : { data: null };
   // Quy định đặc tả CRM 02/12/2026 (chị Lâm). Mỗi quy định có công tắc trong cau_hinh: 0 = chỉ cảnh báo trên chuông (mặc định), 1 = chặn chốt đơn.
-  // Trưởng phòng / giám đốc chi nhánh (quản lý) và Chủ vẫn chốt được ("trừ khi trưởng phòng duyệt"). Đơn lùi ngày / sửa lại đơn cũ không kiểm.
-  if (!lui.lui && !suaCu && !duocBoQuaChan(nd)) {
-    const qd = await docQuyDinh();
+  // Trưởng phòng / giám đốc chi nhánh (quản lý) và Chủ vẫn chốt được ("trừ khi trưởng phòng duyệt"). Sửa lại đơn cũ không kiểm. Đơn lùi ngày KIỂM như đơn thường (việc 5).
+  if (qd && chan.quyDinh) {
     // PL11: đơn có nợ phải trả trước tối thiểu 30%; khách mua lần đầu nợ tối đa 50%.
     if (qd.chanThieuTraTruoc && don.khachId && phai > tongThu) {
       const { count: daMua } = await db.from("hoa_don").select("id", { count: "exact", head: true }).eq("khach_id", don.khachId).eq("trang_thai", "hoan_thanh");
@@ -292,19 +325,20 @@ export async function chotDonBanHang(json: string): Promise<KQ> {
     if (qd.chanCocKhongLich && lichCoc) {
       if (!lichCoc.lichId && lichCoc.soUngVien === 0) return { loi: "Chỉ nhận cọc khi khách đã có lịch hẹn cụ thể. Đặt lịch cho khách (Lịch hẹn) rồi bán lại phiếu cọc." };
     }
-    // Hồ sơ sức khoẻ (bước 3): chưa khai thì không chốt dịch vụ / gói; khách mang thai thì không chốt dịch vụ có chống chỉ định.
-    const coDichVu = don.dong.some((d) => d.loai === "dich_vu" || d.loai === "goi_the");
-    if (don.khachId && coDichVu && (qd.chanChotThieuSucKhoe || qd.chanThaiKy)) {
-      const { data: sk } = await db.from("khach_suc_khoe").select("thai_ky").eq("khach_id", don.khachId).maybeSingle();
-      if (qd.chanChotThieuSucKhoe && !sk) return { loi: "Khách chưa khai hồ sơ sức khoẻ (dị ứng, thuốc đang dùng, thai kỳ, từng điều trị). Vào hồ sơ khách → Sức khoẻ để khai trước khi chốt dịch vụ / gói." };
-      if (qd.chanThaiKy && sk && sk.thai_ky && sk.thai_ky !== "khong") {
-        const dvTrongDon = new Set(don.dong.filter((d) => d.loai === "dich_vu").map((d) => d.ref));
-        const goiIds = don.dong.filter((d) => d.loai === "goi_the").map((d) => d.ref);
-        if (goiIds.length) { const { data: lk } = await db.from("goi_the_dich_vu").select("dich_vu_id").in("goi_id", goiIds); for (const l of lk ?? []) dvTrongDon.add(l.dich_vu_id as string); }
-        const { data: cc } = dvTrongDon.size ? await db.from("dich_vu").select("ten").in("id", [...dvTrongDon]).eq("chong_chi_dinh_thai", true) : { data: [] as { ten: string }[] };
-        if ((cc ?? []).length) return { loi: `Khách đang ${sk.thai_ky === "mang_thai" ? "mang thai" : "cho con bú"}, dịch vụ chống chỉ định: ${(cc ?? []).map((x) => x.ten).join(", ")}. Hỏi bác sĩ / quản lý.` };
-      }
-    }
+    // Hồ sơ sức khoẻ (bước 3): chưa khai thì không chốt dịch vụ / gói.
+    if (don.khachId && coDichVu && qd.chanChotThieuSucKhoe && !sk) return { loi: "Khách chưa khai hồ sơ sức khoẻ (dị ứng, thuốc đang dùng, thai kỳ, từng điều trị). Vào hồ sơ khách → Sức khoẻ để khai trước khi chốt dịch vụ / gói." };
+  }
+  // Chống chỉ định thai kỳ (việc 5): áp cả Quản lý / Chủ và đơn lùi ngày. Công tắc suc_khoe.chan_thai_ky bật thì chặn; Quản lý / Chủ vẫn chốt được khi ghi lý do (ghi nhật ký sau khi chốt).
+  let boQuaThai: { thai: string; dv: string[]; lyDo: string } | null = null;
+  if (qd && chan.thaiKy && sk?.thai_ky && sk.thai_ky !== "khong") {
+    const dvTrongDon = new Set(don.dong.filter((d) => d.loai === "dich_vu").map((d) => d.ref));
+    const goiIds = don.dong.filter((d) => d.loai === "goi_the").map((d) => d.ref);
+    if (goiIds.length) { const { data: lk } = await db.from("goi_the_dich_vu").select("dich_vu_id").in("goi_id", goiIds); for (const l of lk ?? []) dvTrongDon.add(l.dich_vu_id as string); }
+    const { data: cc } = dvTrongDon.size ? await db.from("dich_vu").select("ten").in("id", [...dvTrongDon]).eq("chong_chi_dinh_thai", true) : { data: [] as { ten: string }[] };
+    const tenCc = (cc ?? []).map((x) => x.ten);
+    const q = quyetThaiKy({ sk, dvChongChiDinh: tenCc, chan: qd.chanThaiKy, boQua: duocBoQuaChan(nd), lyDo: don.lyDoYKhoa });
+    if (!q.ok) return { loi: q.loi };
+    if (q.ghiNhatKy) boQuaThai = { thai: sk.thai_ky, dv: tenCc, lyDo: (don.lyDoYKhoa ?? "").trim().slice(0, 500) };
   }
   // Kỳ khoá chặn cả đơn lùi ngày lẫn đơn đang sửa chốt lại: kiểm ở đây, trước khi xoá dòng hàng cũ.
   const ngayKy = suaCu?.ngay_hd ?? lui.lui?.ngay;
@@ -423,6 +457,7 @@ export async function chotDonBanHang(json: string): Promise<KQ> {
   // Ghi chú dòng bán thẻ → ghi chú của thẻ vừa cấp (SalonHero: ghi chú thẻ dịch vụ / liệu trình). Thẻ do chot_hoa_don cấp theo hoa_don_dong_id.
   for (const g of ghiChuThe) await db.from("the_khach").update({ ghi_chu: g.ghiChu }).eq("hoa_don_dong_id", g.dongId).is("ghi_chu", null);
   if (suaCu) await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "chot_lai_hoa_don_sua", doi_tuong: "hoa_don", doi_tuong_id: h.id, chi_tiet: { ma, ngay_hd: suaCu.ngay_hd, bam_luc: new Date().toISOString() } });
+  if (boQuaThai) await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "bo_qua_chong_chi_dinh_thai", doi_tuong: "hoa_don", doi_tuong_id: h.id, chi_tiet: { ma, khach_id: don.khachId, thai_ky: boQuaThai.thai, dich_vu: boQuaThai.dv, ly_do: boQuaThai.lyDo, lui_ngay: lui.lui?.ngay ?? null } });
   if (lui.lui) await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "lui_ngay_hoa_don", doi_tuong: "hoa_don", doi_tuong_id: h.id, chi_tiet: { ma, ngay_hd: lui.lui.ngay, tao_luc: lui.lui.iso, bam_luc: new Date().toISOString() } });
   if (don.lichId) await db.from("lich_hen").update({ trang_thai: "hoan_thanh", sua_boi: nd.nhanVienId }).eq("id", don.lichId).eq("chi_nhanh_id", don.chiNhanhId).in("trang_thai", ["cho_phuc_vu", "dang_phuc_vu", "da_xac_nhan", "chua_xac_nhan"]);
   // Đơn đã chốt. Gửi dòng dịch vụ cho chuyên viên trị liệu xác nhận — lỗi ở đây chỉ báo, không đụng hoá đơn / tiền.
@@ -439,7 +474,7 @@ export async function chotDonBanHang(json: string): Promise<KQ> {
   }
   // Phiếu cọc theo dõi hạn tất toán (0371): chỉ cho đơn mới bán hôm nay; lỗi không ảnh hưởng đơn đã chốt.
   let canhBaoCoc = "";
-  if (lichCoc && don.khachId) {
+  if (lichCoc && !lui.lui && don.khachId) {
     const dongCoc = don.dong.map((d, i) => ({ d, i })).filter(({ d }) => gia.get(`${d.loai}:${d.ref}`)?.coc).map(({ d, i }) => ({ dongId: idDong[i], soTien: donGia[i] * d.sl - d.giam, tuVanId: d.nv?.tu_van?.[0]?.id ?? null }));
     // Lỗi không làm hỏng đơn / tiền đã ghi, nhưng KHÔNG nuốt im: trả câu báo cho thu ngân + ghi nhật ký (kế toán đối chiếu, tạo bù theo mã hoá đơn).
     if (dongCoc.length) canhBaoCoc = await docQuyDinh().then((qd) => taoPhieuCocSauChot({ hoaDonId: h.id, khachId: don.khachId!, chiNhanhId: don.chiNhanhId, nguoiId: nd.nhanVienId, ngay: ngayDon, dong: dongCoc, qd, lich: lichCoc }))

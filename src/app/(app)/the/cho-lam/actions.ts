@@ -9,6 +9,7 @@ import { homNayHCM } from "@/lib/dinh-dang";
 import { docQuyDinh, duocBoQuaChan } from "@/lib/quy-dinh";
 import { docAnhChuKy, noiDungCamKet } from "@/lib/cam-ket";
 import { linkAnh, luuAnh, xoaAnh } from "@/lib/kho-anh";
+import { quyetThaiKy, thaiKyCua } from "@/lib/y-khoa";
 import { docBuoiCho, docQuyTrinh, type BuoiCho, type QuyTrinhKhach } from "@/lib/buoi-cho-lam";
 import { docHenKeTiep, docNguoiBuoi, docThamSo, ghiHenKeTiep, taoPhieuBuoi, theTrongPhamVi, type PhieuBuoi } from "@/lib/buoi-thuc-hien";
 import { guiChoNhanVien } from "@/lib/push";
@@ -367,10 +368,24 @@ export async function batDauLam(fd: FormData): Promise<KQ> {
   if (dvXL?.xam_lan) {
     const { count } = await db.from("phieu_cam_ket").select("id", { count: "exact", head: true }).eq("luot_id", l.id).eq("dich_vu_id", l.dich_vu_id);
     if (!count) {
-      const lyDo = chuoi(fd, "ly_do_bo_qua_cam_ket").trim().slice(0, 300);
+      const lyDo = (chuoi(fd, "ly_do_bo_qua") || chuoi(fd, "ly_do_bo_qua_cam_ket")).trim().slice(0, 300); // ô "Lý do bỏ qua" gộp chung với thai kỳ (việc 5); mỗi loại vẫn ghi nhật ký riêng
       if (!duocBoQuaChan(nd)) return { loi: "Dịch vụ xâm lấn: khách chưa ký phiếu cam kết thủ thuật cho buổi này. Bấm \"Ký cam kết\" trước khi bắt đầu làm." };
       if (lyDo.length < 3) return { loi: "Khách chưa ký cam kết thủ thuật. Quản lý muốn vẫn làm thì ghi lý do bỏ qua." };
       boQuaCamKet = lyDo;
+    }
+  }
+  // Chống chỉ định thai kỳ (việc 5, rà soát 24/12/2026): khách mang thai / cho con bú + dịch vụ có cờ chong_chi_dinh_thai. Công tắc suc_khoe.chan_thai_ky bật thì chặn;
+  // Quản lý / Chủ vẫn bắt đầu được khi ghi lý do (ghi nhật ký). Công tắc tắt: chỉ cảnh báo đỏ trên màn.
+  let boQuaThai: { thai: string; dv: string[]; lyDo: string } | null = null;
+  const { data: sk } = await db.from("khach_suc_khoe").select("thai_ky, di_ung").eq("khach_id", l.khach_id).maybeSingle();
+  if (thaiKyCua(sk)) {
+    const { data: cc } = await db.from("dich_vu").select("ten").eq("id", l.dich_vu_id).eq("chong_chi_dinh_thai", true);
+    const tenCc = (cc ?? []).map((x) => x.ten);
+    if (tenCc.length) {
+      const lyDo = (chuoi(fd, "ly_do_bo_qua") || chuoi(fd, "ly_do_y_khoa")).trim();
+      const q = quyetThaiKy({ sk, dvChongChiDinh: tenCc, chan: (await docQuyDinh()).chanThaiKy, boQua: duocBoQuaChan(nd), lyDo });
+      if (!q.ok) return { loi: q.loi };
+      if (q.ghiNhatKy) boQuaThai = { thai: sk!.thai_ky!, dv: tenCc, lyDo: lyDo.slice(0, 500) };
     }
   }
   // Số vật tư chuyên viên sửa trong hộp (0412): chỉ lưu dòng khác định mức; dòng cố định (0411) bỏ qua dù trình duyệt gửi gì. Ô trống = theo định mức.
@@ -391,6 +406,7 @@ export async function batDauLam(fd: FormData): Promise<KQ> {
   if (error) return { loi: thongBaoLoi(error) };
   if (!doi?.length) return { loi: "Lượt này vừa được người khác xử lý." };
   if (boQuaCamKet) await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "bo_qua_cam_ket_thu_thuat", doi_tuong: "buoi_cho_lam", doi_tuong_id: l.id, chi_tiet: { ly_do: boQuaCamKet, dich_vu_id: l.dich_vu_id, khach_id: l.khach_id } });
+  if (boQuaThai) await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "bo_qua_chong_chi_dinh_thai", doi_tuong: "buoi_cho_lam", doi_tuong_id: l.id, chi_tiet: { khach_id: l.khach_id, thai_ky: boQuaThai.thai, dich_vu: boQuaThai.dv, ly_do: boQuaThai.lyDo } });
   if (l.lich_hen_id) {
     // Đi đúng đường trạng thái lịch: Đã xác nhận → Chờ phục vụ (ghi giờ đến) → Đang phục vụ (0319 tự ghi mốc bắt đầu).
     const { data: lh } = await db.from("lich_hen").select("trang_thai, checkin_luc").eq("id", l.lich_hen_id).maybeSingle();

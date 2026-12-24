@@ -245,6 +245,8 @@ export type DonBan = {
   ngayHd?: string;
   /** Sửa hoá đơn đã chốt (đã mở lại về nháp bằng mo_lai_hoa_don): chốt lại vào CHÍNH hoá đơn này, giữ mã + ngày. */
   hoaDonId?: string;
+  /** Lý do Quản lý / Chủ vẫn chốt dịch vụ chống chỉ định thai kỳ khi công tắc suc_khoe.chan_thai_ky bật (ghi nhật ký). */
+  lyDoYKhoa?: string;
   /** Tiền khách đưa (tiền mặt) — chỉ để in "Trả lại khách" như SalonHero, không phải khoản thu. 0 = không ghi. */
   khachDua?: number;
 };
@@ -259,6 +261,18 @@ export function kiemNgayLui(s: string | null | undefined, bayGio: Date = new Dat
   if (Number.isNaN(d.getTime()) || new Date(Date.UTC(y, m - 1, n)).getUTCDate() !== n) return { ok: false, loi: "Ngày hoá đơn chưa đúng." };
   if (d.getTime() > bayGio.getTime() + 60_000) return { ok: false, loi: "Ngày hoá đơn chỉ được lùi về trước, không chọn ngày giờ ở tương lai." };
   return { ok: true, lui: { ngay: s.slice(0, 10), iso: d.toISOString() } };
+}
+/** Lùi ngày hoá đơn chỉ người có quyền "ban.lui_ngay" (mặc định Chủ, Kế toán — rà soát 24/12/2026, việc 5). Trả câu lỗi hoặc null. */
+export const loiQuyenLuiNgay = (lui: { ngay: string } | null, duocLui: boolean): string | null =>
+  lui && !duocLui ? "Bạn không có quyền lùi ngày hoá đơn (chỉ Kế toán / Chủ). Bỏ lùi ngày rồi chốt lại, hoặc nhờ kế toán lập." : null;
+/** Chốt chặn nào chạy khi chốt đơn (rà soát 24/12/2026, việc 5). Lùi ngày KHÔNG còn bỏ qua chốt chặn nào (trước đây: bỏ qua hết, "như SalonHero").
+ *  - nguoiPhucVu: dòng dịch vụ phải có người Phục vụ (đơn có khách, không phải sửa lại đơn cũ). Không ai được bỏ qua (như trước).
+ *  - lichCoc: kiểm cọc phải có lịch (đơn có khách, không sửa đơn cũ).
+ *  - quyDinh: trả trước tối thiểu / nợ lần đầu, giá tối thiểu, cọc không lịch, hồ sơ sức khoẻ: bỏ qua khi Quản lý / Chủ (duocBoQuaChan) hoặc sửa đơn cũ.
+ *  - thaiKy: chống chỉ định thai kỳ: mọi đơn trừ sửa đơn cũ; Quản lý / Chủ bỏ qua phải ghi lý do (quyetThaiKy). */
+export function cacChotChan(p: { suaCu: boolean; boQua: boolean; coKhach: boolean }) {
+  // Cố ý KHÔNG nhận cờ lùi ngày: lùi ngày không đổi chốt chặn nào.
+  return { nguoiPhucVu: !p.suaCu && p.coKhach, lichCoc: !p.suaCu && p.coKhach, quyDinh: !p.suaCu && !p.boQua, thaiKy: !p.suaCu && p.coKhach };
 }
 export const tinhDon = (hang: number, giamDon: number, vatPct: number, phuPhi: number, tip: number) => {
   const sauGiam = Math.max(hang - giamDon, 0);

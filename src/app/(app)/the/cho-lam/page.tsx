@@ -10,6 +10,9 @@ import { luaChonNhanVien } from "@/lib/lua-chon-nhan-vien";
 import { canhBaoChoNguoiDung } from "@/lib/cong-no-canh-bao-nd";
 import { duocBoQuaChan } from "@/lib/quy-dinh";
 import { docYKhoaChoLam } from "@/lib/y-khoa-may-chu";
+import { xemDaiQuaGio } from "@/lib/buoi-qua-gio-tinh";
+import { docBuoiQuaGio, layNguongQuaGio } from "@/lib/buoi-qua-gio";
+import { DaiBuoiQuaGio } from "@/components/the/DaiBuoiQuaGio";
 
 /** Khách chờ làm: thu ngân / lễ tân chuyển khách cho chuyên viên trị liệu bằng nút Gửi chuyên viên làm.
  *  Tab "Của tôi" = khách chuyển cho chính người đang xem; tab "Cả chi nhánh" = bảng theo dõi trong ngày cho thu ngân / quản lý. */
@@ -24,6 +27,8 @@ export default async function TrangKhachChoLam({ searchParams }: { searchParams:
   const macDinh = ["ktv", "bac_si"].includes(nd.vaiTro) ? "toi" : "chi_nhanh";
   const tab = !xemChung ? "toi" : sp.tab === "toi" || sp.tab === "chi_nhanh" ? sp.tab : macDinh;
   const db = sb();
+  // Dải đỏ buổi đang làm quá giờ (Seoul Spa 24/12/2026, mục 1): quản lý + thu ngân thấy cả chi nhánh, ngưỡng ở Cài đặt › Các thiết lập khác (mặc định 3 giờ).
+  const pQuaGio = xemDaiQuaGio(nd) ? layNguongQuaGio().then(async (n) => ({ nguong: n, ds: await docBuoiQuaGio(nd.chiNhanhId, n) })).catch(() => null) : Promise.resolve(null);
   const [ds, { data: nv }] = await Promise.all([
     docBuoiCho({ chiNhanhId: nd.chiNhanhId, ngay: homNay, ...(tab === "toi" ? { nvId: nd.nhanVienId } : {}) }),
     db.from("nhan_vien").select("id, ho_ten, vai_tro").eq("hoat_dong", true).order("ho_ten"),
@@ -39,11 +44,13 @@ export default async function TrangKhachChoLam({ searchParams }: { searchParams:
   // Cảnh báo y khoa (việc 5): thai kỳ / dị ứng của khách đang chờ / đang làm, dịch vụ có cờ chống chỉ định thai kỳ. Đỏ ở từng lượt.
   const yKhoa = await docYKhoaChoLam(nd, mo.map((r) => r.khachId), mo.map((r) => r.dichVuId));
   const dem = (t: string) => ds.filter((r) => r.trangThai === t).length;
+  const quaGio = await pQuaGio;
 
   return (
     <>
       <TieuDeNoi tieuDe="Khách chờ làm" quayLai={xemChung ? { href: "/the", nhan: "Thẻ liệu trình" } : undefined}
         phu={`Thu ngân bấm "Gửi chuyên viên làm" (Thu ngân, thẻ, hồ sơ khách, lịch hẹn) thì khách hiện ở đây. Chuyên viên bấm Bắt đầu làm (xác nhận dịch vụ), làm bước nào tích bước đó, trả khách thì bấm Kết thúc: lúc đó mới trừ 1 buổi, ghi doanh thu và ra phiếu vật tư. Hôm nay ${ngayVN(homNay)}.`} />
+      {quaGio && <DaiBuoiQuaGio ds={quaGio.ds} nguongGio={quaGio.nguong} homNay={homNay} />}
       {xemChung && <Tab goc="/the/cho-lam" dang={tab} muc={[{ ma: "toi", ten: "Của tôi" }, { ma: "chi_nhanh", ten: "Cả chi nhánh hôm nay" }]} />}
       <p className="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-[13.5px] text-muc-3" aria-live="polite">
         <span>Chờ làm <b className="font-semibold text-canh-bao">{dem("cho_lam")}</b></span>

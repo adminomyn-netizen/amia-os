@@ -5,6 +5,8 @@ import { kiemQuyen, KHONG_DU_QUYEN } from "@/lib/auth";
 import { sb, thongBaoLoi } from "@/lib/db";
 import { bat, chuoi, so } from "@/lib/form";
 import { docQuyDinh } from "@/lib/quy-dinh";
+import { KHOA_NGUONG_QUA_GIO, loiNguongQuaGio } from "@/lib/buoi-qua-gio-tinh";
+import { layNguongQuaGio } from "@/lib/buoi-qua-gio";
 import { dongThietLapKhac, layThietLapKhac, loiThietLapKhac, type CheDoThue } from "@/lib/thiet-lap-khac";
 
 type KQ = { ok?: true; loi?: string };
@@ -38,6 +40,22 @@ export async function luuCanhBaoThuNgan(fd: FormData): Promise<KQ> {
   const { error } = await db.from("cau_hinh").upsert({ khoa: "cong_no.canh_bao_thu_ngan", gia_tri: moi ? "1" : "0", ghi_chu: "1 = thu ngân thấy khung cảnh báo thẻ làm quá tiền đã trả (chỉ cảnh báo, không chặn). 0 = tắt." }, { onConflict: "khoa" });
   if (error) return { loi: thongBaoLoi(error) };
   await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "sua_canh_bao_thu_ngan", doi_tuong: "cau_hinh", chi_tiet: { truoc: cu, sau: moi } });
+  revalidatePath("/cai-dat/thiet-lap-khac");
+  return { ok: true };
+}
+
+/** Ngưỡng dải đỏ "buổi đang làm quá giờ" ở Khách chờ làm (cau_hinh cho_lam.qua_gio_canh_bao, mặc định 3). Chỉ Chủ / Kỹ thuật; nhật ký ghi trước và sau. */
+export async function luuNguongQuaGio(fd: FormData): Promise<KQ> {
+  const nd = await kiemQuyen("hethong.phanquyen");
+  if (!nd) return { loi: KHONG_DU_QUYEN };
+  const moi = so(fd, "gio");
+  const loi = loiNguongQuaGio(moi);
+  if (loi) return { loi };
+  const db = sb();
+  const cu = await layNguongQuaGio();
+  const { error } = await db.from("cau_hinh").upsert({ khoa: KHOA_NGUONG_QUA_GIO, gia_tri: String(moi), ghi_chu: "Số giờ (1–24) từ lúc Bắt đầu làm mà chưa bấm Đã làm xong thì báo đỏ cho quản lý / thu ngân ở Khách chờ làm. Mặc định 3." }, { onConflict: "khoa" });
+  if (error) return { loi: thongBaoLoi(error) };
+  await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "sua_nguong_qua_gio", doi_tuong: "cau_hinh", chi_tiet: { truoc: cu, sau: moi } });
   revalidatePath("/cai-dat/thiet-lap-khac");
   return { ok: true };
 }

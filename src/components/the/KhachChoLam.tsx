@@ -69,7 +69,7 @@ function TheKhach({ yKhoa, boQuaCamKet, canhBao, r, nhanVien, bacSi, thaoTac, ke
     : thieuBuoc ? { chu: `Xong · THIẾU BƯỚC ${r.buocXong}/${r.buocTong}`, kieu: "loi" as const }
     : r.trangThai === "xong" && r.buocTong ? { ...nhanGoc, chu: `${nhanGoc.chu} · đủ ${r.buocTong}/${r.buocTong} bước` } : nhanGoc;
   return (
-    <li className={`rounded-hop border bg-giay-sang px-4 py-3.5 ${r.trangThai === "dang_lam" ? "border-nhan" : "border-vien"} ${mo ? "" : "opacity-80"}`}>
+    <li id={`luot-${r.id}`} className={`scroll-mt-20 rounded-hop border bg-giay-sang px-4 py-3.5 ${r.trangThai === "dang_lam" ? "border-nhan" : "border-vien"} ${mo ? "" : "opacity-80"}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           {!anKhach && <p className="truncate text-[16px] font-semibold text-muc">{r.khachTen}{r.khachMa && <span className="ml-1.5 text-[12.5px] font-normal text-muc-3">{r.khachMa}</span>}</p>}

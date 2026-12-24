@@ -19,6 +19,8 @@ import { ngayVN } from "@/lib/dinh-dang";
 import { coOChiNhanh } from "@/lib/ban-hang";
 import { goiYLoaiLich, LOAI_LICH, LUA_CHON_LOAI_LICH, type KhoaSua } from "@/lib/lich-hen-sua";
 
+/** Lịch trùng giờ máy chủ trả về (0425): chặn = bác sĩ / máy, cảnh báo = chuyên viên / chỗ. */
+type TrungLich = { chan: string[]; canhBao: string[]; duocBoQua: boolean };
 type DV = { id: string; ma: string; ten: string; thoiLuong: number; /** "Nơi hiển thị" = chỉ thu ngân / ẩn. */ an?: boolean; /** "Địa điểm cung cấp": null = mọi chi nhánh. */ chiNhanhIds?: string[] | null };
 export type LichSua = { id: string; khach: KhachChon; ngay: string; gio: string; thoiLuong: number; nhanVienId: string; phong: string; nguon: string; ghiChu: string; dichVuIds: string[]; chiNhanhId: string; /** Khách 2, 3… của lịch nhiều khách. */ khachDiCung?: KhachDiCung[];
   /** Số khách của lịch (lich_hen.so_khach, gồm khách chính). */ soKhach?: number;
@@ -36,7 +38,7 @@ function bayGioLamTron() {
 
 /** Đặt lịch / đổi lịch. Thời lượng tự cộng theo dịch vụ chọn nhưng sửa tay được. */
 export function FormLichHen({ nhan, kieu = "chinh", dichVu, nhanVien, chiNhanh, tim, action, ban, sua, mo: moSan, homNay, cho = [], khungGio, taoKhach, ttKhach }: {
-  nhan: string; kieu?: "chinh" | "chu"; dichVu: DV[]; nhanVien: LuaChon[]; chiNhanh: LuaChon[]; tim: typeof timKhach; action: (fd: FormData) => Promise<{ ok?: boolean; loi?: string }>;
+  nhan: string; kieu?: "chinh" | "chu"; dichVu: DV[]; nhanVien: LuaChon[]; chiNhanh: LuaChon[]; tim: typeof timKhach; action: (fd: FormData) => Promise<{ ok?: boolean; loi?: string; trung?: TrungLich }>;
   ban?: { khach?: KhachChon | null; chiNhanhId: string }; sua?: LichSua; mo?: boolean; homNay: string;
   /** Danh mục chỗ (giường/phòng) của các chi nhánh; chi nhánh nào có chỗ thì ô "Phòng / giường" thành danh sách chọn. */
   cho?: { chiNhanhId: string; ten: string }[];
@@ -51,6 +53,8 @@ export function FormLichHen({ nhan, kieu = "chinh", dichVu, nhanVien, chiNhanh, 
   const [mo, setMo] = useState(!!moSan);
   const [dang, bat] = useTransition();
   const [loi, setLoi] = useState("");
+  const [trung, setTrung] = useState<TrungLich | null>(null);
+  const [lyDoTrung, setLyDoTrung] = useState("");
   const [khach, setKhach] = useState<KhachChon | null>(sua?.khach ?? ban?.khach ?? null);
   const [ngay, setNgay] = useState(sua?.ngay ?? homNay);
   const [gio, setGio] = useState(sua?.gio ?? "09:00");
@@ -122,7 +126,7 @@ export function FormLichHen({ nhan, kieu = "chinh", dichVu, nhanVien, chiNhanh, 
     setDvs(moi);
     setPhut(String(moi.reduce((s, d) => s + (dichVu.find((x) => x.id === d)?.thoiLuong ?? 0), 0) || 60));
   };
-  const gui = () => {
+  const gui = (them?: { vanDat?: boolean }) => {
     setLoi("");
     if (!sua && !loaiLich) { setLoi("Chọn loại lịch: tư vấn khách mới, khách liệu trình, dịch vụ lẻ, tái khám hay bảo hành."); return; }
     // 0381: lịch MỚI phải có nguồn (khách biết AMIA qua đâu) để phễu marketing gắn đúng kênh; sửa lịch cũ không bắt.
@@ -139,7 +143,9 @@ export function FormLichHen({ nhan, kieu = "chinh", dichVu, nhanVien, chiNhanh, 
     dvs.forEach((d) => fd.append("dich_vu_ids", d));
     fd.set("khach_di_cung", JSON.stringify(diCung));
     fd.set("so_khach", String(Math.min(99, Math.max(toiThieuKhach, Number(soKhach) || 1))));
-    bat(async () => { const kq = await action(fd); if (kq.loi) setLoi(kq.loi); else { setMo(false); router.refresh(); } });
+    if (them?.vanDat) fd.set("van_dat_trung", "1");
+    if (them?.vanDat && lyDoTrung.trim()) fd.set("ly_do_trung", lyDoTrung.trim());
+    bat(async () => { const kq = await action(fd); setTrung(kq.trung ?? null); if (kq.loi) setLoi(kq.loi); else { setMo(false); setLyDoTrung(""); router.refresh(); } });
   };
   // Dịch vụ ẩn ở đặt lịch hoặc không cung cấp ở chi nhánh đang chọn thì không hiện để chọn mới; dịch vụ đã có trong lịch vẫn hiện để bỏ chọn được.
   const dsDv = dichVu.filter((d) => (dvs.includes(d.id) || (!d.an && coOChiNhanh(d.chiNhanhIds, cn))));
@@ -249,8 +255,22 @@ export function FormLichHen({ nhan, kieu = "chinh", dichVu, nhanVien, chiNhanh, 
           )}
           <div><label htmlFor="lh-gc" className={NHAN_O}>Ghi chú</label><textarea id="lh-gc" value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} className={O_NHIEU_DONG} style={{ minHeight: 64 }} /></div>
         </div>
-        {loi && <div role="alert" className="mt-4 rounded-nho bg-loi-nen px-3 py-2.5 text-[14px] text-loi">{loi}</div>}
-        <div className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-6 flex justify-end gap-2.5 rounded-b-hop border-t border-vien bg-giay-sang px-4 py-3 sm:-mx-7 sm:-mb-6 sm:px-7 sm:py-4"><button type="button" className={NUT_PHU} onClick={() => setMo(false)}>Huỷ</button><button type="button" className={NUT_CHINH} disabled={dang} onClick={gui}>{dang ? "Đang lưu" : "Lưu lịch hẹn"}</button></div>
+        {trung && (trung.chan.length > 0 || trung.canhBao.length > 0) && (
+          <div role="alert" className={`mt-4 rounded-nho border px-3 py-2.5 text-[13.5px] leading-snug ${trung.chan.length ? "border-loi/40 bg-loi-nen text-loi" : "border-canh-bao/40 bg-canh-bao-nen text-canh-bao"}`}>
+            <p className="font-semibold">{trung.chan.length ? "Trùng giờ bác sĩ / máy" : "Trùng giờ"}</p>
+            <ul className="mt-0.5 list-disc pl-4">{[...trung.chan, ...trung.canhBao].map((x) => <li key={x}>{x}</li>)}</ul>
+            {trung.chan.length > 0 && !trung.duocBoQua && <p className="mt-1">Chọn giờ khác, người khác, hoặc nhờ quản lý đặt giúp.</p>}
+            {(trung.chan.length === 0 || trung.duocBoQua) && (
+              <div className="mt-2 space-y-2">
+                {trung.chan.length > 0 && <><label htmlFor="lh-ly-do-trung" className="block text-[13px] font-medium">Lý do quản lý vẫn đặt (ghi vào nhật ký) <span className="text-loi">*</span></label>
+                  <textarea id="lh-ly-do-trung" value={lyDoTrung} onChange={(e) => setLyDoTrung(e.target.value.slice(0, 300))} className={O_NHIEU_DONG} style={{ minHeight: 48 }} /></>}
+                <button type="button" className={NUT_PHU} disabled={dang || (trung.chan.length > 0 && lyDoTrung.trim().length < 3)} onClick={() => gui({ vanDat: true })}>{trung.chan.length ? "Quản lý vẫn đặt" : "Vẫn đặt trùng"}</button>
+              </div>
+            )}
+          </div>
+        )}
+        {loi && !trung && <div role="alert" className="mt-4 rounded-nho bg-loi-nen px-3 py-2.5 text-[14px] text-loi">{loi}</div>}
+        <div className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-6 flex justify-end gap-2.5 rounded-b-hop border-t border-vien bg-giay-sang px-4 py-3 sm:-mx-7 sm:-mb-6 sm:px-7 sm:py-4"><button type="button" className={NUT_PHU} onClick={() => setMo(false)}>Huỷ</button><button type="button" className={NUT_CHINH} disabled={dang} onClick={() => gui()}>{dang ? "Đang lưu" : "Lưu lịch hẹn"}</button></div>
       </Hop>
     </>
   );

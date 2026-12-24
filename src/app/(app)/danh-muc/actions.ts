@@ -7,6 +7,7 @@ import { sb, thongBaoLoi } from "@/lib/db";
 import { chuanHoaTen, khoaTen, loiMa, loiMaVach, loiTen, tienToTheoNhom } from "@/lib/san-pham";
 import { bat, chuoi, chuoiHoacNull, mang, so, soHoacNull } from "@/lib/form";
 import type { TablesInsert } from "@/lib/supabase/database.types";
+import { tuCamCamKet } from "@/lib/cam-ket";
 import { CHE_DO_SUA_LAN, CHE_DO_SUA_TIEN, DON_VI_DICH_VU, DOI_TUONG, DON_VI_DUNG_TICH, HAN_TINH_TU, HINH_THUC_NHAP, MAU_THE, NOI_HIEN_THI, SO_BUOI_KHONG_GIOI_HAN, THOI_GIAN_1_LAN, vatTuChon } from "@/lib/danh-muc";
 
 const KHO_ANH_DM = "danh-muc-anh";
@@ -39,6 +40,11 @@ export async function luuDichVu(fd: FormData): Promise<KQ> {
   const tenEn = chuoiHoacNull(fd, "ten_en"), moTa = chuoiHoacNull(fd, "mo_ta");
   if ((tenEn ?? "").length > 200) return { loi: "Tên tiếng Anh tối đa 200 ký tự." };
   if ((moTa ?? "").length > 2000) return { loi: "Mô tả tối đa 2000 ký tự." };
+  // Cam kết thủ thuật (0425): cờ xâm lấn mặc định tắt, người quản lý tự bật; nội dung mẫu để trống = dùng mẫu chung theo tên dịch vụ.
+  const camKet = chuoiHoacNull(fd, "cam_ket_noi_dung");
+  if ((camKet ?? "").length > 8000) return { loi: "Nội dung cam kết tối đa 8000 ký tự." };
+  const tuCam = camKet ? tuCamCamKet(camKet) : null;
+  if (tuCam) return { loi: `Nội dung cam kết không dùng từ "${tuCam}" (luật quảng cáo y tế).` };
   const db = sb();
   // Địa điểm cung cấp: bỏ trống hoặc chọn đủ mọi chi nhánh đang hoạt động = mọi chi nhánh (null).
   const chon = [...new Set(mang(fd, "chi_nhanh_ids"))];
@@ -53,6 +59,7 @@ export async function luuDichVu(fd: FormData): Promise<KQ> {
     ma, nhom_id: chuoi(fd, "nhom_id"), ten: chuoi(fd, "ten"), don_vi_tinh: donVi,
     thoi_luong_phut: phut, gia: so(fd, "gia"), gia_von: so(fd, "gia_von"), vat_pct: vat.vat_pct, vat_loai: vat.vat_loai, hoat_dong: bat(fd, "hoat_dong"), dat_online: bat(fd, "dat_online"),
     ten_en: tenEn, mo_ta: moTa, doi_tuong: doiTuong, cho_sua_gia: bat(fd, "cho_sua_gia"), in_gio_phuc_vu: bat(fd, "in_gio_phuc_vu"), noi_hien_thi: noiHienThi, chi_nhanh_ids: diaDiem,
+    xam_lan: bat(fd, "xam_lan"), cam_ket_noi_dung: camKet,
   };
   // Người không xem được giá vốn (rà soát 24/12/2026) không thấy ô Giá vốn nên không được ghi đè: sửa thì giữ nguyên, thêm mới thì để 0.
   if (!xemGiaVon(nd)) { if (id) delete row.gia_von; else row.gia_von = 0; }
@@ -366,4 +373,39 @@ export async function luuDatLichOnline(fd: FormData): Promise<KQ> {
   if (error) return { loi: thongBaoLoi(error) };
   await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "sua_cau_hinh", doi_tuong: "cau_hinh", chi_tiet: { khoa: "dat_online", mo, bao_truoc_phut: truoc, toi_da_ngay: ngay } });
   return xong();
+}
+
+/** Máy / thiết bị (0425): mỗi dòng là một loại máy ở một chi nhánh, có số máy và các dịch vụ cần máy đó. Lịch hẹn chặn đặt quá số máy cùng giờ. */
+export async function luuThietBi(fd: FormData): Promise<KQ> {
+  const nd = await kiemQuyen("danhmuc.sua");
+  if (!nd) return { loi: KHONG_DU_QUYEN };
+  const id = chuoi(fd, "id");
+  const row = { chi_nhanh_id: chuoi(fd, "chi_nhanh_id"), ten: chuoi(fd, "ten").replace(/\s+/g, " "), so_luong: Math.trunc(so(fd, "so_luong")) || 1, thu_tu: so(fd, "thu_tu") || 100, hoat_dong: bat(fd, "hoat_dong") };
+  if (!row.chi_nhanh_id) return { loi: "Chọn chi nhánh." };
+  if (row.ten.length < 1 || row.ten.length > 60) return { loi: "Tên máy từ 1 đến 60 ký tự." };
+  if (row.so_luong < 1 || row.so_luong > 20) return { loi: "Số máy từ 1 đến 20." };
+  const dvIds = [...new Set(mang(fd, "dich_vu_ids"))].filter((x) => /^[0-9a-f-]{36}$/i.test(x));
+  const db = sb();
+  if (dvIds.length) {
+    const { data: co } = await db.from("dich_vu").select("id").in("id", dvIds);
+    if ((co ?? []).length !== dvIds.length) return { loi: "Có dịch vụ không còn trong danh mục. Mở lại hộp và chọn lại." };
+  }
+  const { data, error } = id ? await db.from("thiet_bi").update(row).eq("id", id).select("id") : await db.from("thiet_bi").insert(row).select("id");
+  if (error?.code === "23505") return { loi: "Chi nhánh này đã có máy trùng tên." };
+  if (error || !data?.length) return { loi: thongBaoLoi(error) };
+  const tbId = data[0].id;
+  const { error: eXoa } = await db.from("dich_vu_thiet_bi").delete().eq("thiet_bi_id", tbId);
+  if (eXoa) return { loi: thongBaoLoi(eXoa) };
+  if (dvIds.length) {
+    const { error: eThem } = await db.from("dich_vu_thiet_bi").insert(dvIds.map((d) => ({ dich_vu_id: d, thiet_bi_id: tbId })));
+    if (eThem) return { loi: `Đã lưu máy nhưng chưa lưu được dịch vụ dùng máy (${thongBaoLoi(eThem)}). Mở Sửa để chọn lại.` };
+  }
+  return xong();
+}
+export async function xoaThietBi(fd: FormData): Promise<KQ> {
+  if (!(await kiemQuyen("danhmuc.sua"))) return { loi: KHONG_DU_QUYEN };
+  const id = chuoi(fd, "id");
+  if (!id) return { loi: "Thiếu mục cần xoá." };
+  const { error } = await sb().from("thiet_bi").delete().eq("id", id);
+  return error ? { loi: thongBaoLoi(error) } : xong();
 }

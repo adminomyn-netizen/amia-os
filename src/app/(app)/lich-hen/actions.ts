@@ -12,12 +12,15 @@ import { docKhachDiCung, dongKhachDiCung } from "@/lib/lich-hen-nhom";
 import { layWebDatLich } from "@/lib/web-dat-lich";
 import { docQuyDinh, duocBoQuaChan, nhomNoCuaKhach } from "@/lib/quy-dinh";
 import { dongDoiDanhSach, khoaSuaLich, laLoaiLich, laQuanLyLich, quyenSuaLich } from "@/lib/lich-hen-sua";
+import { dienGiaiTrung, dungMucKiem, quyetDinhTrung, type DongTrung, type KetQuaTrung } from "@/lib/trung-lich";
 
 type KQ = { ok?: true; loi?: string };
+/** Lưu lịch bị dừng vì trùng giờ (0425): danh sách trùng + người đặt có được bỏ qua chặn cứng (quản lý / Chủ) không. */
+export type KQLuuLich = KQ & { trung?: KetQuaTrung & { duocBoQua: boolean } };
 const lamMoi = () => revalidatePath("/lich-hen");
 const MUI = "+07:00";
 
-export async function luuLichHen(fd: FormData): Promise<KQ> {
+export async function luuLichHen(fd: FormData): Promise<KQLuuLich> {
   const nd = await kiemQuyen("lich.sua");
   if (!nd) return { loi: KHONG_DU_QUYEN };
   const db = sb();
@@ -31,15 +34,15 @@ export async function luuLichHen(fd: FormData): Promise<KQ> {
   const loaiLich = chuoi(fd, "loai_lich");
   if (loaiLich && !laLoaiLich(loaiLich)) return { loi: "Loại lịch không hợp lệ." };
   // Sửa lịch: người tạo lịch hoặc quản lý; trường bị khoá theo trạng thái / hoá đơn thì giữ nguyên giá trị cũ (không tin dữ liệu gửi lên).
-  let cu: { trang_thai: string; nhan_vien_id: string | null; chi_nhanh_id: string; khach_id: string; bat_dau: string; ket_thuc: string; tao_boi: string | null; hoa_don_sh_id: number | null } | null = null;
+  let cu: { trang_thai: string; nhan_vien_id: string | null; chi_nhanh_id: string; khach_id: string; bat_dau: string; ket_thuc: string; tao_boi: string | null; hoa_don_sh_id: number | null; phong: string | null } | null = null;
   let khoa = khoaSuaLich("chua_xac_nhan", false);
   let dvCu: string[] = [];
-  let diCungCu: { ten: string; dich_vu_ids: string[] | null }[] = [];
+  let diCungCu: { ten: string; dich_vu_ids: string[] | null; nhan_vien_id: string | null; phong: string | null; thoi_luong_phut: number | null }[] = [];
   if (id) {
     const [{ data: c }, { data: dc }, { data: kc }] = await Promise.all([
-      db.from("lich_hen").select("trang_thai, nhan_vien_id, chi_nhanh_id, khach_id, bat_dau, ket_thuc, tao_boi, hoa_don_sh_id").eq("id", id).maybeSingle(),
+      db.from("lich_hen").select("trang_thai, nhan_vien_id, chi_nhanh_id, khach_id, bat_dau, ket_thuc, tao_boi, hoa_don_sh_id, phong").eq("id", id).maybeSingle(),
       db.from("lich_hen_dich_vu").select("dich_vu_id").eq("lich_id", id),
-      db.from("lich_hen_khach").select("ten, dich_vu_ids").eq("lich_id", id).order("thu_tu"),
+      db.from("lich_hen_khach").select("ten, dich_vu_ids, nhan_vien_id, phong, thoi_luong_phut").eq("lich_id", id).order("thu_tu"),
     ]);
     if (!c) return { loi: "Không tìm thấy lịch hẹn." };
     if (nd.chiNhanhId && c.chi_nhanh_id !== nd.chiNhanhId) return { loi: KHONG_DU_QUYEN };
@@ -106,7 +109,8 @@ export async function luuLichHen(fd: FormData): Promise<KQ> {
     const { data: co } = await db.from("dich_vu").select("id").in("id", dvNhom);
     if ((co ?? []).length !== dvNhom.length) return { loi: "Có dịch vụ của khách đi cùng không còn trong danh mục." };
   }
-  // Lễ tân 24/11/2026: trùng giờ chuyên viên KHÔNG chặn đặt lịch (đặt thêm được); không chọn chuyên viên vẫn lưu. Ô Gợi ý giờ vẫn tránh giờ bận.
+  // Lễ tân 24/11/2026: không chọn chuyên viên vẫn lưu. Trùng giờ (0425, rà soát 24/12/2026): kiểm ở dưới, sau bước chọn chi nhánh —
+  // chuyên viên / chỗ trùng thì cảnh báo, bấm "Vẫn đặt trùng" là lưu; bác sĩ / máy trùng thì chặn, chỉ quản lý / Chủ bỏ qua có lý do (ghi nhật ký).
   // Trạng thái lúc tạo (SalonHero: Chưa xác nhận / Đã xác nhận / Chờ phục vụ trong hộp đặt lịch); chỉ khi đặt mới, sai giá trị thì về "Chưa xác nhận".
   const ttDau = id ? "" : TRANG_THAI_DAT.includes(chuoi(fd, "trang_thai") as (typeof TRANG_THAI_DAT)[number]) ? chuoi(fd, "trang_thai") : "chua_xac_nhan";
   const mocDau = ttDau === "cho_phuc_vu" ? { xac_nhan_luc: new Date().toISOString(), checkin_luc: new Date().toISOString() } : ttDau === "da_xac_nhan" ? { xac_nhan_luc: new Date().toISOString() } : {};
@@ -115,6 +119,27 @@ export async function luuLichHen(fd: FormData): Promise<KQ> {
   const coSoKhach = Number.isFinite(soKhachNhap) && soKhachNhap >= 1;
   const row = { so_khach: Math.min(99, Math.max(1 + diCung.length, coSoKhach ? soKhachNhap : 1)), khach_id: khachId, chi_nhanh_id: cu && khoa.khach ? cu.chi_nhanh_id : nd.chiNhanhId ?? chuoi(fd, "chi_nhanh_id"), nhan_vien_id: nv, phong: chuoiHoacNull(fd, "phong"), nguon: chuoiHoacNull(fd, "nguon"), ghi_chu: chuoiHoacNull(fd, "ghi_chu"), sua_boi: nd.nhanVienId, ...(loaiLich ? { loai_lich: loaiLich } : {}) };
   if (!row.chi_nhanh_id) return { loi: "Chọn chi nhánh." };
+  // Kiểm trùng giờ (0425) khi đặt mới, hoặc khi sửa có đổi giờ / người làm / chỗ / dịch vụ / khách đi cùng (sửa ghi chú không hỏi lại).
+  let boQuaTrung: { lyDo: string; kq: KetQuaTrung } | null = null;
+  {
+    const doiLienQuan = !cu || (!khoa.gio && (Date.parse(cu.bat_dau) !== buoi[0].bd.getTime() || Date.parse(cu.ket_thuc) !== buoi[0].kt.getTime()))
+      || (cu.nhan_vien_id ?? null) !== nv || (cu.phong ?? null) !== row.phong || (!khoa.dichVu && dongDoiDanhSach("dich_vu", "Dịch vụ", dvCu, dv) !== null)
+      || (!khoa.diCung && JSON.stringify(diCungCu.map((k) => [k.nhan_vien_id, k.phong, k.dich_vu_ids ?? [], k.thoi_luong_phut])) !== JSON.stringify(diCung.map((k) => [k.nhanVienId, k.phong, k.dichVuIds, k.thoiLuong])));
+    if (doiLienQuan) {
+      const diCungKiem = khoa.diCung ? diCungCu.map((k) => ({ nhanVienId: k.nhan_vien_id, phong: k.phong, dichVuIds: k.dich_vu_ids ?? [], thoiLuong: k.thoi_luong_phut })) : diCung;
+      const muc = dungMucKiem(buoi, { nv, phong: row.phong, dv }, diCungKiem);
+      const { data: tr, error: eTr } = await db.rpc("kiem_trung_lich", { p_cn: row.chi_nhanh_id, p_muc: muc, p_bo_qua: id ? [id] : [] });
+      if (eTr) return { loi: `Chưa kiểm được trùng lịch (${thongBaoLoi(eTr)}). Thử lại.` };
+      const kq = dienGiaiTrung((tr ?? []) as DongTrung[]);
+      if (kq.chan.length || kq.canhBao.length) {
+        const duocBoQua = duocBoQuaChan(nd);
+        const lyDo = chuoi(fd, "ly_do_trung").slice(0, 300);
+        const qd = quyetDinhTrung(kq, { duocBoQua, lyDo, vanDat: chuoi(fd, "van_dat_trung") === "1" });
+        if (qd.dung) return { loi: qd.loi, trung: { ...kq, duocBoQua } };
+        boQuaTrung = { lyDo, kq };
+      }
+    }
+  }
   let ids: string[];
   if (id && cu) {
     // Lịch nhóm chuyển từ SalonHero chỉ có so_khach, chưa có dòng khách đi cùng: đổi lịch không có khách đi cùng thì giữ nguyên so_khach. Khách đi cùng bị khoá cũng giữ nguyên.
@@ -155,6 +180,7 @@ export async function luuLichHen(fd: FormData): Promise<KQ> {
     ].filter((x) => x !== null);
     if (thayDoi.length) await db.from("lich_hen_lich_su").insert(ids.map((l) => ({ lich_id: l, chi_nhanh_id: row.chi_nhanh_id, khach_id: khachId, nguoi_id: nd.nhanVienId, nguoi_ten: nd.hoTen, hanh_dong: id ? "sua" : "tao", thay_doi: thayDoi })));
   }
+  if (boQuaTrung) await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: boQuaTrung.kq.chan.length ? "dat_lich_bo_qua_chan_trung" : "dat_lich_van_dat_trung", doi_tuong: "lich_hen", doi_tuong_id: ids[0], chi_tiet: { ly_do: boQuaTrung.lyDo || null, chan: boQuaTrung.kq.chan, canh_bao: boQuaTrung.kq.canhBao, so_lich: ids.length } });
   if (id && !khoa.diCung) await db.from("lich_hen_khach").delete().eq("lich_id", id);
   if (diCung.length) {
     const { error: eNhom } = await db.from("lich_hen_khach").insert(ids.flatMap((l) => dongKhachDiCung(l, diCung)));

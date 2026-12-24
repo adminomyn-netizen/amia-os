@@ -24,6 +24,7 @@ export type BuoiCho = {
   /** Ngày gửi khách cho chuyên viên; quaNgay = gửi từ hôm trước (Kết thúc muộn: ngày làm mặc định là ngày gửi, 0379). */ ngayGui: string; quaNgay: boolean;
   /** Vật tư theo định mức của dịch vụ (chỉ lượt thẻ đang Chờ làm), cho hộp Bắt đầu làm (0412). */ vatTu?: VatTuDinhMuc[];
   chuyenLuc: string; chuyenBoiTen: string; batDauLuc: string | null; xongLuc: string | null; /** Bước quy trình đã tích / tổng lúc Kết thúc (0339); null = không có quy trình. */ buocXong: number | null; buocTong: number | null; lyDo: string | null; lichHenId: string | null; chuyenBoi: string | null;
+  /** Dịch vụ xâm lấn (0425) và lượt đã có phiếu cam kết thủ thuật cho đúng dịch vụ chưa; bỏ qua cam kết thì ghi lý do. */ xamLan?: boolean; coCamKet?: boolean; boQuaCamKet?: string | null;
 };
 
 /** Lượt chờ làm trong ngày của chi nhánh (hoặc chỉ của một chuyên viên). `chiMo` = chỉ lượt còn chờ / đang làm. */
@@ -43,7 +44,7 @@ export async function docBuoiCho(o: { chiNhanhId: string | null; ngay: string; n
   const [{ data: kh }, { data: the }, { data: dv }, { data: nv }] = await Promise.all([
     db.from("khach_hang").select("id, ho_ten, ma").in("id", [...new Set(ds.map((r) => r.khach_id))]),
     db.from("v_the_khach").select("id, ma, goi_id, so_buoi_con, so_buoi_tong, trang_thai").in("id", [...new Set(ds.map((r) => r.the_id).filter((x): x is string => !!x))]),
-    db.from("dich_vu").select("id, ten").in("id", [...new Set(ds.map((r) => r.dich_vu_id))]),
+    db.from("dich_vu").select("id, ten, xam_lan").in("id", [...new Set(ds.map((r) => r.dich_vu_id))]),
     db.from("nhan_vien").select("id, ho_ten").in("id", idsNv),
   ]);
   const goiIds = [...new Set((the ?? []).map((t) => t.goi_id).filter((x): x is string => !!x))];
@@ -53,6 +54,11 @@ export async function docBuoiCho(o: { chiNhanhId: string | null; ngay: string; n
     hdIds.length ? db.from("hoa_don").select("id, ma").in("id", hdIds) : Promise.resolve({ data: [] as { id: string; ma: string }[] }),
   ]);
   const mH = new Map((hd ?? []).map((h) => [h.id, h.ma]));
+  // Phiếu cam kết của các lượt dịch vụ xâm lấn (0425). Lỗi đọc thì coi như chưa ký: nút Bắt đầu làm hỏi ký, máy chủ vẫn kiểm lại.
+  const xamLan = new Set((dv ?? []).filter((d) => d.xam_lan).map((d) => d.id));
+  const idsXL = ds.filter((r) => xamLan.has(r.dich_vu_id)).map((r) => r.id);
+  const { data: ck } = idsXL.length ? await db.from("phieu_cam_ket").select("luot_id, dich_vu_id").in("luot_id", idsXL) : { data: [] as { luot_id: string; dich_vu_id: string }[] };
+  const daKy = new Set((ck ?? []).map((c) => `${c.luot_id}:${c.dich_vu_id}`));
   const mK = new Map((kh ?? []).map((k) => [k.id, k])), mT = new Map((the ?? []).map((t) => [t.id, t])), mD = new Map((dv ?? []).map((d) => [d.id, d.ten]));
   const mN = new Map((nv ?? []).map((n) => [n.id, tenGonNv(n.ho_ten)])), mG = new Map((goi ?? []).map((g) => [g.id, g.ten]));
   // Định mức vật tư của dịch vụ cho lượt thẻ còn "Chờ làm" (hộp Bắt đầu làm, 0412). Lỗi thì để trống, không làm hỏng danh sách.
@@ -81,6 +87,7 @@ export async function docBuoiCho(o: { chiNhanhId: string | null; ngay: string; n
       keTiepNgay: r.ke_tiep_ngay, keTiepNoiDung: r.ke_tiep_noi_dung, ngayGui: r.ngay, quaNgay: r.ngay < homNay, chuyenLuc: r.chuyen_luc, chuyenBoiTen: (r.chuyen_boi && mN.get(r.chuyen_boi)) || "", chuyenBoi: r.chuyen_boi,
       vatTu: r.trang_thai === "cho_lam" && r.the_id ? dmTheoDv.get(r.dich_vu_id) ?? [] : [],
       batDauLuc: r.bat_dau_luc, xongLuc: r.xong_luc, buocXong: r.buoc_xong ?? null, buocTong: r.buoc_tong ?? null, lyDo: r.ly_do, lichHenId: r.lich_hen_id,
+      xamLan: xamLan.has(r.dich_vu_id), coCamKet: daKy.has(`${r.id}:${r.dich_vu_id}`), boQuaCamKet: r.bo_qua_cam_ket_ly_do ?? null,
     };
   });
 }

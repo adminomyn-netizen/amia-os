@@ -21,11 +21,11 @@ import { luaChonNhanVien } from "@/lib/lua-chon-nhan-vien";
 import type { LuaChon } from "@/components/ui/Chon";
 import { nhapExcelDichVu, nhapExcelGoiThe, nhapExcelSanPham } from "./nhap-excel";
 import { CHE_DO_SUA_LAN, CHE_DO_SUA_TIEN, DOI_TUONG, DON_VI_DICH_VU, DON_VI_DUNG_TICH, GIO_CHON, HAN_TINH_TU, HINH_THUC_NHAP, MAU_THE, NOI_HIEN_THI, PHUT_CHON, THOI_GIAN_1_LAN, VAT_CHON, laKhongGioiHan, nhanHanThe, nhanThoiLuong, tachGioPhut, urlAnhDanhMuc, vatThanhChon } from "@/lib/danh-muc";
-import { chuyenNhomDichVu, datAnhDanhMuc, luuChiNhanh, luuChoLam, luuDatLichOnline, luuDichVu, luuGoiThe, luuNhomDichVu, luuNhomThe, luuSanPham, luuTuyChonGia, xoaChiNhanh, xoaChoLam, xoaDichVu, xoaGoiThe, xoaNhieuGoiThe, xoaNhomDichVu, xoaNhomThe, xoaSanPham } from "./actions";
+import { chuyenNhomDichVu, datAnhDanhMuc, luuChiNhanh, luuChoLam, luuDatLichOnline, luuDichVu, luuGoiThe, luuNhomDichVu, luuNhomThe, luuSanPham, luuTuyChonGia, xoaChiNhanh, xoaChoLam, luuThietBi, xoaThietBi, xoaDichVu, xoaGoiThe, xoaNhieuGoiThe, xoaNhomDichVu, xoaNhomThe, xoaSanPham } from "./actions";
 
 const TAB = [
   { ma: "dich-vu", ten: "Dịch vụ" }, { ma: "goi-the", ten: "Gói thẻ" }, { ma: "san-pham", ten: "Sản phẩm và vật tư" },
-  { ma: "ra-soat", ten: "Rà soát sản phẩm" }, { ma: "nhom", ten: "Nhóm dịch vụ" }, { ma: "nhom-the", ten: "Nhóm thẻ" }, { ma: "cho-lam", ten: "Chỗ / giường" }, { ma: "chi-nhanh", ten: "Chi nhánh" },
+  { ma: "ra-soat", ten: "Rà soát sản phẩm" }, { ma: "nhom", ten: "Nhóm dịch vụ" }, { ma: "nhom-the", ten: "Nhóm thẻ" }, { ma: "cho-lam", ten: "Chỗ / giường" }, { ma: "thiet-bi", ten: "Máy / thiết bị" }, { ma: "chi-nhanh", ten: "Chi nhánh" },
 ];
 /** Phân trang bảng dài (dịch vụ, gói thẻ, sản phẩm): lọc và tìm (không dấu) chạy ở máy chủ trên cả danh mục, chỉ các dòng của trang đang xem được gửi xuống trình duyệt. */
 const CO_TRANG = [20, 50, 100] as const;
@@ -147,9 +147,11 @@ export default async function TrangDanhMuc({ searchParams }: { searchParams: Pro
       { ten: "chi_nhanh_ids", nhan: "Địa điểm cung cấp (bỏ trống = mọi chi nhánh)", loai: "nhieu", luaChon: (cnDv ?? []).map((c) => ({ gia_tri: c.id, nhan: c.ten })) },
       { ten: "hoat_dong", nhan: "Đang bán", loai: "gat" },
       { ten: "dat_online", nhan: "Cho khách tự đặt lịch online (trang /dat-lich)", loai: "gat" },
+      { ten: "xam_lan", nhan: "Dịch vụ xâm lấn: khách ký cam kết thủ thuật trước mỗi buổi", loai: "gat", rong: true },
+      { ten: "cam_ket_noi_dung", nhan: "Nội dung cam kết riêng của dịch vụ", loai: "nhieu_dong", ghiChu: "Để trống = dùng mẫu chung. Xưng khách là \"chị\"; không dùng \"nhất\", \"100%\", \"hết nám\". Đổi nội dung là lên phiên bản mới, phiếu đã ký giữ bản cũ." },
     ];
     type Dv = NonNullable<typeof dv.data>[number];
-    const giaTriDv = (r: Dv): GiaTri => ({ ...r, ...tachGioPhut(r.thoi_luong_phut), vat: vatThanhChon(r.vat_pct, r.vat_loai), ten_en: r.ten_en ?? "", mo_ta: r.mo_ta ?? "", chi_nhanh_ids: r.chi_nhanh_ids ?? [] });
+    const giaTriDv = (r: Dv): GiaTri => ({ ...r, ...tachGioPhut(r.thoi_luong_phut), vat: vatThanhChon(r.vat_pct, r.vat_loai), ten_en: r.ten_en ?? "", mo_ta: r.mo_ta ?? "", chi_nhanh_ids: r.chi_nhanh_ids ?? [], cam_ket_noi_dung: r.cam_ket_noi_dung ?? "" });
     nutThem = them && <>
       <NutNhapExcel tieuDe="Nhập dịch vụ từ Excel" moTa="Mẫu giống SalonHero: tên, mã, mô tả, giá bán, số phút, sửa giá, giá vốn, tên tiếng Anh. Đơn vị tính mặc định là buổi." mau="/mau-nhap/dich-vu.xlsx" chon={{ ten: "nhom_id", nhan: "Nhóm dịch vụ nhận", luaChon: nhomLC, batBuoc: true }} action={nhapExcelDichVu} />
       <NutHop nhan="Thêm dịch vụ" tieuDe="Thêm dịch vụ" truong={truong} giaTri={{ don_vi_tinh: "buổi", tg_gio: "1", tg_phut: "0", doi_tuong: "ca_hai", vat: "0", noi_hien_thi: "tat_ca", hoat_dong: true, chi_nhanh_ids: [] }} action={luuDichVu} />
@@ -381,6 +383,35 @@ export default async function TrangDanhMuc({ searchParams }: { searchParams: Pro
           cot={[
             { nhan: "Chi nhánh", hienThi: (r) => tenCn.get(r.chi_nhanh_id) ?? "" }, { nhan: "Khu", hienThi: (r) => r.khu ?? "" }, { nhan: "Chỗ", hienThi: (r) => <span className="text-muc">{r.ten}</span> }, { nhan: "Sức chứa", hienThi: (r) => r.suc_chua, phai: true }, { nhan: "Thứ tự", hienThi: (r) => r.thu_tu, phai: true }, { nhan: "Trạng thái", hienThi: (r) => trangThai(r.hoat_dong) },
             ...(sua ? [{ nhan: "", hienThi: (r: NonNullable<typeof cho>[number]) => <span className="flex gap-4"><NutHop kieu="chu" nhan="Sửa" tieuDe={`Sửa: ${r.ten}`} truong={truong} giaTri={{ ...r }} an={{ ten_cu: r.ten }} action={luuChoLam} /><NutHop kieu="chu" nguy nhan="Xoá" tieuDe={`Xoá: ${r.ten}`} xacNhan="Xoá hẳn chỗ này? Lịch hẹn đã ghi tên chỗ vẫn giữ nguyên chữ. Muốn tạm ngừng thì Sửa và tắt Đang dùng." an={{ id: r.id }} nhanLuu="Xoá" action={xoaChoLam} /></span> }] : []),
+          ]} />
+      </>
+    );
+  } else if (tab === "thiet-bi") {
+    // Máy công nghệ cao (0425): lịch hẹn có dịch vụ cần máy thì máy bận suốt giờ lịch; đặt quá số máy cùng giờ bị chặn (quản lý bỏ qua có lý do).
+    const [{ data: cn }, { data: tb }, { data: lk }, { data: dvTb }] = await Promise.all([
+      db.from("chi_nhanh").select("id, ten").eq("hoat_dong", true).order("thu_tu").order("ma"),
+      db.from("thiet_bi").select("*").order("chi_nhanh_id").order("thu_tu").order("ten"),
+      db.from("dich_vu_thiet_bi").select("dich_vu_id, thiet_bi_id"),
+      db.from("dich_vu").select("id, ma, ten").eq("hoat_dong", true).order("ten"),
+    ]);
+    const tenCn = new Map((cn ?? []).map((c) => [c.id, c.ten]));
+    const tenDv = new Map((dvTb ?? []).map((d) => [d.id, d.ten]));
+    const dvCua = (tbId: string) => (lk ?? []).filter((x) => x.thiet_bi_id === tbId).map((x) => x.dich_vu_id);
+    const truong: Truong[] = [
+      { ten: "chi_nhanh_id", nhan: "Chi nhánh", loai: "chon", luaChon: (cn ?? []).map((x) => ({ gia_tri: x.id, nhan: x.ten })), batBuoc: true }, { ten: "ten", nhan: "Tên máy", loai: "chu", batBuoc: true, goiY: "Máy Pico, Máy HIFU..." },
+      { ten: "so_luong", nhan: "Số máy cùng loại ở chi nhánh", loai: "so", batBuoc: true }, { ten: "thu_tu", nhan: "Thứ tự hiện (nhỏ đứng trước)", loai: "so" },
+      { ten: "dich_vu_ids", nhan: "Dịch vụ cần dùng máy này", loai: "nhieu", rong: true, luaChon: (dvTb ?? []).map((d) => ({ gia_tri: d.id, nhan: `${d.ma} · ${d.ten}` })) },
+      { ten: "hoat_dong", nhan: "Đang dùng", loai: "gat" },
+    ];
+    nutThem = sua && <NutHop nhan="Thêm máy" tieuDe="Thêm máy / thiết bị" truong={truong} giaTri={{ hoat_dong: true, thu_tu: 100, so_luong: 1, chi_nhanh_id: cn?.[0]?.id ?? "", dich_vu_ids: [] }} action={luuThietBi} />;
+    noiDung = (
+      <>
+        <p className="mb-4 text-[14px] text-muc-2">Máy công nghệ cao của từng chi nhánh. Lịch hẹn có dịch vụ dùng máy thì máy bận suốt giờ lịch; đặt thêm lịch cùng giờ khi đã hết máy sẽ bị chặn (quản lý / Chủ vẫn đặt được nếu ghi lý do). Lịch huỷ hoặc khách không đến không giữ máy.</p>
+        <Bang noi duLieu={tb ?? []} khoa={(r) => r.id} trong="Chưa có máy nào. Bấm Thêm máy rồi chọn các dịch vụ cần dùng máy đó."
+          cot={[
+            { nhan: "Chi nhánh", hienThi: (r) => tenCn.get(r.chi_nhanh_id) ?? "" }, { nhan: "Máy", hienThi: (r) => <span className="text-muc">{r.ten}</span> }, { nhan: "Số máy", hienThi: (r) => r.so_luong, phai: true },
+            { nhan: "Dịch vụ dùng máy", hienThi: (r) => dvCua(r.id).map((d) => tenDv.get(d) ?? "").filter(Boolean).join(", ") || <span className="text-muc-3">Chưa chọn</span> }, { nhan: "Trạng thái", hienThi: (r) => trangThai(r.hoat_dong) },
+            ...(sua ? [{ nhan: "", hienThi: (r: NonNullable<typeof tb>[number]) => <span className="flex gap-4"><NutHop kieu="chu" nhan="Sửa" tieuDe={`Sửa: ${r.ten}`} truong={truong} giaTri={{ ...r, dich_vu_ids: dvCua(r.id) }} action={luuThietBi} /><NutHop kieu="chu" nguy nhan="Xoá" tieuDe={`Xoá: ${r.ten}`} xacNhan="Xoá hẳn máy này? Lịch hẹn không còn kiểm trùng theo máy này nữa. Muốn tạm ngừng thì Sửa và tắt Đang dùng." an={{ id: r.id }} nhanLuu="Xoá" action={xoaThietBi} /></span> }] : []),
           ]} />
       </>
     );

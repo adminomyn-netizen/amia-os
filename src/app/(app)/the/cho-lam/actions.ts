@@ -6,7 +6,9 @@ import { coQuyen, duocKetThucBuoi } from "@/lib/quyen";
 import { sb, thongBaoLoi, tuyChon } from "@/lib/db";
 import { bat, chuoi, so } from "@/lib/form";
 import { homNayHCM } from "@/lib/dinh-dang";
-import { docQuyDinh } from "@/lib/quy-dinh";
+import { docQuyDinh, duocBoQuaChan } from "@/lib/quy-dinh";
+import { docAnhChuKy, noiDungCamKet } from "@/lib/cam-ket";
+import { linkAnh, luuAnh, xoaAnh } from "@/lib/kho-anh";
 import { docBuoiCho, docQuyTrinh, type BuoiCho, type QuyTrinhKhach } from "@/lib/buoi-cho-lam";
 import { docHenKeTiep, docNguoiBuoi, docThamSo, ghiHenKeTiep, taoPhieuBuoi, theTrongPhamVi, type PhieuBuoi } from "@/lib/buoi-thuc-hien";
 import { guiChoNhanVien } from "@/lib/push";
@@ -359,6 +361,18 @@ export async function batDauLam(fd: FormData): Promise<KQ> {
   // Quy trình chị Lâm chốt 17/11/2026: vật tư cấp TRƯỚC khi làm — chưa tích "Đã nhận đủ vật tư" thì không bắt đầu được (0339).
   if (!bat(fd, "da_nhan_vat_tu")) return { loi: "Tích \"Đã nhận đủ vật tư\" trước khi bắt đầu làm (vật tư phải cấp trước khi làm)." };
   const db = sb(), bayGio = new Date().toISOString();
+  // Dịch vụ xâm lấn (0425): khách phải ký phiếu cam kết thủ thuật cho lượt này trước. Quản lý / Chủ bỏ qua được nếu ghi lý do (ghi nhật ký). DB cũng chặn (chan_lam_thieu_cam_ket).
+  let boQuaCamKet: string | null = null;
+  const { data: dvXL } = await db.from("dich_vu").select("xam_lan").eq("id", l.dich_vu_id).maybeSingle();
+  if (dvXL?.xam_lan) {
+    const { count } = await db.from("phieu_cam_ket").select("id", { count: "exact", head: true }).eq("luot_id", l.id).eq("dich_vu_id", l.dich_vu_id);
+    if (!count) {
+      const lyDo = chuoi(fd, "ly_do_bo_qua_cam_ket").trim().slice(0, 300);
+      if (!duocBoQuaChan(nd)) return { loi: "Dịch vụ xâm lấn: khách chưa ký phiếu cam kết thủ thuật cho buổi này. Bấm \"Ký cam kết\" trước khi bắt đầu làm." };
+      if (lyDo.length < 3) return { loi: "Khách chưa ký cam kết thủ thuật. Quản lý muốn vẫn làm thì ghi lý do bỏ qua." };
+      boQuaCamKet = lyDo;
+    }
+  }
   // Số vật tư chuyên viên sửa trong hộp (0412): chỉ lưu dòng khác định mức; dòng cố định (0411) bỏ qua dù trình duyệt gửi gì. Ô trống = theo định mức.
   const vatTuSua: Record<string, number> = {};
   if (l.the_id) {
@@ -371,10 +385,12 @@ export async function batDauLam(fd: FormData): Promise<KQ> {
       if (v !== Number(d.so_luong)) vatTuSua[d.san_pham_id] = v;
     }
   }
-  const { data: doi, error } = await db.from("buoi_cho_lam").update({ trang_thai: "dang_lam", bat_dau_luc: bayGio, bat_dau_boi: nd.nhanVienId, vat_tu_luc: bayGio, cap_nhat_luc: bayGio, vat_tu_sua: Object.keys(vatTuSua).length ? vatTuSua : null })
+  const { data: doi, error } = await db.from("buoi_cho_lam").update({ trang_thai: "dang_lam", bat_dau_luc: bayGio, bat_dau_boi: nd.nhanVienId, vat_tu_luc: bayGio, cap_nhat_luc: bayGio, vat_tu_sua: Object.keys(vatTuSua).length ? vatTuSua : null,
+    ...(boQuaCamKet ? { bo_qua_cam_ket_ly_do: boQuaCamKet, bo_qua_cam_ket_boi: nd.nhanVienId } : {}) })
     .eq("id", l.id).eq("trang_thai", "cho_lam").select("id");
   if (error) return { loi: thongBaoLoi(error) };
   if (!doi?.length) return { loi: "Lượt này vừa được người khác xử lý." };
+  if (boQuaCamKet) await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "bo_qua_cam_ket_thu_thuat", doi_tuong: "buoi_cho_lam", doi_tuong_id: l.id, chi_tiet: { ly_do: boQuaCamKet, dich_vu_id: l.dich_vu_id, khach_id: l.khach_id } });
   if (l.lich_hen_id) {
     // Đi đúng đường trạng thái lịch: Đã xác nhận → Chờ phục vụ (ghi giờ đến) → Đang phục vụ (0319 tự ghi mốc bắt đầu).
     const { data: lh } = await db.from("lich_hen").select("trang_thai, checkin_luc").eq("id", l.lich_hen_id).maybeSingle();
@@ -533,5 +549,60 @@ export async function tichBuoc(fd: FormData): Promise<KQ> {
       await nhacChuyenVien(nd, nv, khachId, ten.khach, td, "Xong một bước");
     }
   }
+  return { ok: true };
+}
+
+/** Nội dung phiếu cam kết thủ thuật cho một lượt (0425): mẫu riêng của dịch vụ hoặc mẫu chung, kèm phiên bản và các phiếu đã ký của lượt. */
+export async function docCamKetLuot(luotId: string): Promise<{ loi?: string; noiDung?: string; phienBan?: number; dichVu?: string; khach?: string; daKy?: { kyLuc: string; nguoiLamChung: string; anh: string | null }[] }> {
+  const nd = await nguoiThaoTac();
+  if (!nd) return { loi: KHONG_DU_QUYEN };
+  const l = await docLuot(nd, luotId);
+  if (!l) return { loi: "Không tìm thấy lượt chờ làm." };
+  if (!duocThaoTac(nd, l)) return { loi: KHONG_DU_QUYEN };
+  const db = sb();
+  const [{ data: dv }, { data: kh }, { data: ck }] = await Promise.all([
+    db.from("dich_vu").select("ten, xam_lan, cam_ket_noi_dung, cam_ket_phien_ban").eq("id", l.dich_vu_id).maybeSingle(),
+    db.from("khach_hang").select("ho_ten").eq("id", l.khach_id).maybeSingle(),
+    db.from("phieu_cam_ket").select("ky_luc, nguoi_lam_chung_id, anh_chu_ky").eq("luot_id", l.id).eq("dich_vu_id", l.dich_vu_id).order("ky_luc"),
+  ]);
+  if (!dv) return { loi: "Không tìm thấy dịch vụ của lượt." };
+  const { noiDung, phienBan } = noiDungCamKet(dv);
+  const idsNv = [...new Set((ck ?? []).map((c) => c.nguoi_lam_chung_id))];
+  const { data: nv } = idsNv.length ? await db.from("nhan_vien").select("id, ho_ten").in("id", idsNv) : { data: [] as { id: string; ho_ten: string }[] };
+  const link = (ck ?? []).length ? await linkAnh((ck ?? []).map((c) => c.anh_chu_ky), 600) : new Map<string, string>();
+  return {
+    noiDung, phienBan, dichVu: dv.ten, khach: kh?.ho_ten ?? "Khách",
+    daKy: (ck ?? []).map((c) => ({ kyLuc: c.ky_luc, nguoiLamChung: nv?.find((n) => n.id === c.nguoi_lam_chung_id)?.ho_ten ?? "", anh: link.get(c.anh_chu_ky) ?? null })),
+  };
+}
+
+/** Khách ký phiếu cam kết thủ thuật trên màn hình (0425). Lưu bản chụp nội dung + phiên bản đang hiện cho khách, ảnh chữ ký (kho ảnh khách, riêng tư),
+ *  người làm chứng, giờ ký (DB đặt). Ký rồi không sửa / xoá được; ký lại = thêm phiếu mới. */
+export async function kyCamKet(fd: FormData): Promise<KQ> {
+  const nd = await nguoiThaoTac();
+  if (!nd) return { loi: KHONG_DU_QUYEN };
+  const l = await docLuot(nd, chuoi(fd, "id"));
+  if (!l) return { loi: "Không tìm thấy lượt chờ làm." };
+  if (!duocThaoTac(nd, l)) return { loi: KHONG_DU_QUYEN };
+  if (!["cho_lam", "dang_lam"].includes(l.trang_thai)) return { loi: "Lượt này đã kết thúc, không ký cam kết thêm được." };
+  const anh = docAnhChuKy(chuoi(fd, "chu_ky"));
+  if (typeof anh === "string") return { loi: anh };
+  const lamChung = chuoi(fd, "nguoi_lam_chung_id");
+  if (!/^[0-9a-f-]{36}$/i.test(lamChung)) return { loi: "Chọn người làm chứng." };
+  const db = sb();
+  const [{ data: dv }, { data: nvLc }] = await Promise.all([
+    db.from("dich_vu").select("ten, xam_lan, cam_ket_noi_dung, cam_ket_phien_ban").eq("id", l.dich_vu_id).maybeSingle(),
+    db.from("nhan_vien").select("id").eq("id", lamChung).eq("hoat_dong", true).maybeSingle(),
+  ]);
+  if (!dv) return { loi: "Không tìm thấy dịch vụ của lượt." };
+  if (!nvLc) return { loi: "Người làm chứng không còn trong danh sách nhân viên." };
+  const { noiDung, phienBan } = noiDungCamKet(dv);
+  // Khách phải ký đúng bản đang hiện: mẫu vừa đổi trong lúc mở hộp thì báo mở lại.
+  if (String(phienBan) !== chuoi(fd, "phien_ban")) return { loi: "Nội dung cam kết vừa được cập nhật. Đóng hộp, mở lại để khách đọc bản mới rồi ký." };
+  const duong = `cam-ket/${l.khach_id}/${l.id}-${crypto.randomUUID()}.png`;
+  if (!(await luuAnh(duong, anh, "image/png"))) return { loi: "Chưa lưu được ảnh chữ ký. Thử lại." };
+  const { error } = await db.from("phieu_cam_ket").insert({ luot_id: l.id, noi_dung: noiDung, phien_ban: phienBan, anh_chu_ky: duong, nguoi_lam_chung_id: lamChung, tao_boi: nd.nhanVienId });
+  if (error) { await xoaAnh(duong); return { loi: thongBaoLoi(error) }; }
+  lamMoi(l.the_id);
   return { ok: true };
 }

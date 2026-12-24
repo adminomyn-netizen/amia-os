@@ -104,7 +104,8 @@ export default async function TrangGoiDien({ searchParams }: { searchParams: Pro
       <div className="mt-4">
         <Bang cot={cot} duLieu={hien} khoa={(d) => d.nv} trong="Không có nhân sự nào trong phạm vi bạn được xem." noi />
       </div>
-      <div className="mt-4"><ChiTieuDot1 ds={pheu} /></div>
+      {/* CRM Đợt 2: chỉ tiêu đo trên LEAD MỚI (cơ hội khách cũ tách riêng ở Phễu lead, không thổi phồng khách mới). */}
+      <div className="mt-4"><ChiTieuDot1 ds={pheu.filter((d) => !d.la_khach_cu)} /></div>
       <ul className="mt-4 list-disc space-y-1 pl-5 text-[12px] text-muc-3">
         <li>Khách gọi / thăm hỏi: số khách khác nhau mà người đó bấm “Ghi kết quả” trong ngày (Chăm sóc khách). Kết quả tính theo lần ghi mới nhất của từng khách. Lead liên lạc: số lead khác nhau người đó ghi liên hệ gọi, Zalo hoặc SMS (Hộp Lead).</li>
         <li>Ghi chú: số khách khác nhau người đó viết ghi chú trong ngày (bỏ ghi chú nạp từ SalonHero). Tư vấn: số khách khác nhau có phiếu tư vấn người đó ghi trong ngày. Khách được chăm sóc: số khách khác nhau mỗi người đã gọi, ghi chú, tư vấn hoặc đặt lịch; dòng tổng cộng theo người nên một khách do hai người cùng chăm sóc được đếm hai lần.</li>

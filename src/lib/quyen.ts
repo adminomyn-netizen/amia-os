@@ -79,10 +79,11 @@ const MAC_DINH_CU: Record<VaiTro, Quyen[]> = {
   nhan_vien: ["noibo.dung"],
   // Chỉ xem (chị Lâm 9/11/2026, tài khoản anh Tú hcns@mscvn.com, giống vai "chi_xem" bên MSC OS): xem mọi màn, không ghi được gì.
   // Chỉ có quyền XEM nên mọi hành động ghi (đòi quyền sửa) tự bị từ chối; thêm lưới ở auth.ts (kiemQuyen/kiemNoiBo) và middleware (API ghi). Không có lương, không quản trị.
-  chi_xem: ["tongquan.xem", "khach.xem", "khach.sdt", "khach.email", "hoso.xem", "anh.xem", "lich.xem", "ban.xem", "the.xem", "danhmuc.xem", "kho.xem", "phieu.xem", "baocao.xem", "baocao.tien", "quy.xem", "mua.xem", "noibo.dung", "viec.tatca", "mkt.xem", "vb.xem", "cong.xem"],
+  // "ban.toan_co_so" (24/12/2026, việc 9): chiHoaDonCuaMinh nay chặn mọi người thiếu quyền này, nên Chỉ xem (giám sát, xem mọi màn) cần có để xem hoá đơn toàn cơ sở như trước. Chỉ là quyền đọc.
+  chi_xem: ["tongquan.xem", "khach.xem", "khach.sdt", "khach.email", "hoso.xem", "anh.xem", "lich.xem", "ban.xem", "ban.toan_co_so", "the.xem", "danhmuc.xem", "kho.xem", "phieu.xem", "baocao.xem", "baocao.tien", "quy.xem", "mua.xem", "noibo.dung", "viec.tatca", "mkt.xem", "vb.xem", "cong.xem"],
 };
 /** Quyền vai "Chỉ xem" còn được dùng TRONG Server Action (đọc, tìm kiếm). Quyền khác trong action đều bị chặn. */
-export const QUYEN_DOC: readonly Quyen[] = ["tongquan.xem", "khach.xem", "khach.sdt", "khach.email", "hoso.xem", "anh.xem", "lich.xem", "ban.xem", "the.xem", "danhmuc.xem", "kho.xem", "phieu.xem", "baocao.xem", "baocao.tien", "baocao.tong", "quy.xem", "mua.xem", "viec.tatca", "mkt.xem", "vb.xem", "cong.xem"];
+export const QUYEN_DOC: readonly Quyen[] = ["tongquan.xem", "khach.xem", "khach.sdt", "khach.email", "hoso.xem", "anh.xem", "lich.xem", "ban.xem", "ban.toan_co_so", "the.xem", "danhmuc.xem", "kho.xem", "phieu.xem", "baocao.xem", "baocao.tien", "baocao.tong", "quy.xem", "mua.xem", "viec.tatca", "mkt.xem", "vb.xem", "cong.xem"];
 
 /** Chị Lâm 29/10: quyền các vai có bản SalonHero lấy THEO ma trận SalonHero (quyen-salonhero.ts); vai riêng của AMIA giữ mặc định. */
 export const QUYEN_THEO_VAI_TRO = Object.fromEntries((Object.keys(MAC_DINH_CU) as VaiTro[]).map((v) => [v, ganSalonHero(v, MAC_DINH_CU[v])])) as Record<VaiTro, Quyen[]>;

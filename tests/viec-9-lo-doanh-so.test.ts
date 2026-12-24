@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { QUYEN_THEO_VAI_TRO, VAI_XEM_TONG, chiHoaDonCuaMinh, coQuyen, quyenHieuLuc, type Quyen, type VaiTro } from "@/lib/quyen";
+import { QUYEN_DOC, QUYEN_THEO_VAI_TRO, VAI_XEM_TONG, chiHoaDonCuaMinh, coQuyen, quyenHieuLuc, type Quyen, type VaiTro } from "@/lib/quyen";
 import { cauChiNhanh, gonMoc } from "@/lib/kpi-dai-tinh";
 import { tinhMoc } from "@/lib/kpi-chi-tieu-tinh";
 import { cheTienThe, duocXemTienThe, phanTramDat, svgThe, type TheThanhTich } from "@/lib/khen-thuong-tinh";
@@ -70,6 +70,16 @@ describe("chiHoaDonCuaMinh: Marketing không tải được Excel mọi hoá đ�
     expect(chiHoaDonCuaMinh(nd("tu_van"))).toBe(true);
     expect(chiHoaDonCuaMinh(nd("thu_ngan"))).toBe(false);
     expect(chiHoaDonCuaMinh(nd("marketing", { rieng: ["ban.xem", "ban.toan_co_so"] }))).toBe(false);
+  });
+  it("Chỉ xem (giám sát) vẫn xem hoá đơn toàn cơ sở; 'ban.toan_co_so' là quyền ĐỌC, vai vẫn không ghi được gì", () => {
+    expect(QUYEN_THEO_VAI_TRO.chi_xem).toContain("ban.toan_co_so");
+    expect(QUYEN_DOC).toContain("ban.toan_co_so");
+    expect(chiHoaDonCuaMinh(nd("chi_xem"))).toBe(false);
+    // Mọi quyền mặc định của Chỉ xem đều là quyền đọc (cộng các quyền phái sinh báo cáo).
+    // "noibo.dung" có sẵn từ trước (vào Nơi làm việc); action ghi vẫn bị chặn bởi lưới QUYEN_DOC ở auth.ts.
+    const PHAI_SINH = ["baocao.tong", "baocao.xem_tong", "baocao.tien_tong", "baocao.xem_ds_tong", "noibo.dung"];
+    expect(QUYEN_THEO_VAI_TRO.chi_xem.filter((q) => !QUYEN_DOC.includes(q) && !PHAI_SINH.includes(q))).toEqual([]);
+    for (const q of ["ban.tao", "ban.sua", "ban.huy", "no.thu", "khach.sua", "quy.ghi", "the.dieuchinh"] as Quyen[]) expect([q, QUYEN_THEO_VAI_TRO.chi_xem.includes(q)]).toEqual([q, false]);
   });
   it("Excel hoá đơn lọc theo người lập khi chiHoaDonCuaMinh", () => {
     expect(goc("src/app/api/xuat/hoa-don/route.ts")).toContain('chiHoaDonCuaMinh(nd) ? q.eq("nguoi_lap_id", nd.nhanVienId) : q');

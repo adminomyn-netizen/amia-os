@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { randomUUID } from "node:crypto";
 import { kiemQuyen, KHONG_DU_QUYEN } from "@/lib/auth";
-import { coQuyen, duocThemGhiChu } from "@/lib/quyen";
+import { coQuyen, duocThemGhiChu, duocDoiChieuCoc } from "@/lib/quyen";
 import { sb, thongBaoLoi } from "@/lib/db";
 import { bat, chuoi, chuoiHoacNull, mang } from "@/lib/form";
 import { chuanSdt, coSdtHopLe, homNayHCM, soTuChu } from "@/lib/dinh-dang";
@@ -498,7 +498,7 @@ export async function xuLyPhieuCoc(fd: FormData): Promise<KQ> {
 /** Đối chiếu (rà soát T02): cọc đã thu mà thiếu thẻ / thiếu phiếu cọc theo dõi. Chỉ đọc. Cần quyền xem sổ quỹ. */
 export async function layCocThieuPhieu(tuNgay?: string, denNgay?: string): Promise<CocThieuHienThi[] | { loi: string }> {
   const nd = await kiemQuyen("quy.xem");
-  if (!nd) return { loi: KHONG_DU_QUYEN };
+  if (!nd || !duocDoiChieuCoc(nd)) return { loi: KHONG_DU_QUYEN };
   const ngay = (x?: string) => (x && /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : undefined);
   return dsCocThieuPhieu({ chiNhanhId: nd.chiNhanhId ?? null, tuNgay: ngay(tuNgay), denNgay: ngay(denNgay) });
 }
@@ -507,7 +507,7 @@ export async function layCocThieuPhieu(tuNgay?: string, denNgay?: string): Promi
  *  không tạo trùng. Cần quyền ghi sổ quỹ (kế toán). */
 export async function taoBuPhieuCocHoaDon(fd: FormData): Promise<KQ> {
   const nd = await kiemQuyen("quy.ghi");
-  if (!nd) return { loi: KHONG_DU_QUYEN };
+  if (!nd || !duocDoiChieuCoc(nd)) return { loi: KHONG_DU_QUYEN }; // chỉ Chủ / kho.duyet (kế toán), 24/12/2026
   const r = await taoBuPhieuCoc({ maHoacId: chuoi(fd, "hoa_don"), nguoiId: nd.nhanVienId, chiNhanhId: nd.chiNhanhId ?? null });
   if ("loi" in r) return { loi: r.loi };
   const { kq } = r;

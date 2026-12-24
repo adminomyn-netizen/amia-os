@@ -183,8 +183,9 @@ export async function chotPhieuNgay(fd: FormData): Promise<KQ> {
 }
 
 /** Trừ kho bù phiếu theo buổi "Chưa trừ kho" (0418): chỉ ghi phần còn thiếu theo số dùng cuối cùng; còn dòng thiếu tồn / hết hạn / lỗi thì không ghi dòng nào. */
+/** Trừ kho bù: người có "kho.duyet" bấm xác nhận (chị Flora 24/12/2026), không bù phiếu đã đối chiếu; mỗi lần bấm ghi nhật ký kết quả. */
 export async function truKhoBuPhieuBuoi(fd: FormData): Promise<KQ> {
-  const nd = await kiemQuyen("phieu.cap");
+  const nd = await kiemQuyen("kho.duyet");
   if (!nd) return { loi: KHONG_DU_QUYEN };
   const id = chuoi(fd, "id");
   const { data: p } = await sb().from("phieu_cap").select("chi_nhanh_id, buoi_id").eq("id", id).maybeSingle();
@@ -192,6 +193,7 @@ export async function truKhoBuPhieuBuoi(fd: FormData): Promise<KQ> {
   if (!p.buoi_id) return { loi: "Chỉ phiếu vật tư theo buổi mới trừ kho bù ở đây." };
   const { data, error } = await sb().rpc("tru_kho_bu_phieu_buoi", { p_id: id, p_nguoi: nd.nhanVienId, p_xac_nhan_trong: bat(fd, "xac_nhan_trong") });
   lamMoi(id);
+  await sb().from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "tru_kho_bu_phieu_buoi", doi_tuong: "phieu_cap", doi_tuong_id: id, chi_tiet: error ? { loi: error.message } : (data ?? {}) });
   if (error) return { loi: thongBaoLoi(error) };
   const kq = (data ?? {}) as { bo_qua?: boolean; da_ghi?: number; chua_tru_kho?: boolean; dong?: { ten?: string; loai?: string | null; ly_do?: string | null }[] };
   if (kq.bo_qua) return { ok: true, canhBao: kq.chua_tru_kho ? "Phiếu này không trừ kho bù được (đã huỷ hoặc chưa đóng)." : "Phiếu đã trừ kho, không cần bù." };

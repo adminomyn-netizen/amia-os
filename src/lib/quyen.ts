@@ -164,6 +164,8 @@ export const coQuyen = (nd: CoQuyen | null | undefined, q: Quyen) => !!nd && nd.
 // Chị Flora 24/12/2026 (bản Antigravity + chỉnh 13:4x): "chặn sửa TK ngân hàng / mã QR CHỈ Chủ". Kế toán: cờ chờ Sếp chốt, mặc định TẮT.
 export const KE_TOAN_SUA_NGAN_HANG = false;
 export const VAI_SUA_NGAN_HANG: readonly VaiTro[] = KE_TOAN_SUA_NGAN_HANG ? ["chu", "ke_toan"] : ["chu"];
+/** Đối chiếu / tạo bù phiếu cọc (chị Flora 24/12/2026): màn quản trị riêng, chỉ Chủ và người có "kho.duyet" (kế toán). */
+export const duocDoiChieuCoc = (nd: CoQuyen | null | undefined) => !!nd && (nd.vaiTro === "chu" || coQuyen(nd, "kho.duyet"));
 export const xemGiaVon = (nd: CoQuyen | null | undefined) => coQuyen(nd, "gia_von.xem");
 export const duocSuaNganHang = (nd: { vaiTro: VaiTro } | null | undefined) => !!nd && VAI_SUA_NGAN_HANG.includes(nd.vaiTro);
 /** Thêm ghi chú điều trị (chị Lâm 11/11/2026, nhân viên: "chỗ điện thoại thấy dấu cộng thêm note"): như SalonHero, ai xem được ghi chú và được sửa khách

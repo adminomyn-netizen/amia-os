@@ -22,7 +22,7 @@ declare
 begin
   select * into p from public.phieu_cap where id = p_id for update;
   if not found then raise exception 'Không có phiếu này' using errcode = 'P0001'; end if;
-  if p.buoi_id is null or not p.chua_tru_kho or p.trang_thai not in ('da_lam', 'da_doi_chieu') then
+  if p.buoi_id is null or not p.chua_tru_kho or p.trang_thai <> 'da_lam' then -- KHÔNG bù phiếu đã đối chiếu (chị Flora 24/12/2026)
     return jsonb_build_object('id', p.id, 'ma', p.ma, 'bo_qua', true, 'chua_tru_kho', p.chua_tru_kho, 'da_ghi', 0, 'dong', '[]'::jsonb);
   end if;
   select ngay_lam into v_ngay from public.buoi_thuc_hien where id = p.buoi_id;

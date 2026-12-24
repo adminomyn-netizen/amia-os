@@ -164,6 +164,15 @@ describe("trừ kho bù phiếu theo buổi (0418)", () => {
     expect(await soDong(p)).toBe(0);
   });
 
+  it("phiếu đã đối chiếu thì KHÔNG bù (chị Flora 24/12/2026): bỏ qua, không ghi dòng, cờ còn", async () => {
+    const { p } = await phieuDaKetThuc(DV);
+    const truoc = await soDong(p);
+    await q(`update phieu_cap set trang_thai = 'da_doi_chieu', chua_tru_kho = true where id = $1`, [p]);
+    expect(await bu(p)).toMatchObject({ bo_qua: true });
+    expect(await soDong(p)).toBe(truoc);
+    expect(await co(p)).toBe(true);
+  });
+
   it("chạy lại migration 0418 không lỗi", async () => {
     await db.exec(readFileSync(join(process.cwd(), "supabase", "migrations", "0418_tru_kho_bu_phieu_buoi.sql"), "utf8"));
     expect((await one<{ n: number }>(`select count(*)::int n from pg_proc where proname='tru_kho_bu_phieu_buoi'`)).n).toBe(1);

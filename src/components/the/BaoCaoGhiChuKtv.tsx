@@ -6,6 +6,7 @@ import { tenGonNv } from "@/lib/lua-chon-nhan-vien";
 import { Bang, type Cot } from "@/components/ui/Table";
 import { chuanKhoangGhiChu, demThieuTheoKtv, thieuGhiChu, TOI_DA_NGAY_GHI_CHU } from "@/lib/ghi-chu-ktv";
 import { congNgay } from "@/lib/dinh-dang";
+import { theoLo } from "@/lib/theo-lo";
 
 const TOI_DA = 1000;
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -28,11 +29,12 @@ export async function BaoCaoGhiChuKtv({ loc, chiNhanhCoDinh, homNay }: { loc: Lo
   if (error) console.error("BaoCaoGhiChuKtv:", error.message);
   const rows = data ?? [];
   const idsNv = [...new Set(rows.flatMap((r) => r.nv_ids))];
-  const [{ data: kh }, { data: dv }, { data: nvTen }] = rows.length ? await Promise.all([
-    db.from("khach_hang").select("id, ho_ten").in("id", [...new Set(rows.map((r) => r.khach_id))]),
-    db.from("dich_vu").select("id, ten").in("id", [...new Set(rows.map((r) => r.dich_vu_id))]),
-    idsNv.length ? db.from("nhan_vien").select("id, ho_ten").in("id", idsNv) : Promise.resolve({ data: [] as { id: string; ho_ten: string }[] }),
-  ]) : [{ data: [] }, { data: [] }, { data: [] }];
+  // `.in()` theo lô 100 mã: khoảng 31 ngày có thể có hàng trăm khách.
+  const [kh, dv, nvTen] = await Promise.all([
+    theoLo([...new Set(rows.map((r) => r.khach_id))], (lo) => db.from("khach_hang").select("id, ho_ten").in("id", lo)),
+    theoLo([...new Set(rows.map((r) => r.dich_vu_id))], (lo) => db.from("dich_vu").select("id, ten").in("id", lo)),
+    theoLo(idsNv, (lo) => db.from("nhan_vien").select("id, ho_ten").in("id", lo)),
+  ]);
   const mK = new Map((kh ?? []).map((k) => [k.id, k.ho_ten])), mD = new Map((dv ?? []).map((d) => [d.id, d.ten]));
   const mN = new Map([...(nvDm ?? []), ...(nvTen ?? [])].map((n) => [n.id, tenGonNv(n.ho_ten)]));
   const demKtv = demThieuTheoKtv(rows);

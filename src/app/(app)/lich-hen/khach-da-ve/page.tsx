@@ -7,6 +7,7 @@ import { yeuCauQuyen } from "@/lib/auth";
 import { sb } from "@/lib/db";
 import { congNgay, gioVN, homNayHCM, ngayCuaIso, ngayVN, tienVN } from "@/lib/dinh-dang";
 import { tenGonNv } from "@/lib/lua-chon-nhan-vien";
+import { theoLo } from "@/lib/theo-lo";
 import { dongThieu, gopKhachDaVe, xemTienKhachVe, type DongKhachVe } from "@/lib/khach-da-ve";
 
 const DAT = /^\d{4}-\d{2}-\d{2}$/;
@@ -36,16 +37,16 @@ export default async function TrangKhachDaVe({ searchParams }: { searchParams: P
   const lich = lichTho ?? [], buoi = buoiTho ?? [];
   const idsK = [...new Set([...lich.map((l) => l.khach_id), ...buoi.map((b) => b.khach_id)])];
   const idsL = lich.map((l) => l.id);
-  const rong = Promise.resolve({ data: [] as never[] });
-  const [{ data: kh }, { data: ldv }, { data: dv }, { data: nv }, { data: hd }, { data: no }, { data: hen }] = idsK.length ? await Promise.all([
-    db.from("khach_hang").select("id, ho_ten").in("id", idsK),
-    idsL.length ? db.from("lich_hen_dich_vu").select("lich_id, dich_vu(ten)").in("lich_id", idsL) : rong,
-    db.from("dich_vu").select("id, ten").in("id", [...new Set(buoi.map((b) => b.dich_vu_id))]),
-    db.from("nhan_vien").select("id, ho_ten").in("id", [...new Set([...buoi.flatMap((b) => b.nv_ids), ...lich.map((l) => l.nhan_vien_id).filter((x): x is string => !!x)])]),
-    db.from("hoa_don").select("khach_id, trang_thai, tong_phai_thu").eq("chi_nhanh_id", cnId).eq("ngay_hd", ngay).in("trang_thai", ["nhap", "hoan_thanh"]).in("khach_id", idsK),
-    db.from("hoa_don").select("khach_id, con_no").eq("trang_thai", "hoan_thanh").gt("con_no", 0).in("khach_id", idsK),
-    db.from("lich_hen").select("khach_id, bat_dau").in("khach_id", idsK).gte("bat_dau", cuoi).not("trang_thai", "in", "(huy,khong_den)").order("bat_dau").limit(2000),
-  ]) : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }];
+  // Mọi `.in()` theo lô 100 mã (địa chỉ PostgREST không quá dài). Lịch kế tiếp: giới hạn theo số khách của lô (60 lịch / khách, lịch lặp tối đa 52 buổi) để lịch lặp của một khách không đẩy khách khác ra ngoài.
+  const [kh, ldv, dv, nv, hd, no, hen] = await Promise.all([
+    theoLo(idsK, (lo) => db.from("khach_hang").select("id, ho_ten").in("id", lo)),
+    theoLo(idsL, (lo) => db.from("lich_hen_dich_vu").select("lich_id, dich_vu(ten)").in("lich_id", lo)),
+    theoLo([...new Set(buoi.map((b) => b.dich_vu_id))], (lo) => db.from("dich_vu").select("id, ten").in("id", lo)),
+    theoLo([...new Set([...buoi.flatMap((b) => b.nv_ids), ...lich.map((l) => l.nhan_vien_id).filter((x): x is string => !!x)])], (lo) => db.from("nhan_vien").select("id, ho_ten").in("id", lo)),
+    theoLo(idsK, (lo) => db.from("hoa_don").select("khach_id, trang_thai, tong_phai_thu").eq("chi_nhanh_id", cnId).eq("ngay_hd", ngay).in("trang_thai", ["nhap", "hoan_thanh"]).in("khach_id", lo)),
+    theoLo(idsK, (lo) => db.from("hoa_don").select("khach_id, con_no").eq("trang_thai", "hoan_thanh").gt("con_no", 0).in("khach_id", lo)),
+    theoLo(idsK, (lo) => db.from("lich_hen").select("khach_id, bat_dau").in("khach_id", lo).gte("bat_dau", cuoi).not("trang_thai", "in", "(huy,khong_den)").order("bat_dau").limit(lo.length * 60)),
+  ]);
 
   const tenDv = new Map((dv ?? []).map((d) => [d.id, d.ten])), tenNv = new Map((nv ?? []).map((n) => [n.id, tenGonNv(n.ho_ten)]));
   const dvLich = new Map<string, string[]>();

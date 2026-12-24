@@ -1,5 +1,5 @@
 import { yeuCauQuyen } from "@/lib/auth";
-import { coQuyen } from "@/lib/quyen";
+import { coQuyen, xemGiaVon } from "@/lib/quyen";
 import Link from "next/link";
 import { sb } from "@/lib/db";
 import { tienVN, soVN, homNayHCM, boDau } from "@/lib/dinh-dang";
@@ -112,7 +112,9 @@ export default async function TrangDanhMuc({ searchParams }: { searchParams: Pro
   const sua = coQuyen(nd, "danhmuc.sua");
   const them = sua && coQuyen(nd, "danhmuc.them");
   const quanLy = coQuyen(nd, "nhanvien.quanly");
-  const xemVon = coQuyen(nd, "baocao.tien") && coQuyen(nd, "baocao.tong");  // giá vốn / giá nhập vật tư là số tổng (12/12/2026)
+  const xemVon = xemGiaVon(nd);  // giá vốn / giá nhập: chỉ Chủ (rà soát 24/12/2026). Không có thì bỏ cả cột, ô nhập và giá trị gửi xuống biểu mẫu.
+  const boVon = (t: Truong[]): Truong[] => (xemVon ? t : t.filter((x) => x.ten !== "gia_von" && x.ten !== "gia_nhap_don_vi"));
+  const anVon = (g: GiaTri): GiaTri => (xemVon ? g : { ...g, gia_von: undefined, gia_nhap_don_vi: undefined });
   const db = sb();
   const [nhom, dv] = await Promise.all([db.from("dich_vu_nhom").select("*").order("thu_tu"), tab === "goi-the" || tab === "dich-vu" ? db.from("dich_vu").select("*").order("ma") : Promise.resolve({ data: [] })]);
   const nhomLC = (nhom.data ?? []).map((n) => ({ gia_tri: n.id, nhan: n.ten }));
@@ -138,7 +140,7 @@ export default async function TrangDanhMuc({ searchParams }: { searchParams: Pro
       { ten: "doi_tuong", nhan: "Đối tượng", loai: "chon", luaChon: DOI_TUONG }, { ten: "don_vi_tinh", nhan: "Đơn vị tính", loai: "chon", luaChon: DON_VI_DICH_VU },
       { ten: "tg_gio", nhan: "Thời gian phục vụ: giờ", loai: "chon", luaChon: GIO_CHON }, { ten: "tg_phut", nhan: "Thời gian phục vụ: phút", loai: "chon", luaChon: PHUT_CHON },
       { ten: "in_gio_phuc_vu", nhan: "In giờ phục vụ trên hoá đơn", loai: "gat", rong: true },
-      { ten: "gia", nhan: "Giá bán", loai: "tien" }, { ten: "gia_von", nhan: "Giá vốn", loai: "tien" },
+      { ten: "gia", nhan: "Giá bán", loai: "tien" }, ...(xemVon ? [{ ten: "gia_von", nhan: "Giá vốn", loai: "tien" as const }] : []),
       { ten: "cho_sua_gia", nhan: "Sửa giá khi thanh toán", loai: "gat", rong: true },
       { ten: "vat", nhan: "Mức thuế VAT", loai: "chon", luaChon: VAT_CHON, ghiChu: "Dùng khi kết nối phần mềm hoá đơn điện tử. Giá dịch vụ là giá sau thuế." },
       { ten: "noi_hien_thi", nhan: "Nơi hiển thị", loai: "chon", luaChon: NOI_HIEN_THI },
@@ -182,9 +184,9 @@ export default async function TrangDanhMuc({ searchParams }: { searchParams: Pro
           ...(xemVon ? [{ nhan: "Giá vốn", hienThi: (r: Dv) => tienVN(r.gia_von), phai: true }] : []), { nhan: "Đặt online", hienThi: (r) => <NhanTrangThai kieu={r.dat_online ? "tot" : "tram"}>{r.dat_online ? "Bật" : "Tắt"}</NhanTrangThai> }, { nhan: "Trạng thái", hienThi: (r) => trangThai(r.hoat_dong) },
           ...(sua ? [{ nhan: "", hienThi: (r: Dv) => (
             <span className="flex flex-wrap gap-x-4 gap-y-1">
-              <NutHop kieu="chu" nhan="Sửa" tieuDe={`Sửa: ${r.ten}`} truong={truong} giaTri={giaTriDv(r)} action={luuDichVu} />
+              <NutHop kieu="chu" nhan="Sửa" tieuDe={`Sửa: ${r.ten}`} truong={truong} giaTri={anVon(giaTriDv(r))} action={luuDichVu} />
               <NutTuyChonGia dichVuId={r.id} tenDv={r.ten} giaGoc={Number(r.gia)} ds={tcgTheoDv.get(r.id) ?? []} nhanVien={nvLC} sua={sua} action={luuTuyChonGia} />
-              {them && <NutHop kieu="chu" nhan="Nhân bản" tieuDe={`Nhân bản: ${r.ten}`} moTa="Tạo dịch vụ mới có cùng thông tin. Đổi mã và tên trước khi lưu; ảnh và định mức không được sao chép." truong={truong} giaTri={{ ...giaTriDv(r), id: undefined, ma: `${r.ma}-2`, ten: `${r.ten} (bản sao)` }} action={luuDichVu} />}
+              {them && <NutHop kieu="chu" nhan="Nhân bản" tieuDe={`Nhân bản: ${r.ten}`} moTa="Tạo dịch vụ mới có cùng thông tin. Đổi mã và tên trước khi lưu; ảnh và định mức không được sao chép." truong={truong} giaTri={{ ...anVon(giaTriDv(r)), id: undefined, ma: `${r.ma}-2`, ten: `${r.ten} (bản sao)` }} action={luuDichVu} />}
               <NutHop kieu="chu" nhan="Chuyển nhóm" tieuDe={`Chuyển nhóm: ${r.ten}`} moTa="Chọn nhóm đích và các dịch vụ (cùng nhóm hiện tại) cần chuyển." truong={truongChuyenNhom(r.nhom_id)} giaTri={{ nhom_id: "", dich_vu_ids: [r.id] }} action={chuyenNhomDichVu} />
               <NutHop kieu="chu" nguy nhan="Xoá" tieuDe={`Xoá: ${r.ten}`} xacNhan="Xoá hẳn mục này? Không hoàn lại được. Nếu đã có hoá đơn, thẻ hay kho liên quan thì hệ thống sẽ từ chối." an={{ id: r.id }} nhanLuu="Xoá" action={xoaDichVu} />
             </span>
@@ -257,7 +259,7 @@ export default async function TrangDanhMuc({ searchParams }: { searchParams: Pro
   } else if (tab === "san-pham") {
     const { data: sp } = await db.from("san_pham").select("*").order("ma");
     const lcSp = await luaChonSanPham(db, (sp ?? []).map((x) => x.nhan_hieu));
-    const truong: Truong[] = truongSanPham(lcSp);
+    const truong: Truong[] = boVon(truongSanPham(lcSp));
     nutThem = sua && <><NutNhapExcel tieuDe="Nhập sản phẩm từ Excel" moTa="Mẫu giống SalonHero. Tên và mã phải theo quy ước của AMIA; dòng sai bị bỏ kèm lý do. Mã để trống sẽ tự sinh." mau="/mau-nhap/san-pham.xlsx" chon={{ ten: "nhom", nhan: "Nhóm hàng", luaChon: [{ gia_tri: "", nhan: "Chưa phân nhóm" }, ...[...new Set((sp ?? []).map((x) => x.nhom?.trim()).filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b, "vi")).map((x) => ({ gia_tri: x, nhan: x }))] }} action={nhapExcelSanPham} /><NutHop nhan="Thêm sản phẩm / vật tư" tieuDe="Thêm sản phẩm / vật tư" rong truong={truong} giaTri={{ he_so_quy_doi: 1, theo_doi_kho: true, bat_buoc_han_dung: true, hoat_dong: true, hinh_thuc_nhap: "mua_dut", noi_hien_thi: "tat_ca", vat: "0", chi_nhanh_ids: [], nhan_hieu: "", dung_tich_dv: "", uoc_tinh_1_lan_dv: "" }} action={luuSanPham} /></>;
     const tatSp = sp ?? [];
     const KHONG_NHOM = "__khong";
@@ -280,7 +282,7 @@ export default async function TrangDanhMuc({ searchParams }: { searchParams: Pro
           ...(xemVon ? [{ nhan: "Giá vốn / đv", hienThi: (r: NonNullable<typeof sp>[number]) => (r.gia_nhap_don_vi == null ? "chưa có" : tienVN(r.gia_nhap_don_vi)), phai: true }] : []), { nhan: "Giá bán", hienThi: (r) => (r.ban_le ? tienVN(r.gia_ban) : ""), phai: true },
           { nhan: "Trạng thái", hienThi: (r) => trangThai(r.hoat_dong) },
           { nhan: "Tem", hienThi: (r) => <Link href={`/danh-muc/in-ma-vach?id=${r.id}`} className="whitespace-nowrap text-[13px] font-medium text-nhan-dam hover:underline">In tem</Link> },
-          ...(sua ? [{ nhan: "", hienThi: (r: NonNullable<typeof sp>[number]) => <span className="flex flex-wrap gap-x-4 gap-y-1"><NutHop kieu="chu" nhan="Sửa" tieuDe={`Sửa: ${r.ten}`} rong truong={truong} giaTri={giaTriSanPham(r)} action={luuSanPham} /><NutHop kieu="chu" nhan="Nhân bản" tieuDe={`Nhân bản: ${r.ten}`} moTa="Tạo sản phẩm mới có cùng thông tin. Đổi tên (và mã vạch) trước khi lưu; mã nội bộ để trống sẽ tự sinh. Ảnh, tồn kho và định mức không được sao chép." rong truong={truong} giaTri={{ ...giaTriSanPham(r), id: undefined, ma: "", ma_vach: "", ten: `${r.ten} (bản sao)` }} action={luuSanPham} /><NutHop kieu="chu" nguy nhan="Xoá" tieuDe={`Xoá: ${r.ten}`} xacNhan="Xoá hẳn mục này? Không hoàn lại được. Nếu đã có hoá đơn, thẻ hay kho liên quan thì hệ thống sẽ từ chối." an={{ id: r.id }} nhanLuu="Xoá" action={xoaSanPham} /></span> }] : []),
+          ...(sua ? [{ nhan: "", hienThi: (r: NonNullable<typeof sp>[number]) => <span className="flex flex-wrap gap-x-4 gap-y-1"><NutHop kieu="chu" nhan="Sửa" tieuDe={`Sửa: ${r.ten}`} rong truong={truong} giaTri={anVon(giaTriSanPham(r))} action={luuSanPham} /><NutHop kieu="chu" nhan="Nhân bản" tieuDe={`Nhân bản: ${r.ten}`} moTa="Tạo sản phẩm mới có cùng thông tin. Đổi tên (và mã vạch) trước khi lưu; mã nội bộ để trống sẽ tự sinh. Ảnh, tồn kho và định mức không được sao chép." rong truong={truong} giaTri={{ ...giaTriSanPham(r), id: undefined, ma: "", ma_vach: "", ten: `${r.ten} (bản sao)` }} action={luuSanPham} /><NutHop kieu="chu" nguy nhan="Xoá" tieuDe={`Xoá: ${r.ten}`} xacNhan="Xoá hẳn mục này? Không hoàn lại được. Nếu đã có hoá đơn, thẻ hay kho liên quan thì hệ thống sẽ từ chối." an={{ id: r.id }} nhanLuu="Xoá" action={xoaSanPham} /></span> }] : []),
         ]} />
       <PhanTrangDanhMuc tong={spLoc.length} trang={pt.trang} moi={moi} don="sản phẩm" thamSo={{ tab: "san-pham", nhom: nhomChon, q: tuKhoa, cn: cnChon }} />
       </>
@@ -309,7 +311,7 @@ export default async function TrangDanhMuc({ searchParams }: { searchParams: Pro
     const dongLoc = loc ? dong.filter((d) => d.vd.includes(loc)) : dong;
     const pt = catTrang(dongLoc, trangXin, moi); // trước đây gửi một lần 300 dòng (~1 MB) → phân trang như các tab khác
     const hien = pt.hang;
-    const truong: Truong[] = truongSanPham(await luaChonSanPham(db, (sp ?? []).map((x) => x.nhan_hieu)));
+    const truong: Truong[] = boVon(truongSanPham(await luaChonSanPham(db, (sp ?? []).map((x) => x.nhan_hieu))));
     noiDung = (
       <>
         <p className="mb-4 max-w-3xl text-[13.5px] leading-snug text-muc-3">Danh sách việc cần làm để danh mục và kho sạch: mã và tên theo quy ước, đủ nhóm, tồn tối thiểu, giá, mã vạch, tồn âm và hàng hết hạn. Sửa dần từng nhóm; mỗi dòng có nút Sửa. Quy ước mã: chữ in hoa + số, không dấu cách (MP-0012). Quy ước tên: loại hàng + thương hiệu + tên + quy cách.</p>
@@ -321,7 +323,7 @@ export default async function TrangDanhMuc({ searchParams }: { searchParams: Pro
           cot={[
             { nhan: "Mã", hienThi: (r) => r.sp.ma }, { chinh: true, nhan: "Tên", hienThi: (r) => <span className="text-muc">{r.sp.ten}</span> }, { nhan: "Nhóm", hienThi: (r) => r.sp.nhom ?? "" },
             { nhan: "Cần xử lý", hienThi: (r) => <span className="text-canh-bao">{r.vd.map((v) => NHAN[v]).join(" · ")}</span> },
-            ...(sua ? [{ nhan: "", hienThi: (r: (typeof hien)[number]) => <NutHop kieu="chu" nhan="Sửa" tieuDe={`Sửa: ${r.sp.ten}`} rong truong={truong} giaTri={giaTriSanPham(r.sp)} action={luuSanPham} /> }] : []),
+            ...(sua ? [{ nhan: "", hienThi: (r: (typeof hien)[number]) => <NutHop kieu="chu" nhan="Sửa" tieuDe={`Sửa: ${r.sp.ten}`} rong truong={truong} giaTri={anVon(giaTriSanPham(r.sp))} action={luuSanPham} /> }] : []),
           ]} />
         <PhanTrangDanhMuc tong={dongLoc.length} trang={pt.trang} moi={moi} don="dòng" thamSo={{ tab: "ra-soat", loai: loc }} />
       </>

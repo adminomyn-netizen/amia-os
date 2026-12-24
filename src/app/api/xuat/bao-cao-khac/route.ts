@@ -31,6 +31,8 @@ export async function GET(req: Request) {
   if (!nd) return new Response("Không đủ quyền", { status: 403 });
   // Loại lộ doanh số tổng / giá vốn: cần thêm "baocao.tong" (12/12/2026).
   if (CAN_TONG.has(loai) && !coQuyen(nd, "baocao.tong")) return new Response("Không đủ quyền xem số tổng, giá vốn", { status: 403 });
+  // Đối soát (giá vốn, chênh lệch): chỉ "gia_von.xem" (Chủ, rà soát 24/12/2026).
+  if (loai === "doi-soat" && !coQuyen(nd, "gia_von.xem")) return new Response("Giá vốn chỉ Chủ được xem", { status: 403 });
   const db = sb();
   const bangs: BangXuat[] = [];
   const hom = homNayHCM();
@@ -255,7 +257,7 @@ export async function GET(req: Request) {
   }
   else if (loai === "danh-muc") {
     // Danh mục dịch vụ / gói thẻ / sản phẩm (kiểu "Xuất ra Excel" ở Danh mục của SalonHero). Không có giá vốn khi người xuất thiếu quyền xem tiền.
-    const tien = nd.quyen.includes("baocao.tien") && nd.quyen.includes("baocao.tong");  // giá vốn / giá nhập là số tổng
+    const tien = coQuyen(nd, "gia_von.xem");  // giá vốn / giá nhập: chỉ Chủ (rà soát 24/12/2026, trước là baocao.tien + baocao.tong)
     const [{ data: dv }, { data: nhomDv }, { data: gt }, { data: sp }] = await Promise.all([
       db.from("dich_vu").select("ma, nhom_id, ten, don_vi_tinh, thoi_luong_phut, gia, gia_von, vat_pct, hoat_dong, dat_online").order("ma"),
       db.from("dich_vu_nhom").select("id, ten"),

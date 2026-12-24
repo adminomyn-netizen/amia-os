@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { yeuCauMotTrong } from "@/lib/auth";
 import { dsChiNhanhRutGon } from "@/lib/chi-nhanh";
-import { coQuyen } from "@/lib/quyen";
+import { xemGiaVon } from "@/lib/quyen";
 import { sb } from "@/lib/db";
 import { ngayVN, soVN, tienVN } from "@/lib/dinh-dang";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
@@ -15,7 +15,7 @@ import { demPhieuChuaChot } from "@/lib/phieu-chua-chot";
 export default async function TongQuanKho({ searchParams }: { searchParams: Promise<{ cn?: string }> }) {
   const nd = await yeuCauMotTrong(["baocao.tong", "kho.duyet"]);
   const sp = await searchParams;
-  const xemTien = coQuyen(nd, "baocao.tong");
+  const xemTien = xemGiaVon(nd); // giá trị theo giá nhập = giá vốn, chỉ Chủ (rà soát 24/12/2026)
   const { data: dsCn } = await dsChiNhanhRutGon();
   const cn = nd.chiNhanhId ?? (dsCn.some((c) => c.id === sp.cn) ? sp.cn! : dsCn[0]?.id ?? "");
   const db = sb();

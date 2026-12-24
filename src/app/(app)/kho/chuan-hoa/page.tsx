@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { yeuCauQuyen } from "@/lib/auth";
-import { coQuyen } from "@/lib/quyen";
+import { coQuyen, xemGiaVon } from "@/lib/quyen";
 import { dsChiNhanhRutGon } from "@/lib/chi-nhanh";
 import { sb } from "@/lib/db";
 import { soVN } from "@/lib/dinh-dang";
@@ -18,6 +18,7 @@ const MOI_TRANG = 40;
 
 export default async function TrangChuanHoaKho({ searchParams }: { searchParams: Promise<{ tab?: string; loai?: string; trang?: string; cn?: string }> }) {
   const nd = await yeuCauQuyen("kho.xem");
+  const xemGia = xemGiaVon(nd); // giá nhập: chỉ "gia_von.xem" (rà soát 24/12/2026), không gửi xuống biểu mẫu
   const sp = await searchParams;
   const tab = sp.tab === "ton-dau" ? "ton-dau" : "viec";
   const sua = (coQuyen(nd, "kho.duyet") || coQuyen(nd, "danhmuc.sua")) && !nd.chiNhanhId;
@@ -54,7 +55,7 @@ export default async function TrangChuanHoaKho({ searchParams }: { searchParams:
           ))}
         </nav>
         {hien.length === 0 ? <p className="chu-tieu-de py-12 text-center text-[24px] text-muc-3">Không còn vấn đề nào ở nhóm này.</p> : (
-          <ul>{hien.map(({ s, vd }) => <DongSua key={`${s.id}-${s.don_vi}-${s.don_vi_mua}-${s.gia_nhap_don_vi}-${s.nhom_cap}-${s.tieu_hao}-${s.he_so_quy_doi}`} sua={sua} nhanVanDe={NHAN_VAN_DE_KHO} d={{ id: s.id, ma: s.ma, ten: s.ten, nhom: s.nhom, don_vi: s.don_vi, don_vi_mua: s.don_vi_mua, he_so_quy_doi: Number(s.he_so_quy_doi), gia_nhap_don_vi: s.gia_nhap_don_vi, nhom_cap: s.nhom_cap, tieu_hao: s.tieu_hao, vanDe: vd }} />)}</ul>
+          <ul>{hien.map(({ s, vd }) => <DongSua xemGia={xemGia} key={`${s.id}-${s.don_vi}-${s.don_vi_mua}-${xemGia ? s.gia_nhap_don_vi : ""}-${s.nhom_cap}-${s.tieu_hao}-${s.he_so_quy_doi}`} sua={sua} nhanVanDe={NHAN_VAN_DE_KHO} d={{ id: s.id, ma: s.ma, ten: s.ten, nhom: s.nhom, don_vi: s.don_vi, don_vi_mua: s.don_vi_mua, he_so_quy_doi: Number(s.he_so_quy_doi), gia_nhap_don_vi: xemGia ? s.gia_nhap_don_vi : null, nhom_cap: s.nhom_cap, tieu_hao: s.tieu_hao, vanDe: vd }} />)}</ul>
         )}
         <ThanhTrang trang={trang} tong={ds.length} moi={MOI_TRANG} gan={gan} don="mặt hàng" />
       </>

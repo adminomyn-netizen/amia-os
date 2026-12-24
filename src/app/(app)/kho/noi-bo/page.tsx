@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { yeuCauQuyen } from "@/lib/auth";
-import { coQuyen } from "@/lib/quyen";
+import { coQuyen, xemGiaVon } from "@/lib/quyen";
 import { dsChiNhanhRutGon } from "@/lib/chi-nhanh";
 import { sb } from "@/lib/db";
 import { soVN } from "@/lib/dinh-dang";
@@ -84,7 +84,7 @@ export default async function TrangKhoNoiBo({ searchParams }: { searchParams: Pr
               { nhan: "Tên sản phẩm", chinh: true, hienThi: (r) => <span><span className="text-muc">{r.sp.ten}</span><span className="block text-[12.5px] text-muc-3">{r.sp.ma}{r.nguon === "tu_hang_ban" ? " · nhập từ kho hàng bán" : ""}</span></span> },
               { nhan: "Chi nhánh", hienThi: (r) => tenCn.get(r.cnId) ?? "" }, { nhan: "Tồn kho", phai: true, hienThi: (r) => `${soVN(r.ton)} ${r.sp.don_vi}` },
               { nhan: "Dung tích còn lại", phai: true, hienThi: (r) => (r.sp.dung_tich == null ? <span className="text-muc-3">chưa nhập dung tích</span> : `${soVN(r.sp.dung_tich * r.ton)} ${r.sp.dung_tich_dv ?? ""}`.trim()) },
-              { nhan: "Giá nhập", phai: true, hienThi: (r) => (r.sp.gia_nhap_don_vi == null ? "0" : soVN(r.sp.gia_nhap_don_vi)) },
+              ...(xemGiaVon(nd) ? [{ nhan: "Giá nhập", phai: true, hienThi: (r: { sp: { gia_nhap_don_vi: number | null } }) => (r.sp.gia_nhap_don_vi == null ? "0" : soVN(r.sp.gia_nhap_don_vi)) }] : []),
               { nhan: "", hienThi: (r) => (
                 <div className="flex flex-wrap justify-end gap-3">
                   {ghi && r.nguon === "tu_hang_ban" && r.ton > 0 && (!nd.chiNhanhId || nd.chiNhanhId === r.cnId) && <NutHop kieu="chu" nhan="Xuất tiêu dùng" tieuDe={`Xuất tiêu dùng: ${r.sp.ten}`} moTa={`Kho nội bộ còn ${soVN(r.ton)} ${r.sp.don_vi}.`} truong={[{ ten: "so_luong", nhan: "Số lượng", loai: "so", batBuoc: true }, { ten: "ghi_chu", nhan: "Dùng cho việc gì", loai: "chu", batBuoc: true, rong: true }]} action={tieuDungNoiBo} an={{ chi_nhanh_id: r.cnId, san_pham_id: r.sp.id }} />}

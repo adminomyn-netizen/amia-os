@@ -1,6 +1,6 @@
 import { QUYEN_TU_SH } from "../../src/lib/quyen-salonhero";
 import { describe, expect, it } from "vitest";
-import { QUYEN_THEO_VAI_TRO, VAI_TRO, coQuyen, quyenHieuLuc, type VaiTro } from "../../src/lib/quyen";
+import { QUAN_LY_XEM_LUONG, QUYEN_THEO_VAI_TRO, VAI_TRO, coQuyen, quyenHieuLuc, type VaiTro } from "../../src/lib/quyen";
 
 const nguoi = (vaiTro: VaiTro, rieng?: string[] | null) => ({ vaiTro, quyen: quyenHieuLuc(vaiTro, rieng) });
 
@@ -16,6 +16,8 @@ describe("ma trận quyền", () => {
     for (const q of QUYEN_THEO_VAI_TRO.ky_thuat) {
       // hd.bo_ke_toan (Bỏ xác nhận với Kế toán, chị Lâm 10/11/2026): chỉ Chủ và Kỹ thuật.
       // danhmuc.them (04/12): chỉ Kế toán và Chủ. ky.khoa, ky.mo_lai (11/12): chỉ Chủ và Kế toán khoá / mở lại sổ.
+      // gia_von.xem (rà soát 24/12/2026): chỉ Chủ. luong.* : Quản lý không xem lương khi QUAN_LY_XEM_LUONG = false (chờ Sếp chốt).
+      if (q === "gia_von.xem" || (q.startsWith("luong.") && !QUAN_LY_XEM_LUONG)) { expect(coQuyen(nguoi("quan_ly"), q), q).toBe(false); continue; }
       if (q === "hethong.phanquyen" || q === "hd.bo_ke_toan" || q === "danhmuc.them" || q === "ky.khoa" || q === "ky.mo_lai" || q in QUYEN_TU_SH) continue;
       expect(coQuyen(nguoi("quan_ly"), q), q).toBe(true);
     }

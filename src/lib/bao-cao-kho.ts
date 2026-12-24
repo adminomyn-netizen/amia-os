@@ -58,8 +58,9 @@ export async function layBanSanPham(db: Db, l: { tu: string; den: string; cn?: s
   if (error) throw new Error(error.message);
   const d = data ?? [];
   return {
-    rows: d.map((r) => ({ khoa: r.khoa, ma: r.ma, ten: r.ten, maHd: r.ma_hd, hoaDonId: r.hoa_don_id, luc: r.thoi_gian, gia1sp: n(r.gia_1sp), soLuong: n(r.so_luong), giaSau: n(r.gia_sau), doanhThu: n(r.doanh_thu), giaVon: n(r.gia_von), loiNhuan: n(r.loi_nhuan) })),
-    tong: { dong: n(d[0]?.tong_dong), doanhThu: n(d[0]?.tong_doanh_thu), nhap: n(d[0]?.tong_nhap), loiNhuan: n(d[0]?.tong_doanh_thu) - n(d[0]?.tong_nhap) },
+    rows: d.map((r) => ({ khoa: r.khoa, ma: r.ma, ten: r.ten, maHd: r.ma_hd, hoaDonId: r.hoa_don_id, luc: r.thoi_gian, gia1sp: n(r.gia_1sp), soLuong: n(r.so_luong), giaSau: n(r.gia_sau), doanhThu: n(r.doanh_thu), giaVon: r.gia_von == null ? null : n(r.gia_von), loiNhuan: r.loi_nhuan == null ? null : n(r.loi_nhuan) })),
+    // Giá vốn chốt lúc bán (0421): lãi chỉ tính trên doanh thu các dòng CÓ giá vốn; phần còn lại báo riêng, không suy lãi toàn kỳ.
+    tong: { dong: n(d[0]?.tong_dong), doanhThu: n(d[0]?.tong_doanh_thu), nhap: n(d[0]?.tong_nhap), dtCoVon: n(d[0]?.tong_dt_co_von), dtThieuVon: n(d[0]?.tong_doanh_thu) - n(d[0]?.tong_dt_co_von), loiNhuan: n(d[0]?.tong_dt_co_von) - n(d[0]?.tong_nhap) },
   };
 }
 

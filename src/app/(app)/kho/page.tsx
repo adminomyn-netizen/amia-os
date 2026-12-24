@@ -1,6 +1,6 @@
 import { yeuCauQuyen } from "@/lib/auth";
 import { dsChiNhanhRutGon } from "@/lib/chi-nhanh";
-import { coQuyen } from "@/lib/quyen";
+import { coQuyen, xemGiaVon } from "@/lib/quyen";
 import { sb } from "@/lib/db";
 import { ngayGioVN, ngayVN, soVN, tienVN } from "@/lib/dinh-dang";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
@@ -46,7 +46,7 @@ export default async function TrangKho({ searchParams }: { searchParams: Promise
             { nhan: "Mã", hienThi: (r) => r.ma }, { nhan: "Vật tư / sản phẩm", hienThi: (r) => <span className="text-muc">{r.ten}</span> }, { nhan: "Nhóm cấp", hienThi: (r) => r.nhom_cap ?? "" },
             { nhan: "Tồn", hienThi: (r) => <span className={r.ton < Number(r.ton_toi_thieu) ? "font-medium text-canh-bao" : ""}>{soVN(r.ton)} {r.don_vi}</span>, phai: true },
             { nhan: "Tối thiểu", hienThi: (r) => (Number(r.ton_toi_thieu) > 0 ? soVN(r.ton_toi_thieu) : ""), phai: true },
-            { nhan: "Giá trị tồn", hienThi: (r) => (r.gia_nhap_don_vi == null ? "chưa có giá" : tienVN(Math.round(r.ton * Number(r.gia_nhap_don_vi)))), phai: true },
+            ...(xemGiaVon(nd) ? [{ nhan: "Giá trị tồn", hienThi: (r: { ton: number; gia_nhap_don_vi: number | null }) => (r.gia_nhap_don_vi == null ? "chưa có giá" : tienVN(Math.round(r.ton * Number(r.gia_nhap_don_vi)))), phai: true }] : []),
             { nhan: "", hienThi: (r) => (r.ton < Number(r.ton_toi_thieu) ? <NhanTrangThai kieu="cho">Sắp hết</NhanTrangThai> : null) },
           ]} />
         <ThanhTrang trang={trang} tong={tongMatHang} moi={100} gan={gan} don="mặt hàng" />
@@ -69,7 +69,7 @@ export default async function TrangKho({ searchParams }: { searchParams: Promise
       </>
     );
   } else if (tab === "can-han") {
-    noiDung = <BaoCaoCanHan cn={cn} xemTien={coQuyen(nd, "baocao.tong")} />;
+    noiDung = <BaoCaoCanHan cn={cn} xemTien={xemGiaVon(nd)} />;
   } else {
     const { data: so } = await db.from("kho_so_cai").select("*").eq("chi_nhanh_id", cn).order("id", { ascending: false }).limit(150);
     const tenSp = new Map((spAll ?? []).map((s) => [s.id, s]));

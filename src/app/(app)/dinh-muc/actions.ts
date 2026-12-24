@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { kiemQuyen, KHONG_DU_QUYEN } from "@/lib/auth";
+import { xemGiaVon } from "@/lib/quyen";
 import { sb, thongBaoLoi } from "@/lib/db";
 import { bat, chuoi, so } from "@/lib/form";
 import { phanTichDinhMuc, tinhGiaVonDinhMuc } from "@/lib/dinh-muc";
@@ -47,6 +48,7 @@ export async function nhapDinhMuc(fd: FormData): Promise<KQ> {
 /** Ghi giá vốn vật tư theo định mức vào giá vốn của dịch vụ. Tính lại ở máy chủ từ định mức hiện có (không tin số từ trình duyệt); thiếu giá nhập của vật tư cố định thì từ chối. */
 export async function apDungGiaVonDichVu(fd: FormData): Promise<KQ> {
   const nd = await kiemQuyen("danhmuc.sua");
+  if (nd && !xemGiaVon(nd)) return { loi: "Giá vốn chỉ Chủ được xem và ghi." }; // rà soát 24/12/2026
   if (!nd) return { loi: KHONG_DU_QUYEN };
   const db = sb(), id = chuoi(fd, "id");
   const { data: dv } = await db.from("dich_vu").select("id, ma, ten, gia_von").eq("id", id).maybeSingle();

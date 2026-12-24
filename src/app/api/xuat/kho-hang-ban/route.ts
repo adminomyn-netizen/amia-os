@@ -1,4 +1,5 @@
 import { kiemQuyen } from "@/lib/auth";
+import { xemGiaVon } from "@/lib/quyen";
 import { sb } from "@/lib/db";
 import { dsChiNhanhRutGon } from "@/lib/chi-nhanh";
 import { homNayHCM } from "@/lib/dinh-dang";
@@ -24,7 +25,7 @@ export async function GET(req: Request) {
   const tatCa = await docSanPhamKhoHangBan(db, cn);
   const ds = locNhanHieuTim(tatCa, u.searchParams.get("nh") ?? "", (u.searchParams.get("q") ?? "").slice(0, 80), boDau).filter((s) => (!nhom || s.nhom === nhom) && khopTinhTrang(s.ton, s.ton_toi_thieu, ttHopLe));
 
-  const wb = dungExcelKhoHangBan(ds, tenCn);
+  const wb = dungExcelKhoHangBan(ds, tenCn, !xemGiaVon(nd));
 
   await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "xuat_excel", doi_tuong: "bao_cao", chi_tiet: { loai: "kho-hang-ban", chi_nhanh_id: cn || null, nhom: nhom || null, tinh_trang: ttHopLe, so_dong: ds.length } });
   const buf = await wb.xlsx.writeBuffer();

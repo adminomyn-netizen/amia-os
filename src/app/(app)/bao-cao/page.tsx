@@ -93,13 +93,13 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
   } else if (tab === "thoi-gian-dv") {
     noiDung = <BaoCaoThoiGianDv tu={tu} den={den} cn={cn} chiNhanh={dsChiNhanh} nv={sp.nv || undefined} dv={sp.dv || undefined} q={sp.q || undefined} chiQua={sp.qg === "1"} trang={soTrang(sp.trang)} />;
   } else if (tab === "nhap-xuat-kho") {
-    noiDung = <BaoCaoNhapXuatKho l={lKho} nhom={sp.nhom_sp || undefined} so={soDongKho(sp.so)} />;
+    noiDung = <BaoCaoNhapXuatKho l={lKho} nhom={sp.nhom_sp || undefined} so={soDongKho(sp.so)} von={coQuyen(nd, "gia_von.xem")} />;
   } else if (tab === "nhap-kho") {
     noiDung = <BaoCaoNhapKho l={lKho} nguon={sp.nguon} ncc={sp.ncc || undefined} tq={sp.v === "tq"} />;
   } else if (tab === "xuat-kho") {
     noiDung = <BaoCaoXuatKho l={lKho} loai={sp.loai || undefined} tq={sp.v === "tq"} />;
   } else if (tab === "ban-san-pham") {
-    noiDung = <BaoCaoBanSanPham l={lKho} tq={sp.v === "tq"} />;
+    noiDung = <BaoCaoBanSanPham l={lKho} tq={sp.v === "tq"} von={coQuyen(nd, "gia_von.xem")} />;
   } else if (tab === "ton-lo") {
     noiDung = <BaoCaoTonTheoLo l={lKho} tt={sp.tt} han={sp.han} />;
   } else if (tab === "chi-phi-dv") {

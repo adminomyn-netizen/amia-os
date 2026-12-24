@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { yeuCauQuyen } from "@/lib/auth";
+import { xemGiaVon } from "@/lib/quyen";
 import { dsChiNhanhRutGon } from "@/lib/chi-nhanh";
 import { sb } from "@/lib/db";
 import { docSanPhamKhoHangBan, locNhanHieuTim } from "@/lib/kho-hang-ban-doc";
@@ -72,7 +73,7 @@ export default async function TrangKhoHangBan({ searchParams }: { searchParams: 
                 className={`-mb-px whitespace-nowrap border-b-2 px-4 py-2.5 text-[14px] ${tt === t.ma ? "border-nhan font-medium text-nhan-dam" : "border-transparent text-muc-3 hover:text-muc"}`}>{t.nhan} ({soVN(dem[t.ma])})</Link>
             ))}
           </div>
-          <div className="mb-5"><div className={`text-[26px] font-semibold tabular-nums ${tong < 0 ? "text-loi" : "text-muc"}`}>{tienVN(tong)}</div><div className="nhan-muc mt-1">Tổng giá trị kho (theo giá nhập TB)</div></div>
+          {xemGiaVon(nd) && <div className="mb-5"><div className={`text-[26px] font-semibold tabular-nums ${tong < 0 ? "text-loi" : "text-muc"}`}>{tienVN(tong)}</div><div className="nhan-muc mt-1">Tổng giá trị kho (theo giá nhập TB)</div></div>}
           <Bang noi duLieu={hien} khoa={(r) => r.id} trong="Không có sản phẩm nào."
             cot={[
               { nhan: "Ảnh", hienThi: (r) => <AnhSanPham anh={r.anh} ten={r.ten} /> },
@@ -80,7 +81,7 @@ export default async function TrangKhoHangBan({ searchParams }: { searchParams: 
               { nhan: "Nhãn hiệu", hienThi: (r) => r.nhan_hieu ?? "" },
               { nhan: "Chi nhánh", hienThi: () => (cn ? tenCn.get(cn) ?? "" : "Tất cả các chi nhánh") }, { nhan: "Đ.Vị", hienThi: (r) => r.don_vi },
               { nhan: "Số lượng", phai: true, hienThi: (r) => <span className="inline-flex items-center justify-end gap-2">{khopTinhTrang(r.ton, r.toiThieu, "sap_het") && <NhanTrangThai kieu="cho">Sắp hết</NhanTrangThai>}<span className={r.ton < 0 ? "font-medium text-loi" : ""}>{soVN(r.ton)}</span></span> },
-              { nhan: "Giá nhập TB", phai: true, hienThi: (r) => (r.gia == null ? "0" : soVN(r.gia)) },
+              ...(xemGiaVon(nd) ? [{ nhan: "Giá nhập TB", phai: true, hienThi: (r: { gia: number | null }) => (r.gia == null ? "0" : soVN(r.gia)) }] : []),
             ]} />
           <ThanhTrang trang={trang} tong={loc.length} moi={MOI_TRANG} gan={(n) => url({ trang: n ? String(n) : undefined })} don="sản phẩm" />
         </div>

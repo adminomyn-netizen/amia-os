@@ -19,12 +19,16 @@ import { chonNhom, layDatLich, layDungDichVu, layThuNgan, tenKy, tenNguon, TRANG
 
 /** Xuất Excel cho MỌI tab báo cáo theo bộ lọc đang chọn (tab, từ/đến, chi nhánh, gom kỳ).
  *  Quyền chặn ở máy chủ: cần `baocao.xem`; tab có số tiền cần thêm `baocao.tien`; tab số tổng (doanh số tổng, giá vốn, kho) cần thêm `baocao.tong` (giống trang, cùng bảng ở bao-cao-muc). Người gắn chi nhánh chỉ xuất được chi nhánh của mình. */
+const COT_GIA_VON = new Set(["giaVon", "giaNhapTb", "giaNhap", "loiNhuan", "tongNhap", "von", "laiGop"]);
 const TAB_KHONG_TIEN = new Set(["dat-lich", "danh-gia", "ti-le-chot", "ton-lo"]);
 export async function GET(req: Request) {
   const nd = await kiemQuyen("baocao.xem");
   if (!nd) return new Response("Không đủ quyền xem báo cáo", { status: 403 });
   const u = new URL(req.url);
   const tab = u.searchParams.get("tab") ?? "doanh-thu";
+  // Giá vốn / giá nhập / lợi nhuận: chỉ "gia_von.xem" (Chủ, rà soát 24/12/2026). Báo cáo toàn giá thì chặn hẳn; báo cáo lẫn thì bỏ cột (xem cuối hàm).
+  const xemVon = coQuyen(nd, "gia_von.xem");
+  if (timMucBaoCao(tab)?.gia_von && !xemVon) return new Response("Giá vốn, giá nhập chỉ Chủ được xem", { status: 403 });
   // Tab chỉ có doanh số (doanh-thu, chi-nhanh): "baocao.ds_tong" là đủ, như trên trang (duocXemBaoCao ở bao-cao-muc).
   if (!(timMucBaoCao(tab)?.ds_tong && coQuyen(nd, "baocao.ds_tong"))) {
     if (!TAB_KHONG_TIEN.has(tab) && !coQuyen(nd, "baocao.tien")) return new Response("Không đủ quyền xem số tiền", { status: 403 });
@@ -210,9 +214,9 @@ export async function GET(req: Request) {
     const tq = u.searchParams.get("v") === "tq";
     const d = await layBanSanPham(db, { tu, den, cn, q: u.searchParams.get("q") || undefined, tong: tq }, true);
     bangs.push({ ten: "Báo cáo bán sản phẩm", dong: d.rows.map((r) => ({ ...r, thoiGian: r.luc ? ngayGioVN(r.luc) : "" })), cot: tq
-      ? [{ nhan: "Sản phẩm", khoa: "ten", rong: 48 }, { nhan: "S.Lượng", khoa: "soLuong", so: true }, { nhan: "Doanh thu", khoa: "doanhThu", tien: true }, { nhan: "Lợi nhuận", khoa: "loiNhuan", tien: true }]
+      ? [{ nhan: "Sản phẩm", khoa: "ten", rong: 48 }, { nhan: "S.Lượng", khoa: "soLuong", so: true }, { nhan: "Doanh thu", khoa: "doanhThu", tien: true }, { nhan: "Lãi gộp ước tính", khoa: "loiNhuan", tien: true }]
       : [{ nhan: "Sản phẩm", khoa: "ten", rong: 48 }, { nhan: "Mã", khoa: "ma", rong: 18 }, { nhan: "Mã HĐ", khoa: "maHd", rong: 14 }, { nhan: "Thời gian", khoa: "thoiGian", rong: 18 }, { nhan: "Giá/1 sp", khoa: "gia1sp", tien: true }, { nhan: "S.Lượng", khoa: "soLuong", so: true },
-        { nhan: "Giá sau khi giảm", khoa: "giaSau", tien: true }, { nhan: "Doanh thu", khoa: "doanhThu", tien: true }, { nhan: "Giá vốn", khoa: "giaVon", tien: true }, { nhan: "Lợi nhuận", khoa: "loiNhuan", tien: true }] });
+        { nhan: "Giá sau khi giảm", khoa: "giaSau", tien: true }, { nhan: "Doanh thu", khoa: "doanhThu", tien: true }, { nhan: "Giá vốn lúc bán", khoa: "giaVon", tien: true }, { nhan: "Lãi gộp ước tính", khoa: "loiNhuan", tien: true }] });
   } else if (tab === "ton-lo") {
     const d = await layTonTheoLo(db, { cn, q: u.searchParams.get("q") || undefined, tt: u.searchParams.get("tt") || undefined, han: u.searchParams.get("han") || undefined }, true);
     bangs.push({ ten: "Tồn theo lô hàng", dong: d.rows.map((r) => ({ ...r, han: r.han ? ngay(r.han) : "" })), cot: [{ nhan: "Sản phẩm", khoa: "ten", rong: 48 }, { nhan: "Mã", khoa: "ma", rong: 18 }, { nhan: "Chi nhánh", khoa: "chiNhanh", rong: 18 }, { nhan: "Lô hàng", khoa: "lo", rong: 16 }, { nhan: "Ngày hết hạn", khoa: "han", rong: 14 },
@@ -224,5 +228,6 @@ export async function GET(req: Request) {
     return new Response("Không có báo cáo này", { status: 404 });
   }
 
+  if (!xemVon) for (const b of bangs) b.cot = b.cot.filter((c) => !COT_GIA_VON.has(String(c.khoa)));
   return phanHoiExcel(db, nd, bangs, { tenTep: `bao-cao-${tab}-${tu}-${den}`, doiTuong: "bao_cao", chiTiet: { tab, tu, den, chi_nhanh_id: cn ?? null } });
 }

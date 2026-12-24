@@ -34,7 +34,8 @@ const NhomNut = ({ ds, khoa, dang, goc }: { ds: { ma: string; ten: string }[]; k
 );
 type Chung = { tu: string; den: string; cn?: string; q?: string; trang: number; chiNhanh?: LuaChon[] };
 
-export async function BaoCaoNhapXuatKho({ l, nhom, so }: { l: Chung; nhom?: string; so: number }) {
+/** von: người có "gia_von.xem" (rà soát 24/12/2026) mới thấy cột Giá vốn / Giá nhập bình quân. */
+export async function BaoCaoNhapXuatKho({ l, nhom, so, von = false }: { l: Chung; nhom?: string; so: number; von?: boolean }) {
   const db = sb();
   const [{ rows, tong }, { data: sp }] = await Promise.all([layNhapXuatKho(db, { ...l, nhom, so }), db.from("san_pham").select("nhom").eq("ban_le", true)]);
   const cacNhom = [...new Set((sp ?? []).map((s) => s.nhom).filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b, "vi"));
@@ -47,7 +48,7 @@ export async function BaoCaoNhapXuatKho({ l, nhom, so }: { l: Chung; nhom?: stri
       <Bang duLieu={rows} khoa={(r) => r.id} trong="Không tìm thấy kết quả nào"
         cot={[
           { nhan: "Sản phẩm", chinh: true, hienThi: (r) => <Tin ten={r.ten} ma={r.ma} /> },
-          { nhan: "Giá bán", hienThi: (r) => soVN(r.giaBan), phai: true }, { nhan: "Giá vốn", hienThi: (r) => soVN(r.giaVon), phai: true }, { nhan: "Giá nhập bình quân", hienThi: (r) => soVN(r.giaNhapTb), phai: true },
+          { nhan: "Giá bán", hienThi: (r) => soVN(r.giaBan), phai: true }, ...(von ? [{ nhan: "Giá vốn", hienThi: (r: (typeof rows)[number]) => soVN(r.giaVon), phai: true }, { nhan: "Giá nhập bình quân", hienThi: (r: (typeof rows)[number]) => soVN(r.giaNhapTb), phai: true }] : []),
           { nhan: "Tồn kho đầu kỳ", hienThi: (r) => soVN(r.dau), phai: true }, { nhan: "Tổng nhập", hienThi: (r) => soVN(r.nhap), phai: true }, { nhan: "Tổng xuất", hienThi: (r) => soVN(r.xuat), phai: true },
           { nhan: "Nhập từ chuyển kho", hienThi: (r) => soVN(r.nhapCd), phai: true }, { nhan: "Xuất chuyển kho", hienThi: (r) => soVN(r.xuatCd), phai: true },
           { nhan: "Tồn kho cuối kỳ", hienThi: (r) => <span className={`font-medium ${r.cuoi < 0 ? "text-canh-bao" : "text-muc"}`}>{soVN(r.cuoi)}</span>, phai: true },
@@ -112,32 +113,33 @@ export async function BaoCaoXuatKho({ l, loai, tq }: { l: Chung; loai?: string; 
   );
 }
 
-export async function BaoCaoBanSanPham({ l, tq }: { l: Chung; tq: boolean }) {
+/** von: chỉ người có "gia_von.xem" thấy Giá vốn, Tổng nhập, Lợi nhuận (rà soát 24/12/2026); người khác thấy số lượng + doanh thu. */
+export async function BaoCaoBanSanPham({ l, tq, von = false }: { l: Chung; tq: boolean; von?: boolean }) {
   const { rows, tong } = await layBanSanPham(sb(), { ...l, tong: tq });
   const goc = { tab: "ban-san-pham", tu: l.tu, den: l.den, cn: l.cn, q: l.q, v: tq ? "tq" : undefined };
-  const tl = (lai: number, dt: number) => (dt ? `${((lai / dt) * 100).toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %` : "0,00 %");
+  const tl = (lai: number | null, dt: number) => (lai == null ? "chưa có giá vốn" : dt ? `${((lai / dt) * 100).toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %` : "0,00 %");
   return (
     <>
       <LocKho tu={l.tu} den={l.den} chiNhanh={l.chiNhanh} cn={l.cn} q={l.q} nhanTim="Tìm kiếm" />
-      <HangChiSo muc={[{ nhan: "Lợi nhuận", so: tienVN(tong.loiNhuan) }, { nhan: "Tổng nhập", so: tienVN(tong.nhap) }, { nhan: "Tổng doanh thu", so: tienVN(tong.doanhThu) }]} />
+      <HangChiSo muc={[...(von ? [{ nhan: "Lãi gộp sản phẩm ước tính", so: tienVN(tong.loiNhuan) }, { nhan: "Tổng giá vốn (dòng có giá)", so: tienVN(tong.nhap) }, { nhan: "Doanh thu chưa có giá vốn", so: tienVN(tong.dtThieuVon) }] : []), { nhan: "Tổng doanh thu", so: tienVN(tong.doanhThu) }]} />
       <h2 className="mb-3 mt-6 text-[15px] font-medium text-muc">Bảng số liệu (Đã trừ giảm giá trên tổng hóa đơn)</h2>
       <NutXem goc={goc} tq={tq} />
       {tq ? (
         <Bang duLieu={rows} khoa={(r) => r.khoa} trong="Không tìm thấy kết quả nào"
           cot={[{ nhan: "Sản phẩm", chinh: true, hienThi: (r) => <Tin ten={r.ten} ma={r.ma} /> }, { nhan: "S.Lượng", hienThi: (r) => soVN(r.soLuong), phai: true }, { nhan: "Doanh thu", hienThi: (r) => tienVN(r.doanhThu), phai: true },
-            { nhan: "Lợi nhuận", hienThi: (r) => tienVN(r.loiNhuan), phai: true }, { nhan: "Lợi nhuận %", hienThi: (r) => tl(r.loiNhuan, r.doanhThu), phai: true }]} />
+            ...(von ? [{ nhan: "Lãi gộp ước tính", hienThi: (r: (typeof rows)[number]) => (r.loiNhuan == null ? "chưa có giá vốn" : tienVN(r.loiNhuan)), phai: true }, { nhan: "Lợi nhuận %", hienThi: (r: (typeof rows)[number]) => tl(r.loiNhuan, r.doanhThu), phai: true }] : [])]} />
       ) : (
         <Bang duLieu={rows} khoa={(r) => r.khoa} trong="Không tìm thấy kết quả nào"
           cot={[
             { nhan: "Sản phẩm", chinh: true, hienThi: (r) => <Tin ten={r.ten} ma={r.ma} /> }, { nhan: "Lô hàng", hienThi: () => <span className="text-muc-3">—</span> },
             { nhan: "Mã HĐ", hienThi: (r) => (r.hoaDonId ? <Link href={`/hoa-don/${r.hoaDonId}`} className="font-medium text-nhan-dam hover:underline">{r.maHd}</Link> : r.maHd) }, { nhan: "Thời gian", hienThi: (r) => (r.luc ? ngayGioVN(r.luc) : "") },
             { nhan: "Giá/1 sp", hienThi: (r) => soVN(r.gia1sp), phai: true }, { nhan: "S.Lượng", hienThi: (r) => soVN(r.soLuong), phai: true }, { nhan: "Giá sau khi giảm *", hienThi: (r) => soVN(r.giaSau), phai: true },
-            { nhan: "Doanh thu", hienThi: (r) => <span className="font-medium text-muc">{soVN(r.doanhThu)}</span>, phai: true }, { nhan: "Giá vốn", hienThi: (r) => soVN(r.giaVon), phai: true },
-            { nhan: "Lợi nhuận", hienThi: (r) => soVN(r.loiNhuan), phai: true }, { nhan: "Lợi nhuận %", hienThi: (r) => tl(r.loiNhuan, r.doanhThu), phai: true },
+            { nhan: "Doanh thu", hienThi: (r) => <span className="font-medium text-muc">{soVN(r.doanhThu)}</span>, phai: true }, ...(von ? [{ nhan: "Giá vốn lúc bán", hienThi: (r: (typeof rows)[number]) => (r.giaVon == null ? "chưa có" : soVN(r.giaVon)), phai: true },
+            { nhan: "Lãi gộp ước tính", hienThi: (r: (typeof rows)[number]) => (r.loiNhuan == null ? "chưa có giá vốn" : soVN(r.loiNhuan)), phai: true }, { nhan: "Lợi nhuận %", hienThi: (r: (typeof rows)[number]) => tl(r.loiNhuan, r.doanhThu), phai: true }] : []),
           ]} />
       )}
       <Phan trang={l.trang} tong={tong.dong} moi={10} goc={goc} />
-      <GhiChu>* Giá sau khi giảm = doanh thu dòng ÷ số lượng, đã chia phần giảm giá trên cả hóa đơn (cùng cách tính với Báo cáo Theo sản phẩm / dịch vụ). Giá vốn = giá nhập gần nhất của sản phẩm (chưa có thì 0, lợi nhuận = 100 %); Tổng nhập = giá vốn × số lượng của các dòng đã bán; Lợi nhuận = Doanh thu − Tổng nhập. Cột Lô hàng chưa có vì AMIA OS chưa gắn lô vào dòng bán.</GhiChu>
+      <GhiChu>* Giá sau khi giảm = doanh thu dòng ÷ số lượng, đã chia phần giảm giá trên cả hóa đơn (cùng cách tính với Báo cáo Theo sản phẩm / dịch vụ).{von ? " Giá vốn lúc bán = giá nhập của sản phẩm chụp lại khi ghi dòng bán (từ 24/12/2026; đổi giá nhập sau đó không làm đổi lãi cũ). Dòng bán trước đó hoặc sản phẩm chưa có giá nhập ghi \"chưa có giá vốn\" và KHÔNG tính vào lãi; Lãi gộp ước tính = doanh thu các dòng có giá vốn − giá vốn × số lượng, chưa gồm chi phí khác." : ""} Cột Lô hàng chưa có vì AMIA OS chưa gắn lô vào dòng bán.</GhiChu>
     </>
   );
 }

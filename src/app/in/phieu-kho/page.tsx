@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { yeuCauQuyen } from "@/lib/auth";
+import { xemGiaVon } from "@/lib/quyen";
 import { sb } from "@/lib/db";
 import { ngayGioVN, ngayVN, soVN } from "@/lib/dinh-dang";
 import { BangIn, khoGiayIn, ToInChung } from "@/components/in/ToInChung";
@@ -32,15 +33,17 @@ export default async function InPhieuKho({ searchParams }: { searchParams: Promi
     khoGiayIn(cn0),
   ]);
   const tenSp = new Map((sps ?? []).map((s) => [s.id, s]));
+  // Giá: chỉ người có "gia_von.xem" (rà soát 24/12/2026). Người khác in phiếu chỉ có số lượng; không lấy giá danh mục bù khi thiếu giá chứng từ.
+  const xemGia = xemGiaVon(nd);
   const gia = (d: (typeof dong)[number]) => Number(d.don_gia ?? tenSp.get(d.san_pham_id)?.gia_nhap_don_vi ?? 0);
   const tong = dong.reduce((s, d) => s + Math.round(Math.abs(Number(d.so_luong)) * gia(d)), 0);
   const ghiChu = [...new Set(dong.map((d) => d.ghi_chu).filter(Boolean))].slice(0, 3).join(" · ");
   return (
     <ToInChung giay={giay} tieuDe={nhap ? "Phiếu nhập kho" : "Phiếu xuất kho"} chiNhanh={cn} kyTen={nhap ? ["Người giao", "Thủ kho"] : ["Người nhận", "Thủ kho"]}
       phu={<p>Số: {ma} · {ngayGioVN(dong[0].tao_luc)}{idNv.length ? ` · Người lập: ${(nv ?? []).map((n) => n.ho_ten).join(", ")}` : ""}</p>}>
-      <BangIn cot={[{ nhan: "Hàng" }, { nhan: "Loại" }, { nhan: "SL", phai: true }, { nhan: "Đơn giá", phai: true }, { nhan: "Thành tiền", phai: true }]}
-        dong={dong.map((d) => { const s = tenSp.get(d.san_pham_id); return [<span key="h">{s?.ten ?? ""}{s?.ma ? ` · ${s.ma}` : ""}{d.so_lo || d.han_dung ? <span className="block text-muc-3">{[d.so_lo ? `Lô ${d.so_lo}` : "", d.han_dung ? `HD ${ngayVN(d.han_dung)}` : ""].filter(Boolean).join(" · ")}</span> : null}</span>, NHAN_LOAI[d.loai] ?? d.loai, `${soVN(Math.abs(Number(d.so_luong)))} ${s?.don_vi ?? ""}`, soVN(gia(d)), soVN(Math.round(Math.abs(Number(d.so_luong)) * gia(d)))]; })}
-        cuoi={["Tổng", "", "", "", soVN(tong)]} />
+      <BangIn cot={[{ nhan: "Hàng" }, { nhan: "Loại" }, { nhan: "SL", phai: true }, ...(xemGia ? [{ nhan: "Đơn giá", phai: true }, { nhan: "Thành tiền", phai: true }] : [])]}
+        dong={dong.map((d) => { const s = tenSp.get(d.san_pham_id); return [<span key="h">{s?.ten ?? ""}{s?.ma ? ` · ${s.ma}` : ""}{d.so_lo || d.han_dung ? <span className="block text-muc-3">{[d.so_lo ? `Lô ${d.so_lo}` : "", d.han_dung ? `HD ${ngayVN(d.han_dung)}` : ""].filter(Boolean).join(" · ")}</span> : null}</span>, NHAN_LOAI[d.loai] ?? d.loai, `${soVN(Math.abs(Number(d.so_luong)))} ${s?.don_vi ?? ""}`, ...(xemGia ? [soVN(gia(d)), soVN(Math.round(Math.abs(Number(d.so_luong)) * gia(d)))] : [])]; })}
+        cuoi={xemGia ? ["Tổng", "", "", "", soVN(tong)] : undefined} />
       {ghiChu && <p className="mt-2 whitespace-pre-line text-muc-2 [overflow-wrap:anywhere]">Ghi chú: {ghiChu}</p>}
     </ToInChung>
   );

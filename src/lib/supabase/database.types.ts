@@ -14681,6 +14681,7 @@ export type Database = {
           tong_doanh_thu: number
           tong_dong: number
           tong_nhap: number
+          tong_dt_co_von: number
         }[]
       }
       bc_cham_diem_nv: {
@@ -16078,6 +16079,7 @@ export type Database = {
       xac_nhan_phieu_buoi: { Args: { p_id: string; p_nguoi: string }; Returns: undefined }
       chot_phieu_ngay: { Args: { p_chi_nhanh: string; p_ngay: string; p_nguoi: string; p_cho_am?: boolean }; Returns: Json }
       tru_kho_phieu_buoi: { Args: { p_id: string; p_nguoi: string }; Returns: Json }
+      tru_kho_bu_phieu_buoi: { Args: { p_id: string; p_nguoi: string; p_xac_nhan_trong?: boolean }; Returns: Json }
       tao_phieu_cap: {
         Args: {
           p_bac_si: string

@@ -17,6 +17,8 @@ export type MucBaoCao = {
   can_tong?: boolean;
   /** Báo cáo chỉ gồm doanh số / thu tiền của cơ sở (không hoa hồng, giá vốn, kho): người có "baocao.ds_tong" xem được dù không có "Xem số tiền" và "baocao.tong" (chủ phòng khám 18/12/2026). */
   ds_tong?: boolean;
+  /** Cả báo cáo là giá nhập / giá vốn: cần "gia_von.xem" (chỉ Chủ, rà soát 24/12/2026). */
+  gia_von?: boolean;
 };
 
 export const NHOM_BAO_CAO: { ma: MaNhomBaoCao; ten: string }[] = [
@@ -47,10 +49,10 @@ export const MUC_BAO_CAO: MucBaoCao[] = [
   { ma: "voucher", ten: "Hiệu quả voucher", nhom: "dich-vu", moTa: "Voucher nào được dùng, giảm bao nhiêu, mang về bao nhiêu đơn." },
   { ma: "dat-lich", ten: "Đặt lịch", nhom: "dich-vu", moTa: "Lịch hẹn: bao nhiêu lịch, khách đến, huỷ, chưa tới.", khongTien: true },
   { ma: "thoi-gian-dv", ten: "Thời gian dịch vụ", nhom: "dich-vu", moTa: "Ca nào làm quá giờ chuẩn, chuyên viên nào hay quá giờ.", khongTien: true },
-  { ma: "chi-phi-dv", ten: "Báo cáo chi phí dịch vụ", nhom: "dich-vu", moTa: "Vật tư và giá vốn mỗi dịch vụ, mỗi ca.", goiY: "gia von vat tu chi phi", can_tong: true },
+  { ma: "chi-phi-dv", ten: "Báo cáo chi phí dịch vụ", nhom: "dich-vu", moTa: "Vật tư và giá vốn mỗi dịch vụ, mỗi ca.", goiY: "gia von vat tu chi phi", can_tong: true, gia_von: true },
   { ma: "nhap-xuat-kho", ten: "Nhập xuất kho hàng", nhom: "kho", moTa: "Tồn đầu, nhập, xuất, tồn cuối của từng mặt hàng.", can_tong: true },
-  { ma: "nhap-kho", ten: "Báo cáo nhập kho", nhom: "kho", moTa: "Hàng nhập từ nhà cung cấp, giá nhập, phiếu nhập.", can_tong: true },
-  { ma: "xuat-kho", ten: "Xuất kho bởi nhân viên", nhom: "kho", moTa: "Ai xuất gì ra khỏi kho, vào lúc nào.", can_tong: true },
+  { ma: "nhap-kho", ten: "Báo cáo nhập kho", nhom: "kho", moTa: "Hàng nhập từ nhà cung cấp, giá nhập, phiếu nhập.", can_tong: true, gia_von: true },
+  { ma: "xuat-kho", ten: "Xuất kho bởi nhân viên", nhom: "kho", moTa: "Ai xuất gì ra khỏi kho, vào lúc nào.", can_tong: true, gia_von: true },
   { ma: "ban-san-pham", ten: "Sản phẩm đã bán", nhom: "kho", moTa: "Sản phẩm bán ra, số lượng và tiền.", can_tong: true },
   { ma: "ton-lo", ten: "Báo cáo tồn theo lô hàng", nhom: "kho", moTa: "Còn bao nhiêu mỗi lô, lô nào sắp hết hạn.", khongTien: true, can_tong: true },
 ];
@@ -61,6 +63,7 @@ export const timMucBaoCao = (ma: string | undefined | null) => (ma ? THEO_MA.get
 /** Người này được mở báo cáo này không: "Xem báo cáo" (đã chặn ở đầu trang), tab có tiền cần "Xem số tiền", tab số tổng cần "baocao.tong" (riêng tab chỉ có doanh số: "baocao.ds_tong" là đủ). Dùng chung cho trang, API xuất Excel và danh sách chọn báo cáo. */
 export function duocXemBaoCao(nd: CoQuyen, m: MucBaoCao): boolean {
   if (!coQuyen(nd, "baocao.xem")) return false;
+  if (m.gia_von && !coQuyen(nd, "gia_von.xem")) return false;
   if (m.ds_tong && coQuyen(nd, "baocao.ds_tong")) return true;   // chỉ doanh số tổng: không đòi "Xem số tiền" / "baocao.tong"
   // Người chỉ được mở doanh số tổng (không "Xem số tiền"): không thấy tab so sánh từng đồng nghiệp (sao đánh giá, % chốt, quá giờ).
   if (["danh-gia", "ti-le-chot", "thoi-gian-dv"].includes(m.ma) && coQuyen(nd, "baocao.ds_tong") && !coQuyen(nd, "baocao.tien")) return false;

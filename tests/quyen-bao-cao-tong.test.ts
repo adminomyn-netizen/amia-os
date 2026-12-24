@@ -49,7 +49,8 @@ describe("baocao.tong: số tổng, giá vốn, kho (12/12/2026)", () => {
   });
   it("người có đủ quyền thấy đủ 26 báo cáo như trước; không có Xem báo cáo thì không thấy gì", () => {
     expect(tenCoTong(nd("chu"))).toHaveLength(MUC_BAO_CAO.length);
-    expect(tenCoTong(nd("ke_toan"))).toHaveLength(MUC_BAO_CAO.length);
+    // Rà soát 24/12/2026: báo cáo toàn giá vốn / giá nhập (gia_von) chỉ người có "gia_von.xem"; Kế toán chưa có (chờ Sếp chốt) nên thiếu đúng các tab đó.
+    expect(tenCoTong(nd("ke_toan")).sort()).toEqual(MUC_BAO_CAO.filter((m) => !m.gia_von).map((m) => m.ma).sort());
     expect(tenCoTong(nd("nhan_vien"))).toEqual([]);
     expect(MUC_BAO_CAO.every((m) => NHOM_BAO_CAO.some((n) => n.ma === m.nhom))).toBe(true);
     expect(new Set(MUC_BAO_CAO.map((m) => m.ma)).size).toBe(MUC_BAO_CAO.length);

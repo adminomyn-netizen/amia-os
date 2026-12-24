@@ -5,10 +5,21 @@ import { kiemQuyen, KHONG_DU_QUYEN } from "@/lib/auth";
 import { sb, thongBaoLoi } from "@/lib/db";
 import { bat, chuoi, chuoiHoacNull, mang, so } from "@/lib/form";
 import { CHI_ANH_NAM, laNguoiSuaQuyTrinh } from "@/lib/quy-trinh-duyet-server";
+import { duocSuaNganHang } from "@/lib/quyen";
 
 type KQ = { ok?: true; loi?: string };
 const NGAY_TRONG_TUAN = ["t2", "t3", "t4", "t5", "t6", "t7", "cn"];
 const GIO = /^([01]\d|2[0-3]):[0-5]\d$/;
+/** Người được đổi tài khoản ngân hàng nhận tiền: chỉ Chủ (rà soát 24/12/2026; Kế toán theo cờ KE_TOAN_SUA_NGAN_HANG, mặc định tắt). Thu ngân còn "danhmuc.sua" vẫn bị chặn. */
+async function nguoiSuaNganHang() {
+  const nd = await kiemQuyen("danhmuc.xem");
+  return duocSuaNganHang(nd) ? nd : null;
+}
+/** Ảnh chụp tài khoản để ghi lịch sử (số tài khoản chỉ 4 số cuối). */
+const anhTk = (r: { ngan_hang: string; so_tai_khoan: string; chu_tai_khoan: string; chi_nhanh_id: string | null; dung_quet_the: boolean; dung_chuyen_khoan: boolean; mac_dinh?: boolean; hoat_dong?: boolean }) => ({
+  ngan_hang: r.ngan_hang, so_cuoi: r.so_tai_khoan.slice(-4), chu_tai_khoan: r.chu_tai_khoan, chi_nhanh_id: r.chi_nhanh_id, quet_the: r.dung_quet_the, chuyen_khoan: r.dung_chuyen_khoan,
+  ...(r.mac_dinh === undefined ? {} : { mac_dinh: r.mac_dinh }), ...(r.hoat_dong === undefined ? {} : { hoat_dong: r.hoat_dong }),
+});
 
 export async function luuThongTinChung(fd: FormData): Promise<KQ> {
   if (!(await kiemQuyen("danhmuc.sua"))) return { loi: KHONG_DU_QUYEN };
@@ -29,8 +40,8 @@ export async function luuThongTinChung(fd: FormData): Promise<KQ> {
 
 /** Thêm / sửa tài khoản ngân hàng theo hộp "Thêm tài khoản" của SalonHero: ngân hàng, số tài khoản, chủ tài khoản, chức năng (Quẹt thẻ / Chuyển khoản), Mặc định. Ghi nhật ký (chỉ ghi 4 số cuối của số tài khoản). */
 export async function luuNganHang(fd: FormData): Promise<KQ> {
-  const nd = await kiemQuyen("danhmuc.sua");
-  if (!nd) return { loi: KHONG_DU_QUYEN };
+  const nd = await nguoiSuaNganHang();
+  if (!nd) return { loi: "Chỉ Chủ được đổi tài khoản ngân hàng nhận tiền." };
   const id = chuoi(fd, "id");
   const row = {
     ngan_hang: chuoi(fd, "ngan_hang"), so_tai_khoan: chuoi(fd, "so_tai_khoan").replace(/\s/g, ""), chu_tai_khoan: chuoi(fd, "chu_tai_khoan"),
@@ -44,11 +55,13 @@ export async function luuNganHang(fd: FormData): Promise<KQ> {
   if (row.so_tai_khoan && !/^\d{6,20}$/.test(row.so_tai_khoan)) return { loi: "Số tài khoản chỉ gồm chữ số (6–20 số)." };
   if ((row.ghi_chu ?? "").length > 200) return { loi: "Ghi chú dài quá 200 ký tự." };
   const db = sb();
+  const { data: cu } = id ? await db.from("tai_khoan_ngan_hang").select("ngan_hang, so_tai_khoan, chu_tai_khoan, chi_nhanh_id, dung_quet_the, dung_chuyen_khoan, mac_dinh").eq("id", id).maybeSingle() : { data: null };
+  if (id && !cu) return { loi: "Không có tài khoản này." };
   if (macDinh) await db.from("tai_khoan_ngan_hang").update({ mac_dinh: false }).eq("mac_dinh", true);
   const luu = { ...row, ...(macDinh ? { mac_dinh: true } : id ? {} : { mac_dinh: false }) };
   const { data: moi, error } = id ? await db.from("tai_khoan_ngan_hang").update(luu).eq("id", id).select("id").single() : await db.from("tai_khoan_ngan_hang").insert(luu).select("id").single();
   if (error) return { loi: thongBaoLoi(error) };
-  await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: id ? "sua_tai_khoan_ngan_hang" : "them_tai_khoan_ngan_hang", doi_tuong: "tai_khoan_ngan_hang", doi_tuong_id: moi.id, chi_tiet: { ngan_hang: row.ngan_hang, so_cuoi: row.so_tai_khoan.slice(-4), quet_the: row.dung_quet_the, chuyen_khoan: row.dung_chuyen_khoan, mac_dinh: macDinh } });
+  await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: id ? "sua_tai_khoan_ngan_hang" : "them_tai_khoan_ngan_hang", doi_tuong: "tai_khoan_ngan_hang", doi_tuong_id: moi.id, chi_tiet: { ...anhTk({ ...row, mac_dinh: macDinh }), ...(cu ? { truoc: anhTk(cu), sau: anhTk({ ...row, mac_dinh: macDinh || !!cu.mac_dinh }) } : {}) } });
   revalidatePath("/cai-dat/ngan-hang");
   revalidatePath("/ban-hang");
   return { ok: true };
@@ -56,8 +69,8 @@ export async function luuNganHang(fd: FormData): Promise<KQ> {
 
 /** Nút "Đặt mặc định": đúng một tài khoản mặc định. */
 export async function datMacDinhNganHang(fd: FormData): Promise<KQ> {
-  const nd = await kiemQuyen("danhmuc.sua");
-  if (!nd) return { loi: KHONG_DU_QUYEN };
+  const nd = await nguoiSuaNganHang();
+  if (!nd) return { loi: "Chỉ Chủ được đổi tài khoản ngân hàng nhận tiền." };
   const id = chuoi(fd, "id");
   const db = sb();
   const { data: tk } = await db.from("tai_khoan_ngan_hang").select("id, ngan_hang, so_tai_khoan").eq("id", id).maybeSingle();
@@ -72,23 +85,23 @@ export async function datMacDinhNganHang(fd: FormData): Promise<KQ> {
 
 /** Nút "Ẩn" / "Hiện lại": tài khoản ẩn không còn trong ô chọn ở Thu ngân và bộ lọc Hoá đơn điện tử, nhưng không mất dữ liệu. */
 export async function anHienNganHang(fd: FormData): Promise<KQ> {
-  const nd = await kiemQuyen("danhmuc.sua");
-  if (!nd) return { loi: KHONG_DU_QUYEN };
+  const nd = await nguoiSuaNganHang();
+  if (!nd) return { loi: "Chỉ Chủ được đổi tài khoản ngân hàng nhận tiền." };
   const id = chuoi(fd, "id"), hien = chuoi(fd, "hien") === "1";
   const db = sb();
   const { data: tk } = await db.from("tai_khoan_ngan_hang").select("id, ngan_hang").eq("id", id).maybeSingle();
   if (!tk) return { loi: "Không có tài khoản này." };
   const { error } = await db.from("tai_khoan_ngan_hang").update({ hoat_dong: hien }).eq("id", id);
   if (error) return { loi: thongBaoLoi(error) };
-  await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: hien ? "hien_tai_khoan_ngan_hang" : "an_tai_khoan_ngan_hang", doi_tuong: "tai_khoan_ngan_hang", doi_tuong_id: id, chi_tiet: { ngan_hang: tk.ngan_hang } });
+  await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: hien ? "hien_tai_khoan_ngan_hang" : "an_tai_khoan_ngan_hang", doi_tuong: "tai_khoan_ngan_hang", doi_tuong_id: id, chi_tiet: { ngan_hang: tk.ngan_hang, truoc: { hoat_dong: !hien }, sau: { hoat_dong: hien } } });
   revalidatePath("/cai-dat/ngan-hang"); revalidatePath("/ban-hang"); revalidatePath("/tai-chinh/hoa-don-dien-tu");
   return { ok: true };
 }
 
 /** Nút "Xóa": xoá hẳn tài khoản khỏi danh sách (bảng này chưa có chứng từ nào trỏ tới); ghi nhật ký. */
 export async function xoaNganHang(fd: FormData): Promise<KQ> {
-  const nd = await kiemQuyen("danhmuc.sua");
-  if (!nd) return { loi: KHONG_DU_QUYEN };
+  const nd = await nguoiSuaNganHang();
+  if (!nd) return { loi: "Chỉ Chủ được đổi tài khoản ngân hàng nhận tiền." };
   const id = chuoi(fd, "id");
   const db = sb();
   const { data: tk } = await db.from("tai_khoan_ngan_hang").select("id, ngan_hang, so_tai_khoan, mac_dinh").eq("id", id).maybeSingle();

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { kiemQuyen, KHONG_DU_QUYEN } from "@/lib/auth";
+import { xemGiaVon } from "@/lib/quyen";
 import { sb, thongBaoLoi } from "@/lib/db";
 import { bat, chuoi } from "@/lib/form";
 import { homNayHCM } from "@/lib/dinh-dang";
@@ -27,9 +28,11 @@ export async function luuChuanHoaVatTu(fd: FormData): Promise<KQ> {
   const db = sb();
   const { data: cu } = await db.from("san_pham").select("id, ma, don_vi, don_vi_mua, he_so_quy_doi, gia_nhap_don_vi, nhom_cap, tieu_hao").eq("id", id).maybeSingle();
   if (!cu) return { loi: "Không tìm thấy mặt hàng này." };
-  const { error } = await db.from("san_pham").update(kiem.ok).eq("id", id);
+  // Không có "gia_von.xem" (rà soát 24/12/2026): ô giá nhập bị ẩn nên giữ nguyên giá đang có, không ghi đè.
+  const luu = xemGiaVon(r.nd) ? kiem.ok : { ...kiem.ok, gia_nhap_don_vi: cu.gia_nhap_don_vi == null ? null : Number(cu.gia_nhap_don_vi) };
+  const { error } = await db.from("san_pham").update(luu).eq("id", id);
   if (error) return { loi: thongBaoLoi(error) };
-  await db.from("nhat_ky_truy_cap").insert({ nguoi_id: r.nd.nhanVienId, hanh_dong: "chuan_hoa_vat_tu", doi_tuong: "san_pham", doi_tuong_id: id, chi_tiet: { ma: cu.ma, truoc: { ...cu, id: undefined }, sau: kiem.ok } });
+  await db.from("nhat_ky_truy_cap").insert({ nguoi_id: r.nd.nhanVienId, hanh_dong: "chuan_hoa_vat_tu", doi_tuong: "san_pham", doi_tuong_id: id, chi_tiet: { ma: cu.ma, truoc: { ...cu, id: undefined }, sau: luu } });
   revalidatePath("/kho/chuan-hoa");
   revalidatePath("/dinh-muc");
   return { ok: true };

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 let quyen: string[];
-vi.mock("@/lib/auth", () => ({ kiemQuyen: async (q: string) => (quyen.includes(q) ? { chiNhanhId: null, nhanVienId: "nv1" } : null), KHONG_DU_QUYEN: "Bạn không có quyền thực hiện thao tác này." }));
+vi.mock("@/lib/auth", () => ({ kiemQuyen: async (q: string) => (quyen.includes(q) ? { chiNhanhId: null, nhanVienId: "nv1", vaiTro: "chu", quyen } : null), KHONG_DU_QUYEN: "Bạn không có quyền thực hiện thao tác này." }));
 const ghi: { bang: string; thao: string; du: unknown }[] = [];
 const kho: Record<string, unknown[]> = {
   dich_vu: [{ id: "d1", ma: "D1", ten: "MFU Basic", gia_von: 0 }],
@@ -28,7 +28,7 @@ vi.mock("@/lib/db", () => ({
   }),
 }));
 const fd = (o: Record<string, string>) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) f.set(k, v); return f; };
-beforeEach(() => { ghi.length = 0; quyen = ["danhmuc.sua"]; kho.dinh_muc = [{ dich_vu_id: "d1", san_pham_id: "s1", so_luong: 20, chon_theo_chi_dinh: false }]; });
+beforeEach(() => { ghi.length = 0; quyen = ["danhmuc.sua", "gia_von.xem"]; kho.dinh_muc = [{ dich_vu_id: "d1", san_pham_id: "s1", so_luong: 20, chon_theo_chi_dinh: false }]; });
 
 describe("định mức: máy chủ", () => {
   it("chỉ kiểm tra thì không ghi gì và báo số dòng", async () => {
@@ -48,6 +48,12 @@ describe("định mức: máy chủ", () => {
     const { nhapDinhMuc, apDungGiaVonDichVu } = await import("../../src/app/(app)/dinh-muc/actions");
     expect((await nhapDinhMuc(fd({ van_ban: "x" }))).loi).toMatch(/không có quyền/);
     expect((await apDungGiaVonDichVu(fd({ id: "d1" }))).loi).toMatch(/không có quyền/);
+  });
+  it("có sửa danh mục nhưng không có gia_von.xem (rà soát 24/12/2026) thì không ghi được giá vốn", async () => {
+    quyen = ["danhmuc.sua"];
+    const { apDungGiaVonDichVu } = await import("../../src/app/(app)/dinh-muc/actions");
+    expect((await apDungGiaVonDichVu(fd({ id: "d1" }))).loi).toMatch(/chỉ Chủ/);
+    expect(ghi.filter((g) => g.bang === "dich_vu")).toHaveLength(0);
   });
   it("ghi giá vốn theo định mức: tính ở máy chủ (20 × 2.000 = 40.000) và có nhật ký trước/sau", async () => {
     const { apDungGiaVonDichVu } = await import("../../src/app/(app)/dinh-muc/actions");

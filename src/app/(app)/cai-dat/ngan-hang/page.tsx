@@ -1,5 +1,5 @@
 import { yeuCauQuyen } from "@/lib/auth";
-import { coQuyen } from "@/lib/quyen";
+import { duocSuaNganHang } from "@/lib/quyen";
 import { sb } from "@/lib/db";
 import { boDau } from "@/lib/dinh-dang";
 import { DANH_SACH_NGAN_HANG, chucNangNganHang } from "@/lib/ngan-hang";
@@ -13,6 +13,19 @@ import { NUT_PHU, O_NHAP } from "@/components/ui/dinh-dang";
 import { anHienNganHang, datMacDinhNganHang, luuNganHang, xoaNganHang } from "../actions";
 
 const MOI_TRANG = 10;
+const NHAN_HANH_DONG: Record<string, string> = { them_tai_khoan_ngan_hang: "Thêm", sua_tai_khoan_ngan_hang: "Sửa", dat_mac_dinh_ngan_hang: "Đặt mặc định", an_tai_khoan_ngan_hang: "Ẩn", hien_tai_khoan_ngan_hang: "Hiện lại", xoa_tai_khoan_ngan_hang: "Xoá" };
+const NHAN_TRUONG: Record<string, string> = { ngan_hang: "Ngân hàng", so_cuoi: "Số TK (4 số cuối)", chu_tai_khoan: "Chủ TK", chi_nhanh_id: "Chi nhánh", quet_the: "Quẹt thẻ", chuyen_khoan: "Chuyển khoản", mac_dinh: "Mặc định", hoat_dong: "Đang dùng" };
+const giaTriNk = (v: unknown, k = "", tenCn?: Map<string, string>) => k === "chi_nhanh_id" ? (v ? tenCn?.get(String(v)) ?? "—" : "Mọi chi nhánh") : v === true ? "có" : v === false ? "không" : v == null || v === "" ? "trống" : String(v);
+/** Mô tả một dòng nhật ký: có trước/sau thì chỉ nêu trường đổi; không thì nêu ngân hàng + 4 số cuối. */
+function moTaNhatKy(ct: unknown, tenCn: Map<string, string>): string {
+  const c = (ct ?? {}) as Record<string, unknown>;
+  const truoc = c.truoc as Record<string, unknown> | undefined, sau = c.sau as Record<string, unknown> | undefined;
+  if (truoc && sau) {
+    const doi = Object.keys(sau).filter((k) => JSON.stringify(truoc[k]) !== JSON.stringify(sau[k])).map((k) => `${NHAN_TRUONG[k] ?? k}: ${giaTriNk(truoc[k], k, tenCn)} → ${giaTriNk(sau[k], k, tenCn)}`);
+    return `${c.ngan_hang ?? ""}${doi.length ? ` (${doi.join("; ")})` : " (không đổi)"}`;
+  }
+  return [c.ngan_hang, c.so_cuoi ? `…${c.so_cuoi}` : null].filter(Boolean).join(" ");
+}
 /** Số tài khoản hiện ĐỦ như SalonHero (chị Lâm 10/11/2026: "cứ làm y như Salon Hero", bỏ che 4 số cuối). */
 const soTk = (s: string) => s || "Chưa nhập số";
 
@@ -21,12 +34,18 @@ const soTk = (s: string) => s || "Chưa nhập số";
  *  SalonHero không lưu ảnh QR mà ghép VietQR từ mã ngân hàng + số TK, nên AMIA cũng dựng mã từ chính tài khoản (không có ảnh tải lên, không gọi dịch vụ ngoài). */
 export default async function TrangNganHang({ searchParams }: { searchParams: Promise<{ q?: string; trang?: string }> }) {
   const nd = await yeuCauQuyen("danhmuc.xem");
-  const sua = coQuyen(nd, "danhmuc.sua");
+  // Rà soát 24/12/2026: chỉ Chủ sửa tài khoản nhận tiền / mã QR; Thu ngân chỉ xem.
+  const sua = duocSuaNganHang(nd);
   const { q = "", trang: t } = await searchParams;
   const [{ data: tk }, { data: dsCn }] = await Promise.all([
     sb().from("tai_khoan_ngan_hang").select("*").order("hoat_dong", { ascending: false }).order("mac_dinh", { ascending: false }).order("tao_luc"),
     sb().from("chi_nhanh").select("id, ten"),
   ]);
+  // Lịch sử thay đổi tài khoản nhận tiền (ai, lúc nào, trước → sau), chỉ người được sửa mới thấy.
+  const { data: nk } = sua ? await sb().from("nhat_ky_truy_cap").select("id, nguoi_id, hanh_dong, luc, chi_tiet").eq("doi_tuong", "tai_khoan_ngan_hang").order("luc", { ascending: false }).limit(30) : { data: [] };
+  const idsNguoi = [...new Set((nk ?? []).map((x) => x.nguoi_id).filter((x): x is string => !!x))];
+  const { data: dsNguoi } = idsNguoi.length ? await sb().from("nhan_vien").select("id, ho_ten").in("id", idsNguoi) : { data: [] };
+  const tenNguoi = new Map((dsNguoi ?? []).map((x) => [x.id, x.ho_ten]));
   const tenCn = new Map((dsCn ?? []).map((c) => [c.id, c.ten]));
   const k = boDau(q.trim());
   const ds = (tk ?? []).filter((r) => !k || boDau(`${r.so_tai_khoan} ${r.ngan_hang} ${r.chu_tai_khoan}`).includes(k));
@@ -84,6 +103,14 @@ export default async function TrangNganHang({ searchParams }: { searchParams: Pr
             </li>
           ))}
         </ul>
+      )}
+      {sua && (nk ?? []).length > 0 && (
+        <details className="mt-6 rounded-the border border-vien bg-giay-sang px-4 py-3">
+          <summary className="cursor-pointer text-[14px] font-semibold text-muc">Lịch sử thay đổi tài khoản ({(nk ?? []).length} lần gần nhất)</summary>
+          <ul className="mt-3 space-y-1.5 text-[13px] text-muc-2">
+            {(nk ?? []).map((x) => <li key={x.id}><span className="tabular-nums text-muc-3">{new Date(x.luc).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}</span> · {tenNguoi.get(x.nguoi_id ?? "") ?? "—"} · {NHAN_HANH_DONG[x.hanh_dong] ?? x.hanh_dong} · {moTaNhatKy(x.chi_tiet, tenCn)}</li>)}
+          </ul>
+        </details>
       )}
       <ThanhTrang trang={trang} tong={ds.length} moi={MOI_TRANG} gan={gan} don="kết quả" luonHien nhanNut={["Trang đầu", "Trang trước", "Trang sau", "Trang cuối"]} />
     </div>

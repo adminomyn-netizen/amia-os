@@ -45,6 +45,7 @@ export type Quyen =
   | "nhanvien.quanly" | "hr.hoso" | "qt.sua"
   | "kn.ghi" | "kn.duyet" | "bc.bao" | "bc.xu_ly"
   | "tongquan.xem"
+  | "gia_von.xem" // Giá vốn / giá nhập / lãi / giá trị kho (rà soát 24/12/2026): CHỈ Chủ (CEO), kể cả Kỹ thuật cũng không. Không nằm trong TAT_CA nên Quản lý không tự có; cấp người khác bằng danh sách quyền riêng hoặc VAI_XEM_GIA_VON_THEM.
   | "hethong.phanquyen";
 
 // Quyền quản trị hệ thống (tài khoản, vai trò, phân quyền, cài đặt) chỉ Chủ và Kỹ thuật nắm; không nằm trong TAT_CA của Quản lý / Leader.
@@ -61,8 +62,8 @@ const MAC_DINH_CU: Record<VaiTro, Quyen[]> = {
   // "no.xoa" = Xoá nợ / điều chỉnh nợ: SalonHero reportCustomer.customerDebt.delete chỉ Chủ có (câu 3, 03/11/2026). Không nằm trong TAT_CA nên Quản lý và quyền riêng không cấp được.
   // "quy.dao" = Đảo (xoá) phiếu sổ quỹ: SalonHero reportFinancial.cost.delete chỉ Kế toán + Chủ (nối đợt 2, 03/11/2026). Có trong TAT_CA (Kỹ thuật cấp riêng được) nhưng vai có bản SalonHero lấy theo ma trận → Quản lý, Thu ngân… không có, Kế toán có.
   // "hd.bo_ke_toan" = Bỏ xác nhận với Kế toán (chị Lâm 10/11/2026: "cần nút bỏ xác nhận"): chỉ Chủ và Kỹ thuật, như "no.xoa" không nằm trong TAT_CA nên Quản lý / quyền riêng không cấp được.
-  chu: [...TAT_CA, "hethong.phanquyen", "no.xoa", "hd.bo_ke_toan"],
-  ky_thuat: [...TAT_CA, "hethong.phanquyen", "no.xoa", "hd.bo_ke_toan"],
+  chu: [...TAT_CA, "hethong.phanquyen", "no.xoa", "hd.bo_ke_toan", "gia_von.xem"],
+  ky_thuat: [...TAT_CA, "hethong.phanquyen", "no.xoa", "hd.bo_ke_toan"], // KHÔNG có "gia_von.xem": giá vốn, lợi nhuận chỉ cho Chủ (Sếp, 24/12/2026)
   quan_ly: TAT_CA,
   nhan_su: ["tongquan.xem", "khach.xem", "khach.sdt", "khach.email", "lich.xem", "danhmuc.xem", "baocao.xem", "noibo.dung", "viec.tatca", "cong.xem", "cong.sua", "nghi.duyet", "luong.xem", "luong.sua", "hr.hoso", "vb.xem", "vb.soan", "mkt.xem"],
   le_tan: ["khach.xem", "khach.sdt", "khach.sua", "lich.xem", "lich.sua", "ban.xem", "the.xem", "danhmuc.xem", "noibo.dung", "lead.xu_ly", "vb.xem", "vb.soan", "kn.ghi", "bc.bao"],
@@ -121,6 +122,25 @@ export const CHI_KE_TOAN: readonly Quyen[] = ["ban.sua", "ban.huy"];
 for (const v of VAI_TRO) if (v !== "ke_toan" && v !== "chu" && v !== "ky_thuat") QUYEN_THEO_VAI_TRO[v] = QUYEN_THEO_VAI_TRO[v].filter((q) => !CHI_KE_TOAN.includes(q));
 for (const v of VAI_TRO) QUYEN_THEO_VAI_TRO[v] = themTong(v, QUYEN_THEO_VAI_TRO[v].filter((q) => VAI_XEM_TONG.includes(v) || q !== "baocao.tong"), false);
 
+// RÀ SOÁT 24/12/2026 (chị Flora + Sếp chốt ưu tiên): đóng "cửa rút tiền tại quầy". Vai tuyến đầu không tự cấp / điều chỉnh thẻ tiền, không nhập khách (cộng điểm),
+// không sửa danh mục (giá, tài khoản), không ghi sổ quỹ, không xem lương — kể cả khi ma trận SalonHero hay danh sách quyền riêng có ghi.
+export const VAI_TUYEN_DAU: readonly VaiTro[] = ["thu_ngan", "le_tan", "tu_van", "ktv", "bac_si", "marketing"];
+export const KHONG_CHO_TUYEN_DAU: readonly Quyen[] = ["the.dieuchinh", "khach.nhap", "danhmuc.sua", "quy.ghi", "luong.xem", "luong.sua", "luong.duyet"];
+const boTuyenDau = (vt: VaiTro, ds: Quyen[]) => (VAI_TUYEN_DAU.includes(vt) ? ds.filter((q) => !KHONG_CHO_TUYEN_DAU.includes(q)) : ds);
+// Nhà đầu tư THẬT SỰ chỉ xem (rà soát 24/12/2026): không lấy theo ma trận SalonHero "investor" (có sửa hoá đơn, lương…), chỉ giữ quyền đọc.
+const PHAI_SINH_DOC: readonly Quyen[] = ["ban.toan_co_so", "baocao.ds_tong", "baocao.xem_tong", "baocao.tien_tong", "baocao.xem_ds_tong"];
+const chiDoc = (vt: VaiTro, ds: Quyen[]) => (vt === "nha_dau_tu" ? ds.filter((q) => (QUYEN_DOC.includes(q) || PHAI_SINH_DOC.includes(q)) && !q.startsWith("luong.")) : ds);
+/** Giá vốn: ngoài Chủ / Kỹ thuật, vai nào ghi vào đây thì cả vai được xem. CHỜ SẾP CHỐT 3 câu (24/12/2026) — bật bằng cách thêm "quan_ly" (QL chi nhánh),
+ *  "ke_toan" (cả kế toán viên; nếu chỉ kế toán trưởng thì để trống và tích quyền riêng "gia_von.xem" cho chị ấy), "thu_kho" (thấy giá nhập khi nhập/mua). */
+export const VAI_XEM_GIA_VON_THEM: readonly VaiTro[] = [];
+/** Lương: Quản lý chi nhánh có xem lương không — CHỜ SẾP CHỐT (câu 1, 24/12/2026). Mặc định KHÔNG (lương đã chuyển sang MSC OS); đổi thành true để trả lại. */
+export const QUAN_LY_XEM_LUONG = false;
+const boLuongQuanLy = (vt: VaiTro, ds: Quyen[]) => (vt === "quan_ly" && !QUAN_LY_XEM_LUONG ? ds.filter((q) => !q.startsWith("luong.")) : ds);
+for (const v of VAI_TRO) {
+  QUYEN_THEO_VAI_TRO[v] = boLuongQuanLy(v, chiDoc(v, boTuyenDau(v, QUYEN_THEO_VAI_TRO[v])));
+  if (VAI_XEM_GIA_VON_THEM.includes(v) && !QUYEN_THEO_VAI_TRO[v].includes("gia_von.xem")) QUYEN_THEO_VAI_TRO[v].push("gia_von.xem");
+}
+
 export const QUYEN_MAC_DINH = (vt: VaiTro): Quyen[] => QUYEN_THEO_VAI_TRO[vt];
 
 /** Tập quyền thật của một người: Chủ và Kỹ thuật luôn đủ; người khác theo danh sách riêng (nếu Kỹ thuật đã đặt) hoặc mặc định của vai trò.
@@ -130,11 +150,22 @@ export const QUYEN_MAC_DINH = (vt: VaiTro): Quyen[] => QUYEN_THEO_VAI_TRO[vt];
 export function quyenHieuLuc(vt: VaiTro, rieng: readonly string[] | null | undefined): Quyen[] {
   if (vt === "ky_thuat" || vt === "chu") return QUYEN_THEO_VAI_TRO[vt];
   const goc = rieng ? TAT_CA.filter((q) => rieng.includes(q)) : QUYEN_THEO_VAI_TRO[vt];
-  return themTong(vt, goc.filter((q) => q !== "hethong.phanquyen" && (vt === "ke_toan" || !CHI_KE_TOAN.includes(q))), !!rieng?.includes(AN_TONG));
+  const r = themTong(vt, boLuongQuanLy(vt, chiDoc(vt, boTuyenDau(vt, goc.filter((q) => q !== "hethong.phanquyen" && (vt === "ke_toan" || !CHI_KE_TOAN.includes(q)))))), !!rieng?.includes(AN_TONG));
+  // Giá vốn: theo vai (VAI_XEM_GIA_VON_THEM) hoặc danh sách riêng ghi rõ "gia_von.xem" (Chủ tích cho từng người, ví dụ kế toán trưởng).
+  if (!r.includes("gia_von.xem") && (rieng ? rieng.includes("gia_von.xem") : QUYEN_THEO_VAI_TRO[vt].includes("gia_von.xem")) && vt !== "nha_dau_tu" && vt !== "chi_xem") r.push("gia_von.xem");
+  if (!rieng && VAI_XEM_GIA_VON_THEM.includes(vt) && !r.includes("gia_von.xem")) r.push("gia_von.xem");
+  return r;
 }
 
 export type CoQuyen = { vaiTro: VaiTro; quyen: readonly Quyen[] };
 export const coQuyen = (nd: CoQuyen | null | undefined, q: Quyen) => !!nd && nd.quyen.includes(q);
+/** Tài khoản ngân hàng NHẬN TIỀN / mã QR (rà soát 24/12/2026): chỉ Chủ được thêm / sửa / ẩn / xoá / đặt mặc định.
+ *  Thu ngân, Lễ tân, Quản lý, Nhà đầu tư… dù có "danhmuc.sua" (ma trận SalonHero) cũng không, kể cả quyền riêng. Mọi thay đổi ghi nhật ký trước → sau. */
+// Chị Flora 24/12/2026 (bản Antigravity + chỉnh 13:4x): "chặn sửa TK ngân hàng / mã QR CHỈ Chủ". Kế toán: cờ chờ Sếp chốt, mặc định TẮT.
+export const KE_TOAN_SUA_NGAN_HANG = false;
+export const VAI_SUA_NGAN_HANG: readonly VaiTro[] = KE_TOAN_SUA_NGAN_HANG ? ["chu", "ke_toan"] : ["chu"];
+export const xemGiaVon = (nd: CoQuyen | null | undefined) => coQuyen(nd, "gia_von.xem");
+export const duocSuaNganHang = (nd: { vaiTro: VaiTro } | null | undefined) => !!nd && VAI_SUA_NGAN_HANG.includes(nd.vaiTro);
 /** Thêm ghi chú điều trị (chị Lâm 11/11/2026, nhân viên: "chỗ điện thoại thấy dấu cộng thêm note"): như SalonHero, ai xem được ghi chú và được sửa khách
  *  (chuyên viên trị liệu…) thì ghi thêm được. Sửa ghi chú người khác vẫn cần "hoso.sua"; ghi chú của chính mình thì tự sửa được. Vai Chỉ xem không có khach.sua. */
 // Tư vấn (sửa được khách) cũng thêm được ghi chú tình trạng khách (nhóm AVI 23/12/2026).
@@ -175,5 +206,5 @@ export const NHOM_QUYEN: { nhom: string; muc: { ma: Quyen; nhan: string }[] }[] 
   { nhom: "Marketing", muc: [{ ma: "mkt.xem", nhan: "Xem chiến dịch, quảng cáo, nội dung, báo cáo marketing" }, { ma: "mkt.sua", nhan: "Tạo/sửa chiến dịch, quảng cáo, nội dung, link, đối tác" }, { ma: "mkt.duyet", nhan: "Duyệt chiến dịch và nội dung" }, { ma: "lead.xu_ly", nhan: "Nhận và xử lý lead (liên hệ, chuyển thành khách)" }] },
   { nhom: "Văn bản & Hợp đồng", muc: [{ ma: "vb.xem", nhan: "Xem sổ văn bản, hợp đồng, đồng ý dùng ảnh" }, { ma: "vb.soan", nhan: "Soạn, nộp duyệt, ghi nhận đã ký, lưu bản điện tử" }, { ma: "vb.duyet", nhan: "Duyệt văn bản (vượt ngưỡng chi nhánh thì cần người không gắn chi nhánh)" }] },
   { nhom: "Sổ quỹ", muc: [{ ma: "quy.xem", nhan: "Xem sổ quỹ thu/chi" }, { ma: "quy.ghi", nhan: "Ghi thu/chi, nạp/rút, chuyển quỹ" }, { ma: "quy.dao", nhan: "Đảo (xoá) phiếu thu/chi — như SalonHero chỉ Kế toán và Chủ" }, { ma: "ky.khoa", nhan: "Khoá kỳ kế toán theo tháng" }, { ma: "ky.mo_lai", nhan: "Mở lại kỳ đã khoá (phải ghi lý do)" }] },
-  { nhom: "Danh mục & báo cáo", muc: [{ ma: "danhmuc.xem", nhan: "Xem danh mục" }, { ma: "danhmuc.sua", nhan: "Sửa danh mục" }, { ma: "danhmuc.them", nhan: "Thêm mới dịch vụ, gói thẻ" }, { ma: "baocao.xem", nhan: "Xem báo cáo" }, { ma: "baocao.tien", nhan: "Xem số tiền (doanh thu, hoa hồng)" }, { ma: "baocao.tong", nhan: "Xem doanh số tổng, giá mua / giá vốn vật tư và kho (bỏ tích = vẫn xem các báo cáo khác, không thấy ba thứ này)" }, { ma: "baocao.ds_tong", nhan: "Xem doanh số tổng cơ sở (không gồm hoa hồng, giá vốn, kho)" }, { ma: "nhanvien.quanly", nhan: "Sửa chi nhánh" }] },
+  { nhom: "Danh mục & báo cáo", muc: [{ ma: "danhmuc.xem", nhan: "Xem danh mục" }, { ma: "danhmuc.sua", nhan: "Sửa danh mục" }, { ma: "danhmuc.them", nhan: "Thêm mới dịch vụ, gói thẻ" }, { ma: "baocao.xem", nhan: "Xem báo cáo" }, { ma: "baocao.tien", nhan: "Xem số tiền (doanh thu, hoa hồng)" }, { ma: "baocao.tong", nhan: "Xem doanh số tổng và số liệu kho của cơ sở (bỏ tích = chỉ doanh số cá nhân)" }, { ma: "gia_von.xem", nhan: "Xem giá vốn, giá nhập, lãi gộp, giá trị kho (mặc định chỉ Chủ; tích cho kế toán trưởng nếu Chủ cho phép)" }, { ma: "baocao.ds_tong", nhan: "Xem doanh số tổng cơ sở (không gồm hoa hồng, giá vốn, kho)" }, { ma: "nhanvien.quanly", nhan: "Sửa chi nhánh" }] },
 ];

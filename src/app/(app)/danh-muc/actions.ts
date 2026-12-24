@@ -2,6 +2,7 @@
 
 import { revalidatePath, updateTag } from "next/cache";
 import { kiemQuyen, KHONG_DU_QUYEN } from "@/lib/auth";
+import { xemGiaVon } from "@/lib/quyen";
 import { sb, thongBaoLoi } from "@/lib/db";
 import { chuanHoaTen, khoaTen, loiMa, loiMaVach, loiTen, tienToTheoNhom } from "@/lib/san-pham";
 import { bat, chuoi, chuoiHoacNull, mang, so, soHoacNull } from "@/lib/form";
@@ -23,7 +24,8 @@ export async function luuNhomDichVu(fd: FormData): Promise<KQ> {
 }
 
 export async function luuDichVu(fd: FormData): Promise<KQ> {
-  if (!(await kiemQuyen("danhmuc.sua"))) return { loi: KHONG_DU_QUYEN };
+  const nd = await kiemQuyen("danhmuc.sua");
+  if (!nd) return { loi: KHONG_DU_QUYEN };
   const id = chuoi(fd, "id");
   if (!id && !(await kiemQuyen("danhmuc.them"))) return { loi: KHONG_DU_QUYEN };
   const vat = vatTuChon(chuoi(fd, "vat") || "0");
@@ -52,6 +54,8 @@ export async function luuDichVu(fd: FormData): Promise<KQ> {
     thoi_luong_phut: phut, gia: so(fd, "gia"), gia_von: so(fd, "gia_von"), vat_pct: vat.vat_pct, vat_loai: vat.vat_loai, hoat_dong: bat(fd, "hoat_dong"), dat_online: bat(fd, "dat_online"),
     ten_en: tenEn, mo_ta: moTa, doi_tuong: doiTuong, cho_sua_gia: bat(fd, "cho_sua_gia"), in_gio_phuc_vu: bat(fd, "in_gio_phuc_vu"), noi_hien_thi: noiHienThi, chi_nhanh_ids: diaDiem,
   };
+  // Người không xem được giá vốn (rà soát 24/12/2026) không thấy ô Giá vốn nên không được ghi đè: sửa thì giữ nguyên, thêm mới thì để 0.
+  if (!xemGiaVon(nd)) { if (id) delete row.gia_von; else row.gia_von = 0; }
   if (!row.ma || !row.ten || !row.nhom_id) return { loi: id ? "Nhập mã, tên và chọn nhóm dịch vụ." : "Nhập tên và chọn nhóm dịch vụ." };
   const { error } = id ? await db.from("dich_vu").update(row).eq("id", id) : await db.from("dich_vu").insert(row);
   if (error?.code === "23505") return { loi: "Mã dịch vụ này đã có. Đặt mã khác." };
@@ -201,7 +205,8 @@ export async function xoaNhomThe(fd: FormData): Promise<KQ> {
 }
 
 export async function luuSanPham(fd: FormData): Promise<KQ> {
-  if (!(await kiemQuyen("danhmuc.sua"))) return { loi: KHONG_DU_QUYEN };
+  const nd = await kiemQuyen("danhmuc.sua");
+  if (!nd) return { loi: KHONG_DU_QUYEN };
   const db = sb(), id = chuoi(fd, "id");
   const nhomCap = chuoi(fd, "nhom_cap");
   const ten = chuanHoaTen(chuoi(fd, "ten")), nhom = chuoiHoacNull(fd, "nhom"), maVach = chuoi(fd, "ma_vach").replace(/\s+/g, "");
@@ -245,6 +250,8 @@ export async function luuSanPham(fd: FormData): Promise<KQ> {
     hinh_thuc_nhap: hinhThuc, cho_sua_gia: bat(fd, "cho_sua_gia"), noi_hien_thi: noiHienThi,
     vat_pct: vat.vat_pct, vat_loai: vat.vat_loai, chi_nhanh_ids: diaDiem,
   };
+  // Giá nhập / giá vốn: người không có "gia_von.xem" không thấy ô này nên không ghi đè (rà soát 24/12/2026).
+  if (!xemGiaVon(nd)) { if (id) delete row.gia_nhap_don_vi; else row.gia_nhap_don_vi = null; }
   const { error } = id ? await db.from("san_pham").update(row).eq("id", id) : await db.from("san_pham").insert(row);
   return error ? { loi: thongBaoLoi(error) } : xong();
 }

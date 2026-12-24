@@ -1,4 +1,4 @@
-import { coQuyen } from "@/lib/quyen";
+import { xemGiaVon } from "@/lib/quyen";
 import { NutXuatExcel } from "@/components/ui/NutXuatExcel";
 import { yeuCauQuyen } from "@/lib/auth";
 import { sb } from "@/lib/db";
@@ -12,7 +12,7 @@ const NGAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export default async function TrangDoiSoat({ searchParams }: { searchParams: Promise<{ tu?: string; den?: string }> }) {
   const nd = await yeuCauQuyen("baocao.tien");
-  if (!coQuyen(nd, "baocao.tong")) return <p className="text-[14px] text-muc-3">Bạn không có quyền xem doanh số tổng và giá vốn.</p>;
+  if (!xemGiaVon(nd)) return <p className="text-[14px] text-muc-3">Giá vốn và lãi gộp chỉ Chủ được xem.</p>;
   const sp = await searchParams, hom = homNayHCM();
   const den = sp.den && NGAY.test(sp.den) ? sp.den : hom, tu = sp.tu && NGAY.test(sp.tu) ? sp.tu : congNgay(den, -29);
   const { data } = await sb().rpc("bc_doi_soat_san_pham", { p_tu: tu, p_den: den, p_cn: nd.chiNhanhId ?? undefined });

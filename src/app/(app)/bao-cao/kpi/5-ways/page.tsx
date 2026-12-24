@@ -7,7 +7,8 @@ import { layCayGiao } from "@/lib/kpi-giao";
 import { layNgayThang } from "@/lib/kpi-dai";
 import { duocVaoTrangGiao } from "@/lib/kpi-giao-tinh";
 import { CN_VINH, layKhuyetSo, layNam5Ways } from "@/lib/kpi-5ways";
-import { dung5Ways, gonSo, type Bo, type Cach } from "@/lib/kpi-5ways-tinh";
+import { chotTheoTuVan, dung5Ways, gonSo, type Bo, type Cach } from "@/lib/kpi-5ways-tinh";
+import { sb } from "@/lib/db";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { The } from "@/components/hoa-hong/cs/KhoiCs";
 import { NhanMuc, pct } from "@/components/kpi/KhoiChiTieu";
@@ -32,9 +33,14 @@ export default async function Trang5Ways({ searchParams }: { searchParams: Promi
   if (!duocVaoTrangGiao(v)) return <p className="text-[14px] text-muc-3">Bạn không có quyền xem đo lường 5 ways. Số liệu của bạn nằm ở “Số liệu của tôi”.</p>;
   const cn = v.chiNhanhId ?? CN_VINH;
   const tenCn = raw.chiNhanh.find((c) => c.id === cn)?.ten ?? "Chi nhánh";
-  const [{ dong, mtDs }, khuyet, ngayThang] = await Promise.all([layNam5Ways(nam, cn), layKhuyetSo(nam, cn), layNgayThang(cn, nam, thang).catch(() => null)]);
+  const [{ dong, mtDs, chot }, khuyet, ngayThang] = await Promise.all([layNam5Ways(nam, cn), layKhuyetSo(nam, cn), layNgayThang(cn, nam, thang).catch(() => null)]);
   const dsKpi = ngayThang?.thangCoDuLieu ? Object.values(ngayThang.thuTheoNgay).reduce((s, x) => s + x, 0) : null;
-  const kq = dung5Ways({ dong, mtDs, nam, thang, hom, frac: raw.frac, coChiTieu: cn === CN_VINH, dsKpi });
+  const kq = dung5Ways({ dong, mtDs, nam, thang, hom, frac: raw.frac, coChiTieu: cn === CN_VINH, dsKpi, chot });
+  // Tỉ lệ chốt theo tư vấn viên (1.7 CRM Đợt 1): chỉ tên tư vấn viên + số lượt, không có tiền.
+  const tvThang = chotTheoTuVan(chot, thang);
+  const idsTv = tvThang.map((x) => x.tuVanId).filter(Boolean);
+  const { data: nvTv } = idsTv.length ? await sb().from("nhan_vien").select("id, ho_ten").in("id", idsTv) : { data: [] as { id: string; ho_ten: string }[] };
+  const tenTv = new Map((nvTv ?? []).map((x) => [x.id, x.ho_ten]));
   const tr = thang === 1 ? `${nam - 1}-12` : `${nam}-${String(thang - 1).padStart(2, "0")}`, sau = thang === 12 ? `${nam + 1}-01` : `${nam}-${String(thang + 1).padStart(2, "0")}`;
   const ds = kq.dsThang;
 
@@ -80,6 +86,21 @@ export default async function Trang5Ways({ searchParams }: { searchParams: Promi
                   </tbody>
                 </table>
               </div>
+              {b.ten === "Tư vấn bán" && tvThang.length > 0 && (
+                <div className="mt-3 overflow-x-auto">
+                  <div className="nhan-muc mb-1">Tỉ lệ chốt theo tư vấn viên (tháng này)</div>
+                  <table className="w-full min-w-[420px] text-[13px]">
+                    <thead><tr className="border-b border-vien text-left text-muc-3"><th className="py-1.5 pr-3 font-medium">Tư vấn viên</th><th className="py-1.5 pr-3 text-right font-medium">Lượt đến</th><th className="py-1.5 pr-3 text-right font-medium">Có mua</th><th className="py-1.5 text-right font-medium">Tỉ lệ chốt</th></tr></thead>
+                    <tbody className="divide-y divide-vien">
+                      {tvThang.map((x) => (
+                        <tr key={x.tuVanId || "-"}><td className="py-1.5 pr-3">{x.tuVanId ? tenTv.get(x.tuVanId) ?? "Nhân viên đã nghỉ" : <span className="text-muc-3">Chưa có phiếu tư vấn</span>}</td>
+                          <td className="py-1.5 pr-3 text-right tabular-nums">{x.den.toLocaleString("vi-VN")}</td><td className="py-1.5 pr-3 text-right tabular-nums">{x.chot.toLocaleString("vi-VN")}</td>
+                          <td className="py-1.5 text-right tabular-nums">{gonSo(x.tiLe, "%")}</td></tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </The>
           );
         })}
@@ -89,7 +110,7 @@ export default async function Trang5Ways({ searchParams }: { searchParams: Promi
         <The icon={Info} mau="cam" tieuDe="Chưa đo được" moTa="Không hiện số 0 cho chỗ chưa có dữ liệu. Đây là những chỗ cần nhập để đo đủ 5 cách.">
           <ul className="space-y-2.5 text-[13.5px]">
             {khuyet.map((k) => (
-              <li key={k.ma} className="flex items-start gap-3"><span className="mt-0.5 shrink-0 rounded-nho bg-giay-tram px-2 py-0.5 text-[11.5px] text-muc-2">{k.bo}</span><span className="text-muc-2"><b className="text-muc">{k.ten}</b>{k.ma !== "chot" && <span className="text-muc-3"> ({k.soDong.toLocaleString("vi-VN")} dòng trong năm)</span>}. {k.canNhap}</span></li>
+              <li key={k.ma} className="flex items-start gap-3"><span className="mt-0.5 shrink-0 rounded-nho bg-giay-tram px-2 py-0.5 text-[11.5px] text-muc-2">{k.bo}</span><span className="text-muc-2"><b className="text-muc">{k.ten}</b><span className="text-muc-3"> ({k.soDong.toLocaleString("vi-VN")} dòng trong năm)</span>. {k.canNhap}</span></li>
             ))}
           </ul>
         </The>

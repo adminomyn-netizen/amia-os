@@ -15290,6 +15290,15 @@ export type Database = {
           tt: number
         }[]
       }
+      bc_chot_luot_den: {
+        Args: { p_cn?: string; p_nam: number }
+        Returns: {
+          chot: number
+          den: number
+          thang: number
+          tu_van_id: string | null
+        }[]
+      }
       bc_5_ways: {
         Args: { p_cn?: string; p_nam: number }
         Returns: {

@@ -21,9 +21,13 @@ export const MAU_TOI_THIEU_DON = 3;
 export const NGAY_VANG_KHACH_CU = 90;
 
 export type DongSql = { thang: number; ds_tong: number; ds_moi: number; khach_moi: number; moi_mua: number; cu_ve: number; khach_den: number };
+/** Một dòng của bc_chot_luot_den (0428): tháng × tư vấn viên (null = lượt đến không có phiếu tư vấn), số lượt đến, số lượt có mua / trừ thẻ. */
+export type DongChot = { thang: number; tu_van_id: string | null; den: number; chot: number };
+/** Số lượt đến tối thiểu để tính tỉ lệ chốt (ít hơn thì chưa đủ mẫu, như giá trị đơn). */
+export const MAU_TOI_THIEU_CHOT = 3;
 export type Bo = "Tiếp thị" | "Tư vấn bán" | "CSKH";
 export type Cach = {
-  ma: "khach_moi" | "gia_tri_don" | "khach_cu_ve" | "khach_den_ngay";
+  ma: "khach_moi" | "ti_le_chot" | "gia_tri_don" | "khach_cu_ve" | "khach_den_ngay";
   stt: number; bo: Bo; ten: string; donVi: string;
   /** Giá trị và chỉ tiêu của THÁNG đang xem. thuc = null: chưa có mẫu để tính (ví dụ chưa có khách mới nào nên chưa có giá trị đơn). */
   thang: { thuc: number | null; chiTieu: number | null; mau: Muc };
@@ -59,7 +63,20 @@ export function ngayDaQua(nam: number, thang: number, hom: string): number {
 }
 
 /** Dựng kết quả 5 ways cho một tháng. `dong` = 12 dòng của bc_5_ways; `mtDs` = chỉ tiêu doanh số chi nhánh theo tháng (1..12); `coChiTieu` = chi nhánh có bộ chỉ tiêu slide (hiện chỉ Vinh). */
-export function dung5Ways(o: { dong: DongSql[]; mtDs: Record<number, number>; nam: number; thang: number; hom: string; frac?: number; coChiTieu: boolean; dsKpi?: number | null }): Ket5W {
+/** Tỉ lệ chốt của các dòng bc_chot_luot_den: lượt có mua / lượt đến; dưới MAU_TOI_THIEU_CHOT lượt thì null (chưa đủ mẫu). */
+export function tiLeChot(ds: DongChot[]): { den: number; chot: number; tiLe: number | null } {
+  const den = tong(ds.map((d) => d.den)), chot = tong(ds.map((d) => d.chot));
+  return { den, chot, tiLe: den >= MAU_TOI_THIEU_CHOT ? chot / den : null };
+}
+
+/** Tỉ lệ chốt từng tư vấn viên trong tháng (người không có phiếu tư vấn gom vào khoá ""), nhiều lượt đến trước. */
+export function chotTheoTuVan(ds: DongChot[], thang: number): { tuVanId: string; den: number; chot: number; tiLe: number | null }[] {
+  const m = new Map<string, DongChot[]>();
+  for (const d of ds) if (d.thang === thang) { const k = d.tu_van_id ?? ""; m.set(k, [...(m.get(k) ?? []), d]); }
+  return [...m.entries()].map(([tuVanId, a]) => ({ tuVanId, ...tiLeChot(a) })).sort((a, b) => b.den - a.den || a.tuVanId.localeCompare(b.tuVanId));
+}
+
+export function dung5Ways(o: { dong: DongSql[]; mtDs: Record<number, number>; nam: number; thang: number; hom: string; frac?: number; coChiTieu: boolean; dsKpi?: number | null; chot?: DongChot[] }): Ket5W {
   const { dong, mtDs, nam, thang, hom } = o;
   const w = trongSoThang(mtDs);
   const tien = tienDo(nam, thang, hom, o.frac ?? 0);
@@ -99,8 +116,13 @@ export function dung5Ways(o: { dong: DongSql[]; mtDs: Record<number, number>; na
     return { thuc: x, chiTieu: c4, mau: dauThang && m === "do" ? ("vang" as Muc) : m };
   };
 
+  // Tỉ lệ chốt (0428): đọc từ đúng luật hàng đợi "Đến mà không mua". Slide 2026 có hai số tự mâu thuẫn (90% và 44%) nên CHƯA đặt mốc: chờ Sếp chốt.
+  const chotThang = tiLeChot((o.chot ?? []).filter((d) => d.thang === thang)), chotNam = tiLeChot((o.chot ?? []).filter((d) => d.thang <= thang));
+  const tl = (x: number | null) => ({ thuc: x, chiTieu: null, mau: "chua" as Muc });
+
   const cach: Cach[] = [
     { ma: "khach_moi", stt: 1, bo: "Tiếp thị", ten: "Khách mới", donVi: "khách", thang: cMoi, nam: cMoiNam, nguon: ct.khachMoi.nguon, cach: "Khách có lần đến hoặc mua ĐẦU TIÊN trong đời rơi vào kỳ này. Chỉ tiêu năm chia theo mùa như chỉ tiêu doanh số." },
+    { ma: "ti_le_chot", stt: 2, bo: "Tư vấn bán", ten: "Tỉ lệ chốt", donVi: "%", thang: tl(chotThang.tiLe), nam: tl(chotNam.tiLe), nguon: `Tháng này ${chotThang.chot.toLocaleString("vi-VN")}/${chotThang.den.toLocaleString("vi-VN")} lượt đến có mua. Chưa có mốc: slide ghi hai số khác nhau, chờ chốt.`, cach: `Lượt đến = khách có lịch hoàn thành trong ngày. Có mua = có hoá đơn (cùng ngày hoặc gắn lịch) hoặc trừ buổi thẻ; còn lại là "Đến mà không mua" (cùng luật hàng đợi Chăm sóc). Hôm nay chưa tính. Cần từ ${MAU_TOI_THIEU_CHOT} lượt đến trở lên.` },
     { ma: "gia_tri_don", stt: 3, bo: "Tư vấn bán", ten: "Giá trị đơn khách mới", donVi: "đ/khách", thang: gThang, nam: gNam, nguon: ct.giaTriDonMoi.nguon, cach: `Doanh số của khách mới trong tháng đầu chia cho số khách mới có mua. Cần từ ${MAU_TOI_THIEU_DON} khách mới có mua trở lên mới tính, ít hơn thì chưa đủ mẫu.` },
     { ma: "khach_cu_ve", stt: 4, bo: "CSKH", ten: "Khách cũ quay lại", donVi: "khách", thang: cCu, nam: cCuNam, nguon: ct.khachCuVe.nguon, cach: `Khách vắng từ ${NGAY_VANG_KHACH_CU} ngày trở lên (không check-in, không hoá đơn) rồi quay lại trong kỳ.` },
     { ma: "khach_den_ngay", stt: 5, bo: "CSKH", ten: "Khách đến mỗi ngày", donVi: "khách/ngày", thang: den(tbThang, tien < 1 && nq < 5), nam: den(tbNam, tien < 1 && nq < 5), nguon: ct.khachDenNgay.nguon, cach: "Mỗi khách mỗi ngày có check-in hoặc hoá đơn tính 1 lượt, chia cho số ngày đã qua." },
@@ -116,6 +138,7 @@ export function dung5Ways(o: { dong: DongSql[]; mtDs: Record<number, number>; na
 /** Định dạng nhanh cho giao diện. */
 export const gonSo = (x: number | null, donVi: string): string => {
   if (x == null) return "—";
+  if (donVi === "%") return `${Math.round(x * 100)}%`;
   if (donVi.startsWith("đ")) return x >= 1e9 ? `${(x / 1e9).toLocaleString("vi-VN", { maximumFractionDigits: 2 })} tỷ` : `${(x / 1e6).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} triệu`;
   return x.toLocaleString("vi-VN", { maximumFractionDigits: donVi.includes("ngày") ? 1 : 0 });
 };

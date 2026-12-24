@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dung5Ways, ngayDaQua, tienDo, trongSoThang, type DongSql } from "@/lib/kpi-5ways-tinh";
+import { chotTheoTuVan, dung5Ways, gonSo, ngayDaQua, tiLeChot, tienDo, trongSoThang, type DongSql } from "@/lib/kpi-5ways-tinh";
 
 const d = (thang: number, o: Partial<DongSql> = {}): DongSql => ({ thang, ds_tong: 0, ds_moi: 0, khach_moi: 0, moi_mua: 0, cu_ve: 0, khach_den: 0, ...o });
 const dong = Array.from({ length: 12 }, (_, i) => d(i + 1));
@@ -72,5 +72,31 @@ describe("5 ways: dựng kết quả", () => {
   it("khách đến/ngày: tháng đang chạy mới vài ngày thì không báo đỏ", () => {
     const r = dung5Ways({ dong: dong.map((x) => (x.thang === 12 ? d(12, { khach_den: 10 }) : x)), mtDs: mt, nam: 2026, thang: 12, hom, coChiTieu: true });
     expect(r.cach.find((c) => c.ma === "khach_den_ngay")!.thang.mau).toBe("vang");
+  });
+});
+
+describe("5 ways: tỉ lệ chốt đọc từ Đến mà không mua (CRM Đợt 1, 1.7)", () => {
+  const ch = [
+    { thang: 11, tu_van_id: "a", den: 6, chot: 3 }, { thang: 11, tu_van_id: null, den: 2, chot: 0 },
+    { thang: 12, tu_van_id: "a", den: 2, chot: 2 }, { thang: 12, tu_van_id: "b", den: 4, chot: 1 },
+  ];
+  it("tỉ lệ tháng và luỹ kế, không còn mục \"chưa đo được\", chưa có mốc thì mức = chưa có chỉ tiêu", () => {
+    const k = dung5Ways({ dong, mtDs: mt, nam: 2026, thang: 12, hom: "2026-12-20", coChiTieu: true, chot: ch });
+    const c = k.cach.find((x) => x.ma === "ti_le_chot")!;
+    expect(c.stt).toBe(2);
+    expect(c.bo).toBe("Tư vấn bán");
+    expect(c.thang.thuc).toBeCloseTo(3 / 6, 9);
+    expect(c.nam.thuc).toBeCloseTo(6 / 14, 9);
+    expect(c.thang.chiTieu).toBeNull();
+    expect(c.thang.mau).toBe("chua");
+    expect(gonSo(c.thang.thuc, "%")).toBe("50%");
+  });
+  it("dưới 3 lượt đến thì chưa đủ mẫu; không truyền dữ liệu chốt thì null", () => {
+    expect(tiLeChot([{ thang: 1, tu_van_id: null, den: 2, chot: 2 }]).tiLe).toBeNull();
+    expect(dung5Ways({ dong, mtDs: mt, nam: 2026, thang: 12, hom: "2026-12-20", coChiTieu: true }).cach.find((x) => x.ma === "ti_le_chot")!.thang.thuc).toBeNull();
+  });
+  it("theo tư vấn viên: gom theo tháng, người không có phiếu tư vấn vào khoá rỗng, nhiều lượt trước", () => {
+    expect(chotTheoTuVan(ch, 11)).toEqual([{ tuVanId: "a", den: 6, chot: 3, tiLe: 0.5 }, { tuVanId: "", den: 2, chot: 0, tiLe: null }]);
+    expect(chotTheoTuVan(ch, 12).map((x) => x.tuVanId)).toEqual(["b", "a"]);
   });
 });

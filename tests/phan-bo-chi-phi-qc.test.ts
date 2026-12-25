@@ -15,7 +15,7 @@ describe("chiaNguyen", () => {
   });
 });
 
-describe("phanBoChiPhiQc — ca nghiệm thu 21: chiến dịch chung 2 chi nhánh", () => {
+describe("phanBoChiPhiQc — ca nghiệm thu 21: chiến dịch chung khi có 2 chi nhánh hoạt động", () => {
   const cnCua = (id: string) => ({ gan: "VINH" } as Record<string, string>)[id] ?? null;
   const lead = [
     ...Array.from({ length: 3 }, () => ({ chien_dich_id: "chung", chi_nhanh_id: "VINH" })),
@@ -24,7 +24,7 @@ describe("phanBoChiPhiQc — ca nghiệm thu 21: chiến dịch chung 2 chi nhá
   ];
 
   it("chiến dịch chung chia theo lead của chính nó, tổng 2 chi nhánh = tổng gốc (không cộng trùng)", () => {
-    const pb = phanBoChiPhiQc([{ chien_dich_id: "chung", chi_phi: 600 }, { chien_dich_id: "chung", chi_phi: "401" }], cnCua, lead, ["VINH"]);
+    const pb = phanBoChiPhiQc([{ chien_dich_id: "chung", chi_phi: 600 }, { chien_dich_id: "chung", chi_phi: "401" }], cnCua, lead, ["VINH", "DL"]);
     const v = chiPhiCuaChiNhanh(pb, "VINH"), d = chiPhiCuaChiNhanh(pb, "DL");
     expect(v).toEqual([{ chien_dich_id: "chung", chi_phi: 751 }]);
     expect(d).toEqual([{ chien_dich_id: "chung", chi_phi: 250 }]);
@@ -33,13 +33,13 @@ describe("phanBoChiPhiQc — ca nghiệm thu 21: chiến dịch chung 2 chi nhá
   });
 
   it("chiến dịch gắn chi nhánh tính 100% cho chi nhánh đó", () => {
-    const pb = phanBoChiPhiQc([{ chien_dich_id: "gan", chi_phi: 500 }], cnCua, lead, ["VINH"]);
+    const pb = phanBoChiPhiQc([{ chien_dich_id: "gan", chi_phi: 500 }], cnCua, lead, ["VINH", "DL"]);
     expect(chiPhiCuaChiNhanh(pb, "VINH")).toEqual([{ chien_dich_id: "gan", chi_phi: 500 }]);
     expect(chiPhiCuaChiNhanh(pb, "DL")).toEqual([]);
   });
 
   it("chiến dịch chung không có lead trong kỳ → theo tổng lead mọi chiến dịch", () => {
-    const pb = phanBoChiPhiQc([{ chien_dich_id: "im", chi_phi: 50 }], cnCua, lead, ["VINH"]);
+    const pb = phanBoChiPhiQc([{ chien_dich_id: "im", chi_phi: 50 }], cnCua, lead, ["VINH", "DL"]);
     expect(chiPhiCuaChiNhanh(pb, "VINH")[0].chi_phi).toBe(30);
     expect(chiPhiCuaChiNhanh(pb, "DL")[0].chi_phi).toBe(20);
   });
@@ -50,5 +50,24 @@ describe("phanBoChiPhiQc — ca nghiệm thu 21: chiến dịch chung 2 chi nhá
     const rong = phanBoChiPhiQc([{ chien_dich_id: "im", chi_phi: 50 }], cnCua, [], []);
     expect(chiPhiCuaChiNhanh(rong, null)).toEqual([{ chien_dich_id: "im", chi_phi: 50 }]);
     expect(chiPhiCuaChiNhanh(rong, "VINH")).toEqual([]);
+  });
+});
+
+describe("phanBoChiPhiQc — Sếp chốt câu 7 (25/12): chỉ 1 chi nhánh hoạt động thì 100% về chi nhánh đó", () => {
+  const cnCua = (id: string) => ({ gan: "DL" } as Record<string, string>)[id] ?? null;
+  const lead = [
+    { chien_dich_id: "chung", chi_nhanh_id: "VINH" },
+    { chien_dich_id: "chung", chi_nhanh_id: "DL" },
+    { chien_dich_id: "chung", chi_nhanh_id: "DL" },
+  ];
+  it("chiến dịch chung 100% về chi nhánh duy nhất đang hoạt động, dù chi nhánh đã ngừng còn lead", () => {
+    const pb = phanBoChiPhiQc([{ chien_dich_id: "chung", chi_phi: 999 }], cnCua, lead, ["VINH"]);
+    expect(chiPhiCuaChiNhanh(pb, "VINH")).toEqual([{ chien_dich_id: "chung", chi_phi: 999 }]);
+    expect(chiPhiCuaChiNhanh(pb, "DL")).toEqual([]);
+    expect(chiPhiCuaChiNhanh(pb, null)).toEqual([{ chien_dich_id: "chung", chi_phi: 999 }]);
+  });
+  it("chiến dịch gắn chi nhánh vẫn theo chi nhánh gắn", () => {
+    const pb = phanBoChiPhiQc([{ chien_dich_id: "gan", chi_phi: 100 }], cnCua, lead, ["VINH"]);
+    expect(chiPhiCuaChiNhanh(pb, "DL")).toEqual([{ chien_dich_id: "gan", chi_phi: 100 }]);
   });
 });

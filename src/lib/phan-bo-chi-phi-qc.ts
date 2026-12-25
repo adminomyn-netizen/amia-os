@@ -3,8 +3,10 @@
  *  Trước đây chi_phi_qc_ngay không có cột chi nhánh: lọc một chi nhánh thì cộng NGUYÊN chi phí mọi chiến dịch dùng chung
  *  (chiến dịch không gắn chi nhánh) vào chi nhánh đó → mỗi chi nhánh đều gánh 100%, cộng các chi nhánh lớn hơn tổng thật.
  *
- *  Luật chia (GIẢ ĐỊNH, chờ Sếp chốt câu 7 — đổi luật chỉ sửa ở đây):
+ *  Luật chia (Sếp chốt câu 7 ngày 25/12/2026 — đổi luật chỉ sửa ở đây):
+ *   0. Chỉ có MỘT chi nhánh đang hoạt động (hiện tại: chỉ AMIA Vinh chạy quảng cáo) → mọi chiến dịch dùng chung 100% về chi nhánh đó.
  *   1. Chiến dịch gắn chi nhánh → 100% về chi nhánh đó.
+ *   Mục 2–3 dành cho lúc có từ 2 chi nhánh hoạt động trở lên (Sếp: "chỉ khi có chi nhánh mới mới chia"):
  *   2. Chiến dịch dùng chung → chia theo số lead mới của CHÍNH chiến dịch đó ở từng chi nhánh trong kỳ.
  *   3. Chiến dịch dùng chung mà kỳ này không có lead nào → chia theo tổng lead mới của mọi chiến dịch trong kỳ theo chi nhánh;
  *      kỳ không có lead nào → chia đều cho các chi nhánh đang hoạt động.
@@ -52,6 +54,7 @@ export function phanBoChiPhiQc(
   for (const [cd, tong] of tongCd) {
     const gan = cnCuaCd(cd);
     if (gan) { ra.set(cd, new Map([[gan, tong]])); continue; }
+    if (cnHoatDong.length === 1) { ra.set(cd, new Map([[cnHoatDong[0], tong]])); continue; }
     const ts = theoCd.get(cd)?.size ? theoCd.get(cd)! : chung.size ? chung : deu;
     const chia = chiaNguyen(tong, ts);
     // Không có chi nhánh nào để chia (không lead, không chi nhánh hoạt động) → để "" (chưa phân bổ) cho tổng không hụt.

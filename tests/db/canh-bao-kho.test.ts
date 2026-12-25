@@ -20,10 +20,10 @@ beforeAll(async () => {
 });
 
 describe("cảnh báo kho (0431, 0432)", () => {
-  it("số tạm có sẵn; gửi Zalo mặc định tắt", async () => {
+  it("số tạm có sẵn; gửi Zalo và chặn lô quá hạn mặc định tắt", async () => {
     const m = new Map((await q(`select khoa, gia_tri from cau_hinh`)).map((r: any) => [r.khoa, r.gia_tri]));
     expect([m.get("canh_bao.chi_han_muc_ktt"), m.get("canh_bao.kiem_ke_pct"), m.get("canh_bao.kiem_ke_tien"), m.get("canh_bao.tran_tien_mat")]).toEqual(["5000000", "2", "500000", "10000000"]);
-    expect([m.get("ke_toan.ke_toan_truong"), m.get("canh_bao.gui_zalo")]).toEqual(["", "0"]);
+    expect([m.get("ke_toan.ke_toan_truong"), m.get("canh_bao.gui_zalo"), m.get("kho.chan_xuat_lo_qua_han")]).toEqual(["", "0", "0"]);
   });
 
   it("ton_thap tự mở, quét lại không trùng, nhập đủ thì tự đóng tu_het", async () => {
@@ -109,3 +109,15 @@ describe("cảnh báo kho (0431, 0432)", () => {
   });
 });
 
+describe("chặn xuất lô quá hạn (0433)", () => {
+  it("cờ tắt thì cho; bật thì chặn xuất nhưng vẫn huỷ được", async () => {
+    const sp = await taoSp("D1");
+    await ghi(sp, "nhap", 5, { han: "2020-01-01", lo: "X" });
+    await ghi(sp, "xuat_ban", -1, { han: "2020-01-01", lo: "X" });
+    await q(`update cau_hinh set gia_tri = '1' where khoa = 'kho.chan_xuat_lo_qua_han'`);
+    await expect(ghi(sp, "xuat_ban", -1, { han: "2020-01-01", lo: "X" })).rejects.toThrow(/đã quá hạn/);
+    await ghi(sp, "hao_hut", -1, { han: "2020-01-01", lo: "X" });
+    await ghi(sp, "xuat_ban", -1);
+    await q(`update cau_hinh set gia_tri = '0' where khoa = 'kho.chan_xuat_lo_qua_han'`);
+  });
+});

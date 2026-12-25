@@ -16,7 +16,7 @@ vi.mock("@/lib/db", () => ({
     rpc: async (ham: string, tham: Record<string, unknown>) => { rpc.push({ ham, tham }); return { data: "phieu-1", error: null }; },
     from: (bang: string) => {
       const b: Record<string, unknown> = {
-        select: () => b, eq: () => b,
+        select: () => b, eq: () => b, setHeader: () => b,
         maybeSingle: async () => ({ data: { id: "sp1", ma: "VT-1", don_vi: "cái", don_vi_mua: null, he_so_quy_doi: 1, gia_nhap_don_vi: null, nhom_cap: null, tieu_hao: false } }),
         update: (du: unknown) => { ghi.push({ bang, thao: "update", du }); return b; },
         insert: async (du: unknown) => { ghi.push({ bang, thao: "insert", du }); return { error: null }; },

@@ -24,7 +24,7 @@ export function taoSbGia(kho: KhoGia, macDinh: Record<string, Dong> = {}) {
       const ds = t.filter(khop); ds.forEach((r) => t.splice(t.indexOf(r), 1)); return { data: ds, error: null };
     };
     const b = {
-      select: () => b, order: () => b, or: () => b,
+      select: () => b, order: () => b, or: () => b, setHeader: () => b,
       limit: (n: number) => { toiDa = n; return b; },
       eq: (c: string, v: unknown) => { loc.push([c, v]); return b; },
       in: (c: string, vs: unknown[]) => { tap.push([c, vs]); return b; },

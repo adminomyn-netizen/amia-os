@@ -69,6 +69,7 @@ export default async function TongQuanKho({ searchParams }: { searchParams: Prom
       )}
       <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[14px]">
         <Link href={`/canh-bao?cn=${cn}`} className="font-medium text-nhan-dam hover:underline">Cảnh báo kho</Link>
+        <Link href={`/kho/goi-y-dat-hang?cn=${cn}`} className="font-medium text-nhan-dam hover:underline">Gợi ý đặt hàng</Link>
         <Link href={`/kho?tab=can-han&cn=${cn}`} className="font-medium text-nhan-dam hover:underline">Cận hạn &amp; tồn lâu</Link>
         <Link href="/danh-muc?tab=ra-soat&loai=ton_am" className="font-medium text-nhan-dam hover:underline">Mặt hàng tồn âm</Link>
         <Link href={treo?.theoNgay[0] ? `/phieu-cap?tab=chot&ngay=${treo.theoNgay[0].ngay}` : "/phieu-cap?tab=chot"} className="font-medium text-nhan-dam hover:underline">Phiếu vật tư chưa chốt</Link>

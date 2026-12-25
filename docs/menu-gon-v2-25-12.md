@@ -263,3 +263,12 @@ Cần Sếp chốt trước khi code:
 
 ## Bổ sung khi rà (25/12)
 - `tests/db/menu.test.ts` đang yêu cầu Lễ tân bấm POS ra màn Hoá đơn. Bỏ Hoá đơn khỏi POS thì phải chọn đích mới cho Lễ tân (vd Tài chính › Hoá đơn) và sửa test cùng lúc, kẻo Lễ tân mất lối.
+
+## Đã làm 25/12 (M2, M3, M4)
+
+- M2 (R4): thêm `mua.xem` vào quyền mở mẹ Kho & Mua sắm (cả `MENU` lẫn trang khối trong `MODULE`). Người chỉ có `mua.xem` vào được Nhà cung cấp, Mua hàng, Công nợ NCC.
+- M3 · cặp tài khoản: ĐÃ GỘP. Menu Cài đặt còn một lối "Tài khoản & phân quyền" `/nhan-vien`. "Tài khoản đăng nhập" là tab trong màn đó; đường dẫn `/cai-dat/tai-khoan-dang-nhap` vẫn mở (giữ trang vì có lọc, tìm, phân trang). Hai trang cùng quyền `hethong.phanquyen`.
+- M3 · cặp gọi điện: KHÔNG GỘP. Không trùng chức năng: "Việc gọi hôm nay" là danh sách cần gọi, có nút ghi kết quả (quyền `khach.xem`); "Gọi điện, thăm hỏi và đặt lịch trong ngày" là báo cáo số làm được của từng nhân sự (mọi người nội bộ). Gộp lối vào sẽ làm người có quyền bán mà không có `khach.xem` mất lối tới báo cáo (R3). Giữ nguyên cả hai.
+- M4 (R1): bỏ "Việc của tôi hôm nay" khỏi Nơi làm việc; thêm nút "Việc của tôi" trên Tổng quan. Nhân viên vẫn vào qua Dashboard.
+- Chưa làm: M1 (bỏ thả xuống POS), chia lại cụm ở mục 7.
+- Test: `tests/menu-loi-vao.test.ts` so với bản chụp lối vào trước khi sửa (`tests/fixtures/menu-truoc-m234.json`), theo từng vai và vài bộ quyền riêng.

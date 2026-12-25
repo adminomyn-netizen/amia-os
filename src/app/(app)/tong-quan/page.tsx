@@ -21,6 +21,7 @@ import { ChonKy } from "@/components/trang-chu/ChonKy";
 import { KhoiSinhNhatThang } from "@/components/trang-chu/KhoiSinhNhatThang";
 import { cnXepHang } from "@/lib/xep-hang";
 import { KhoiKpiLon } from "@/components/kpi/KhoiKpiLon";
+import { NUT_PHU } from "@/components/ui/dinh-dang";
 
 const TIEU_DE_VAI_TRO: Partial<Record<string, string>> = { chu: "Bảng điều hành của Chủ", ky_thuat: "Bảng điều khiển kỹ thuật", quan_ly: "Bảng điều hành", ke_toan: "Bảng kế toán", thu_kho: "Bảng kho", thu_ngan: "Bảng thu ngân", marketing: "Bảng marketing", nha_dau_tu: "Bảng nhà đầu tư" };
 
@@ -51,7 +52,10 @@ export default async function TongQuan({ searchParams }: { searchParams: Promise
   const bang = tab === "doanh-thu" ? <BangDoanhThu cn={cn} ky={kyDt} khoang={khoangDt} homNay={homNay} /> : tab === "khach" ? <BangKhach cn={cn} /> : tab === "the-no" ? <BangTheNo cn={cn} xemTien={coTien} /> : tab === "kho" ? <BangKho cn={cn} /> : tab === "he-thong" ? <><TongQuanKyThuat /><BangHeThong /></> : null;
   return (
     <>
-      <TieuDeNoi tieuDe={`Xin chào, ${nd.hoTen}`} phu={`${TIEU_DE_VAI_TRO[nd.vaiTro] ?? "Tổng quan"} · hôm nay ${ngayVN(homNay)}${cn ? "" : " · mọi chi nhánh"}`} />
+      <TieuDeNoi tieuDe={`Xin chào, ${nd.hoTen}`} phu={`${TIEU_DE_VAI_TRO[nd.vaiTro] ?? "Tổng quan"} · hôm nay ${ngayVN(homNay)}${cn ? "" : " · mọi chi nhánh"}`}>
+        {/* Lối vào /trang-chu cho người có Dashboard là Tổng quan (mục này không còn ở menu Nơi làm việc). */}
+        <Link href="/trang-chu" className={`${NUT_PHU} inline-flex items-center`}>Việc của tôi</Link>
+      </TieuDeNoi>
       {banner}
       {tab === "hom-nay" && !nd.phaiDoiMatKhau && nd.vaiTro !== "nha_dau_tu" && <div className="mb-5"><Suspense fallback={<div aria-busy="true" aria-label="Đang tải số liệu KPI" className="h-56 animate-pulse rounded-hop bg-vien/50" />}><KhoiKpiLon nd={nd} /></Suspense></div>}
       {TAB.length > 1 && <Tab muc={TAB} dang={tab} goc="/tong-quan" them={tab === "doanh-thu" ? (sp.ky ? `&ky=${kyDt}${kyDt === "tuy-chinh" ? themTc : ""}` : "") : ky !== "hom-nay" ? `&ky=${ky}` : ""} />}

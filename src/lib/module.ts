@@ -17,7 +17,6 @@ export const MODULE: Module[] = [
     moTa: "Cổng làm việc hằng ngày: việc cần làm, đề xuất và kiến thức nội bộ.",
     nhom: [
       { nhan: "Công việc & chấm công", the: [
-        { ten: "Việc của tôi hôm nay", moTa: "Lịch, thẻ, phiếu vật tư và việc được giao cho tôi.", duongDan: "/trang-chu", trangThai: "san_sang" },
         { ten: "Việc cần hoàn thành", moTa: "Việc được giao cho tôi, việc tôi giao và việc quá hạn.", duongDan: "/noi-lam-viec/viec", trangThai: "san_sang" },
         { ten: "Bảng chốt 12h và 17h", moTa: "Việc đến hạn, đã nộp, đạt, trễ (cờ đỏ từ 30 phút) và kẹt ở ai.", duongDan: "/noi-lam-viec/chot-ngay", trangThai: "san_sang" },
         { ten: "Báo cáo ngày", moTa: "Nhân viên nộp báo cáo công việc cuối ngày.", duongDan: "/noi-lam-viec/bao-cao-ngay", trangThai: "san_sang" },
@@ -144,7 +143,7 @@ export const MODULE: Module[] = [
     ],
   },
   {
-    ma: "kho-mua-sam", ten: "Kho & Mua sắm", duongDan: "/kho-mua-sam", quyen: ["kho.xem", "phieu.xem"],
+    ma: "kho-mua-sam", ten: "Kho & Mua sắm", duongDan: "/kho-mua-sam", quyen: ["kho.xem", "phieu.xem", "mua.xem"],
     moTa: "Kho, vật tư cấp theo ca, nhập hàng, mua hàng, điều chuyển và kiểm kê.",
     nhom: [
       { nhan: "Kho & tồn kho", the: [
@@ -236,7 +235,6 @@ export const MODULE: Module[] = [
       ] },
       { nhan: "Nhân viên", the: [
         { ten: "Nhân viên phục vụ", moTa: "Người làm dịch vụ: chức danh, nhóm, chi nhánh, hiển thị ở trang đặt lịch.", duongDan: "/cai-dat/nhan-vien-phuc-vu", trangThai: "san_sang", quyen: ["danhmuc.sua", "nhanvien.quanly"] },
-        { ten: "Tài khoản đăng nhập", moTa: "Danh sách tài khoản theo vai trò và chi nhánh; thiết lập quyền.", duongDan: "/cai-dat/tai-khoan-dang-nhap", trangThai: "san_sang", quyen: ["hethong.phanquyen"] },
         { ten: "Tài khoản & phân quyền", moTa: "Tài khoản đăng nhập, vai trò, quyền riêng từng người.", duongDan: "/nhan-vien", trangThai: "san_sang", quyen: ["hethong.phanquyen"] },
         { ten: "Vai trò & quyền", moTa: "Bảng mỗi vai trò mặc định làm được những gì.", duongDan: "/cai-dat/vai-tro", trangThai: "san_sang", quyen: ["hethong.phanquyen"] },
         { ten: "Chính sách hoa hồng từ 11/2026", moTa: "Tỉ lệ PL05, PL06, danh mục gói thẻ, nhóm hưởng từng người, đơn giá phí trị liệu, giá khuyến mại.", duongDan: "/hoa-hong/chinh-sach/cai-dat", trangThai: "san_sang", quyen: ["hethong.phanquyen"] },

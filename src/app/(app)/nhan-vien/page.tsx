@@ -4,6 +4,7 @@ import { sb } from "@/lib/db";
 import { NHAN_VAI_TRO, VAI_TRO, laVaiTro, quyenHieuLuc } from "@/lib/quyen";
 import { NutPhanQuyen } from "@/components/nhan-vien/NutPhanQuyen";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
+import { TabTaiKhoan } from "@/components/nhan-vien/TabTaiKhoan";
 import { Bang } from "@/components/ui/Table";
 import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
 import { NutHop, type Truong } from "@/components/ui/BieuMau";
@@ -56,6 +57,7 @@ export default async function TrangNhanVien({ searchParams }: { searchParams: Pr
         <NutHop kieu="phu" nhan={dangKyMo ? "Đăng ký tự do: đang bật" : "Đăng ký tự do: đang tắt"} tieuDe="Đăng ký tự do" xacNhan={dangKyMo ? "Tắt đăng ký tự do? Người chưa có tài khoản sẽ không đăng ký được nữa." : "Bật đăng ký tự do? Ai vào /dang-ky cũng tạo được tài khoản vai trò Nhân viên, dùng được ngay."} action={datDangKyTuDo} an={{ mo: dangKyMo ? "0" : "1" }} nhanLuu={dangKyMo ? "Tắt" : "Bật"} />
         <NutHop nhan="Thêm nhân viên" tieuDe="Thêm nhân viên" truong={truongTao} giaTri={{ vai_tro: "le_tan", chi_nhanh_id: "" }} action={taoNhanVien} />
       </TieuDeNoi>
+      <TabTaiKhoan dang="/nhan-vien" />
       <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px]">
         <span className="text-muc-2">{hienNghi ? `Tất cả ${(ds ?? []).length} hồ sơ` : `${dsHien.length} nhân sự đang làm`}</span>
         {soNghi > 0 && <Link href={hienNghi ? "/nhan-vien" : "/nhan-vien?nghi=1"} scroll={false} className="font-medium text-nhan-dam hover:underline">{hienNghi ? "Chỉ nhân sự đang làm" : `Hiện cả nhân sự đã nghỉ (${soNghi})`}</Link>}

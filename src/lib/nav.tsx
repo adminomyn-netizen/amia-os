@@ -8,7 +8,7 @@ export type MucMenu = { ten: string; duong_dan: string; icon: ComponentType<{ cl
 // 12 mục lớn như BeDental (chị Lâm 10/11/2026). Mục trùng tên = cùng một mục, mỗi người chỉ thấy BẢN ĐẦU TIÊN mình có quyền
 // (vd Dashboard: Quản lý → Tổng quan, nhân viên → Trang chủ; Bán hàng: Thu ngân → màn bán, Lễ tân → Hoá đơn).
 export const MENU: MucMenu[] = [
-  { ten: "Dashboard", duong_dan: "/tong-quan", icon: LayoutDashboard, nhom: "Hằng ngày", quyen: "tongquan.xem", moTa: "Bảng điều hành: doanh thu, khách, thẻ, kho" },
+  { ten: "Dashboard", duong_dan: "/tong-quan", icon: LayoutDashboard, nhom: "Hằng ngày", quyen: "tongquan.xem", moTa: "Bảng điều hành: doanh thu, khách, thẻ, kho; nút Việc của tôi" },
   { ten: "Dashboard", duong_dan: "/trang-chu", icon: LayoutDashboard, nhom: "Hằng ngày", quyen: null, moTa: "Việc của tôi hôm nay, hiệu suất, lối tắt" },
   { ten: "Lịch hẹn", duong_dan: "/lich-hen", icon: CalendarDays, nhom: "Hằng ngày", quyen: "lich.xem", moTa: "Đặt, đổi, huỷ lịch; mở ca" },
   { ten: "Nơi làm việc", duong_dan: "/noi-lam-viec", icon: Briefcase, nhom: "Hằng ngày", quyen: ["noibo.dung", "lich.xem", "khach.xem", "the.xem", "phieu.xem", "ban.xem"], moTa: "Việc hôm nay, khiếu nại, quy trình, đề xuất, thu nhập" },
@@ -16,7 +16,7 @@ export const MENU: MucMenu[] = [
   { ten: "POS / Bán hàng", ngan: "Bán hàng", duong_dan: "/ban-hang", icon: ShoppingBag, nhom: "Hằng ngày", quyen: "ban.tao", moTa: "Thu ngân: dịch vụ, thẻ, sản phẩm; hoá đơn" },
   { ten: "POS / Bán hàng", ngan: "Bán hàng", duong_dan: "/hoa-don", icon: ShoppingBag, nhom: "Hằng ngày", quyen: "ban.xem", moTa: "Danh sách hoá đơn" },
   { ten: "Tài chính - Kế toán", ngan: "Tài chính", duong_dan: "/tai-chinh", icon: Landmark, nhom: "Vận hành", quyen: ["quy.xem", "baocao.tien_tong", "no.thu"], moTa: "Sổ quỹ, công nợ, hoá đơn, hoa hồng, khoá kỳ" },
-  { ten: "Kho & Mua sắm", ngan: "Kho", duong_dan: "/kho-mua-sam", icon: Warehouse, nhom: "Vận hành", quyen: ["kho.xem", "phieu.xem"], moTa: "Tồn kho, vật tư cấp theo ca, mua hàng, nhà cung cấp" },
+  { ten: "Kho & Mua sắm", ngan: "Kho", duong_dan: "/kho-mua-sam", icon: Warehouse, nhom: "Vận hành", quyen: ["kho.xem", "phieu.xem", "mua.xem"], moTa: "Tồn kho, vật tư cấp theo ca, mua hàng, nhà cung cấp" },
   { ten: "Nhân sự", duong_dan: "/nhan-su", icon: IdCard, nhom: "Vận hành", quyen: ["noibo.dung", "nhanvien.quanly", "hethong.phanquyen"], moTa: "Thu nhập, tài khoản; hồ sơ, chấm công, lương ở MSC OS" },
   { ten: "Văn bản & Hợp đồng", ngan: "Văn bản", duong_dan: "/van-ban", icon: FileText, nhom: "Vận hành", quyen: ["vb.xem"], moTa: "Hợp đồng, quyết định, quy định" },
   { ten: "Báo cáo", duong_dan: "/bao-cao", icon: BarChart3, nhom: "Phát triển", quyen: "baocao.xem", moTa: "Doanh thu, nhân viên, nợ, vật tư" },

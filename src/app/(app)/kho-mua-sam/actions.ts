@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { canhBaoNcc } from "@/lib/canh-bao-ncc";
 import { kiemQuyen, KHONG_DU_QUYEN } from "@/lib/auth";
 import { sb, thongBaoLoi } from "@/lib/db";
 import { chuoi, chuoiHoacNull, so, soHoacNull } from "@/lib/form";
@@ -22,7 +23,9 @@ export async function luuNhaCungCap(fd: FormData): Promise<KQ> {
   const { error } = id ? await sb().from("nha_cung_cap").update({ ...row, hoat_dong: chuoi(fd, "hoat_dong") !== "0" }).eq("id", id) : await sb().from("nha_cung_cap").insert({ ...row, ma: await dem("ncc", "NCC") });
   if (error) return { loi: thongBaoLoi(error) };
   lamMoi();
-  return { ok: true };
+  // Chỉ nhắc, không chặn: dữ liệu cũ và số tổng đài có thể khác dạng (kế toán đợt 2).
+  const canhBao = canhBaoNcc(row.ma_so_thue, row.dien_thoai);
+  return canhBao ? { ok: true, canhBao } : { ok: true };
 }
 
 export async function taoDonMua(fd: FormData): Promise<KQ> {

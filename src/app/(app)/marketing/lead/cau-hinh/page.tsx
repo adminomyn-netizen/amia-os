@@ -9,6 +9,7 @@ import { NutHop, type Truong } from "@/components/ui/BieuMau";
 import { NutNhanh } from "@/components/lich-hen/NutNhanh";
 import { cauHinhCot, datPhuTrachLead, luuLyDoThua, luuNguoiNhanLead } from "../actions";
 import { luuNguonLead } from "../../actions";
+import { chiNhanhKhongNguoiNhan, type NguoiNhanCn } from "@/lib/lead-khong-nguoi-nhan";
 
 const slaChu = (p: number | null) => (!p ? "—" : p % 1440 === 0 ? `${p / 1440} ngày` : p % 60 === 0 ? `${p / 60} giờ` : `${p} phút`);
 const LOAI_NGUON = [{ gia_tri: "nguon_ngoai", nhan: "Nguồn ngoài" }, { gia_tri: "doi_tac", nhan: "Đối tác" }];
@@ -37,6 +38,11 @@ export default async function TrangCauHinhLead() {
     { ten: "sla_phut", nhan: "SLA (phút, để trống nếu không cần)", loai: "so" },
   ];
   const moTong = cot.filter((c) => !c.la_thang && !c.la_thua);
+  // P0-A: chi nhánh (trong phạm vi người xem) không có ai nhận lead → cảnh báo ngay trên màn cấu hình, kèm số lead mở đang trống người.
+  const khongNguoi = chiNhanhKhongNguoiNhan((cn ?? []).filter((c) => !nd.chiNhanhId || c.id === nd.chiNhanhId),
+    (dsNhan ?? []) as unknown as NguoiNhanCn[], new Set((nv ?? []).map((n) => n.id)));
+  const soLeadTrong = khongNguoi.length ? (await db.from("lead").select("id", { count: "exact", head: true }).in("chi_nhanh_id", khongNguoi.map((c) => c.id))
+    .is("owner_id", null).eq("ket_qua", "open").not("trang_thai_phan_bo", "in", "(lead_trung,khong_hop_le)")).count ?? 0 : 0;
   const nvChon = [{ gia_tri: "", nhan: "Chưa chọn" }, ...(nv ?? []).map((n) => ({ gia_tri: n.id, nhan: n.ho_ten }))];
   const tenNv = new Map((nv ?? []).map((n) => [n.id, n.ho_ten]));
   // Người nhận / người theo dõi theo chi nhánh (0430). Tên lấy qua quan hệ để nhân viên đã nghỉ vẫn hiện (kèm "đã nghỉ", không được giao lead).
@@ -115,6 +121,12 @@ export default async function TrangCauHinhLead() {
         ]} />
 
       <h2 className="mb-1 mt-8 text-[15px] font-semibold">Người nhận lead theo chi nhánh</h2>
+      {khongNguoi.length > 0 && (
+        <p className="mb-3 rounded-lg bg-canh-bao-nen px-3 py-2 text-[13px] text-canh-bao">
+          {khongNguoi.map((c) => c.ten).join(", ")}: không có người nhận đang trực và chưa chọn phụ trách dự phòng, lead mới vào sẽ chưa có ai giữ.
+          {soLeadTrong > 0 && <> Đang có <b>{soLeadTrong}</b> lead mở chưa có người phụ trách.</>}
+        </p>
+      )}
       <p className="mb-3 text-[13px] text-muc-3">Lead mới chưa có người phụ trách tự giao <b>xoay vòng</b> cho người nhận đang trực (ai lâu chưa được giao nhất trước); lead trùng / không hợp lệ không giao. Không ai đang trực thì giao cho <b>Phụ trách dự phòng</b>; để &quot;Chưa chọn&quot; thì lead chờ người nhận. Người theo dõi nhận cảnh báo trên chuông khi lead ở cột Mới quá SLA (giờ mở cửa) chưa liên hệ.</p>
       <Bang noi duLieu={(cn ?? []).filter((c) => !nd.chiNhanhId || c.id === nd.chiNhanhId)} khoa={(r) => r.id}
         cot={[

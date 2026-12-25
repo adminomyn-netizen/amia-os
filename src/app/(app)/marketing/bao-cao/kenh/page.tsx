@@ -11,6 +11,7 @@ import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { MucTrang } from "@/components/ui/MucTrang";
 import { Bang, type Cot } from "@/components/ui/Table";
 import { ChonKhoangNgay } from "@/components/trang-chu/ChonKhoangNgay";
+import { chiPhiCuaChiNhanh, phanBoChiPhiQc } from "@/lib/phan-bo-chi-phi-qc";
 
 /** Báo cáo Marketing theo kênh / chiến dịch. CHỈ ĐỌC. Cùng nguồn số với /marketing/pheu (bc_pheu_lead + chi_phi_qc_ngay),
  *  thêm giá mỗi khách mua (CAC), tỉ lệ từng bước và doanh số. Tiền chỉ hiện khi có "baocao.tien". */
@@ -63,14 +64,16 @@ export default async function TrangBaoCaoKenh({ searchParams }: { searchParams: 
   if (loiCd) throw new Error(`chien_dich: ${loiCd.message}`);
   const dong = dongTatCa.filter((d) => (loai === "tat_ca" || !!d.la_khach_cu === (loai === "khach_cu")) && (!chiMinh || d.owner_id === nd.nhanVienId));
 
-  // Chi phí không có cột chi nhánh: lọc chi nhánh thì cộng chiến dịch của chi nhánh đó + chiến dịch dùng chung (như /marketing/pheu).
+  // Chi phí theo chi nhánh (P0-B 25/12/2026, như /marketing/pheu): chiến dịch gắn chi nhánh tính 100%, chiến dịch dùng chung chia theo
+  // lead mới từng chi nhánh (lib/phan-bo-chi-phi-qc.ts) → tổng các chi nhánh bằng tổng thật, không cộng trùng.
   const cdTheoId = new Map((cd ?? []).map((c) => [c.id, c]));
   const idPancake = (cd ?? []).find((c) => c.ma === "pancake-hoi-thoai")?.id;
-  const cpKy = cp.filter((r) => {
-    if (r.chien_dich_id === idPancake) return false;
-    const c = cdTheoId.get(r.chien_dich_id);
-    return !cn || !c?.chi_nhanh_id || c.chi_nhanh_id === cn;
-  });
+  const [dongMoiMoiCn, cnHd] = !coChi || !cn ? [dongTatCa, [] as string[]] : await Promise.all([
+    layHet((a, b) => db.rpc("bc_pheu_lead", { p_tu: tu, p_den: den }).order("lead_id").range(a, b), "bc_pheu_lead"),
+    chiNhanhHoatDong().then((x) => x.map((c) => c.id)).catch(() => [] as string[]),
+  ]);
+  const cpKy = chiPhiCuaChiNhanh(phanBoChiPhiQc(cp.filter((r) => r.chien_dich_id !== idPancake),
+    (id) => cdTheoId.get(id)?.chi_nhanh_id, dongMoiMoiCn.filter((d) => !d.la_khach_cu), cnHd), cn);
 
   const idsMua = xemDoanhSo ? dong.filter((d) => d.da_mua).map((d) => d.lead_id) : [];
   const hds = await theoLo(idsMua, (lo) => chac(db.from("hoa_don").select("id, lead_id").in("lead_id", lo).eq("trang_thai", "hoan_thanh"), "hoa_don"));

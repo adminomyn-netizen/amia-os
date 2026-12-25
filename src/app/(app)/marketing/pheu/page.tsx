@@ -12,11 +12,13 @@ import { ChonKhoangNgay } from "@/components/trang-chu/ChonKhoangNgay";
 import { ChiTieuDot1 } from "@/components/marketing/ChiTieuDot1";
 import { CanhBaoDongBo } from "@/components/marketing/CanhBaoDongBo";
 import { ngayGon, ngayThieuChiPhi } from "@/lib/chi-phi-qc-thieu";
+import { chiPhiCuaChiNhanh, phanBoChiPhiQc } from "@/lib/phan-bo-chi-phi-qc";
 
 /** Phễu Lead → Doanh thu (0381, chị Lâm 08/12/2026: "đấu nối đến tận cuối cùng"). CHỈ ĐỌC.
  *  - Mỗi lead phát sinh trong kỳ một dòng (bc_pheu_lead): liên hệ được, đặt lịch, đã đến, mua, thực thu (lịch/hoá đơn gắn lead bằng trigger).
  *  - Chi phí QC: chi_phi_qc_ngay trong kỳ theo chiến dịch (bỏ chiến dịch giả pancake-hoi-thoai); theo nguồn = nguồn của chiến dịch.
- *    Chi phí không có cột chi nhánh: khi lọc chi nhánh chỉ cộng chiến dịch của chi nhánh đó + chiến dịch dùng chung (không gắn chi nhánh).
+ *    Lọc chi nhánh: chiến dịch gắn chi nhánh tính 100%; chiến dịch dùng chung CHIA theo lead mới từng chi nhánh (lib/phan-bo-chi-phi-qc.ts,
+ *    P0-B 25/12/2026) → tổng các chi nhánh bằng tổng chi phí thật, không cộng trùng.
  *  - Kiểm soát dữ liệu: ds_ngoai_le_mkt (7 ngày) để quản lý dọn mỗi ngày.
  *  - CRM Đợt 2 (Sếp duyệt P4 câu 3): tách "Lead mới" (mặc định) và "Cơ hội khách cũ" (bc_pheu_lead.la_khach_cu) để không thổi phồng khách mới;
  *    chi phí QC chỉ chia cho lead mới (cơ hội khách cũ không có CPL). Cảnh báo ngày thiếu chi phí QC (2.8) và đồng bộ Pancake ngừng (2.5). */
@@ -76,13 +78,21 @@ export default async function TrangPheuLead({ searchParams }: { searchParams: Pr
   // Vai khác không có số tổng (Marketing… — chủ phòng khám 12/12/2026) vẫn thấy mọi lead và chi phí quảng cáo, chỉ ẩn thực thu / ROAS (là doanh thu chung).
   const chiMinh = chiDoanhSoCuaMinh(nd) && nd.vaiTro === "tu_van";
   const anThu = chiDoanhSoCuaMinh(nd) && !chiMinh;
+  // Phạm vi chiến dịch của chi nhánh đang xem (dùng cho cảnh báo ngày thiếu chi phí, cần cột ngày).
   const cpCn = chiMinh ? [] : cp.filter((r) => {
     if (r.chien_dich_id === idPancake) return false;
     const c = cdTheoId.get(r.chien_dich_id);
     return !cn || !c?.chi_nhanh_id || c.chi_nhanh_id === cn;
   });
+  // Số tiền: chiến dịch dùng chung chia theo lead mới từng chi nhánh (cần lead mọi chi nhánh, không chỉ chi nhánh đang lọc).
+  const [dongMoiMoiCn, cnHd] = chiMinh || !cn ? [dongTatCa, [] as string[]] : await Promise.all([
+    layHet((a, b) => db.rpc("bc_pheu_lead", { p_tu: tu, p_den: den }).order("lead_id").range(a, b), "bc_pheu_lead"),
+    chiNhanhHoatDong().then((x) => x.map((c) => c.id)).catch(() => [] as string[]),
+  ]);
+  const cpTien = chiMinh ? [] : chiPhiCuaChiNhanh(phanBoChiPhiQc(cp.filter((r) => r.chien_dich_id !== idPancake),
+    (id) => cdTheoId.get(id)?.chi_nhanh_id, dongMoiMoiCn.filter((d) => !d.la_khach_cu), cnHd), cn);
   // Cơ hội khách cũ không gánh chi phí quảng cáo (không có CPL / ROAS).
-  const cpKy = loai === "khach_cu" ? [] : cpCn;
+  const cpKy = loai === "khach_cu" ? [] : cpTien;
   const tongChi = cpKy.reduce((s, r) => s + Number(r.chi_phi), 0);
   const ds: DongPheu[] = chiMinh ? (dong as DongPheu[]).filter((d) => d.owner_id === nd.nhanVienId) : dong;
   const tong = tongPheu(ds, tongChi);
@@ -106,7 +116,7 @@ export default async function TrangPheuLead({ searchParams }: { searchParams: Pr
     { nhan: "Đặt lịch", hienThi: (r) => oBuoc(r.datLich, r.lead), phai: true },
     { nhan: "Đã đến", hienThi: (r) => oBuoc(r.daDen, r.lead), phai: true },
     { nhan: "Mua", hienThi: (r) => oBuoc(r.mua, r.lead), phai: true },
-    ...(anThu ? [] : [{ nhan: "Doanh thu thực thu", hienThi: (r: NhomPheu) => tienVN(r.doanhThu), phai: true }]),
+    ...(anThu ? [] : [{ nhan: "Thực thu", hienThi: (r: NhomPheu) => tienVN(r.doanhThu), phai: true }]),
     ...(coChi ? [
       { nhan: "Chi phí QC", hienThi: (r: NhomPheu) => tienHoac(r.chiPhi), phai: true },
       { nhan: "CPL", hienThi: (r: NhomPheu) => tienHoac(r.cpl), phai: true },

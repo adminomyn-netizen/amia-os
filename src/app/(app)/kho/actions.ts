@@ -8,6 +8,7 @@ import { congNgay, homNayHCM } from "@/lib/dinh-dang";
 import { HAN_NHAP_TOI_THIEU } from "@/lib/kho";
 import { xemGiaVon } from "@/lib/quyen";
 import { cauCanhBaoNhap, quyVeDonViDung, tinhGiaBinhQuan } from "@/lib/gia-nhap-binh-quan";
+import { dauVet } from "@/lib/nhat-ky-sua-may-chu";
 
 type KQ = { ok?: true; loi?: string };
 const lamMoi = () => { revalidatePath("/kho", "layout"); };
@@ -50,7 +51,7 @@ export async function nhapKho(fd: FormData): Promise<KQ & { canhBao?: string }> 
   const ghiChu = [hangTang ? "Hàng tặng" : "", chuoi(fd, "ghi_chu")].filter(Boolean).join(" · ") || null;
   const { error } = await db.from("kho_so_cai").insert({ chi_nhanh_id: cn, san_pham_id: spId, loai: "nhap", so_luong: sl, don_gia: donGia, so_lo: chuoiHoacNull(fd, "so_lo"), han_dung: han, ghi_chu: ghiChu, nguoi_id: nd.nhanVienId });
   if (error) return { loi: thongBaoLoi(error) };
-  if (bq.giaMoi != null) await db.from("san_pham").update({ gia_nhap_don_vi: bq.giaMoi }).eq("id", spId);
+  if (bq.giaMoi != null) await db.from("san_pham").update({ gia_nhap_don_vi: bq.giaMoi }).eq("id", spId).setHeader(...(await dauVet(nd.nhanVienId, "Nhập kho: tính lại giá nhập bình quân")));
   lamMoi();
   const canhBao = cauCanhBaoNhap(bq, { xemGia: xemGiaVon(nd), giaCu, donGia, tongKhong });
   return canhBao ? { ok: true, canhBao } : { ok: true };
@@ -113,7 +114,7 @@ export async function luuSoDem(fd: FormData): Promise<KQ> {
   const p = await layPhieuKiemKe(chuoi(fd, "id"));
   if (!p || !trongPhamVi(nd, p.chi_nhanh_id)) return { loi: KHONG_DU_QUYEN };
   if (p.trang_thai !== "dang_dem") return { loi: "Phiếu đã gửi duyệt, không sửa số đếm nữa." };
-  const db = sb();
+  const db = sb(), vet = await dauVet(nd.nhanVienId);
   for (const [k, v] of fd.entries()) {
     if (!k.startsWith("thuc_")) continue;
     const t = String(v).trim().replace(",", ".");
@@ -127,7 +128,7 @@ export async function luuSoDem(fd: FormData): Promise<KQ> {
       cot.so_lo = String(fd.get(`lo_${sp}`) ?? "").trim() || null;
       cot.han_dung = han || null;
     }
-    const { error } = await db.from("phieu_kiem_ke_dong").update(cot).eq("phieu_id", p.id).eq("san_pham_id", sp);
+    const { error } = await db.from("phieu_kiem_ke_dong").update(cot).eq("phieu_id", p.id).eq("san_pham_id", sp).setHeader(...vet);
     if (error) return { loi: thongBaoLoi(error) };
   }
   lamMoi();

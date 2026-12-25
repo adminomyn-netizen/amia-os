@@ -10,6 +10,7 @@ import { HINH_THUC_TT, kiemNguoiBan, kiemNguoiMua, laThueSuat, taoXml, thieuNguo
 import { layDuLieuGtgt } from "@/lib/hoa-don-gtgt-may-chu";
 import { thangKhoaSo } from "@/lib/vat-bo-sung";
 import { kyDaKhoa } from "@/lib/vat-bo-sung-truy-van";
+import { dauVet } from "@/lib/nhat-ky-sua-may-chu";
 
 type KQ = { ok?: true; loi?: string };
 const lamMoi = (id?: string) => { revalidatePath("/tai-chinh/hoa-don-dien-tu"); if (id) revalidatePath(`/tai-chinh/hoa-don-dien-tu/lap/${id}`); revalidatePath("/hoa-don"); };
@@ -92,7 +93,7 @@ export async function huyGtgt(fd: FormData): Promise<KQ> {
   const d = await layDuLieuGtgt(nd, chuoi(fd, "hoa_don_id"));
   if (!d?.dangXuat) return { loi: "Không có hoá đơn GTGT đang xuất để huỷ." };
   if (await kyDaKhoa(d.hd.ngay_hd)) return { loi: `${thangKhoaSo(d.hd.ngay_hd)}, không huỷ hoá đơn GTGT được. Chênh VAT thì ghi ở "VAT bổ sung".` };
-  const { error } = await sb().rpc("hddt_huy", { p_id: d.dangXuat.id, p_nguoi: nd.nhanVienId, p_cn: nd.chiNhanhId as string, p_ly_do: chuoi(fd, "ly_do") });
+  const { error } = await sb().rpc("hddt_huy", { p_id: d.dangXuat.id, p_nguoi: nd.nhanVienId, p_cn: nd.chiNhanhId as string, p_ly_do: chuoi(fd, "ly_do") }).setHeader(...(await dauVet(nd.nhanVienId, chuoi(fd, "ly_do"))));
   if (error) return { loi: thongBaoLoi(error) };
   lamMoi(d.hd.id);
   return { ok: true };

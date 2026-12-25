@@ -146,7 +146,7 @@ export default async function ChiTietHoaDon({ params, searchParams }: { params: 
       {r.la_cuoi && (!h.la_lich_su || r.loai === "xoa_no") && coQuyen(nd, "ban.huy") && (
         <NutHop kieu="chu" nguy nhan="Huỷ" tieuDe={r.loai === "xoa_no" ? "Huỷ lần xoá nợ" : "Huỷ lần trả nợ"} an={{ hoa_don_id: id, ref: r.ref }} nhanLuu="Huỷ dòng này"
           moTa={r.loai === "xoa_no" ? `Nợ ${tienVN(r.so_tien)} được tính lại cho khách.` : `Ghi dòng hoàn ${tienVN(r.so_tien)} cùng ngày ${ngayVN(r.ngay)}, cùng hình thức để sổ quỹ và báo cáo về như chưa thu. Dòng gốc vẫn còn trong sổ.`}
-          truong={[{ ten: "ly_do", nhan: "Lý do (không bắt buộc)", loai: "chu", rong: true }]} action={huyLanTraNo} />
+          truong={[{ ten: "ly_do", nhan: "Lý do huỷ (ít nhất 10 ký tự)", loai: "chu", batBuoc: true, rong: true }]} action={huyLanTraNo} />
       )}
     </span>
   );
@@ -207,7 +207,7 @@ export default async function ChiTietHoaDon({ params, searchParams }: { params: 
         )}
         {h.trang_thai === "hoan_thanh" && !h.la_lich_su && !h.la_so_du_dau && coQuyen(nd, "ban.sua") && !h.vat_hd_so && !h.vat_hd_luc && (
           <NutHop kieu="phu" nhan="Sửa hoá đơn" tieuDe="Sửa hoá đơn đã chốt" moTa="Hoá đơn về Nháp rồi mở ở Thu ngân để sửa và thanh toán lại (giữ mã, giữ ngày). Khoản thu cũ được ghi đảo cùng ngày, thẻ đã bán (chưa dùng) bị thu hồi, sản phẩm trả kho; khi chốt lại sẽ ghi mới."
-            an={{ hoa_don_id: id }} nhanLuu="Mở lại để sửa" truong={[{ ten: "ly_do", nhan: "Lý do sửa", loai: "nhieu_dong", batBuoc: true }]} action={moLaiHoaDon} />
+            an={{ hoa_don_id: id }} nhanLuu="Mở lại để sửa" truong={[{ ten: "ly_do", nhan: "Lý do sửa (ít nhất 10 ký tự)", loai: "nhieu_dong", batBuoc: true }]} action={moLaiHoaDon} />
         )}
         {h.trang_thai === "nhap" && h.mo_lai_luc && coQuyen(nd, "ban.tao") && (
           <Link href={`/ban-hang?sua=${id}`} className={`${NUT_CHINH} inline-flex items-center`}>Tiếp tục sửa ở Thu ngân</Link>
@@ -218,7 +218,7 @@ export default async function ChiTietHoaDon({ params, searchParams }: { params: 
         )}
         {h.trang_thai !== "huy" && coQuyen(nd, "ban.huy") && (
           <NutHop kieu="phu" nhan="Huỷ hoá đơn" tieuDe="Huỷ hoá đơn" moTa="Huỷ sẽ hoàn lại các khoản đã thu (kể cả thẻ tiền), thu hồi thẻ đã bán và trả kho. Không huỷ được nếu thẻ đã được dùng." an={{ hoa_don_id: id }} nhanLuu="Huỷ hoá đơn"
-            truong={[{ ten: "ly_do", nhan: "Lý do huỷ", loai: "nhieu_dong", batBuoc: true }]} action={huyHoaDon} />
+            truong={[{ ten: "ly_do", nhan: "Lý do huỷ (ít nhất 10 ký tự)", loai: "nhieu_dong", batBuoc: true }]} action={huyHoaDon} />
         )}
       </TieuDeNoi>
       {h.la_lich_su && h.trang_thai === "hoan_thanh" && (coQuyen(nd, "ban.sua") || coQuyen(nd, "no.xoa") || coQuyen(nd, "no.thu")) && <p className="mb-5 rounded-nho bg-giay-tram px-3 py-2.5 text-[13px] text-muc-2">Đơn chuyển từ SalonHero: không sửa hoá đơn hay huỷ lần trả nợ cũ ở đây được. Điều chỉnh nợ (xoá nợ) và huỷ lần xoá nợ làm ngay tại đây.</p>}

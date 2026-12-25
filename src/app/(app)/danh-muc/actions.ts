@@ -9,6 +9,7 @@ import { bat, chuoi, chuoiHoacNull, mang, so, soHoacNull } from "@/lib/form";
 import type { TablesInsert } from "@/lib/supabase/database.types";
 import { tuCamCamKet } from "@/lib/cam-ket";
 import { CHE_DO_SUA_LAN, CHE_DO_SUA_TIEN, DON_VI_DICH_VU, DOI_TUONG, DON_VI_DUNG_TICH, HAN_TINH_TU, HINH_THUC_NHAP, MAU_THE, NOI_HIEN_THI, SO_BUOI_KHONG_GIOI_HAN, THOI_GIAN_1_LAN, vatTuChon } from "@/lib/danh-muc";
+import { dauVet } from "@/lib/nhat-ky-sua-may-chu";
 
 const KHO_ANH_DM = "danh-muc-anh";
 
@@ -259,7 +260,7 @@ export async function luuSanPham(fd: FormData): Promise<KQ> {
   };
   // Giá nhập / giá vốn: người không có "gia_von.xem" không thấy ô này nên không ghi đè (rà soát 24/12/2026).
   if (!xemGiaVon(nd)) { if (id) delete row.gia_nhap_don_vi; else row.gia_nhap_don_vi = null; }
-  const { error } = id ? await db.from("san_pham").update(row).eq("id", id) : await db.from("san_pham").insert(row);
+  const { error } = id ? await db.from("san_pham").update(row).eq("id", id).setHeader(...(await dauVet(nd.nhanVienId))) : await db.from("san_pham").insert(row);
   return error ? { loi: thongBaoLoi(error) } : xong();
 }
 

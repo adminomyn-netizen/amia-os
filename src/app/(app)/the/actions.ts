@@ -10,6 +10,7 @@ import { timKhachMaSdt } from "@/lib/tim-khach-ma-sdt";
 import { tinhHanThe } from "@/lib/danh-muc";
 import { dvThucCuaThe } from "@/lib/dich-vu-theo-the";
 import { docHenKeTiep, docNguoiBuoi, docThamSo, ghiHenKeTiep, taoPhieuBuoi, theTrongPhamVi, type PhieuBuoi } from "@/lib/buoi-thuc-hien";
+import { dauVet } from "@/lib/nhat-ky-sua-may-chu";
 
 type KQ = { ok?: true; loi?: string; canhBao?: string };
 /** Kết quả trừ buổi: kèm phiếu vật tư vừa tạo cho buổi (nếu có) để giao diện hiện "Mở phiếu vật tư". */
@@ -117,7 +118,7 @@ export async function doiTrangThaiThe(fd: FormData): Promise<KQ> {
   if (!the || (nd.chiNhanhId && the.chi_nhanh_id !== nd.chiNhanhId)) return { loi: "Không tìm thấy thẻ." };
   if (the.trang_thai === "thu_hoi") return { loi: "Thẻ đã thu hồi, không khoá hay mở khoá được." };
   if (the.trang_thai === tt) return { loi: tt === "khoa" ? "Thẻ đang khoá rồi." : "Thẻ đang dùng được, không cần mở khoá." };
-  const { error } = await db.from("the_khach").update({ trang_thai: tt }).eq("id", theId).neq("trang_thai", "thu_hoi");
+  const { error } = await db.from("the_khach").update({ trang_thai: tt }).eq("id", theId).neq("trang_thai", "thu_hoi").setHeader(...(await dauVet(nd.nhanVienId, lyDo)));
   if (error) return { loi: thongBaoLoi(error) };
   const { error: eSc } = await db.from("the_so_cai").insert({ the_id: theId, loai: tt === "khoa" ? "khoa" : "mo_khoa", so_buoi: 0, so_tien: 0, ghi_chu: lyDo, nguoi_id: nd.nhanVienId });
   lamMoi(theId);
@@ -155,7 +156,7 @@ export async function suaThe(fd: FormData): Promise<KQ> {
     p_doi_gia: doiGia && gia !== Number(t.gia_tri_buoi ?? 0), p_gia: gia ?? undefined,
     p_doi_ghi_chu: ghiChu !== (t.ghi_chu ?? ""), p_ghi_chu: ghiChu,
     p_ly_do: lyDo || undefined,
-  });
+  }).setHeader(...(await dauVet(nd.nhanVienId, lyDo)));
   lamMoi(theId); revalidatePath("/khach-hang/dung-the");
   if (khachMoi && khachMoi !== t.khach_id) { revalidatePath(`/khach-hang/${t.khach_id}`); revalidatePath(`/khach-hang/${khachMoi}`); }
   return error ? { loi: thongBaoLoi(error) } : { ok: true };
@@ -171,7 +172,7 @@ export async function thuHoiThe(fd: FormData): Promise<KQ> {
   if (lyDo.length > 500) return { loi: "Lý do dài quá (tối đa 500 ký tự)." };
   const { data: t } = await sb().from("the_khach").select("chi_nhanh_id").eq("id", theId).maybeSingle();
   if (!t || (nd.chiNhanhId && t.chi_nhanh_id !== nd.chiNhanhId)) return { loi: "Không tìm thấy thẻ." };
-  const { error } = await sb().rpc("thu_hoi_the", { p_the: theId, p_ly_do: lyDo, p_nguoi: nd.nhanVienId });
+  const { error } = await sb().rpc("thu_hoi_the", { p_the: theId, p_ly_do: lyDo, p_nguoi: nd.nhanVienId }).setHeader(...(await dauVet(nd.nhanVienId, lyDo)));
   lamMoi(theId); revalidatePath("/khach-hang/dung-the");
   return error ? { loi: thongBaoLoi(error) } : { ok: true };
 }
@@ -269,7 +270,7 @@ export async function giaHanNhieuThe(fd: FormData): Promise<KQ & { soThe?: numbe
   let soThe = 0;
   for (const t of ds ?? []) {
     if (t.trang_thai === "thu_hoi" || t.han_dung === han) continue;
-    const { error } = await db.rpc("sua_the", { p_the: t.id, p_nguoi: nd.nhanVienId, p_doi_han: true, p_han: han, p_doi_chu: false, p_doi_gia: false, p_doi_ghi_chu: false, p_ly_do: lyDo });
+    const { error } = await db.rpc("sua_the", { p_the: t.id, p_nguoi: nd.nhanVienId, p_doi_han: true, p_han: han, p_doi_chu: false, p_doi_gia: false, p_doi_ghi_chu: false, p_ly_do: lyDo }).setHeader(...(await dauVet(nd.nhanVienId, lyDo)));
     if (error) return { loi: `Đã gia hạn ${soThe} thẻ, lỗi ở thẻ tiếp theo: ${thongBaoLoi(error)}` };
     soThe++; revalidatePath(`/the/${t.id}`);
   }
@@ -296,7 +297,7 @@ export async function khoaNhieuThe(fd: FormData): Promise<KQ & { soThe?: number 
   let soThe = 0;
   for (const t of ds ?? []) {
     if (t.trang_thai === "thu_hoi" || t.trang_thai === tt) continue;
-    const { error } = await db.from("the_khach").update({ trang_thai: tt }).eq("id", t.id).neq("trang_thai", "thu_hoi");
+    const { error } = await db.from("the_khach").update({ trang_thai: tt }).eq("id", t.id).neq("trang_thai", "thu_hoi").setHeader(...(await dauVet(nd.nhanVienId, lyDo)));
     if (error) return { loi: `Đã xử lý ${soThe} thẻ, lỗi ở thẻ tiếp theo: ${thongBaoLoi(error)}` };
     const { error: eSc } = await db.from("the_so_cai").insert({ the_id: t.id, loai: tt === "khoa" ? "khoa" : "mo_khoa", so_buoi: 0, so_tien: 0, ghi_chu: lyDo, nguoi_id: nd.nhanVienId });
     if (eSc) return { loi: `Đã xử lý ${soThe} thẻ, lỗi ghi sổ thẻ: ${thongBaoLoi(eSc)}` };
@@ -328,7 +329,7 @@ export async function baoLuuThe(fd: FormData): Promise<KQ> {
   const ngay = Number(ch?.gia_tri ?? 90) || 90, tu = homNayHCM(), het = new Date(Date.parse(`${tu}T00:00:00Z`) + ngay * 86400000).toISOString().slice(0, 10);
   const { error } = await db.from("the_bao_luu").insert({ the_id: theId, khach_id: the.khach_id, chi_nhanh_id: the.chi_nhanh_id, tu_ngay: tu, het_han: het, ly_do: lyDo, buoi_con_luc_bao_luu: con, buoi_tong: tong, nguoi_id: nd.nhanVienId });
   if (error) return { loi: thongBaoLoi(error) };
-  const { error: e2 } = await db.from("the_khach").update({ trang_thai: "khoa" }).eq("id", theId).eq("trang_thai", "hoat_dong");
+  const { error: e2 } = await db.from("the_khach").update({ trang_thai: "khoa" }).eq("id", theId).eq("trang_thai", "hoat_dong").setHeader(...(await dauVet(nd.nhanVienId, lyDo)));
   if (!e2) await db.from("the_so_cai").insert({ the_id: theId, loai: "khoa", so_buoi: 0, so_tien: 0, ghi_chu: `Bảo lưu liệu trình ${ngay} ngày (đến ${het}): ${lyDo}`, nguoi_id: nd.nhanVienId });
   lamMoi(theId); revalidatePath(`/khach-hang/${the.khach_id}`);
   return e2 ? { loi: thongBaoLoi(e2) } : { ok: true };
@@ -345,7 +346,7 @@ export async function ketThucBaoLuuThe(fd: FormData): Promise<KQ> {
   if (bl.ket_thuc_luc) return { loi: "Bảo lưu đã kết thúc rồi." };
   const { error } = await db.from("the_bao_luu").update({ ket_thuc_luc: new Date().toISOString(), ket_thuc_ly_do: lyDo.slice(0, 300) }).eq("id", bl.id);
   if (error) return { loi: thongBaoLoi(error) };
-  const { error: e2 } = await db.from("the_khach").update({ trang_thai: "hoat_dong" }).eq("id", theId).eq("trang_thai", "khoa");
+  const { error: e2 } = await db.from("the_khach").update({ trang_thai: "hoat_dong" }).eq("id", theId).eq("trang_thai", "khoa").setHeader(...(await dauVet(nd.nhanVienId, lyDo)));
   if (!e2) await db.from("the_so_cai").insert({ the_id: theId, loai: "mo_khoa", so_buoi: 0, so_tien: 0, ghi_chu: `Hết bảo lưu: ${lyDo}`, nguoi_id: nd.nhanVienId });
   lamMoi(theId); revalidatePath(`/khach-hang/${bl.khach_id}`);
   return e2 ? { loi: thongBaoLoi(e2) } : { ok: true };

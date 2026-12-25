@@ -6,6 +6,8 @@ import { sb, thongBaoLoi } from "@/lib/db";
 import { bat, chuoi, chuoiHoacNull, so } from "@/lib/form";
 import { homNayHCM } from "@/lib/dinh-dang";
 import { TEN_HANG_MUC } from "@/lib/danh-muc-chi";
+import { dauVet } from "@/lib/nhat-ky-sua-may-chu";
+import { loiLyDo } from "@/lib/nhat-ky-sua";
 
 type KQ = { ok?: true; loi?: string };
 const TOI_DA = 100_000_000_000;
@@ -97,12 +99,12 @@ export async function daoPhieu(fd: FormData): Promise<KQ> {
   const { data: quy } = await db.from("quy").select("id, chi_nhanh_id").in("id", nhomDong.map((d) => d.quy_id));
   if (nd.chiNhanhId && (quy ?? []).some((q) => q.chi_nhanh_id !== nd.chiNhanhId)) return { loi: KHONG_DU_QUYEN };
   const nguoc = { thu: "chi", chi: "thu", nap: "rut", rut: "nap" } as const;
-  const ly = chuoi(fd, "ly_do");
-  if (!ly) return { loi: "Nhập lý do đảo phiếu." };
+  const ly = chuoi(fd, "ly_do").trim(), thieu = loiLyDo(ly, "đảo phiếu");
+  if (thieu) return { loi: thieu };
   const ngay = homNayHCM();
   const dong = [];
   for (const d of nhomDong) dong.push({ ma: `DP${d.ma}`, ngay, quy_id: d.quy_id, loai: nguoc[d.loai as keyof typeof nguoc], so_tien: d.so_tien, loai_thu_chi_id: d.loai_thu_chi_id, noi_dung: `Đảo phiếu ${d.ma}: ${ly}`, doi_tuong: d.doi_tuong, nguon: "dao_phieu" as const, phieu_goc_id: d.id, nguoi_id: nd.nhanVienId, tai_khoan_id: d.tai_khoan_id });
-  const { error } = await db.from("so_quy").insert(dong);
+  const { error } = await db.from("so_quy").insert(dong).setHeader(...(await dauVet(nd.nhanVienId, ly)));
   return error ? { loi: error.code === "23505" ? "Phiếu này đã được đảo rồi." : thongBaoLoi(error) } : xong();
 }
 

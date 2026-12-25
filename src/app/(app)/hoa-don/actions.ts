@@ -15,6 +15,8 @@ import { coGtgtDangXuat } from "@/lib/hoa-don-gtgt-may-chu";
 import { duocGhiVatBoSung, thangKhoaSo } from "@/lib/vat-bo-sung";
 import { kyDaKhoa } from "@/lib/vat-bo-sung-truy-van";
 import { cungChiNhanh } from "@/lib/chi-nhanh-chan";
+import { dauVet } from "@/lib/nhat-ky-sua-may-chu";
+import { loiLyDo } from "@/lib/nhat-ky-sua";
 
 type KQ = { ok?: true; loi?: string };
 const PT_THU_NO = PHUONG_THUC_TIEN.map((p) => p.gia_tri);
@@ -107,7 +109,9 @@ export async function huyHoaDon(fd: FormData): Promise<KQ> {
   // Chặn chéo chi nhánh (rà soát 24/12/2026): hàm huy_hoa_don không biết người gọi ở chi nhánh nào, nên kiểm ở đây.
   const { data: h } = await sb().from("hoa_don").select("chi_nhanh_id").eq("id", id).maybeSingle();
   if (!h || !cungChiNhanh(nd.chiNhanhId, h.chi_nhanh_id)) return { loi: "Không tìm thấy hoá đơn." };
-  const { error } = await sb().rpc("huy_hoa_don", { p_id: id, p_ly_do: chuoi(fd, "ly_do"), p_nguoi: nd.nhanVienId });
+  const lyDo = chuoi(fd, "ly_do").trim(), thieu = loiLyDo(lyDo, "huỷ hoá đơn");
+  if (thieu) return { loi: thieu };
+  const { error } = await sb().rpc("huy_hoa_don", { p_id: id, p_ly_do: lyDo.slice(0, 500), p_nguoi: nd.nhanVienId }).setHeader(...(await dauVet(nd.nhanVienId, lyDo)));
   revalidatePath(`/hoa-don/${id}`);
   revalidatePath("/hoa-don");
   return error ? { loi: thongBaoLoi(error) } : { ok: true };
@@ -128,7 +132,7 @@ export async function ghiNhanVat(fd: FormData): Promise<KQ> {
   if (await coGtgtDangXuat(id)) return { loi: "Số này do app cấp khi xuất hoá đơn GTGT, không sửa/gỡ tay được. Mở Lập HĐ GTGT › Huỷ hoá đơn GTGT nếu cần." };
   const { error } = await db.from("hoa_don").update(soHd
     ? { vat_hd_so: soHd, vat_hd_ky_hieu: kyHieu || null, vat_hd_luc: new Date().toISOString(), vat_hd_nguoi_id: nd.nhanVienId }
-    : { vat_hd_so: null, vat_hd_ky_hieu: null, vat_hd_luc: null, vat_hd_nguoi_id: null, vat_hd_ngay: null, vat_hd_mau_so: null, vat_hd_tra_cuu: null }).eq("id", id);
+    : { vat_hd_so: null, vat_hd_ky_hieu: null, vat_hd_luc: null, vat_hd_nguoi_id: null, vat_hd_ngay: null, vat_hd_mau_so: null, vat_hd_tra_cuu: null }).eq("id", id).setHeader(...(await dauVet(nd.nhanVienId)));
   if (!error) await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: soHd ? "ghi_hd_vat" : "go_hd_vat", doi_tuong: "hoa_don", doi_tuong_id: id, chi_tiet: { truoc: h.vat_hd_so, sau: soHd || null, ky_hieu: kyHieu || null } });
   revalidatePath(`/hoa-don/${id}`);
   revalidatePath("/hoa-don");
@@ -234,11 +238,13 @@ export async function moLaiHoaDon(fd: FormData): Promise<KQ> {
   const { data: h } = await db.from("hoa_don").select("chi_nhanh_id, ke_toan_xac_nhan_luc, ke_toan_xac_nhan_nguoi_id").eq("id", id).maybeSingle();
   if (!h || (nd.chiNhanhId && h.chi_nhanh_id !== nd.chiNhanhId)) return { loi: "Không tìm thấy hoá đơn." };
   const lyDo = chuoi(fd, "ly_do").trim();
-  if (!lyDo) return { loi: "Ghi lý do sửa hoá đơn." };
-  const { error } = await db.rpc("mo_lai_hoa_don", { p_id: id, p_ly_do: lyDo.slice(0, 500), p_nguoi: nd.nhanVienId });
+  const thieu = loiLyDo(lyDo, "sửa hoá đơn");
+  if (thieu) return { loi: thieu };
+  const vet = await dauVet(nd.nhanVienId, lyDo);
+  const { error } = await db.rpc("mo_lai_hoa_don", { p_id: id, p_ly_do: lyDo.slice(0, 500), p_nguoi: nd.nhanVienId }).setHeader(...vet);
   // Đã xác nhận với kế toán mà mở lại để sửa: số tiền sẽ đổi nên bỏ xác nhận cũ (kế toán xác nhận lại sau khi chốt), ghi nhật ký giữ lại lần xác nhận trước.
   if (!error && h.ke_toan_xac_nhan_luc) {
-    await db.from("hoa_don").update({ ke_toan_xac_nhan_luc: null, ke_toan_xac_nhan_nguoi_id: null }).eq("id", id);
+    await db.from("hoa_don").update({ ke_toan_xac_nhan_luc: null, ke_toan_xac_nhan_nguoi_id: null }).eq("id", id).setHeader(...vet);
     await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "bo_xac_nhan_ke_toan", doi_tuong: "hoa_don", doi_tuong_id: id, chi_tiet: { ly_do: "mo_lai_de_sua", truoc_luc: h.ke_toan_xac_nhan_luc, truoc_nguoi_id: h.ke_toan_xac_nhan_nguoi_id } });
   }
   revalidatePath(`/hoa-don/${id}`);
@@ -277,7 +283,9 @@ export async function huyLanTraNo(fd: FormData): Promise<KQ> {
   const db = sb();
   const { data: h } = await db.from("hoa_don").select("chi_nhanh_id").eq("id", id).maybeSingle();
   if (!h || (nd.chiNhanhId && h.chi_nhanh_id !== nd.chiNhanhId)) return { loi: "Không tìm thấy hoá đơn." };
-  const { error } = await db.rpc("huy_lan_tra_no", { p_id: id, p_ref: chuoi(fd, "ref"), p_nguoi: nd.nhanVienId, p_ly_do: chuoi(fd, "ly_do").trim().slice(0, 300) || undefined });
+  const lyDo = chuoi(fd, "ly_do").trim(), thieu = loiLyDo(lyDo, "huỷ trả nợ");
+  if (thieu) return { loi: thieu };
+  const { error } = await db.rpc("huy_lan_tra_no", { p_id: id, p_ref: chuoi(fd, "ref"), p_nguoi: nd.nhanVienId, p_ly_do: lyDo.slice(0, 300) }).setHeader(...(await dauVet(nd.nhanVienId, lyDo)));
   revalidatePath(`/hoa-don/${id}`);
   revalidatePath("/hoa-don");
   revalidatePath("/bao-cao");

@@ -21,6 +21,7 @@ import { duoiGiaToiThieu, kiemTraTraTruoc } from "@/lib/quy-dinh-tinh";
 import { duSoDeTimKhacCn, goiYKhacCn, type KhachKhacCn } from "@/lib/khach-trung";
 import { goiYGioiThieu } from "@/lib/khach-gioi-thieu";
 import { chuanMaVoucher, dsVoucherThuNgan, giamTheoDong, timVoucher, type VoucherTim } from "@/lib/voucher";
+import { dauVet } from "@/lib/nhat-ky-sua-may-chu";
 
 export async function timKhach(q: string) {
   const nd = await kiemQuyen("khach.xem");
@@ -441,9 +442,10 @@ export async function chotDonBanHang(json: string): Promise<KQ> {
       const { error: env } = await db.from("dong_nhan_vien").delete().in("dong_id", idsCu);
       if (env) return { loi: thongBaoLoi(env) };
     }
-    const { error: exd } = await db.from("hoa_don_dong").delete().eq("hoa_don_id", suaCu.id);
+    const vet = await dauVet(nd.nhanVienId);
+    const { error: exd } = await db.from("hoa_don_dong").delete().eq("hoa_don_id", suaCu.id).setHeader(...vet);
     if (exd) return { loi: thongBaoLoi(exd) };
-    const { data: hu, error: eu } = await db.from("hoa_don").update(dauDon).eq("id", suaCu.id).eq("trang_thai", "nhap").select("id").maybeSingle();
+    const { data: hu, error: eu } = await db.from("hoa_don").update(dauDon).eq("id", suaCu.id).eq("trang_thai", "nhap").select("id").setHeader(...vet).maybeSingle();
     if (eu || !hu) return { loi: eu ? thongBaoLoi(eu) : "Hoá đơn đang sửa không còn ở trạng thái nháp. Tải lại trang." };
     h = hu; ma = suaCu.ma;
   } else {
@@ -495,11 +497,12 @@ export async function chotDonBanHang(json: string): Promise<KQ> {
     }
     thuMoi.push(tm);
   }
+  const vetChot = await dauVet(nd.nhanVienId);
   const { error: ex } = maVoucher
-    ? await db.rpc("chot_hoa_don_voucher", { p_id: h.id, p_nguoi: nd.nhanVienId, p_ma: maVoucher, p_tien_voucher: tienVoucher, p_diem: diem, p_tien_diem: tienDiem })
+    ? await db.rpc("chot_hoa_don_voucher", { p_id: h.id, p_nguoi: nd.nhanVienId, p_ma: maVoucher, p_tien_voucher: tienVoucher, p_diem: diem, p_tien_diem: tienDiem }).setHeader(...vetChot)
     : diem > 0
-      ? await db.rpc("chot_hoa_don_doi_diem", { p_id: h.id, p_nguoi: nd.nhanVienId, p_diem: diem, p_tien: tienDiem })
-      : await db.rpc("chot_hoa_don", { p_id: h.id, p_nguoi: nd.nhanVienId });
+      ? await db.rpc("chot_hoa_don_doi_diem", { p_id: h.id, p_nguoi: nd.nhanVienId, p_diem: diem, p_tien: tienDiem }).setHeader(...vetChot)
+      : await db.rpc("chot_hoa_don", { p_id: h.id, p_nguoi: nd.nhanVienId }).setHeader(...vetChot);
   if (ex) {
     await goDo("Tự huỷ do lỗi khi chốt đơn");
     return { loi: thongBaoLoi(ex) };

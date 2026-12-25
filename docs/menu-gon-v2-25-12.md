@@ -260,3 +260,6 @@ Cần Sếp chốt trước khi code:
 - Đồng ý bỏ thả xuống POS (R6)?
 - Thêm `mua.xem` vào quyền mở Kho (R4)?
 - 2 cặp nghi trùng chức năng ở mục 4: gộp hay để.
+
+## Bổ sung khi rà (25/12)
+- `tests/db/menu.test.ts` đang yêu cầu Lễ tân bấm POS ra màn Hoá đơn. Bỏ Hoá đơn khỏi POS thì phải chọn đích mới cho Lễ tân (vd Tài chính › Hoá đơn) và sửa test cùng lúc, kẻo Lễ tân mất lối.

@@ -275,9 +275,9 @@ Câu MỚI từ bản đối chiếu này:
 |---|---|---|
 | 10 | Có bỏ "mỗi SĐT một hồ sơ khách" để cho hai người chung SĐT không? Nếu có, chấp nhận làm sau màn xác minh và gộp tay (P0-C sau)? | Sếp |
 | 11 | Hồ sơ khách cũ không có nguồn (gần như toàn bộ) để first-touch là "Không xác định", không đoán? | Sếp + Marketing |
-| 12 | Có cho mỗi SĐT nhiều lead mở theo nhóm nhu cầu không? | Sếp |
-| 13 | Quản lý chi nhánh có được xem lãi gộp hay biên lợi nhuận không (giá vốn hiện chỉ Chủ và KTT)? | Sếp |
-| 14 | Giữ menu mẹ hiện tại, chỉ xếp lại menu con (không theo 11 menu mẹ của V2)? | Sếp |
+| 12 | ~~Có cho mỗi SĐT nhiều lead mở theo nhóm nhu cầu không?~~ **ĐÃ CHỐT 25/12: KHÔNG. Giữ gộp lead, 1 lead mở mỗi SĐT** | Sếp (đã chốt) |
+| 13 | ~~Quản lý chi nhánh có được xem lãi gộp hay biên lợi nhuận không (giá vốn hiện chỉ Chủ và KTT)?~~ **ĐÃ CHỐT 25/12: ĐƯỢC xem lãi gộp** | Sếp (đã chốt) |
+| 14 | ~~Giữ menu mẹ hiện tại, chỉ xếp lại menu con (không theo 11 menu mẹ của V2)?~~ **ĐÃ CHỐT 25/12: giữ menu hiện tại (≤6 mục/cụm, mẹ→con, mỗi màn 1 chỗ), không làm 11 mục mẹ; đề xuất menu gọn ở `docs/menu-gon-v2-25-12.md` (nhánh riêng)** | Sếp (đã chốt) |
 | 15 | ~~Ai là trưởng chuyên môn duyệt biểu mẫu khám, chỉ định, đợt điều trị, hồ sơ buổi?~~ **ĐÃ CHỐT 25/12: chị Bích** | Sếp (đã chốt) |
 | 16 | Dịch vụ nào bán theo line, shot, vùng thay vì buổi? Có quy đổi không, ai duyệt? | Sếp + chuyên môn |
 | 17 | Gói hỗn hợp phân bổ giá trị cho từng thành phần theo cách nào (doanh thu đã thực hiện)? | Chị Dung |

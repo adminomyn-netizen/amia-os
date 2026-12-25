@@ -4,6 +4,7 @@ export const NHAN_LOAI: Record<string, string> = {
   ton_am: "Tồn âm", het_hang: "Hết hàng", sap_het: "Sắp hết", ton_thap: "Tồn thấp", vuot_toi_da: "Vượt tối đa",
   can_han: "Cận hạn", do_han: "Sát hạn", qua_han: "Quá hạn", chenh_kiem_ke: "Chênh kiểm kê", chuyen_kho_treo: "Chuyển kho treo",
   hang_dung: "Hàng đứng", nhap_gia_lech: "Giá nhập lệch",
+  lech_thu_hoa_don: "Lệch tiền thu hoá đơn", lech_so_quy: "Lệch Sổ quỹ",
 };
 export const NHAN_MANG: Record<string, string> = { kho: "Kho", cong_no_thu: "Công nợ phải thu", cong_no_tra: "Công nợ phải trả", quy: "Quỹ", doi_chieu: "Đối chiếu", thue: "Thuế", noi_bo: "Nội bộ" };
 export const NHAN_MUC: Record<string, string> = { do: "Đỏ", vang: "Vàng", xanh: "Xanh" };

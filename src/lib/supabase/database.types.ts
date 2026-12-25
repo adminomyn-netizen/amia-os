@@ -16238,6 +16238,7 @@ export type Database = {
       }
       dong_canh_bao: { Args: { p_id: number; p_nguoi: string; p_trang_thai: string; p_ly_do: string }; Returns: undefined }
       quet_canh_bao_kho: { Args: never; Returns: number }
+      quet_noi_bo: { Args: never; Returns: number }
       dem_canh_bao_nhanh: { Args: { p_cn?: string }; Returns: Json }
       ds_khach_ngu_dong: { Args: { p_cn?: string; p_ngay?: number; p_gioi_han?: number }; Returns: { khach_id: string; ma: string; ho_ten: string; nguoi_phu_trach_id: string | null; cuoi: string; so_ngay: number }[] }
       lead_co_hoi_khach_cu: { Args: { p_khach: string; p_nguon: string | null; p_cn: string | null; p_nhu_cau: string; p_ma_ngoai?: string | null; p_luc?: string; p_tao_boi?: string | null; p_bo_qua_khi_co_lich?: boolean; p_tt?: string }; Returns: Json }

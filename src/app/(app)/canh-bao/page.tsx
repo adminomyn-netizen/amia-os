@@ -8,6 +8,7 @@ import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { Bang } from "@/components/ui/Table";
 import { NutHop } from "@/components/ui/BieuMau";
 import { laySoCanhBao } from "@/lib/canh-bao-kho";
+import { duocXemNhatKy } from "@/lib/nhat-ky-sua";
 import { duocBoQua, LOAI_CAN_GIA_VON, NHAN_LOAI, NHAN_MANG, NHAN_MUC, QUYEN_XU_LY } from "@/lib/canh-bao-kho-tinh";
 import { dongCanhBao } from "./actions";
 
@@ -25,13 +26,16 @@ export default async function TrangCanhBao({ searchParams }: { searchParams: Pro
   if (cn) q = q.or(`chi_nhanh_id.eq.${cn},chi_nhanh_id.is.null`);
   if (mang) q = q.eq("mang", mang);
   if (!xemGiaVon(nd)) q = q.neq("loai", LOAI_CAN_GIA_VON);
+  // Đối chiếu nội bộ (0436) có số tiền: chỉ Chủ và Kế toán trưởng.
+  const { keToanTruong } = await laySoCanhBao();
+  if (!duocXemNhatKy(nd.vaiTro, nd.nhanVienId, keToanTruong)) q = q.neq("mang", "noi_bo");
   // Đỏ trước, rồi vàng, xanh (thứ tự chữ cái: do < vang < xanh).
   const { data, error } = await q.order("muc_do").order("phat_hien_luc", { ascending: false }).limit(1000);
   const tatCa = data ?? [];
   const loc = muc ? tatCa.filter((c) => c.muc_do === muc) : tatCa;
   const ds = loc.slice(0, GIOI_HAN);
   const xuLy = QUYEN_XU_LY.some((x) => coQuyen(nd, x));
-  const boQua = duocBoQua(nd.vaiTro, nd.nhanVienId, (await laySoCanhBao()).keToanTruong);
+  const boQua = duocBoQua(nd.vaiTro, nd.nhanVienId, keToanTruong);
   const url = (doi: { cn?: string; muc?: string; mang?: string }) => {
     const u = new URLSearchParams(Object.entries({ cn, muc, mang, ...doi }).filter((x): x is [string, string] => !!x[1]));
     return `/canh-bao${u.size ? `?${u}` : ""}`;

@@ -126,6 +126,7 @@ async function themCanhBaoNangCao(nd: CoQuyen & { chiNhanhId: string | null }, r
     let q = db.from("canh_bao").select("id", { count: "exact", head: true }).eq("trang_thai", "mo").eq("muc_do", "do");
     if (cn) q = q.or(`chi_nhanh_id.eq.${cn},chi_nhanh_id.is.null`);
     if (!coQuyen(nd, "gia_von.xem")) q = q.neq("loai", "nhap_gia_lech");
+    if (nd.vaiTro !== "chu") q = q.neq("mang", "noi_bo"); // đối chiếu tiền (0436): chuông chỉ đếm cho Chủ; Kế toán trưởng xem ở màn Cảnh báo
     return q;
   };
   const [han, chuyen, xk, hdv, vbHet, vbCho, hd, tonAm, cbDo] = await Promise.all([

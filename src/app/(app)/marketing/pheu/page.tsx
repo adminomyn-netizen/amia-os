@@ -196,7 +196,7 @@ export default async function TrangPheuLead({ searchParams }: { searchParams: Pr
       <div className="space-y-6">
         <MucTrang noi tieuDe="Theo nguồn">
           <Bang cot={[cotTen("Nguồn", (k) => tenNguon.get(k) ?? "Nguồn đã xoá"), ...cotChung(coChi)]} duLieu={theoNguon} khoa={(r) => r.khoa || "-"} trong="Chưa có lead trong khoảng này." />
-          <p className="mt-2 text-[12px] text-muc-3">Chi phí theo nguồn = chi phí các chiến dịch gắn nguồn đó; chiến dịch chưa gắn nguồn nằm ở dòng Chưa gắn.</p>
+          <p className="mt-2 text-[12px] text-muc-3">Chi phí theo nguồn = chi phí các chiến dịch gắn nguồn đó; chiến dịch chưa gắn nguồn nằm ở dòng Chưa gắn. Xem theo chi nhánh: chi phí chiến dịch dùng chung tạm chia theo số lead mới của từng chi nhánh (giả định, chờ chốt).</p>
         </MucTrang>
         <MucTrang noi tieuDe="Theo chiến dịch">
           <Bang cot={[cotTen("Chiến dịch", (k) => cdTheoId.get(k)?.ten ?? "Chiến dịch đã xoá"), ...cotChung(coChi)]} duLieu={theoCd} khoa={(r) => r.khoa || "-"} trong="Chưa có lead hay chi phí trong khoảng này." />

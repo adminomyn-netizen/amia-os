@@ -160,6 +160,7 @@ export const MODULE: Module[] = [
         { ten: "Công nợ nhà cung cấp", moTa: "Công nợ phải trả và thanh toán.", duongDan: "/kho-mua-sam/cong-no", trangThai: "san_sang", quyen: ["mua.xem"] },
       ] },
       { nhan: "Điều chỉnh & kiểm soát", the: [
+        { ten: "Cảnh báo kho", moTa: "Tồn âm, hết, sắp hết, cận hạn, chênh kiểm kê, chuyển kho treo. Đóng phải ghi lý do.", duongDan: "/canh-bao", trangThai: "san_sang", quyen: ["kho.xem"] },
         { ten: "Chuyển kho", moTa: "Chuyển hàng giữa các chi nhánh; kho nhận xác nhận trong 24 giờ.", duongDan: "/kho/chuyen-kho", trangThai: "san_sang", quyen: ["kho.xem"] },
         { ten: "Kiểm kê kho", moTa: "Chụp tồn, hai người đếm, duyệt rồi mới ghi chênh lệch.", duongDan: "/kho/kiem-ke", trangThai: "san_sang", quyen: ["kho.xem"] },
         { ten: "Chuẩn hoá vật tư", moTa: "Đơn vị, đơn vị mua, giá nhập, nhóm cấp, tồn đầu và đối chiếu SalonHero.", duongDan: "/kho/chuan-hoa", trangThai: "san_sang", quyen: ["kho.xem"] },

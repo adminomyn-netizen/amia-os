@@ -23,7 +23,7 @@ const TRUY_CAP = [
 const NHOM: { nhan: string; ma: CanhBao["ma"][] }[] = [
   { nhan: "khoản chờ duyệt", ma: ["vb", "klduyet", "tdyc", "tduv", "xuatkhan", "chuyen", "hdv", "ccnguoi"] },
   { nhan: "vụ khiếu nại, biến chứng", ma: ["bchung", "knai"] },
-  { nhan: "mục kho cần xem", ma: ["kho", "han", "tonam"] },
+  { nhan: "mục kho cần xem", ma: ["kho", "han", "tonam", "canhbao"] },
   { nhan: "thẻ sắp hết buổi", ma: ["the"] },
   { nhan: "khách đến hạn liệu trình", ma: ["goiy"] },
   { nhan: "khoản công nợ", ma: ["no"] },

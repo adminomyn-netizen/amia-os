@@ -9,6 +9,9 @@ import { KHOA_NGUONG_QUA_GIO, loiNguongQuaGio } from "@/lib/buoi-qua-gio-tinh";
 import { layNguongQuaGio } from "@/lib/buoi-qua-gio";
 import { dongThietLapKhac, layThietLapKhac, loiThietLapKhac, type CheDoThue } from "@/lib/thiet-lap-khac";
 
+import { laySoCanhBao } from "@/lib/canh-bao-kho";
+import { dongSoCanhBao, loiSoCanhBao } from "@/lib/canh-bao-kho-tinh";
+
 type KQ = { ok?: true; loi?: string };
 
 /** Lưu thuế VAT, phụ phí, tự khoá hoá đơn, tip. Chỉ Chủ / Kỹ thuật (hethong.phanquyen); nhật ký ghi giá trị trước và sau. */
@@ -56,6 +59,25 @@ export async function luuNguongQuaGio(fd: FormData): Promise<KQ> {
   const { error } = await db.from("cau_hinh").upsert({ khoa: KHOA_NGUONG_QUA_GIO, gia_tri: String(moi), ghi_chu: "Số giờ (1–24) từ lúc Bắt đầu làm mà chưa bấm Đã làm xong thì báo đỏ cho quản lý / thu ngân ở Khách chờ làm. Mặc định 3." }, { onConflict: "khoa" });
   if (error) return { loi: thongBaoLoi(error) };
   await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "sua_nguong_qua_gio", doi_tuong: "cau_hinh", chi_tiet: { truoc: cu, sau: moi } });
+  revalidatePath("/cai-dat/thiet-lap-khac");
+  return { ok: true };
+}
+
+/** Số tạm cảnh báo kho & kế toán + Kế toán trưởng + cờ chặn lô quá hạn (0431, 0433). Chỉ Chủ / Kỹ thuật; nhật ký ghi trước và sau. */
+export async function luuSoCanhBao(fd: FormData): Promise<KQ> {
+  const nd = await kiemQuyen("hethong.phanquyen");
+  if (!nd) return { loi: KHONG_DU_QUYEN };
+  const moi = {
+    hanMucChi: so(fd, "han_muc"), kiemKePct: Number(chuoi(fd, "pct").replace(",", ".")), kiemKeTien: so(fd, "kk_tien"),
+    tranTienMat: so(fd, "tran"), keToanTruong: chuoi(fd, "ktt"), chanLoQuaHan: bat(fd, "chan_lo"),
+  };
+  const loi = loiSoCanhBao(moi);
+  if (loi) return { loi };
+  const db = sb();
+  const cu = await laySoCanhBao();
+  const { error } = await db.from("cau_hinh").upsert(dongSoCanhBao(moi), { onConflict: "khoa" });
+  if (error) return { loi: thongBaoLoi(error) };
+  await db.from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "sua_so_canh_bao", doi_tuong: "cau_hinh", chi_tiet: { truoc: cu, sau: moi } });
   revalidatePath("/cai-dat/thiet-lap-khac");
   return { ok: true };
 }

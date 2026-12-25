@@ -11,6 +11,7 @@ import { Bang, type Cot } from "@/components/ui/Table";
 import { ChonKhoangNgay } from "@/components/trang-chu/ChonKhoangNgay";
 import { ChiTieuDot1 } from "@/components/marketing/ChiTieuDot1";
 import { CanhBaoDongBo } from "@/components/marketing/CanhBaoDongBo";
+import { CanhBaoMetaAds } from "@/components/marketing/CanhBaoMetaAds";
 import { ngayGon, ngayThieuChiPhi } from "@/lib/chi-phi-qc-thieu";
 import { chiPhiCuaChiNhanh, phanBoChiPhiQc } from "@/lib/phan-bo-chi-phi-qc";
 
@@ -159,6 +160,7 @@ export default async function TrangPheuLead({ searchParams }: { searchParams: Pr
       <div className="mt-2"><ChonKhoangNgay goc={`/marketing/pheu?cn=${cn ?? ""}${loai === "lead_moi" ? "" : `&loai=${loai}`}`} tu={tu} den={den} /></div>
       <p className="-mt-3 mb-4 text-[12.5px] text-muc-3">Từ {ngayVN(tu)} đến {ngayVN(den)} · tính theo ngày lead phát sinh · bỏ lead trùng / không hợp lệ.</p>
       <CanhBaoDongBo />
+      <CanhBaoMetaAds />
       <div role="group" aria-label="Loại lead" className="mb-2 inline-flex flex-wrap gap-1 rounded-vua bg-vien/40 p-1">
         {LOAI.map((l) => (
           <Link key={l.ma} href={lkLoai(l.ma)} scroll={false} aria-current={loai === l.ma ? "true" : undefined}

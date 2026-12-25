@@ -25,7 +25,9 @@ export async function GET(req: Request) {
       for (const d of await keoInsights({ token, taiKhoan: tk, since, until, phienBan })) { const x = chuyenDong(d); if (x) so.push(x); }
     } catch (e) { loi.push(e instanceof Error ? e.message : String(e)); }
   }
-  if (so.length === 0) return NextResponse.json({ since, until, dong: 0, loi }, { status: loi.length ? 502 : 200 });
+  // Mốc đồng bộ (dong_bo_nhip 'meta-ads'): có lỗi thì phần mềm hiện cảnh báo ở Phễu / Quảng cáo theo ngày. Ghi mốc hỏng thì bỏ qua, không chặn việc kéo.
+  const nhip = (ok: boolean, chiTiet?: Record<string, unknown>) => db.rpc("ghi_nhip_dong_bo", { p_ten: "meta-ads", p_ok: ok, p_loi: ok ? null : loi.join(" | ").slice(0, 300), p_chi_tiet: (chiTiet ?? null) as never }).then(() => undefined, () => undefined);
+  if (so.length === 0) { await nhip(loi.length === 0, { since, until, dong: 0 }); return NextResponse.json({ since, until, dong: 0, loi }, { status: loi.length ? 502 : 200 }); }
 
   const gop = gopTheoNhom(so).filter((x) => x.chi_phi + x.hien_thi + x.click + x.tin_nhan_moi + x.lead_so > 0), ma = [...new Set(gop.map((x) => x.ma))];
   const { data: co } = await db.from("chien_dich").select("id, ma").in("ma", ma);
@@ -41,6 +43,7 @@ export async function GET(req: Request) {
   }
   const dong = gop.map((x) => ({ ngay: x.ngay, chien_dich_id: id.get(x.ma)!, chi_phi: x.chi_phi, hien_thi: x.hien_thi, tiep_can: x.tiep_can, click: x.click, tin_nhan_moi: x.tin_nhan_moi, lead_so: x.lead_so }));
   const { error } = await db.from("chi_phi_qc_ngay").upsert(dong, { onConflict: "ngay,chien_dich_id" });
-  if (error) return NextResponse.json({ loi: [...loi, `ghi số liệu: ${error.message}`] }, { status: 500 });
+  if (error) { loi.push(`ghi số liệu: ${error.message}`); await nhip(false); return NextResponse.json({ loi }, { status: 500 }); }
+  await nhip(loi.length === 0, { since, until, dong: dong.length });
   return NextResponse.json({ since, until, dong: dong.length, chienDichMoi: moi.length, loi });
 }

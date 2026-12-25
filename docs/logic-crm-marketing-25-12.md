@@ -72,7 +72,7 @@ Danh sách nguồn lead sửa được trên màn **Cấu hình cột & nguồn*
 
 ### A.3 Khách cũ quay lại thì tính nguồn thế nào (mã đang làm thật)
 
-- `khach_hang.nguon` **không bao giờ bị ghi đè**: khách giữ nguồn lần đầu.
+- `khach_hang.nguon`: không có luật hay trigger nào tự ghi đè, khách giữ nguồn lần đầu. Nhân viên vẫn sửa tay được trên hồ sơ (`luuKhach`).
 - `khach_hang.nguon_lead_id` cũng giữ nguồn của lead đầu tiên (`coalesce`).
 - Luật "cơ hội khách cũ" (hàm `lead_co_hoi_khach_cu`, 0429), **ĐÃ LÊN WEB**:
   - Khách cũ **nhắn page có để số** (Pancake) → tạo lead `loai_co_hoi = 'khach_cu'`, nguồn Fanpage, gắn hồ sơ cũ.
@@ -142,7 +142,7 @@ Danh sách nguồn lead sửa được trên màn **Cấu hình cột & nguồn*
 
 | Nhóm | Tên trên màn | Tên trong DB | Ghi chú |
 |---|---|---|---|
-| Cột kanban (giai đoạn) | Mới · Đang liên hệ · Tiềm năng · Đã đặt lịch · Đã đến · Thắng · Thua/Đóng | `lead_giai_doan.ma`: `moi`, `dang_lien_he`, `tiem_nang`, `da_dat_lich`, `da_den`, `thang`, `thua` | SLA mặc định: Mới 15 phút, Đang liên hệ 1 ngày, Tiềm năng 3 ngày |
+| Cột kanban (giai đoạn) | Mới · Đang liên hệ · Tiềm năng · Đã đặt lịch · Đã đến · Thắng · Thua/Đóng | `lead_giai_doan.ma`: `moi`, `dang_lien_he`, `tiem_nang`, `da_dat_lich`, `da_den`, `thang`, `thua` | SLA mặc định lúc tạo: Mới 15 phút, Đang liên hệ 1 ngày, Tiềm năng 3 ngày; sửa được ở `/marketing/lead/cau-hinh`, giá trị hiện tại chưa kiểm DB |
 | Kết quả | Đang mở / Thắng / Thua | `lead.ket_qua`: `open`, `won`, `lost` | Tự suy từ cột |
 | Kết quả liên hệ | Lead mới, Đã liên hệ, Đã xác nhận nhu cầu, Hẹn gọi lại, Đã đặt lịch, Không nghe máy, Sai số điện thoại, Không có nhu cầu, Không phù hợp, Trùng lead, Đã chuyển chi nhánh, Đã kết thúc | `lead.trang_thai_lien_he` (`TT_LIEN_HE` ở `src/lib/marketing.ts`) | |
 | Phân bổ | Chờ tiếp nhận, Chờ kiểm tra, Chờ phân bổ, Đã phân bổ, Đã xác nhận, Chờ bổ sung, Lead trùng, Không hợp lệ | `lead.trang_thai_phan_bo` (`TT_PHAN_BO`) | |
@@ -166,8 +166,8 @@ Danh sách nguồn lead sửa được trên màn **Cấu hình cột & nguồn*
 
 | Tên chuẩn | Nghĩa | Chỗ đang lệch tên (tệp) |
 |---|---|---|
-| **Doanh số** | Giá trị hoá đơn chốt trong kỳ, kể cả nợ, trừ phần trả bằng thẻ tiền | Màn theo kênh dùng đúng tên |
-| **Thực thu** | Tiền thật vào quỹ (tiền mặt, chuyển khoản, thẻ ngân hàng), trừ hoàn; không tính thẻ tiền | `/marketing/pheu` ghi "Doanh thu thực thu" (`src/app/(app)/marketing/pheu/page.tsx`); `/marketing/bao-cao` ghi "Thực thu từ lead" (`bang.tsx`) |
+| **Doanh số** | Giá trị hoá đơn chốt trong kỳ, kể cả nợ, trừ phần trả bằng thẻ tiền | Màn theo kênh dùng cùng chữ "Doanh số" nhưng **khác phạm vi**: tính mọi hoá đơn của lead phát sinh trong kỳ, kể cả hoá đơn sau kỳ (mục 4.1) |
+| **Thực thu** | Tiền thật vào quỹ trong kỳ, theo ngày thu (tiền mặt, chuyển khoản, thẻ ngân hàng), trừ hoàn; không tính thẻ tiền | Ba màn Marketing đều tính tiền của lead phát sinh trong kỳ, kể cả khoản thu sau kỳ, nên **không cộng chung được với Thực thu Kế toán**. Màn theo kênh ghi "Thực thu" (trùng chữ); `/marketing/pheu` ghi "Doanh thu thực thu" (`src/app/(app)/marketing/pheu/page.tsx`); `/marketing/bao-cao` ghi "Thực thu từ lead" (`bang.tsx`) |
 | **Nợ mới** | Phần chưa thu của hoá đơn trong kỳ | Đã dùng ở Trang chủ, `/bao-cao` |
 | **Doanh thu đã thực hiện** | Theo buổi đã làm (`buoi_thuc_hien.doanh_thu_buoi`) | Còn chữ "Doanh thu" kiểu cũ ở: `src/components/bao-cao/BaoCaoGap.tsx`, `BaoCaoMoi.tsx`, `BaoCaoKho.tsx`, `BaoCaoVoucher.tsx`, `src/app/(app)/marketing/doi-tac/page.tsx` ("Doanh thu", "Doanh thu tính hoa hồng"), `src/app/(app)/the/[id]/page.tsx`, `src/components/khach/LichSuGiaoDich.tsx`, `src/lib/kpi-nhan-vien-tinh.ts`, `src/lib/xep-hang.ts`, các tệp xuất `src/app/api/xuat/*`. **Chưa kiểm** từng chỗ xem nghĩa là Doanh số hay Doanh thu đã thực hiện. |
 | Thẻ ngân hàng (POS) | Tên mới của "Quẹt thẻ" | Còn "Quẹt thẻ" ở `src/app/(app)/ban-hang/chot-ca/page.tsx`, `src/app/(app)/cai-dat/ngan-hang/page.tsx` |
@@ -307,7 +307,7 @@ erDiagram
 | Trạng thái lead hiện có | Giữ nguyên, không chuyển hàng loạt | Đúng: commit 25/12 không có migration đổi lead |
 | 2 hồ sơ trùng tên chủ phòng khám | Giữ cả 2, không gộp | Không có mã gộp nào chạy trên 2 hồ sơ này |
 
-**Rủi ro cần kiểm ngay:** nếu Thùy Dương **đồng thời** là `phu_trach_lead_id` của chi nhánh Vinh, thì dù đã tắt trực, lead mới **vẫn rơi về chị ấy** theo bước 3 ở trên. Kết quả là lead nằm ở người đang nghỉ, không ai gọi. **Chưa kiểm trên DB** (câu 1).
+**Rủi ro cần kiểm ngay:** nếu Thùy Dương **đồng thời** là `phu_trach_lead_id` của chi nhánh Vinh, thì dù đã tắt trực, lead mới **vẫn rơi về chị ấy** theo bước 3 ở trên. Nghỉ sinh thường không đặt `nhan_vien.hoat_dong = false`, nên bước 3 vẫn chạy; `hoat_dong` của chị ấy chưa kiểm. Kết quả là lead nằm ở người đang nghỉ, không ai gọi. **Chưa kiểm trên DB** (câu 1).
 
 ### 3.3 SLA lead và chuông
 
@@ -378,6 +378,7 @@ Vai có `lead.xu_ly`: Lễ tân, Tư vấn, Marketing (`src/lib/quyen.ts`). Ngư
 | Lead → mua | Mua ÷ Lead |
 | Doanh số | Σ (`tong_don` − `tru_the`) của hoá đơn gắn lead |
 | Thực thu | Σ thu − Σ hoàn; bỏ `the_tien` và `ship_cod` |
+| **Lưu ý phạm vi** | Doanh số và Thực thu ở màn này là tiền của **lead phát sinh trong kỳ**, tính mọi hoá đơn / khoản thu gắn lead **kể cả sau kỳ** (truy vấn `hoa_don` không lọc ngày). Khác Thực thu của Kế toán (theo ngày thu trong kỳ). `bc_pheu_lead` và `bc_phieu_marketing` cũng không chặn mốc cuối kỳ. |
 | Chi phí QC | Σ `chi_phi` trong kỳ. Theo nguồn = nguồn của chiến dịch. Lọc chi nhánh = chiến dịch của chi nhánh đó + chiến dịch không gắn chi nhánh |
 | Giá / lead (CPL) | Chi phí ÷ Lead; chi phí 0 thì hiện "—" |
 | Giá / khách mua (CAC) | Chi phí ÷ Mua; chi phí 0 thì hiện "—" |
@@ -471,6 +472,7 @@ Mục này chỉ nêu chỗ nối, không viết sâu.
 | L10 | Lead form Meta chưa về Hộp Lead | Lead form phải nhập tay | CHƯA LÀM |
 | L11 | Chưa gửi số gộp sang MSC OS | MSC không xem được phễu AMIA | CHƯA LÀM (Đợt 3) |
 | L12 | Chữ "Doanh thu" kiểu cũ còn ở nhiều báo cáo (mục C.3) | Dễ hiểu nhầm Doanh số với Doanh thu đã thực hiện | CHƯA LÀM |
+| L13 | "Thực thu" / "Doanh số" ở màn Marketing tính theo lead phát sinh trong kỳ (kể cả tiền thu sau kỳ), Kế toán tính theo ngày thu | Cùng chữ, khác số; không cộng chung được | Chờ chị chốt tên (câu 6) |
 
 ### CÂU CẦN SẾP CHỐT
 
@@ -479,7 +481,7 @@ Mục này chỉ nêu chỗ nối, không viết sâu.
 3. **MKT1**: cho vai Marketing thấy chi phí QC, CPL, CAC ở màn theo kênh (như màn Phễu đang cho)? Doanh số / thực thu vẫn ẩn.
 4. **MKT2**: đồng ý sửa thực thu của Phễu khi có hoàn tiền / COD (migration 0440)?
 5. Ba báo cáo Marketing (theo kênh, Phễu, Báo cáo marketing cũ): giữ **màn nào làm chính**, màn nào ẩn khỏi menu?
-6. Đổi tên cho đúng bộ tên chị Dung: "Doanh thu thực thu" ở Phễu → "Thực thu"; "Doanh thu" ở màn Đối tác, BaoCaoGap và các báo cáo cũ → "Doanh số" hoặc "Doanh thu đã thực hiện" tuỳ nghĩa; "Quẹt thẻ" → "Thẻ ngân hàng (POS)"?
+6. Đổi tên cho đúng bộ tên chị Dung: "Doanh thu thực thu" ở Phễu và "Thực thu" / "Doanh số" ở màn theo kênh → "Thực thu từ lead" / "Doanh số từ lead" (để không trùng chữ với Thực thu của Kế toán, vì phạm vi khác; màn Báo cáo marketing cũ đã dùng "Thực thu từ lead"); "Doanh thu" ở màn Đối tác, BaoCaoGap và các báo cáo cũ → "Doanh số" hoặc "Doanh thu đã thực hiện" tuỳ nghĩa; "Quẹt thẻ" → "Thẻ ngân hàng (POS)"?
 7. Chi phí QC có tách theo chi nhánh không (migration 0441), hay giữ cách chia qua chiến dịch?
 8. Cấp quyền app Meta để lead form tự về Hộp Lead? (Người có quyền Admin Business làm; gửi riêng, không đăng nhóm.)
 9. **Đợt 3 CRM**: (a) bật Zalo OA gửi tin tới khách (tốn tiền nhà cung cấp, mẫu tin chị duyệt); (b) bật công tắc chặn `no.khoa_dat_lich_nhom3`, `no.chan_chot_thieu_tra_truoc`, `coc.chan_khi_khong_lich`; (c) gửi số gộp (không SĐT, không nội dung hội thoại) sang MSC OS. Làm cái nào trước?

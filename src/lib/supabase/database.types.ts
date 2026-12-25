@@ -11514,6 +11514,23 @@ export type Database = {
         }
         Relationships: []
       }
+      nhat_ky_sua: {
+        Row: {
+          bang: string
+          ban_ghi_id: string
+          hanh_dong: string
+          id: number
+          ip: string | null
+          luc: string
+          ly_do: string | null
+          nguoi_id: string | null
+          sau: Json | null
+          truoc: Json | null
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       nhat_ky_truy_cap: {
         Row: {
           chi_tiet: Json | null

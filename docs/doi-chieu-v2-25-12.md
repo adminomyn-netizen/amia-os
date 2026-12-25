@@ -245,7 +245,7 @@ V2 ghi "chưa kiểm repo/DB". Bản này đã kiểm. Bốn điểm cần chố
 | **P0-C** Nguồn và danh tính | Danh sách nguồn chuẩn tách 3 chiều (nguồn, kênh, điểm chạm) với "Không xác định". Khoá first-touch (không sửa đè). `loai_co_hoi` lên 4 giá trị. Sau gate mới nới 2 ràng buộc SĐT | Cột `nguon_lead_id`, `lead_dau_id`, `loai_co_hoi` đã có | 3–4 phần nguồn; thêm 5–8 nếu nới SĐT | **Cao** phần SĐT: chạm khoảng 50 tệp và đồng bộ. Phải sao lưu, chạy khô, có feature flag |
 | **P1-A** Master dịch vụ | Tầng nhu cầu và kỹ thuật, đơn vị (line, shot, vùng), phiên bản giá và định mức có ngày hiệu lực, bảng mapping lịch sử | `dich_vu`, `goi_the`, `dinh_muc`, snapshot dòng | 5–8 | Trung bình: thêm cột, bảng. Không đổi giá hay tên hồi tố |
 | **P1-C** Quyền lợi theo đơn vị | Sổ quyền lợi theo thành phần và đơn vị (cột số lượng thập phân và đơn vị mới, giữ `so_buoi` cũ). Phân bổ giá trị gói hỗn hợp. Thử ca 13, 14, 15, 17 | `the_so_cai` chỉ thêm dòng, trigger số dư | 6–10 | **Cao**: đụng trigger `the_so_du` và doanh thu đã thực hiện. Phải chạy song song và đối chiếu |
-| **P1-B** Visit, episode, khám | Bảng lượt đến (nối lịch, phiếu cấp, hoá đơn). Phiếu khám, chỉ định, đợt điều trị. Ảnh gắn buổi và đợt. Ghi nhật ký xem hồ sơ | `lich_hen`, `phieu_cap`, `khach_anh`, `bien_chung` | 10–15 | Trung bình: bảng mới. Backfill visit từ check-in theo lô. Cần trưởng chuyên môn duyệt biểu mẫu trước |
+| **P1-B** Visit, episode, khám | Bảng lượt đến (nối lịch, phiếu cấp, hoá đơn). Phiếu khám, chỉ định, đợt điều trị. Ảnh gắn buổi và đợt. Ghi nhật ký xem hồ sơ | `lich_hen`, `phieu_cap`, `khach_anh`, `bien_chung` | 10–15 | Trung bình: bảng mới. Backfill visit từ check-in theo lô. Cần trưởng chuyên môn (chị Bích, Sếp chốt 25/12) duyệt biểu mẫu trước |
 | **P2** Dashboard, KPI | Một dashboard 4 góc, chế độ kế toán và chế độ cohort. Công suất máy. Lợi nhuận dịch vụ (theo quyền giá vốn). Hàng đợi chăm sóc chung có SLA. Số tổng sang MSC | P0-B, P1 | 10–15 | Thấp với sổ (chỉ đọc). Ẩn màn cũ sau đối chiếu, không xoá |
 | **P3** Tự động | Zalo OA, Meta lead form, nhắc tự động, chặn nợ/cọc | Công tắc Đợt 3 đang tắt | Theo từng kênh | Tốn tiền và đụng khách thật. **Chưa làm khi Sếp chưa gật** |
 
@@ -278,7 +278,7 @@ Câu MỚI từ bản đối chiếu này:
 | 12 | Có cho mỗi SĐT nhiều lead mở theo nhóm nhu cầu không? | Sếp |
 | 13 | Quản lý chi nhánh có được xem lãi gộp hay biên lợi nhuận không (giá vốn hiện chỉ Chủ và KTT)? | Sếp |
 | 14 | Giữ menu mẹ hiện tại, chỉ xếp lại menu con (không theo 11 menu mẹ của V2)? | Sếp |
-| 15 | Ai là trưởng chuyên môn duyệt biểu mẫu khám, chỉ định, đợt điều trị, hồ sơ buổi? | Sếp |
+| 15 | ~~Ai là trưởng chuyên môn duyệt biểu mẫu khám, chỉ định, đợt điều trị, hồ sơ buổi?~~ **ĐÃ CHỐT 25/12: chị Bích** | Sếp (đã chốt) |
 | 16 | Dịch vụ nào bán theo line, shot, vùng thay vì buổi? Có quy đổi không, ai duyệt? | Sếp + chuyên môn |
 | 17 | Gói hỗn hợp phân bổ giá trị cho từng thành phần theo cách nào (doanh thu đã thực hiện)? | Chị Dung |
 | 18 | Lead "thắng" có tự chuyển khi có hoá đơn đủ điều kiện gắn lead, hay vẫn để người chuyển giai đoạn? | Sếp |

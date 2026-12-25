@@ -7,6 +7,7 @@ import { sb, thongBaoLoi } from "@/lib/db";
 import { chuoi, chuoiHoacNull, so, soHoacNull } from "@/lib/form";
 import { homNayHCM } from "@/lib/dinh-dang";
 import { layHangThua, moTaThua } from "@/lib/kho-phan-tich";
+import { dauVet } from "@/lib/nhat-ky-sua-may-chu";
 
 type KQ = { ok?: true; loi?: string; canhBao?: string };
 const lamMoi = () => { revalidatePath("/kho-mua-sam", "layout"); };
@@ -165,7 +166,7 @@ export async function nhanHangDonMua(fd: FormData): Promise<KQ> {
     if (sp?.bat_buoc_han_dung && !han) return { loi: `"${sp.ten}" bắt buộc nhập hạn dùng (và số lô) khi nhận hàng.` };
     if (han && han < homNayHCM()) return { loi: `"${sp?.ten ?? "Hàng"}" đã hết hạn dùng ${han}, không nhận vào kho. Báo nhà cung cấp đổi hàng.` };
   }
-  const { error } = await sb().rpc("nhan_hang_don_mua", { p_don: don.id, p_nguoi: nd.nhanVienId, p_dong: dong });
+  const { error } = await sb().rpc("nhan_hang_don_mua", { p_don: don.id, p_nguoi: nd.nhanVienId, p_dong: dong }).setHeader(...(await dauVet(nd.nhanVienId)));
   if (error) return { loi: thongBaoLoi(error) };
   lamMoi();
   return { ok: true };

@@ -24,6 +24,10 @@ describe("0435", () => {
     await expect(soQuy("A2", "public.hom_nay() + 1")).rejects.toMatchObject({ code: "P0001" });
   });
 
+  it("dòng chép từ SalonHero không bị chặn", async () => {
+    await q(`insert into so_quy (ma, quy_id, loai, so_tien, noi_dung, ngay, nguoi_id, sh_id) values ('SH1',$1,'chi',1000,'x',public.hom_nay()+1,$2,99)`, [QUY, NV]);
+  });
+
   it("hoá đơn bán: ngày tương lai bị chặn khi tạo và khi đổi ngày", async () => {
     await expect(q(`insert into hoa_don (ma, chi_nhanh_id, nguoi_lap_id, ngay_hd) values ('H1',$1,$2,public.hom_nay()+1)`, [CN, NV])).rejects.toThrow(/tương lai/);
     await q(`insert into hoa_don (ma, chi_nhanh_id, nguoi_lap_id) values ('H2',$1,$2)`, [CN, NV]);

@@ -10,6 +10,9 @@ declare
   v_cot text := tg_argv[0];
   v_moi date := (to_jsonb(new) ->> v_cot)::date;
 begin
+  -- Dữ liệu chép từ SalonHero / đợt nhập: không chặn, một dòng lạ không được làm hỏng cả lượt đồng bộ.
+  if current_setting('amia.go_dot', true) = 'on' or to_jsonb(new) ->> 'sh_id' is not null
+     or to_jsonb(new) ->> 'la_lich_su' = 'true' or to_jsonb(new) ->> 'nhap_dot' is not null then return new; end if;
   -- Sửa dòng cũ mà không đổi ngày thì cho qua.
   if tg_op = 'UPDATE' and v_moi is not distinct from (to_jsonb(old) ->> v_cot)::date then return new; end if;
   if v_moi > public.hom_nay() then

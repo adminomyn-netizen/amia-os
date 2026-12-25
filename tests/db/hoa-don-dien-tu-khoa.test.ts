@@ -24,7 +24,7 @@ vi.mock("@/lib/db", () => ({
       const loc: Record<string, unknown> = {};
       let kieu = "select", du: unknown;
       const b: Record<string, unknown> = {
-        select: () => b, eq: (c: string, v: unknown) => { loc[c] = v; return b; }, is: (c: string) => { loc[`is:${c}`] = true; return b; }, not: (c: string) => { loc[`not:${c}`] = true; return b; },
+        select: () => b, setHeader: () => b, eq: (c: string, v: unknown) => { loc[c] = v; return b; }, is: (c: string) => { loc[`is:${c}`] = true; return b; }, not: (c: string) => { loc[`not:${c}`] = true; return b; },
         maybeSingle: async () => {
           if (bang === "hoa_don") return { data: hoaDon[String(loc.id)] ?? null };
           if (bang === "ky_ke_toan") return { data: loc.thang === "2026-08" ? { trang_thai: "da_khoa" } : null };

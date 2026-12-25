@@ -9,6 +9,7 @@ import { kiemGhiHddt, kiemKetNoi } from "@/lib/hoa-don-dien-tu";
 import { biMatHddt, khoaDeLuu } from "@/lib/hoa-don-dien-tu-ket-noi";
 import { kiemTenXuat, nguoiMuaMacDinh, nguoiMuaXuat, quyetSuaTenXuat } from "@/lib/hoa-don-dien-tu-xuat";
 import { coGtgtDangXuat } from "@/lib/hoa-don-gtgt-may-chu";
+import { dauVet } from "@/lib/nhat-ky-sua-may-chu";
 
 type KQ = { ok?: true; loi?: string };
 const lamMoi = () => { revalidatePath("/tai-chinh/hoa-don-dien-tu"); revalidatePath("/hoa-don"); };
@@ -42,7 +43,7 @@ export async function ghiHoaDonDienTu(fd: FormData): Promise<KQ> {
   if (!laMoi && await coGtgtDangXuat(id)) return { loi: "Số này do app cấp khi xuất hoá đơn GTGT, không sửa/gỡ tay được. Mở Lập HĐ GTGT › Huỷ hoá đơn GTGT nếu cần." };
   const cu = d.ok.vat_hd_so;
   const dat = { vat_hd_so: kt.ok.so, vat_hd_ngay: kt.ok.ngay, vat_hd_ky_hieu: kt.ok.kyHieu, vat_hd_mau_so: kt.ok.mauSo, vat_hd_tra_cuu: kt.ok.traCuu, vat_hd_luc: new Date().toISOString(), vat_hd_nguoi_id: nd.nhanVienId };
-  const q = sb().from("hoa_don").update(dat).eq("id", id).eq("trang_thai", "hoan_thanh");
+  const q = sb().from("hoa_don").update(dat).eq("id", id).eq("trang_thai", "hoan_thanh").setHeader(...(await dauVet(nd.nhanVienId)));
   const { data, error } = await (laMoi ? q.is("vat_hd_luc", null) : q.not("vat_hd_luc", "is", null)).select("id");
   if (error) return { loi: thongBaoLoi(error) };
   if (!data?.length) return { loi: laMoi ? "Hoá đơn này vừa được người khác ghi số, tải lại trang để xem." : "Hoá đơn này chưa có số để sửa, tải lại trang." };
@@ -59,7 +60,7 @@ export async function goHoaDonDienTu(fd: FormData): Promise<KQ> {
   const d = await hoaDonGhiDuoc(id, nd.chiNhanhId);
   if ("loi" in d) return d;
   if (await coGtgtDangXuat(id)) return { loi: "Số này do app cấp khi xuất hoá đơn GTGT, không sửa/gỡ tay được. Mở Lập HĐ GTGT › Huỷ hoá đơn GTGT nếu cần." };
-  const { data, error } = await sb().from("hoa_don").update({ vat_hd_so: null, vat_hd_ngay: null, vat_hd_ky_hieu: null, vat_hd_mau_so: null, vat_hd_tra_cuu: null, vat_hd_luc: null, vat_hd_nguoi_id: null }).eq("id", id).eq("trang_thai", "hoan_thanh").not("vat_hd_luc", "is", null).select("id");
+  const { data, error } = await sb().from("hoa_don").update({ vat_hd_so: null, vat_hd_ngay: null, vat_hd_ky_hieu: null, vat_hd_mau_so: null, vat_hd_tra_cuu: null, vat_hd_luc: null, vat_hd_nguoi_id: null }).eq("id", id).eq("trang_thai", "hoan_thanh").not("vat_hd_luc", "is", null).select("id").setHeader(...(await dauVet(nd.nhanVienId)));
   if (error) return { loi: thongBaoLoi(error) };
   if (!data?.length) return { loi: "Hoá đơn này chưa có số để gỡ." };
   await sb().from("nhat_ky_truy_cap").insert({ nguoi_id: nd.nhanVienId, hanh_dong: "go_hd_dien_tu", doi_tuong: "hoa_don", doi_tuong_id: id, chi_tiet: { truoc: d.ok.vat_hd_so, sau: null } });

@@ -37,6 +37,10 @@ export default async function TrangNhatKySua({ searchParams }: { searchParams: P
   ]);
   const ds = data ?? [];
   const ten = new Map((dsNv ?? []).map((n) => [n.id, n.ho_ten]));
+  // Dòng hoá đơn / phiếu thu không có mã riêng: tra mã hoá đơn một lượt.
+  const idHd = [...new Set(ds.map((r) => (r.truoc as { hoa_don_id?: string } | null)?.hoa_don_id).filter((x): x is string => !!x))];
+  const { data: dsHd } = idHd.length ? await sb().from("hoa_don").select("id, ma").in("id", idHd) : { data: [] };
+  const maHd = new Map((dsHd ?? []).map((h) => [h.id, h.ma]));
   return (
     <>
       {dau}
@@ -52,7 +56,7 @@ export default async function TrangNhatKySua({ searchParams }: { searchParams: P
           { nhan: "Lúc", hienThi: (r) => ngayGioVN(r.luc) },
           { nhan: "Chứng từ", chinh: true, hienThi: (r) => {
             const goc = (r.truoc ?? {}) as Record<string, unknown>;
-            return <div className="text-muc">{NHAN_HANH_DONG[r.hanh_dong]} · {NHAN_BANG[r.bang] ?? r.bang}<div className="text-[12.5px] text-muc-3">{String(goc.ma ?? goc.ten ?? r.ban_ghi_id.slice(0, 8))}</div></div>;
+            return <div className="text-muc">{NHAN_HANH_DONG[r.hanh_dong]} · {NHAN_BANG[r.bang] ?? r.bang}<div className="text-[12.5px] text-muc-3">{[maHd.get(String(goc.hoa_don_id)), goc.ma ?? (goc.so_phieu ? `PT${goc.so_phieu}` : goc.ten)].filter(Boolean).join(" · ") || r.ban_ghi_id.slice(0, 8)}</div></div>;
           } },
           { nhan: "Người làm", hienThi: (r) => <div>{r.nguoi_id ? ten.get(r.nguoi_id) ?? "Không rõ" : "Không rõ"}{r.ip && <div className="text-[12.5px] text-muc-3">{r.ip}</div>}</div> },
           { nhan: "Thay đổi", hienThi: (r) => {

@@ -76,7 +76,7 @@ export async function xuatGtgt(fd: FormData): Promise<KQ> {
   const kt = kiemNguoiMua({ ...d.nguoiMua });
   if ("loi" in kt) return { loi: `Thông tin người mua chưa đủ: ${kt.loi}` };
   const ngay = homNayHCM();
-  const { data, error } = await sb().rpc("hddt_xuat", { p_hoa_don: d.hd.id, p_nguoi: nd.nhanVienId, p_cn: nd.chiNhanhId as string, p_ngay: ngay, p_noi_dung: d.noiDung as never });
+  const { data, error } = await sb().rpc("hddt_xuat", { p_hoa_don: d.hd.id, p_nguoi: nd.nhanVienId, p_cn: nd.chiNhanhId as string, p_ngay: ngay, p_noi_dung: d.noiDung as never }).setHeader(...(await dauVet(nd.nhanVienId)));
   if (error) return { loi: thongBaoLoi(error) };
   const r = data?.[0];
   if (r) {

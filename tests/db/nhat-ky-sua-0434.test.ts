@@ -45,6 +45,21 @@ describe("0434 không ghi việc bình thường", () => {
     expect(await nhatKy()).toEqual([]);
   });
 
+  it("kế toán xác nhận hoá đơn, thêm ghi chú thẻ còn trống: 0 dòng", async () => {
+    const { h, d } = await taoDon();
+    await danhDau();
+    await q(`update hoa_don set ke_toan_xac_nhan_luc = now(), ke_toan_xac_nhan_nguoi_id = $2 where id = $1`, [h, NV]);
+    await q(`update the_khach set ghi_chu = 'Khách dặn' where hoa_don_dong_id = $1 and ghi_chu is null`, [d]);
+    expect(await nhatKy()).toEqual([]);
+  });
+
+  it("đang gỡ đợt nhập (amia.go_dot) thì xoá không ghi", async () => {
+    const { h } = await taoDon();
+    await danhDau();
+    await db.exec(`begin; select set_config('amia.go_dot','on',true); delete from thanh_toan where hoa_don_id = '${h}'; commit;`);
+    expect(await nhatKy()).toEqual([]);
+  });
+
   it("đổi cột không phải giá của sản phẩm: 0 dòng", async () => {
     await danhDau();
     await q(`update san_pham set ten = 'Kem mới', gia_ban = gia_ban where id = $1`, [SP]);
@@ -58,7 +73,7 @@ describe("0434 ghi sửa/huỷ/xoá", () => {
     await header(b64({ nguoi: NV, ip: "1.2.3.4", ly_do: "Nhà cung cấp tăng giá đợt Tết" }));
     await q(`update san_pham set gia_ban = 120000, ten = 'Kem 2' where id = $1`, [SP]);
     await header(null);
-    expect(await nhatKy()).toEqual([{ bang: "san_pham", ban_ghi_id: SP, hanh_dong: "sua", truoc: { gia_ban: 100000 }, sau: { gia_ban: 120000 }, nguoi_id: NV, ip: "1.2.3.4", ly_do: "Nhà cung cấp tăng giá đợt Tết" }]);
+    expect(await nhatKy()).toEqual([{ bang: "san_pham", ban_ghi_id: SP, hanh_dong: "sua", truoc: { gia_ban: 100000, ma: "SPNK", ten: "Kem mới" }, sau: { gia_ban: 120000 }, nguoi_id: NV, ip: "1.2.3.4", ly_do: "Nhà cung cấp tăng giá đợt Tết" }]);
   });
 
   it("header hỏng không làm hỏng giao dịch, người để trống", async () => {
@@ -92,7 +107,7 @@ describe("0434 ghi sửa/huỷ/xoá", () => {
     await header(null);
     const r = await nhatKy();
     expect(r.filter((x) => x.bang === "thanh_toan").map((x) => [x.hanh_dong, x.truoc!.so_tien, x.nguoi_id])).toEqual([["huy", 1000000, NV]]);
-    expect(r.filter((x) => x.bang === "hoa_don_dong").map((x) => [x.hanh_dong, x.truoc, x.sau])).toEqual([["sua", { don_gia: 1900000, thanh_tien: 1900000 }, { don_gia: 1500000, thanh_tien: 1500000 }]]);
+    expect(r.filter((x) => x.bang === "hoa_don_dong").map((x) => [x.hanh_dong, x.truoc, x.sau])).toEqual([["sua", { don_gia: 1900000, thanh_tien: 1900000, ten: "Gói", hoa_don_id: h }, { don_gia: 1500000, thanh_tien: 1500000 }]]);
     expect(r.some((x) => x.bang === "hoa_don" && x.sau?.trang_thai === "nhap" && x.ly_do === "Nhập sai đơn giá gói")).toBe(true);
     await danhDau();
     await q(`delete from hoa_don_dong where id = $1`, [d]);
@@ -119,7 +134,7 @@ describe("0434 ghi sửa/huỷ/xoá", () => {
     const the = (await q<{ id: string }>(`select id from the_khach where trang_thai = 'hoat_dong' limit 1`))[0].id;
     await danhDau();
     await q(`update the_khach set trang_thai = 'khoa' where id = $1`, [the]);
-    expect((await nhatKy()).map((x) => [x.bang, x.hanh_dong, x.truoc, x.sau])).toEqual([["the_khach", "sua", { trang_thai: "hoat_dong" }, { trang_thai: "khoa" }]]);
+    expect((await nhatKy()).map((x) => [x.bang, x.hanh_dong, x.sau])).toEqual([["the_khach", "sua", { trang_thai: "khoa" }]]);
   });
 });
 

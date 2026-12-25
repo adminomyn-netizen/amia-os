@@ -44,6 +44,9 @@ declare
   v_ly_do text;
   v_ip text;
 begin
+  -- Gỡ đợt nhập / đồng bộ SalonHero (amia.go_dot): xoá hàng loạt dữ liệu chép về, không phải người sửa chứng từ.
+  if current_setting('amia.go_dot', true) = 'on' then return null; end if;
+
   if tg_op = 'INSERT' then
     -- Chỉ có WHEN cho dòng đảo mới tới đây: "trước" = phiếu gốc, "sau" = dòng đảo.
     n := to_jsonb(new);
@@ -76,13 +79,19 @@ begin
       n := to_jsonb(new);
       if tg_table_name = 'hoa_don' then
         -- Các cột tính ra từ dòng hàng / thanh toán: không phải người sửa.
-        v_bo := v_bo || array['tong_hang','vat_tien','tong_phai_thu','da_thu','con_no','no_da_xoa'];
+        v_bo := v_bo || array['tong_hang','vat_tien','tong_phai_thu','da_thu','con_no','no_da_xoa',
+          -- Kế toán xác nhận / bỏ xác nhận không phải sửa chứng từ (đã có nhat_ky_truy_cap).
+          'ke_toan_xac_nhan_luc','ke_toan_xac_nhan_nguoi_id'];
       end if;
       select jsonb_object_agg(e.key, o -> e.key), jsonb_object_agg(e.key, e.value) into v_truoc, v_sau
         from jsonb_each(n) e
        where (o -> e.key) is distinct from e.value and e.key <> all (v_bo)
          and (tg_table_name <> 'san_pham' or e.key in ('gia_ban','gia_nhap_don_vi'));
       if v_sau is null then return null; end if;
+      -- Thu ngân ghi chú thẻ ngay sau khi bán: thêm vào chỗ trống, không phải sửa.
+      if tg_table_name = 'the_khach' and o ->> 'ghi_chu' is null and v_sau - 'ghi_chu' = '{}'::jsonb then return null; end if;
+      -- Kèm cột nhận dạng chứng từ vào "trước" (không nằm trong "sau" nên không tính là thay đổi).
+      v_truoc := v_truoc || jsonb_strip_nulls(jsonb_build_object('ma', o -> 'ma', 'so_phieu', o -> 'so_phieu', 'ten', o -> 'ten', 'hoa_don_id', o -> 'hoa_don_id'));
       v_hd := case when v_sau ->> 'trang_thai' in ('huy','thu_hoi') then 'huy' else 'sua' end;
     end if;
   end if;

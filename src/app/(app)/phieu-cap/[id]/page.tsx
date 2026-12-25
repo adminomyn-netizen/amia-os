@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { yeuCauQuyen } from "@/lib/auth";
-import { coQuyen } from "@/lib/quyen";
+import { coQuyen, xemGiaVon } from "@/lib/quyen";
 import { sb } from "@/lib/db";
 import { homNayHCM, ngayCuaIso, ngayGioVN, soVN, tienVN } from "@/lib/dinh-dang";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
@@ -74,7 +74,7 @@ export default async function ChiTietPhieu({ params }: { params: Promise<{ id: s
         </p>
       )}
       {p.trang_thai === "cho_cap" && !laBuoi && coQuyen(nd, "phieu.cap") && <p className="mb-4 text-[13px] text-muc-3">Kho báo &quot;Kho không đủ&quot; khi tồn của vật tư bằng 0: vào <Link href="/kho/chuan-hoa?tab=ton-dau" className="font-medium text-nhan-dam hover:underline">Chuẩn hoá vật tư, tồn đầu</Link> để chốt tồn đầu hoặc nhập kho trước.</p>}
-      <HangChiSo muc={[{ nhan: "Bác sĩ chỉ định", so: p.bac_si_id ? tenNv.get(p.bac_si_id) ?? "" : "Không có" }, { nhan: laBuoi ? "Chuyên viên trị liệu" : "Chuyên viên trị liệu nhận", so: tenNv.get(p.ktv_id ?? "") ?? "Chưa" }, { nhan: "Giá trị đã cấp", so: tienVN(Math.round(tongCap)) }, { nhan: "Giá trị dùng thật", so: lamXong ? tienVN(Math.round(tongDung)) : "Chưa làm xong" }]} />
+      <HangChiSo muc={[{ nhan: "Bác sĩ chỉ định", so: p.bac_si_id ? tenNv.get(p.bac_si_id) ?? "" : "Không có" }, { nhan: laBuoi ? "Chuyên viên trị liệu" : "Chuyên viên trị liệu nhận", so: tenNv.get(p.ktv_id ?? "") ?? "Chưa" }, ...(xemGiaVon(nd) ? [{ nhan: "Giá trị đã cấp", so: tienVN(Math.round(tongCap)) }, { nhan: "Giá trị dùng thật", so: lamXong ? tienVN(Math.round(tongDung)) : "Chưa làm xong" }] : [])]} />
       <div className="mt-8 space-y-8">
         <MucTrang noi tieuDe="Vật tư trên phiếu">
           {suaBuoi ? (

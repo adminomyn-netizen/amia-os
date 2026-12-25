@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { yeuCauQuyen } from "@/lib/auth";
-import { coQuyen } from "@/lib/quyen";
+import { coQuyen, xemGiaVon } from "@/lib/quyen";
 import { sb } from "@/lib/db";
 import { congNgay, gioVN, homNayHCM, ngayVN, soVN, tienVN } from "@/lib/dinh-dang";
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
@@ -122,7 +122,7 @@ export default async function TrangPhieuCap({ searchParams }: { searchParams: Pr
             { nhan: "Mã phiếu", hienThi: (r) => <Link href={`/phieu-cap/${r.id}`} className="font-medium text-nhan-dam hover:underline">{r.ma}</Link> }, { nhan: "Giờ", hienThi: (r) => gioVN(r.tao_luc) },
             { chinh: true, nhan: "Khách", hienThi: (r) => tenK.get(r.khach_id) ?? "" }, { nhan: "Dịch vụ", hienThi: (r) => tenDv.get(r.dich_vu_id) ?? "" },
             { nhan: "Bác sĩ", hienThi: (r) => (r.bac_si_id ? tenNv.get(r.bac_si_id) ?? "" : r.buoi_id ? <span className="text-muc-3">Phiếu theo buổi</span> : "") }, { nhan: "Chuyên viên trị liệu", hienThi: (r) => tenNv.get(r.ktv_id ?? "") ?? "" },
-            { nhan: "Giá trị cấp", hienThi: (r) => tienVN((dong ?? []).filter((d) => d.phieu_id === r.id).reduce((s, d) => s + Number(d.so_cap) * Number(d.don_gia ?? 0), 0)), phai: true },
+            ...(xemGiaVon(nd) ? [{ nhan: "Giá trị cấp", hienThi: (r: NonNullable<typeof ds>[number]) => tienVN((dong ?? []).filter((d) => d.phieu_id === r.id).reduce((s, d) => s + Number(d.so_cap) * Number(d.don_gia ?? 0), 0)), phai: true }] : []), // giá vốn: chỉ "gia_von.xem"
             { nhan: "Trạng thái", hienThi: (r) => { const t = nhanPhieuBuoi(r) ?? TT_PHIEU[r.trang_thai]; return <NhanTrangThai kieu={t.kieu}>{t.nhan}</NhanTrangThai>; } },
           ]} />
       </>
@@ -193,7 +193,8 @@ export default async function TrangPhieuCap({ searchParams }: { searchParams: Pr
           cot={[
             { nhan: "Vật tư", hienThi: (r) => <span className="text-muc">{r.ten}</span> }, { nhan: "Định mức", hienThi: (r) => soVN(r.dinhMuc), phai: true }, { nhan: "Đã cấp", hienThi: (r) => soVN(r.cap), phai: true },
             { nhan: "Đã trả", hienThi: (r) => soVN(r.tra), phai: true }, { nhan: "Dùng thật", hienThi: (r) => soVN(r.dung), phai: true },
-            { nhan: "Lệch", hienThi: (r) => <span className={Math.abs(r.lech) > ng ? "font-medium text-canh-bao" : ""}>{r.dinhMuc > 0 ? `${r.lech > 0 ? "+" : ""}${r.lech.toFixed(1)}%` : ""}</span>, phai: true }, { nhan: "Giá trị dùng", hienThi: (r) => tienVN(Math.round(r.giaTri)), phai: true },
+            { nhan: "Lệch", hienThi: (r) => <span className={Math.abs(r.lech) > ng ? "font-medium text-canh-bao" : ""}>{r.dinhMuc > 0 ? `${r.lech > 0 ? "+" : ""}${r.lech.toFixed(1)}%` : ""}</span>, phai: true },
+            ...(xemGiaVon(nd) ? [{ nhan: "Giá trị dùng", hienThi: (r: (typeof dong)[number]) => tienVN(Math.round(r.giaTri)), phai: true }] : []),
           ]} />
         {lechNang.length > 0 && (<>
           <h3 className="mb-2 mt-8 text-[15px] font-semibold text-muc">Ca lệch quá {ng}%</h3>

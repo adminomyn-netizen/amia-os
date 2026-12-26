@@ -40,7 +40,10 @@ async function ghiNhip(ok, loi) {
   if (!GHI || !db || (ok && Date.now() - nhipCuoi < 60_000)) return;
   try { await db.query("select public.ghi_nhip_dong_bo('pancake-hop-thu', $1, $2, null)", [ok, loi]); if (ok) nhipCuoi = Date.now(); } catch { /* bỏ */ }
 }
+/** 0441 đã chạy (cột khach_tay): hội thoại đã nối/gỡ khách bằng tay thì không tự gắn lại theo SĐT. Chưa chạy thì giữ cách cũ. */
+let coKhachTay = null;
 async function motLuot() {
+if (coKhachTay === null && db) coKhachTay = (await db.query("select 1 from information_schema.columns where table_schema = 'public' and table_name = 'hop_thu_hoi_thoai' and column_name = 'khach_tay'")).rowCount > 0;
 const dem = { hoiThoai: 0, boQua: 0, moi: 0, tinMoi: 0, loi: 0 };
 try {
   const until = Math.floor(Date.now() / 1000), since = until - PHUT * 60, hts = [], co = new Set();
@@ -72,7 +75,7 @@ try {
       const { rows: [ht] } = await db.query(`insert into public.hop_thu_hoi_thoai (kenh, ma_ngoai, nguon, ten_khach, chi_nhanh_id, sdt, khach_id)
           values ('messenger', $1, 'pancake', $2, $3, $4, $5)
           on conflict (kenh, ma_ngoai) do update set ten_khach = coalesce(excluded.ten_khach, hop_thu_hoi_thoai.ten_khach), nguon = 'pancake',
-            sdt = coalesce(excluded.sdt, hop_thu_hoi_thoai.sdt), khach_id = coalesce(hop_thu_hoi_thoai.khach_id, excluded.khach_id)
+            sdt = coalesce(excluded.sdt, hop_thu_hoi_thoai.sdt), khach_id = ${coKhachTay ? "case when hop_thu_hoi_thoai.khach_tay then hop_thu_hoi_thoai.khach_id else coalesce(hop_thu_hoi_thoai.khach_id, excluded.khach_id) end" : "coalesce(hop_thu_hoi_thoai.khach_id, excluded.khach_id)"}
           returning id`, [c.id, ten, cn?.id ?? null, sdt, kh?.id ?? null]);
       let den = 0, them = 0;
       for (const t of tin) {

@@ -42,3 +42,9 @@ export async function luuTinTraLoi(v: { hoiThoaiId: string; noiDung: string; ngu
   await db.from("hop_thu_hoi_thoai").update({ tin_cuoi: noiDung.slice(0, 200), tin_cuoi_luc: new Date().toISOString() }).eq("id", ht.id);
   return { ok: true, kenhDaNoi: kn?.trang_thai === "da_noi" };
 }
+
+/** Migration 0441 đã chạy chưa (bảng hop_thu_lien_ket): chưa chạy thì nút nối/gỡ khách bằng tay bị khoá. */
+export async function coNoiKhachTay(): Promise<boolean> {
+  const { error } = await sb().from("hop_thu_lien_ket" as never).select("id").limit(1);
+  return !error;
+}

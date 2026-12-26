@@ -1,0 +1,3 @@
+module.exports=[586461,a=>{"use strict";var b=a.i(164831);let c={name:"maximize-2",size:24,node:[["path",{d:"M15 3h6v6",key:"1q9fwt"}],["path",{d:"m21 3-7 7",key:"1l2asr"}],["path",{d:"m3 21 7-7",key:"tjx5ai"}],["path",{d:"M9 21H3v-6",key:"wtvkvv"}]]};c.node;let d=(0,b.f)(c);a.s(["f",0,d],586461)},449719,(a,b,c)=>{b.exports=a.x("assert",()=>require("assert"))},500874,(a,b,c)=>{b.exports=a.x("buffer",()=>require("buffer"))},522734,(a,b,c)=>{b.exports=a.x("fs",()=>require("fs"))},688947,(a,b,c)=>{b.exports=a.x("stream",()=>require("stream"))},224361,(a,b,c)=>{b.exports=a.x("util",()=>require("util"))},406461,(a,b,c)=>{b.exports=a.x("zlib",()=>require("zlib"))}];
+
+//# sourceMappingURL=%5Broot-of-the-server%5D__1kfrkr8618pde._.js.map

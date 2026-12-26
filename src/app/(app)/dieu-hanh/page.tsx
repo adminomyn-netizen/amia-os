@@ -10,7 +10,7 @@ import { MucTrang } from "@/components/ui/MucTrang";
 import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
 import { Tab } from "@/components/ui/Tab";
 import { BanhTron, DuongThucThu, LichThangNho } from "@/components/dieu-hanh/BieuDo";
-import { canGoiTaiKham, canXuLyBoPhan, doanhSoTheoNhom, khachDangLieuTrinh, lichHomNay, lichTheoNgayTrongThang, nguoiLamHomNay, phanTram, soLichVaCa, thongKeKhach, type DongLichHn } from "@/lib/dieu-hanh";
+import { canGoiTaiKham, canXuLyBoPhan, doanhSoTheoNhom, khachDangLieuTrinh, lichHomNay, lichTheoNgayTrongThang, nguoiLamHomNay, phanTram, soLichVaCa, thongKeKhach, tinNhanPage, type DongLichHn } from "@/lib/dieu-hanh";
 
 /** Màn Điều hành cho chủ (Sếp 26/12/2026): Tổng quan hôm nay + 3 bảng bộ phận Sale · Marketing · Kho.
  *  Màn MỚI, chỉ đọc; không đổi màn kế toán / Tổng quan đang có. Thiếu nguồn thì hiện "Chưa có dữ liệu", không hiện 0 giả. */
@@ -242,9 +242,10 @@ async function ThongKeKhach({ homNay, cn, dangLt }: { homNay: string; cn: string
 }
 
 async function NhacViec({ homNay, cn, chuaXn }: { homNay: string; cn: string | null; chuaXn: number }) {
-  const [x, taiKham] = await Promise.all([canXuLyBoPhan(homNay, cn), canGoiTaiKham(homNay, cn)]);
+  const [x, taiKham, tn] = await Promise.all([canXuLyBoPhan(homNay, cn), canGoiTaiKham(homNay, cn), tinNhanPage(homNay, cn)]);
   const dong: { ten: string; so: number | null; href?: string; ghi?: string }[] = [
     { ten: "Lịch hôm nay chưa xác nhận", so: chuaXn, href: `/lich-hen?ngay=${homNay}` },
+    { ten: "Tin nhắn page chưa trả lời quá 10 phút", so: tn ? tn.cho.length : null, href: "/dieu-hanh?tab=marketing", ghi: tn?.dongBoNgung ? "đồng bộ Pancake đang ngừng, số có thể thiếu" : undefined },
     { ten: "Vật tư dưới mức tối thiểu", so: x.kho.khoThieu, href: "/kho?thieu=1" },
     { ten: "Khách đến hạn gọi tái khám", so: taiKham, ghi: taiKham == null ? "dịch vụ chưa khai ngày tái khám" : undefined },
     { ten: "Thẻ sắp hết buổi (mời mua tiếp)", so: x.sale.sapHet, href: "/the" },
@@ -271,7 +272,7 @@ async function LichThang({ homNay, cn }: { homNay: string; cn: string | null }) 
 // ───────────────────────────── 3 bảng bộ phận (bản đầu) ─────────────────────────────
 async function BoPhan({ nd, homNay, coTien, bp }: { nd: Nd; homNay: string; coTien: boolean; bp: "sale" | "marketing" | "kho" }) {
   const cn = nd.chiNhanhId;
-  const x = await canXuLyBoPhan(homNay, cn);
+  const [x, tn] = await Promise.all([canXuLyBoPhan(homNay, cn), bp === "marketing" ? tinNhanPage(homNay, cn) : Promise.resolve(null)]);
   const xemGiaVon = coQuyen(nd, "gia_von.xem");
   type Dong = { ten: string; so: React.ReactNode; nguong: string; ai: string; href?: string; do?: boolean };
   const so = (n: number) => <span className={n ? "text-loi" : ""}>{soVN(n)}</span>;
@@ -289,7 +290,7 @@ async function BoPhan({ nd, homNay, coTien, bp }: { nd: Nd; homNay: string; coTi
     { ten: "Chi QC so ngân sách duyệt", so: CHUA, nguong: "vượt 10%", ai: "Chủ duyệt" },
     { ten: "Lead đang mở trên phễu", so: soVN(x.mkt.leadMo), nguong: "—", ai: "Tele", href: "/marketing/pheu" },
     { ten: "Việc MKT chờ duyệt / trễ", so: CHUA, nguong: "chờ quá 24 giờ", ai: "Trưởng MKT" },
-    { ten: "Tin nhắn chưa trả lời quá 10 phút", so: CHUA, nguong: "10 phút giờ hành chính", ai: "Trực page" },
+    { ten: "Tin nhắn chưa trả lời quá 10 phút", so: tn ? so(tn.cho.length) : CHUA, nguong: "10 phút trong giờ làm", ai: "Trực page", do: !!tn?.cho.length },
   ] : [
     { ten: "Mã dưới mức tồn tối thiểu", so: so(x.kho.khoThieu), nguong: "dưới mức đặt lại", ai: "Thủ kho", href: "/kho?thieu=1" },
     { ten: "Phiếu cấp vật tư đang chờ", so: soVN(x.kho.phieuCho), nguong: "—", ai: "Thủ kho", href: "/phieu-cap" },
@@ -320,6 +321,7 @@ async function BoPhan({ nd, homNay, coTien, bp }: { nd: Nd; homNay: string; coTi
         </div>
         <p className="mt-3 text-[12px] text-muc-3">Ngưỡng là số đề xuất, chạy thử 2 tuần rồi chủ chốt lại.</p>
       </MucTrang>
+      {bp === "marketing" && <TinNhanPage tn={tn} />}
       <MucTrang noi tieuDe="Nhắn Zalo khi báo đỏ">
         <div className="flex items-center justify-between gap-4 text-[14px]">
           <span>Gửi Zalo cho người xử lý khi có báo đỏ, tóm tắt 17h gửi chủ<span className="block text-[12px] text-muc-3">Đang TẮT. Chờ Sếp gật mới bật; hiện chỉ báo trên phần mềm.</span></span>
@@ -327,5 +329,46 @@ async function BoPhan({ nd, homNay, coTien, bp }: { nd: Nd; homNay: string; coTi
         </div>
       </MucTrang>
     </div>
+  );
+}
+
+const linkPancake = (ma: string) => `https://pancake.vn/125397971450402?c_id=${encodeURIComponent(ma)}`;
+
+/** Khối tin nhắn Fanpage của tab Marketing: hội thoại đang chờ trả lời + hội thoại mới / có SĐT 14 ngày. */
+function TinNhanPage({ tn }: { tn: Awaited<ReturnType<typeof tinNhanPage>> }) {
+  if (!tn) return <MucTrang noi tieuDe="Tin nhắn Fanpage">{CHUA}</MucTrang>;
+  const gio = (g: number) => `${Math.floor(g)}:${String(Math.round((g % 1) * 60)).padStart(2, "0")}`;
+  const phut = (p: number) => (p >= 60 ? `${Math.floor(p / 60)} giờ ${p % 60} phút` : `${p} phút`);
+  const tong = tn.ngay.reduce((a, d) => ({ moi: a.moi + d.moi, sdt: a.sdt + d.coSdt }), { moi: 0, sdt: 0 });
+  return (
+    <>
+      {tn.dongBoNgung && <p role="alert" className="rounded-nho bg-loi-nen px-3 py-2.5 text-[14px] text-loi">Đồng bộ tin nhắn Pancake ngừng quá 30 phút: các số dưới có thể thiếu.</p>}
+      <MucTrang noi tieuDe={`Tin nhắn chờ trả lời quá 10 phút (${soVN(tn.cho.length)})`}>
+        {tn.cho.length ? (
+          <ul className="divide-y divide-vien text-[14px]">
+            {tn.cho.slice(0, 20).map((c) => (
+              <li key={c.id}><a href={linkPancake(c.ma)} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-3 py-2.5 hover:text-nhan-dam">
+                <span className="min-w-0 truncate">{c.ten ?? "Khách chưa rõ tên"}</span><span className="shrink-0 tabular-nums text-loi">chờ {phut(c.phut)}</span>
+              </a></li>
+            ))}
+          </ul>
+        ) : <p className="text-[14px] text-muc-3">Không có tin nào chờ quá 10 phút.</p>}
+        <p className="mt-3 text-[12px] text-muc-3">Chỉ tính phút trong giờ làm {gio(tn.mo)}–{gio(tn.dong)}{tn.khaiGio ? "" : " (mặc định, chi nhánh chưa khai giờ mở cửa)"}; khách nhắn ngoài giờ thì tính từ lúc mở cửa. Bấm tên để mở hội thoại trên Pancake. Khách chỉ chào/cảm ơn cuối cũng tính là chờ.</p>
+      </MucTrang>
+      <MucTrang noi tieuDe="Hội thoại Fanpage 14 ngày">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[420px] text-[14px]">
+            <thead><tr className="text-left text-[12px] text-muc-3"><th className="py-2 font-normal">Ngày</th><th className="py-2 text-right font-normal">Hội thoại mới</th><th className="py-2 text-right font-normal">Có SĐT</th><th className="py-2 text-right font-normal">Khách nhắn</th></tr></thead>
+            <tbody className="divide-y divide-vien tabular-nums">
+              {[...tn.ngay].reverse().map((d) => (
+                <tr key={d.ngay}><td className="py-2">{ngayVN(d.ngay)}</td><td className="py-2 text-right">{soVN(d.moi)}</td><td className="py-2 text-right">{soVN(d.coSdt)}</td><td className="py-2 text-right">{soVN(d.khachNhan)}</td></tr>
+              ))}
+              <tr className="font-medium"><td className="py-2">Cộng 14 ngày</td><td className="py-2 text-right">{soVN(tong.moi)}</td><td className="py-2 text-right">{soVN(tong.sdt)}{tong.moi ? <span className="text-[12px] font-normal text-muc-3"> · {Math.round((tong.sdt / tong.moi) * 100)}%</span> : null}</td><td className="py-2 text-right">—</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-3 text-[12px] text-muc-3">Chỉ tin nhắn Messenger (không tính bình luận). Hội thoại mới tính theo ngày có tin đầu tiên. Có SĐT = khách đã để số trong hội thoại (Pancake nhận ra).</p>
+      </MucTrang>
+    </>
   );
 }

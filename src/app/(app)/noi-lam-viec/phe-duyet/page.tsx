@@ -19,11 +19,13 @@ import { luaChonKhoan, nhanKhoan } from "@/lib/danh-muc-chi";
 import { duyetDeXuat, tuChoiDeXuat, traVeBoSungDeXuat, chiTheoDeXuat, lapDonMuaTuDeXuat, luuButToanDeXuat, dongHoSoDeXuat } from "../actions";
 import { duyetDonMua, tuChoiDonMua } from "@/app/(app)/kho-mua-sam/actions";
 import { duyetPhieuHr, tuChoiPhieuHr } from "@/app/(app)/nhan-su/actions";
+import { duyetYeuCauThe, huyYeuCauThe, tuChoiYeuCauThe } from "@/app/(app)/the/xin-dieu-chinh-actions";
+import { NHAN_LOAI_XIN_THE, TT_XIN_THE, type LoaiXinThe } from "@/lib/xin-dieu-chinh-the";
 
 type But = { no?: string; co?: string; so_tien?: number; doi_tuong?: string | null };
 type Dong = {
-  khoa: string; nguon: "dx" | "dm" | "hr"; soNgay?: number; id: string; ma: string; loai: string; tieuDe: string; nguoiGui: string | null; chiNhanh: string; tien: number | null;
-  tt: string; ttTen: string; kieu: "tot" | "cho" | "loi" | "tram"; luc: string; han: string | null; ly: string | null; loaiDx?: string; quy?: string | null; buoc?: BuocDuyet[]; goc?: Database["public"]["Tables"]["de_xuat"]["Row"];
+  khoa: string; nguon: "dx" | "dm" | "hr" | "the"; soNgay?: number; id: string; ma: string; loai: string; tieuDe: string; nguoiGui: string | null; chiNhanh: string; tien: number | null;
+  tt: string; ttTen: string; kieu: "tot" | "cho" | "loi" | "tram"; luc: string; han: string | null; ly: string | null; loaiDx?: string; quy?: string | null; buoc?: BuocDuyet[]; goc?: Database["public"]["Tables"]["de_xuat"]["Row"]; theId?: string;
 };
 
 const TAB = [
@@ -56,6 +58,8 @@ export default async function TrangPheDuyet({ searchParams }: { searchParams: Pr
   const duyetDx = coQuyen(nd, "dexuat.duyet"), duyetDm = coQuyen(nd, "mua.duyet"), chi = coQuyen(nd, "quy.ghi"), lapDon = coQuyen(nd, "mua.tao");
   const duyetHr = coQuyen(nd, "nghi.duyet"), xemHr = duyetHr || coQuyen(nd, "cong.xem");
   const xemHet = duyetDx || chi || lapDon || duyetDm;
+  // Yêu cầu điều chỉnh thẻ (0443): người có the.dieuchinh (kế toán hoặc quản lý) thấy và duyệt cả chi nhánh; người khác chỉ thấy yêu cầu mình gửi.
+  const duyetThe = coQuyen(nd, "the.dieuchinh");
   const { tab: t } = await searchParams;
   const tab = TAB.some((x) => x.ma === t) ? t! : "tat-ca";
   const db = sb();
@@ -77,6 +81,15 @@ export default async function TrangPheDuyet({ searchParams }: { searchParams: Pr
   const buocTheoDx = await taiBuocDeXuat((dx ?? []).map((r) => r.id));
   const coGiu = await coNguoiGiuChucDanhFn();
   const chucDanhToi = (nv ?? []).find((n) => n.id === nd.nhanVienId)?.chuc_danh_tai_chinh ?? null;
+  let qt = db.from("the_yeu_cau_dieu_chinh").select("*").order("xin_luc", { ascending: false }).limit(200);
+  if (!duyetThe) qt = qt.eq("nguoi_xin_id", nd.nhanVienId);
+  else if (nd.chiNhanhId) qt = qt.eq("chi_nhanh_id", nd.chiNhanhId);
+  const { data: ycThe } = await qt;
+  const idsThe = [...new Set((ycThe ?? []).map((y) => y.the_id))];
+  const { data: theYc } = idsThe.length ? await db.from("the_khach").select("id, ma, khach_id").in("id", idsThe) : { data: [] as { id: string; ma: string; khach_id: string }[] };
+  const idsKhYc = [...new Set((theYc ?? []).map((x) => x.khach_id))];
+  const { data: khYc } = idsKhYc.length ? await db.from("khach_hang").select("id, ho_ten, ma").in("id", idsKhYc) : { data: [] as { id: string; ho_ten: string; ma: string }[] };
+  const theCua = new Map((theYc ?? []).map((x) => [x.id, x])), khCua = new Map((khYc ?? []).map((k) => [k.id, k]));
   const ids = (dm ?? []).map((d) => d.id);
   const { data: dong } = ids.length ? await db.from("don_mua_dong").select("don_mua_id, so_luong, don_gia").in("don_mua_id", ids) : { data: [] };
   const tongDm = new Map<string, number>();
@@ -93,6 +106,12 @@ export default async function TrangPheDuyet({ searchParams }: { searchParams: Pr
     ...(dx ?? []).map((r): Dong => ({ khoa: `dx${r.id}`, nguon: "dx", id: r.id, ma: r.ma, loai: `Đề xuất ${LOAI_DX[r.loai as keyof typeof LOAI_DX].toLowerCase()}`, tieuDe: r.tieu_de, nguoiGui: r.nguoi_gui_id, chiNhanh: tenCn.get(r.chi_nhanh_id) ?? "", tien: r.so_tien, tt: r.trang_thai, ttTen: TT_DX[r.trang_thai].ten, kieu: TT_DX[r.trang_thai].kieu, luc: r.tao_luc, han: buocHienTai(buocTheoDx.get(r.id) ?? [])?.han_xu_ly ?? r.han_duyet, ly: r.ly_do, loaiDx: r.loai, buoc: buocTheoDx.get(r.id), goc: r })),
     ...(dm ?? []).map((r): Dong => ({ khoa: `dm${r.id}`, nguon: "dm", id: r.id, ma: r.ma, loai: "Đơn mua hàng", tieuDe: r.ghi_chu || "Đơn mua hàng", nguoiGui: r.nguoi_tao_id, chiNhanh: tenCn.get(r.chi_nhanh_id) ?? "", tien: tongDm.get(r.id) ?? 0, tt: r.trang_thai, ttTen: TT_DON[r.trang_thai].ten, kieu: TT_DON[r.trang_thai].kieu, luc: r.tao_luc, han: null, ly: r.ly_do })),
     ...hrDong,
+    ...(ycThe ?? []).map((r): Dong => {
+      const th = theCua.get(r.the_id), kh = th ? khCua.get(th.khach_id) : undefined;
+      return { khoa: `the${r.id}`, nguon: "the", id: r.id, ma: r.ma, loai: `Điều chỉnh thẻ · ${NHAN_LOAI_XIN_THE[r.loai as LoaiXinThe] ?? r.loai}`, theId: r.the_id,
+        tieuDe: `${th?.ma ?? "Thẻ"}${kh ? ` · ${kh.ho_ten} (${kh.ma})` : ""}${r.loai === "gia_han" ? ` · hạn ${ngayVN(r.han_cu) || "không hạn"} → ${ngayVN(r.han_moi)}` : ""} — ${r.ly_do}`,
+        nguoiGui: r.nguoi_xin_id, chiNhanh: tenCn.get(r.chi_nhanh_id) ?? "", tien: null, tt: r.trang_thai, ttTen: TT_XIN_THE[r.trang_thai]?.ten ?? r.trang_thai, kieu: TT_XIN_THE[r.trang_thai]?.kieu ?? "tram", luc: r.xin_luc, han: null, ly: r.trang_thai === "tu_choi" ? r.ly_do_tu_choi : null };
+    }),
   ].sort((a, b) => b.luc.localeCompare(a.luc));
 
   const toiDuyetDuocBuoc = (r: Dong) => {
@@ -100,7 +119,7 @@ export default async function TrangPheDuyet({ searchParams }: { searchParams: Pr
     if (!hien) return false;
     return kiemTraDuyet({ nguoi: { nhanVienId: nd.nhanVienId, vaiTro: nd.vaiTro, chucDanhTaiChinh: chucDanhToi }, nguoiGuiId: r.nguoiGui ?? "", buoc: hien, daDuyetBoi: new Set((r.buoc ?? []).filter((b) => b.trang_thai === "da_duyet" && b.nguoi_id).map((b) => b.nguoi_id as string)), coNguoiGiuChucDanh: coGiu }).loi === null;
   };
-  const choToiDuyet = (r: Dong) => r.tt === "cho_duyet" && (r.nguon === "dx" && r.buoc?.length ? toiDuyetDuocBuoc(r) : (r.nguon === "dx" ? duyetDx : r.nguon === "hr" ? duyetHr : duyetDm) && (r.nguoiGui !== nd.nhanVienId || nd.vaiTro === "ky_thuat")) && (r.nguon !== "hr" || (r.soNgay ?? 0) < 4 || r.loai !== "Phiếu nghỉ" || coQuyen(nd, "nghi.duyet_bgd"));
+  const choToiDuyet = (r: Dong) => r.tt === "cho_duyet" && (r.nguon === "dx" && r.buoc?.length ? toiDuyetDuocBuoc(r) : (r.nguon === "dx" ? duyetDx : r.nguon === "hr" ? duyetHr : r.nguon === "the" ? duyetThe : duyetDm) && (r.nguoiGui !== nd.nhanVienId || nd.vaiTro === "ky_thuat")) && (r.nguon !== "hr" || (r.soNgay ?? 0) < 4 || r.loai !== "Phiếu nghỉ" || coQuyen(nd, "nghi.duyet_bgd"));
   const choThucHien = (r: Dong) => r.nguon === "dx" && r.tt === "da_duyet" && (r.loaiDx === "mua_sam" ? lapDon : chi);
   const choDong = (r: Dong) => r.nguon === "dx" && r.tt === "da_thuc_hien" && !r.goc?.dong_ho_so_luc && ["thanh_toan", "tam_ung", "hoan_ung"].includes(r.loaiDx ?? "");
   const daXuLy = (r: Dong) => ["da_duyet", "da_thuc_hien", "tu_choi", "huy", "dang_nhan", "da_nhan"].includes(r.tt) && !choThucHien(r) && !choDong(r);
@@ -114,7 +133,7 @@ export default async function TrangPheDuyet({ searchParams }: { searchParams: Pr
 
   return (
     <div>
-      <TieuDeNoi quayLai={{ href: "/noi-lam-viec", nhan: "Nơi làm việc" }} tieuDe="Trung tâm phê duyệt" phu="Một nơi duy nhất duyệt đề xuất mua sắm, thanh toán, tạm ứng và đơn mua hàng. Duyệt xong thì thực hiện ngay tại đây: chi từ sổ quỹ hoặc lập đơn mua." />
+      <TieuDeNoi quayLai={{ href: "/noi-lam-viec", nhan: "Nơi làm việc" }} tieuDe="Trung tâm phê duyệt" phu="Một nơi duy nhất duyệt đề xuất mua sắm, thanh toán, tạm ứng, đơn mua hàng và yêu cầu điều chỉnh thẻ. Duyệt xong thì thực hiện ngay tại đây: chi từ sổ quỹ hoặc lập đơn mua." />
       <HangChiSo muc={[{ nhan: "Chờ tôi duyệt", so: String(dem("cho-duyet")) }, { nhan: "Chờ thực hiện", so: String(dem("cho-thuc-hien")) }, { nhan: "Tôi đã gửi", so: String(dem("toi-gui")) }, { nhan: "Bị từ chối", so: String(dem("tu-choi")) }]} />
       <div className="mt-6" />
       <Tab muc={TAB.map((x) => ({ ma: x.ma, ten: `${x.ten} (${dem(x.ma)})` }))} dang={tab} goc="/noi-lam-viec/phe-duyet" />
@@ -132,9 +151,9 @@ export default async function TrangPheDuyet({ searchParams }: { searchParams: Pr
           { nhan: "", hienThi: (r) => {
             const nut = [];
             if (choToiDuyet(r)) {
-              nut.push(<NutHop key="d" kieu="chu" nhan="Duyệt" tieuDe="Duyệt" xacNhan={`Duyệt ${r.ma}${r.tien ? ` · ${tienVN(r.tien)}` : ""}?`} action={r.nguon === "dx" ? duyetDeXuat : r.nguon === "hr" ? duyetPhieuHr : duyetDonMua} an={r.nguon === "dm" ? { don_id: r.id } : { id: r.id }} nhanLuu="Duyệt" />);
+              nut.push(<NutHop key="d" kieu="chu" nhan="Duyệt" tieuDe="Duyệt" xacNhan={`Duyệt ${r.ma}${r.tien ? ` · ${tienVN(r.tien)}` : ""}?`} moTa={r.nguon === "the" ? "Duyệt xong hệ thống làm ngay việc đã xin trên thẻ và ghi vào lịch sử thẻ." : undefined} action={r.nguon === "dx" ? duyetDeXuat : r.nguon === "hr" ? duyetPhieuHr : r.nguon === "the" ? duyetYeuCauThe : duyetDonMua} an={r.nguon === "dm" ? { don_id: r.id } : { id: r.id }} nhanLuu="Duyệt" />);
               if (r.nguon === "dx" && r.buoc?.length) nut.push(<NutHop key="b" kieu="chu" nhan="Trả về bổ sung" tieuDe="Trả về — cần bổ sung chứng từ" moTa="Phiếu quay về người lập kèm lý do. Người lập bổ sung rồi gửi lại, chuỗi duyệt chạy lại từ bước đầu." truong={lyDo("Cần bổ sung gì")} action={traVeBoSungDeXuat} an={{ id: r.id }} nhanLuu="Trả về" />);
-              nut.push(<NutHop key="t" kieu="chu" nguy nhan="Từ chối" tieuDe="Từ chối" truong={lyDo("Lý do từ chối")} action={r.nguon === "dx" ? tuChoiDeXuat : r.nguon === "hr" ? tuChoiPhieuHr : tuChoiDonMua} an={r.nguon === "dm" ? { don_id: r.id } : { id: r.id }} nhanLuu="Từ chối" />);
+              nut.push(<NutHop key="t" kieu="chu" nguy nhan="Từ chối" tieuDe="Từ chối" truong={lyDo("Lý do từ chối")} action={r.nguon === "dx" ? tuChoiDeXuat : r.nguon === "hr" ? tuChoiPhieuHr : r.nguon === "the" ? tuChoiYeuCauThe : tuChoiDonMua} an={r.nguon === "dm" ? { don_id: r.id } : { id: r.id }} nhanLuu="Từ chối" />);
             }
             if (choThucHien(r) && r.loaiDx !== "mua_sam") {
               const goc = (dx ?? []).find((x) => x.id === r.id), cnId = goc?.chi_nhanh_id;
@@ -158,6 +177,8 @@ export default async function TrangPheDuyet({ searchParams }: { searchParams: Pr
                   t("thanh_toan_no", "Ghi nhận thanh toán · Nợ TK"), t("thanh_toan_co", "Ghi nhận thanh toán · Có TK"), { ten: "thanh_toan_so_tien", nhan: "Số tiền (đ)", loai: "tien", batBuoc: true }, { ten: "thanh_toan_doi_tuong", nhan: "Đối tượng", loai: "chu" }]} />);
               if (r.tt === "da_thuc_hien" && r.goc.but_toan) nut.push(<NutHop key="dh" kieu="chu" nhan="Đóng hồ sơ" tieuDe="Đóng hồ sơ" xacNhan={`Đóng hồ sơ ${r.ma}? Sau khi đóng không sửa được bút toán.`} action={dongHoSoDeXuat} an={{ id: r.id }} nhanLuu="Đóng hồ sơ" />);
             }
+            if (r.nguon === "the" && r.tt === "cho_duyet" && r.nguoiGui === nd.nhanVienId) nut.push(<NutHop key="hy" kieu="chu" nguy nhan="Huỷ yêu cầu" tieuDe="Huỷ yêu cầu" xacNhan={`Huỷ yêu cầu ${r.ma}?`} action={huyYeuCauThe} an={{ id: r.id }} nhanLuu="Huỷ yêu cầu" />);
+            if (r.nguon === "the" && r.theId) nut.push(<Link key="mt" href={`/the/${r.theId}`} className="text-[14px] text-nhan-dam hover:underline">Mở thẻ</Link>);
             if (r.nguon === "dm") nut.push(<Link key="m" href={`/kho-mua-sam/mua-hang/${r.id}`} className="text-[14px] text-nhan-dam hover:underline">Mở đơn</Link>);
             return nut.length ? <div className="flex flex-wrap items-center justify-end gap-1.5">{nut}</div> : null;
           } },

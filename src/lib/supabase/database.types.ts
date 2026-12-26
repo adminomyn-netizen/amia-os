@@ -1949,6 +1949,12 @@ export type Database = {
         }
         Relationships: []
       }
+      the_yeu_cau_dieu_chinh: {
+        Row: { id: string; ma: string; the_id: string; chi_nhanh_id: string; loai: string; han_cu: string | null; han_moi: string | null; ly_do: string; trang_thai: string; nguoi_xin_id: string; xin_luc: string; nguoi_duyet_id: string | null; duyet_luc: string | null; ly_do_tu_choi: string | null }
+        Insert: { id?: string; ma?: string; the_id: string; chi_nhanh_id: string; loai: string; han_cu?: string | null; han_moi?: string | null; ly_do: string; trang_thai?: string; nguoi_xin_id: string; xin_luc?: string; nguoi_duyet_id?: string | null; duyet_luc?: string | null; ly_do_tu_choi?: string | null }
+        Update: { id?: string; ma?: string; the_id?: string; chi_nhanh_id?: string; loai?: string; han_cu?: string | null; han_moi?: string | null; ly_do?: string; trang_thai?: string; nguoi_xin_id?: string; xin_luc?: string; nguoi_duyet_id?: string | null; duyet_luc?: string | null; ly_do_tu_choi?: string | null }
+        Relationships: []
+      }
       the_bao_luu: {
         Row: { buoi_con_luc_bao_luu: number | null; buoi_tong: number | null; chi_nhanh_id: string; het_han: string; id: string; ket_thuc_ly_do: string | null; ket_thuc_luc: string | null; khach_id: string; ly_do: string; nguoi_id: string | null; tao_luc: string; the_id: string; tu_ngay: string }
         Insert: { buoi_con_luc_bao_luu?: number | null; buoi_tong?: number | null; chi_nhanh_id: string; het_han: string; id?: string; ket_thuc_ly_do?: string | null; ket_thuc_luc?: string | null; khach_id: string; ly_do: string; nguoi_id?: string | null; tao_luc?: string; the_id: string; tu_ngay: string }
@@ -16747,6 +16753,10 @@ export type Database = {
           p_nguoi: string
           p_the: string
         }
+        Returns: undefined
+      }
+      duyet_yeu_cau_dieu_chinh_the: {
+        Args: { p_nguoi: string; p_yc: string }
         Returns: undefined
       }
       thu_hoi_the: {

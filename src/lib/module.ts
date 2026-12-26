@@ -38,10 +38,11 @@ export const MODULE: Module[] = [
         { ten: "Khiếu nại, biến chứng & bảo hành", moTa: "Ghi nhận khiếu nại, xử lý theo QT-11/12, báo biến chứng cho bác sĩ, tra mốc bảo hành.", duongDan: "/khieu-nai", trangThai: "san_sang", quyen: ["kn.ghi", "kn.duyet", "bc.bao", "bc.xu_ly"] },
       ] },
       { nhan: "Đề xuất & phê duyệt", the: [
-        { ten: "Trung tâm phê duyệt", moTa: "Một nơi duyệt đề xuất nội bộ và đơn mua hàng, rồi thực hiện ngay.", duongDan: "/noi-lam-viec/phe-duyet", trangThai: "san_sang" },
+        { ten: "Trung tâm phê duyệt", moTa: "Một nơi duyệt đề xuất nội bộ, đơn mua hàng và yêu cầu điều chỉnh thẻ, rồi thực hiện ngay.", duongDan: "/noi-lam-viec/phe-duyet", trangThai: "san_sang" },
         { ten: "Đề xuất mua sắm", moTa: "Phiếu đề nghị mua hàng gửi quản lý duyệt.", duongDan: "/noi-lam-viec/de-xuat?tab=mua-sam", trangThai: "san_sang" },
         { ten: "Đề xuất thanh toán", moTa: "Đề xuất chi một khoản, gửi quản lý duyệt.", duongDan: "/noi-lam-viec/de-xuat?tab=thanh-toan", trangThai: "san_sang" },
         { ten: "Đề xuất tạm ứng lương", moTa: "Nhân viên xin tạm ứng lương.", duongDan: "/noi-lam-viec/de-xuat?tab=tam-ung", trangThai: "san_sang" },
+        { ten: "Xin điều chỉnh thẻ khách", moTa: "Thu ngân xin gia hạn, khoá, mở lại khoá hoặc thu hồi thẻ ở màn chi tiết thẻ; kế toán hoặc quản lý duyệt ở Trung tâm phê duyệt.", duongDan: "/the", trangThai: "san_sang", quyen: ["the.xem"] },
       ] },
     ],
   },

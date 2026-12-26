@@ -24,6 +24,7 @@ const TEN_TRANG = "Fanpage AMIA";
 const BUOC = ["Nối Zalo OA hoặc Messenger ở Cài đặt, Zalo OA và SMS.", "Khách nhắn vào trang, tin hiện ở danh sách bên trái.", "Bấm vào một hội thoại để xem và trả lời."];
 const TT_TIN = { da_nhan: "", cho_gui: "Chờ gửi", da_gui: "Đã gửi", loi: "Gửi lỗi" } as const;
 const LO = 150;
+const NGAY_XET = 30;
 
 type HT = DongHopThu & { ma_ngoai: string; nguon: string | null; tin_cuoi_luc: string | null; chi_nhanh_id: string | null; khachChoTu: string | null; khach_tay?: boolean };
 type SP = { c?: string; loc?: string; kenh?: string; nguoi?: string; q?: string };
@@ -61,10 +62,12 @@ export default async function TrangHopThu({ searchParams }: { searchParams: Prom
   }
 
   // Chưa trả lời = tin cuối là của khách (khác "chưa đọc"). Đọc tin theo lô id, mỗi lô tối đa 1000 dòng một trang.
+  // Chỉ xét tin 30 ngày gần nhất (trang tự tải lại 15 giây/lần, Supabase gói nhỏ): khách chờ quá 30 ngày không tính "chưa trả lời".
+  const moc30 = new Date(bayGioMs() - NGAY_XET * 86400000).toISOString();
   const ids = goc.map((h) => h.id), tinGon: TinGon[] = [];
   for (let i = 0; i < ids.length; i += LO) {
     for (let t = 0; ; t += 1000) {
-      const { data } = await db.from("hop_thu_tin").select("hoi_thoai_id, huong, tao_luc").in("hoi_thoai_id", ids.slice(i, i + LO)).order("id").range(t, t + 999);
+      const { data } = await db.from("hop_thu_tin").select("hoi_thoai_id, huong, tao_luc").in("hoi_thoai_id", ids.slice(i, i + LO)).gte("tao_luc", moc30).order("id").range(t, t + 999);
       tinGon.push(...(data ?? []));
       if ((data ?? []).length < 1000) break;
     }

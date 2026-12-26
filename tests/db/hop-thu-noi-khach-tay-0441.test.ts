@@ -32,6 +32,12 @@ describe("0441 nối / gỡ khách bằng tay", () => {
     await q(`insert into khach_hang (ma, ho_ten, dien_thoai, chi_nhanh_id, nguoi_phu_trach_id, nguon) values ('KH-SH3', 'Khách C', '0900000103', $1, $2, 'khac')`, [cn, nv]);
     await q(`update hop_thu_hoi_thoai set sdt = '0900000103' where id = $1`, [ht]);
     expect((await q(`select khach_id from hop_thu_hoi_thoai where id = $1`, [ht]))[0].khach_id).toBeNull();
+    // Script đồng bộ BẢN CŨ (coalesce thẳng, chưa biết khach_tay) chạy lại: vẫn không gắn lại.
+    await q(`insert into public.hop_thu_hoi_thoai (kenh, ma_ngoai, nguon, ten_khach, chi_nhanh_id, sdt, khach_id)
+        values ('messenger', 'c-sh-1', 'pancake', null, null, '0900000101', $1)
+        on conflict (kenh, ma_ngoai) do update set ten_khach = coalesce(excluded.ten_khach, hop_thu_hoi_thoai.ten_khach), nguon = 'pancake',
+          sdt = coalesce(excluded.sdt, hop_thu_hoi_thoai.sdt), khach_id = coalesce(hop_thu_hoi_thoai.khach_id, excluded.khach_id)`, [khA]);
+    expect((await q(`select khach_id, khach_tay from hop_thu_hoi_thoai where id = $1`, [ht]))[0]).toEqual({ khach_id: null, khach_tay: true });
   });
 
   it("nối khách khác, ghi nhật ký đủ; nhật ký không sửa / xoá được", async () => {

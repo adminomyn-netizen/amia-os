@@ -48,3 +48,13 @@ export async function coNoiKhachTay(): Promise<boolean> {
   const { error } = await sb().from("hop_thu_lien_ket" as never).select("id").limit(1);
   return !error;
 }
+
+/** Migration 0442 đã chạy chưa (cột loai/the_ngoai/nguoi_phan_cong của hội thoại, nguoi_gui_ngoai/tu_dong/tep của tin).
+ *  Nhớ trong tiến trình: đã có thì nhớ luôn; chưa có thì 5 phút mới hỏi lại (đỡ một truy vấn mỗi lần tải trang). */
+let co0442: boolean | null = null, hoi0442 = 0;
+export async function coCot0442(): Promise<boolean> {
+  if (co0442 || (co0442 === false && Date.now() - hoi0442 < 300_000)) return !!co0442;
+  const { error } = await sb().from("hop_thu_tin").select("tu_dong" as never).limit(1);
+  co0442 = !error; hoi0442 = Date.now();
+  return co0442;
+}

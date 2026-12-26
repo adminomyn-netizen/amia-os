@@ -30,6 +30,8 @@ type HT = DongHopThu & {
   the_ngoai?: The[] | null; nguoi_phan_cong?: string[] | null; bai_viet?: string | null; quang_cao_id?: string | null;
   /** Lead tìm được: lead_id đã nối, hoặc lead có ma_ngoai = mã hội thoại Pancake (máy đồng bộ lead ghi). */
   leadId: string | null;
+  /** Tin cuối (trong 30 ngày) là của trang. Không có tin 30 ngày thì false (không ghi "Trang:" sai cho tin khách cũ). */
+  trangTraCuoi: boolean;
 };
 type LeadNho = { id: string; ma: string; owner_id: string | null; giai_doan_id: string; nguon_id: string; nhu_cau: string | null; dich_vu_quan_tam: string | null; ket_qua: string; chi_nhanh_id: string; the_nguon: string[] | null; ad_id: string | null; ma_ngoai: string | null };
 type Tin = { id: string; huong: string; noi_dung: string; trang_thai: string; tao_luc: string; nguoi_gui_ngoai?: string | null; tu_dong?: boolean | null; tep?: { loai: string; url: string }[] | null };
@@ -57,7 +59,7 @@ export default async function TrangHopThu({ searchParams }: { searchParams: Prom
   // Hội thoại đã gắn chi nhánh thì chỉ người chi nhánh đó (và người toàn công ty) thấy.
   if (nd.chiNhanhId) qh = qh.or(`chi_nhanh_id.is.null,chi_nhanh_id.eq.${nd.chiNhanhId}`);
   const { data: hts } = await qh;
-  const goc = (hts ?? []) as unknown as Omit<HT, "owner_id" | "chuaTraLoi" | "khachChoTu" | "leadId">[];
+  const goc = (hts ?? []) as unknown as Omit<HT, "owner_id" | "chuaTraLoi" | "khachChoTu" | "leadId" | "trangTraCuoi">[];
 
   if (goc.length === 0) {
     return (
@@ -95,7 +97,7 @@ export default async function TrangHopThu({ searchParams }: { searchParams: Prom
   const tenGd = new Map((gds ?? []).map((g) => [g.id, g.ten]));
   const ds: HT[] = goc.map((h) => {
     const t = tl.get(h.id), leadId = h.lead_id ?? leadTheoMa.get(h.ma_ngoai) ?? null;
-    return { ...h, leadId, owner_id: leadId ? leadTheo.get(leadId)?.owner_id ?? null : null, chuaTraLoi: !!t?.chuaTraLoi, khachChoTu: t?.khachChoTu ?? null };
+    return { ...h, leadId, owner_id: leadId ? leadTheo.get(leadId)?.owner_id ?? null : null, chuaTraLoi: !!t?.chuaTraLoi, khachChoTu: t?.khachChoTu ?? null, trangTraCuoi: t?.tinCuoiHuong === "di" };
   });
   const idsNv = [...new Set(ds.map((h) => h.owner_id).filter((x): x is string => !!x))];
   const { data: nvs } = idsNv.length ? await db.from("nhan_vien").select("id, ho_ten").in("id", idsNv) : { data: [] };
@@ -132,7 +134,7 @@ export default async function TrangHopThu({ searchParams }: { searchParams: Prom
       </div>
       <CanhBaoDongBo ghiChuKhiChuaCo />
 
-      <div className="the-noi grid overflow-hidden p-0 lg:h-[calc(100vh-190px)] lg:min-h-[560px] lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)_340px]">
+      <div className="the-noi grid overflow-hidden p-0 lg:h-[calc(100vh-190px)] lg:min-h-[560px] lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)_300px] 2xl:grid-cols-[320px_minmax(0,1fr)_340px]">
         {/* ── Cột 1: danh sách hội thoại ── */}
         <nav aria-label="Danh sách hội thoại" className={`${dang ? "hidden lg:flex" : "flex"} min-h-0 flex-col border-vien lg:border-r`}>
           <div className="space-y-2 border-b border-vien p-3">
@@ -195,7 +197,7 @@ export default async function TrangHopThu({ searchParams }: { searchParams: Prom
                       <div className="flex items-center gap-2">
                         <span className={`min-w-0 flex-1 truncate text-[13px] ${h.chua_doc > 0 ? "text-muc" : "text-muc-3"}`}>
                           {h.loai === "binh_luan" && <MessageSquareText aria-label="Bình luận" className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />}
-                          {!h.chuaTraLoi && h.tin_cuoi ? "Trang: " : ""}{h.tin_cuoi ? cheSdtTrongChu(h.tin_cuoi) : "Chưa có tin"}
+                          {h.trangTraCuoi && h.tin_cuoi ? "Trang: " : ""}{h.tin_cuoi ? cheSdtTrongChu(h.tin_cuoi) : "Chưa có tin"}
                         </span>
                         {h.chua_doc > 0 && <span className="h-2.5 w-2.5 shrink-0 rounded-tag bg-nhan" aria-label={`${h.chua_doc} tin chưa đọc`} />}
                       </div>

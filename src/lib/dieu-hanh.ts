@@ -171,7 +171,7 @@ export async function canXuLyBoPhan(homNay: string, cn: string | null) {
   let noShowQ = db.from("lich_hen").select("id", { count: "exact", head: true }).eq("trang_thai", "khong_den").gte("bat_dau", dauNgay(congNgay(homNay, -1))).lt("bat_dau", dauNgay(congNgay(homNay, 1)));
   let sapHetQ = db.from("v_the_khach").select("id", { count: "exact", head: true }).eq("tinh_trang", "sap_het");
   let noQ = db.from("hoa_don").select("con_no, ngay_hd").eq("trang_thai", "hoan_thanh").gt("con_no", 0).limit(5000);
-  let khoQ = db.from("v_ton_kho").select("san_pham_id", { count: "exact", head: true }).eq("duoi_muc_toi_thieu", true);
+  let khoQ = db.from("v_ton_kho").select("san_pham_id", { count: "exact", head: true }).lt("ton", 0);
   let phieuQ = db.from("phieu_cap").select("id", { count: "exact", head: true }).in("trang_thai", ["cho_cap", "da_cap"]).is("buoi_id", null);
   let kkQ = db.from("phieu_kiem_ke").select("id", { count: "exact", head: true });
   let hanQ = db.from("kho_so_cai").select("id", { count: "exact", head: true }).not("han_dung", "is", null);

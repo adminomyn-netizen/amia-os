@@ -145,7 +145,7 @@ async function DaiChu({ nd, homNay, coTien, ngay }: { nd: Nd; homNay: string; co
       {o("Chi phí MKT / khách đến", <span className="text-[13px] font-normal text-muc-3">Chưa có dữ liệu</span>, x.mkt.metaNgung ? "Meta mất quyền đọc số" : "chưa có số chi phí", "/dieu-hanh?tab=marketing")}
       {o("Tỷ lệ chốt", <span className="text-[13px] font-normal text-muc-3">Đang làm</span>, "khách mua / khách đến", "/dieu-hanh?tab=sale")}
       {coTien ? o("Nợ quá 30 ngày", soVN(x.sale.noQuaHan30), `hoá đơn · ${tienGon(x.sale.tienNoQuaHan30)}`, "/bao-cao?tab=no") : o("Nợ quá 30 ngày", soVN(x.sale.noQuaHan30), "hoá đơn còn nợ")}
-      {o("Mã kho dưới tối thiểu", <span className={x.kho.khoThieu ? "text-loi" : ""}>{soVN(x.kho.khoThieu)}</span>, "mặt hàng", "/kho?thieu=1")}
+      {o("Mặt hàng tồn âm", <span className={x.kho.khoThieu ? "text-loi" : ""}>{soVN(x.kho.khoThieu)}</span>, "mặt hàng", "/danh-muc?tab=ra-soat&loai=ton_am")}
       {o("Việc chờ chủ duyệt", soVN(x.chuDuyet), "đề xuất đang chờ")}
     </div>
   );
@@ -246,7 +246,7 @@ async function NhacViec({ homNay, cn, chuaXn }: { homNay: string; cn: string | n
   const dong: { ten: string; so: number | null; href?: string; ghi?: string }[] = [
     { ten: "Lịch hôm nay chưa xác nhận", so: chuaXn, href: `/lich-hen?ngay=${homNay}` },
     { ten: "Tin nhắn page chưa trả lời quá 10 phút", so: tn ? tn.cho.length : null, href: "/dieu-hanh?tab=marketing", ghi: tn?.dongBoNgung ? "đồng bộ Pancake đang ngừng, số có thể thiếu" : undefined },
-    { ten: "Vật tư dưới mức tối thiểu", so: x.kho.khoThieu, href: "/kho?thieu=1" },
+    { ten: "Mặt hàng tồn âm", so: x.kho.khoThieu, href: "/danh-muc?tab=ra-soat&loai=ton_am" },
     { ten: "Khách đến hạn gọi tái khám", so: taiKham, ghi: taiKham == null ? "dịch vụ chưa khai ngày tái khám" : undefined },
     { ten: "Thẻ sắp hết buổi (mời mua tiếp)", so: x.sale.sapHet, href: "/the" },
     { ten: "Phiếu cấp vật tư đang chờ", so: x.kho.phieuCho, href: "/phieu-cap" },
@@ -292,7 +292,7 @@ async function BoPhan({ nd, homNay, coTien, bp }: { nd: Nd; homNay: string; coTi
     { ten: "Việc MKT chờ duyệt / trễ", so: CHUA, nguong: "chờ quá 24 giờ", ai: "Trưởng MKT" },
     { ten: "Tin nhắn chưa trả lời quá 10 phút", so: tn ? so(tn.cho.length) : CHUA, nguong: "10 phút trong giờ làm", ai: "Trực page", do: !!tn?.cho.length },
   ] : [
-    { ten: "Mã dưới mức tồn tối thiểu", so: so(x.kho.khoThieu), nguong: "dưới mức đặt lại", ai: "Thủ kho", href: "/kho?thieu=1" },
+    { ten: "Mặt hàng tồn âm", so: so(x.kho.khoThieu), nguong: "tồn dưới 0: kiểm kê hoặc điều chỉnh", ai: "Thủ kho", href: "/danh-muc?tab=ra-soat&loai=ton_am" },
     { ten: "Phiếu cấp vật tư đang chờ", so: soVN(x.kho.phieuCho), nguong: "—", ai: "Thủ kho", href: "/phieu-cap" },
     { ten: "Hàng cận date (60 ngày) / hết hạn", so: x.kho.coHanDung ? "Đang làm" : CHUA, nguong: "60 ngày", ai: "Thủ kho" },
     { ten: "Lệch kiểm kê", so: x.kho.coKiemKe ? "Đang làm" : CHUA, nguong: "trên 2%", ai: "Thủ kho / chủ" },

@@ -70,6 +70,14 @@ describe("xin điều chỉnh thẻ (0443)", () => {
     const y2 = (await q<{ id: string }>(`update the_yeu_cau_dieu_chinh set trang_thai = 'tu_choi', nguoi_duyet_id = $2, duyet_luc = now(), ly_do_tu_choi = 'Không đúng' where id = $1 returning id`, [y, KT]))[0].id;
     expect((await yc(y2)).trang_thai).toBe("tu_choi");
   });
+  it("thẻ đang bảo lưu: không duyệt mở khoá qua yêu cầu", async () => {
+    const t = await taoThe();
+    await duyet(await xin(t, "khoa"));
+    await q(`insert into the_bao_luu (the_id, khach_id, chi_nhanh_id, tu_ngay, het_han, ly_do) values ($1,$2,$3,'2026-12-01','2027-03-01','Ốm')`, [t, KH, CN]);
+    const y = await xin(t, "mo_khoa");
+    await expect(duyet(y)).rejects.toThrow(/bảo lưu/);
+    expect((await the(t)).trang_thai).toBe("khoa");
+  });
   it("ràng buộc: gia hạn phải có hạn mới; từ chối phải có lý do; lý do bắt buộc", async () => {
     const t = await taoThe();
     await expect(xin(t, "gia_han", null)).rejects.toThrow();

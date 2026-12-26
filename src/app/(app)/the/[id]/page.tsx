@@ -90,10 +90,17 @@ export default async function HoSoThe({ params }: { params: Promise<{ id: string
   const nvLC = luaChonNhanVien(nvDangLam.filter((n) => n.vai_tro !== "nha_dau_tu"));
   const bsLC = [{ gia_tri: "", nhan: "Không có" }, ...nvDangLam.filter((n) => n.vai_tro === "bac_si").map((n) => ({ gia_tri: n.id, nhan: n.ho_ten }))];
   const dieuChinh = coQuyen(nd, "the.dieuchinh");
+  // Ô "Giá trị cả thẻ" (kế toán 26/12/2026): ưu tiên dòng hoá đơn bán thẻ (thành tiền sau giảm giá dòng ÷ số lượng thẻ của dòng);
+  // không có hoá đơn (cấp tay, chuyển từ phần mềm cũ) thì dùng giaTriThe như màn danh sách thẻ: tổng tiền thẻ, hoặc giá 1 buổi × tổng buổi.
+  const { data: dongBan } = t.hoa_don_dong_id ? await db.from("hoa_don_dong").select("thanh_tien, so_luong").eq("id", t.hoa_don_dong_id).maybeSingle() : { data: null };
+  const giaTheoHd = dongBan?.thanh_tien != null && Number(dongBan.so_luong) > 0 ? Math.round(Number(dongBan.thanh_tien) / Number(dongBan.so_luong)) : null;
+  const giaTinh = giaTheoHd ?? giaTriThe(t);
+  const giaTriCaThe = { nhan: "Giá trị cả thẻ", so: giaTinh == null ? "Chưa ghi" : tienVN(giaTinh),
+    ghiChu: giaTheoHd != null ? "Theo hoá đơn bán thẻ" : t.tong_tien != null ? "Theo tổng tiền thẻ" : giaTinh != null ? "Giá 1 buổi × tổng buổi" : (t.so_buoi_tong ?? 0) >= 999999 ? "Thẻ không giới hạn buổi" : undefined };
   // Xin điều chỉnh thẻ (0443): người xem thẻ không có the.dieuchinh gửi yêu cầu; kế toán / quản lý duyệt ở Trung tâm phê duyệt.
   const { data: dsYc } = await db.from("the_yeu_cau_dieu_chinh").select("*").eq("the_id", id).order("xin_luc", { ascending: false }).limit(20);
   const ycCho = (dsYc ?? []).find((y) => y.trang_thai === "cho_duyet");
-  const loaiXin = dieuChinh || ycCho ? [] : loaiXinDuoc(t.trang_thai);
+  const loaiXin = dieuChinh || ycCho ? [] : loaiXinDuoc(t.trang_thai).filter((l) => l !== "mo_khoa" || !dangBaoLuu);
 
   return (
     <>
@@ -120,7 +127,7 @@ export default async function HoSoThe({ params }: { params: Promise<{ id: string
       {t.trang_thai === "thu_hoi" && (() => { const k0 = (so ?? []).find((r) => r.loai === "thu_hoi"); return <p className="mb-4 rounded-nho border border-vien bg-loi-nen px-4 py-3 text-[14px] text-loi">Thẻ đã thu hồi{k0 ? <>: {k0.ghi_chu} <span className="text-muc-3">({ngayGioVN(k0.tao_luc)}{tenNv.get(k0.nguoi_id ?? "") ? `, ${tenNv.get(k0.nguoi_id ?? "")}` : ""})</span></> : " (chuyển từ SalonHero)."}</p>; })()}
       {t.trang_thai === "khoa" && (() => { const k0 = (so ?? []).find((r) => r.loai === "khoa"); return k0 ? <p className="mb-4 rounded-nho border border-vien bg-dat-nen px-4 py-3 text-[14px] text-muc-2">Thẻ đang khoá: {k0.ghi_chu} <span className="text-muc-3">({ngayGioVN(k0.tao_luc)}{tenNv.get(k0.nguoi_id ?? "") ? `, ${tenNv.get(k0.nguoi_id ?? "")}` : ""})</span></p> : null; })()}
       <HangChiSo muc={t.loai === "lan"
-        ? [{ nhan: "Buổi còn lại", so: (t.so_buoi_tong ?? 0) >= 999999 ? "Không giới hạn" : `${t.so_buoi_con}/${t.so_buoi_tong}` }, { nhan: "Doanh thu mỗi buổi", so: tienVN(t.gia_tri_buoi) }, { nhan: "Giá trị cả thẻ", so: (() => { const g = giaTriThe(t); return g == null ? "Chưa ghi" : tienVN(g); })() }, { nhan: "Ngày cấp", so: ngayVN(t.ngay_cap) }, { nhan: "Hạn dùng", so: ngayVN(t.han_dung) || "Không hạn" }]
+        ? [{ nhan: "Buổi còn lại", so: (t.so_buoi_tong ?? 0) >= 999999 ? "Không giới hạn" : `${t.so_buoi_con}/${t.so_buoi_tong}` }, { nhan: "Doanh thu mỗi buổi", so: tienVN(t.gia_tri_buoi) }, giaTriCaThe, { nhan: "Ngày cấp", so: ngayVN(t.ngay_cap) }, { nhan: "Hạn dùng", so: ngayVN(t.han_dung) || "Không hạn" }]
         : [{ nhan: "Số dư", so: tienVN(t.so_du_tien) }, { nhan: "Đã nạp", so: tienVN(t.tong_tien) }, { nhan: "Ngày cấp", so: ngayVN(t.ngay_cap) }, { nhan: "Hạn dùng", so: ngayVN(t.han_dung) || "Không hạn" }]} />
       <div className="mt-8 space-y-8">
         {t.loai === "lan" && (

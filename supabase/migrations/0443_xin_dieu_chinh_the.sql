@@ -51,6 +51,9 @@ begin
     if t.trang_thai = 'thu_hoi' then raise exception 'Thẻ đã thu hồi, không khoá hay mở khoá được' using errcode = 'P0001'; end if;
     if y.loai = 'khoa' and t.trang_thai = 'khoa' then raise exception 'Thẻ đang khoá rồi' using errcode = 'P0001'; end if;
     if y.loai = 'mo_khoa' and t.trang_thai = 'hoat_dong' then raise exception 'Thẻ đang dùng được, không cần mở khoá' using errcode = 'P0001'; end if;
+    -- Thẻ đang bảo lưu (0372): mở khoá phải qua "Kết thúc bảo lưu" để đóng dòng bảo lưu, không mở ở đây.
+    if y.loai = 'mo_khoa' and exists (select 1 from public.the_bao_luu b where b.the_id = y.the_id and b.ket_thuc_luc is null) then
+      raise exception 'Thẻ đang bảo lưu: mở bằng nút "Kết thúc bảo lưu" trên thẻ' using errcode = 'P0001'; end if;
     update public.the_khach set trang_thai = case when y.loai = 'khoa' then 'khoa' else 'hoat_dong' end where id = y.the_id;
     insert into public.the_so_cai (the_id, loai, so_buoi, so_tien, nguoi_id, ghi_chu) values (y.the_id, y.loai, 0, 0, p_nguoi, v_ghi);
   end if;

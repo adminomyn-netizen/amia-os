@@ -28,6 +28,10 @@ export async function xinDieuChinhThe(fd: FormData): Promise<KQ> {
   if (!t || (nd.chiNhanhId && t.chi_nhanh_id !== nd.chiNhanhId)) return { loi: "Không tìm thấy thẻ." };
   const loi = kiemYeuCauXinThe({ loai, hanMoi, lyDo, trangThaiThe: t.trang_thai, ngayCap: t.ngay_cap, hanCu: t.han_dung });
   if (loi) return { loi };
+  if (loai === "mo_khoa") {
+    const { data: bl } = await db.from("the_bao_luu").select("id").eq("the_id", t.id).is("ket_thuc_luc", null).maybeSingle();
+    if (bl) return { loi: "Thẻ đang bảo lưu: xin quản lý bấm \"Kết thúc bảo lưu\" trên thẻ thay vì mở khoá." };
+  }
   const { error } = await db.from("the_yeu_cau_dieu_chinh").insert({
     the_id: t.id, chi_nhanh_id: t.chi_nhanh_id, loai, han_cu: t.han_dung, han_moi: loai === "gia_han" ? hanMoi : null, ly_do: lyDo, nguoi_xin_id: nd.nhanVienId,
   });

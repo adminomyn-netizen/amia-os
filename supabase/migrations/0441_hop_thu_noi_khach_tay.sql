@@ -68,6 +68,9 @@ end $$;
 
 create or replace function public.trg_hop_thu_gan() returns trigger language plpgsql set search_path = public, pg_temp as $$
 begin
+  -- Đồng bộ Pancake (mọi phiên bản script) upsert luôn kèm sdt nên trigger này chạy: hội thoại đã nối/gỡ tay thì giữ nguyên khách.
+  -- hop_thu_noi_khach không đổi sdt nên không qua đây.
+  if tg_op = 'UPDATE' and old.khach_tay then new.khach_id := old.khach_id; new.khach_tay := true; end if;
   if new.sdt is not null then
     new.sdt := regexp_replace(regexp_replace(new.sdt, '[^0-9+]', '', 'g'), '^\+?84', '0');
     if new.khach_id is null and not coalesce(new.khach_tay, false) then select id into new.khach_id from public.khach_hang where dien_thoai = new.sdt limit 1; end if;

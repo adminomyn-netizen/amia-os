@@ -98,9 +98,9 @@ export default async function TrangHieuQuaNguon({ searchParams }: { searchParams
             { nhan: "Hội thoại mới", so: coTin ? soVN(moi.length) : CHUA, ghiChu: "tin đầu tiên nằm trong kỳ" },
             { nhan: "Có SĐT", so: coTin ? `${soVN(coSdt)} · ${pt(coSdt, moi.length)}` : CHUA },
             { nhan: "Thành lead", so: coTin ? `${soVN(thanhLead)} · ${pt(thanhLead, moi.length)}` : CHUA },
-            { nhan: "Phản hồi đầu (trung vị)", so: vh.phanHoiTrungViPhut == null ? CHUA : choDep(vh.phanHoiTrungViPhut), ghiChu: `${soVN(vh.daTraLoi)} hội thoại đã được trả lời; có thể gồm tin tự động` },
+            { nhan: "Trang phản hồi đầu (gồm tin tự động)", so: vh.phanHoiTrungViPhut == null ? CHUA : choDep(vh.phanHoiTrungViPhut), ghiChu: `trung vị, ${soVN(vh.daTraLoi)} hội thoại; chưa tách được tin người trả lời` },
           ]} />
-          <p className="mt-3 text-[13px] text-muc-2">Đang chờ trả lời (tin cuối là của khách, mọi thời điểm): <b className="tabular-nums">{soVN(dangCho)}</b> · <Link href="/marketing/hop-thu?loc=chua_tra_loi" className="text-nhan-dam underline-offset-4 hover:underline">mở danh sách</Link></p>
+          <p className="mt-3 text-[13px] text-muc-2">Đang chờ trả lời (tin cuối là của khách, mọi thời điểm; Hộp thư lọc 30 ngày): <b className="tabular-nums">{soVN(dangCho)}</b> · <Link href="/marketing/hop-thu?loc=chua_tra_loi" className="text-nhan-dam underline-offset-4 hover:underline">mở danh sách</Link></p>
           <p className="mt-1 text-[12px] text-muc-3">Bình luận, Zalo OA, TikTok, Instagram: {CHUA} (chưa đồng bộ). Lượt xem, tiếp cận bài viết: {CHUA}.</p>
         </MucTrang>
 

@@ -32,7 +32,7 @@ export function anSdt(s: string | null | undefined): string | null {
 
 export const LOC_HOP_THU = [
   { ma: "tat_ca", nhan: "Tất cả" },
-  { ma: "chua_tra_loi", nhan: "Chưa trả lời" },
+  { ma: "chua_tra_loi", nhan: "Chưa trả lời (30 ngày)" },
   { ma: "chua_doc", nhan: "Chưa đọc" },
   { ma: "cua_toi", nhan: "Của tôi" },
   { ma: "chua_giao", nhan: "Chưa giao" },

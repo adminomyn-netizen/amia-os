@@ -1,5 +1,6 @@
 import { sb } from "@/lib/db";
 import { congNgay } from "@/lib/dinh-dang";
+import { GIO_DONG_MD, GIO_MO_MD, gioTuChu, mocChoTraLoi, phutTrongGioLam, type TinPage } from "@/lib/dieu-hanh-tinh";
 
 /** Màn Điều hành (Sếp 26/12/2026): số đọc thẳng từ bảng AMIA OS đang có, không thêm bảng, không ghi gì. Thiếu nguồn thì trả null để màn hiện "Chưa có dữ liệu". */
 
@@ -193,4 +194,58 @@ export async function canXuLyBoPhan(homNay: string, cn: string | null) {
     kho: { khoThieu: khoThieu ?? 0, phieuCho: phieuCho ?? 0, coKiemKe: (soKiemKe ?? 0) > 0, coHanDung: (soCoHan ?? 0) > 5 },
     chuDuyet: dxCho ?? 0,
   };
+}
+
+export type ChoTraLoi = { id: string; ma: string; ten: string | null; phut: number };
+export type HoiThoaiNgay = { ngay: string; moi: number; coSdt: number; khachNhan: number };
+
+/** Tin nhắn Fanpage (Pancake → Hộp thư, đồng bộ 15 giây/lượt trên máy chạy nền; web không gọi Pancake).
+ *  - Chờ trả lời: tin cuối là của khách, đã chờ quá 10 phút TÍNH TRONG GIỜ LÀM (giờ mở cửa chi nhánh, chưa khai thì 8:00–20:00).
+ *  - Theo ngày (14 ngày): hội thoại mới = ngày có tin ĐẦU TIÊN của hội thoại (không dùng inserted_at của Pancake vì Pancake đặt lại khi đăng nhập lại);
+ *    có SĐT = hội thoại mới mà khách đã để số; khách nhắn = số hội thoại có tin khách trong ngày.
+ *  null = chưa có hội thoại Pancake nào cho chi nhánh này. */
+export async function tinNhanPage(homNay: string, cn: string | null) {
+  const db = sb();
+  const bayGio = Date.now();
+  const tu14 = congNgay(homNay, -13);
+  let htQ = db.from("hop_thu_hoi_thoai").select("id, ma_ngoai, ten_khach, sdt, tao_luc, tin_cuoi_luc").eq("nguon", "pancake")
+    .or(`tao_luc.gte.${dauNgay(tu14)},tin_cuoi_luc.gte.${dauNgay(tu14)}`).limit(3000);
+  if (cn) htQ = htQ.eq("chi_nhanh_id", cn);
+  const cnQ = cn ? db.from("chi_nhanh").select("gio_lam_viec").eq("id", cn).maybeSingle() : db.from("chi_nhanh").select("gio_lam_viec").eq("ma", "VINH").maybeSingle();
+  const [{ data: hts, error }, { data: ch }, { data: nhip }] = await Promise.all([htQ, cnQ, db.from("dong_bo_nhip").select("lan_ok, loi").eq("ten", "pancake-hop-thu").maybeSingle()]);
+  if (error || !hts?.length) return null;
+  const gl = (ch?.gio_lam_viec ?? {}) as { mo?: string; dong?: string };
+  const mo = gioTuChu(gl.mo, GIO_MO_MD), dong = gioTuChu(gl.dong, GIO_DONG_MD);
+  // Tin của các hội thoại này (đọc theo trang 1000 dòng).
+  const ids = hts.map((h) => h.id);
+  const tin: TinPage[] = [];
+  for (let i = 0; i < ids.length; i += 200) {
+    for (let tr = 0; ; tr++) {
+      const { data } = await db.from("hop_thu_tin").select("hoi_thoai_id, huong, tao_luc").in("hoi_thoai_id", ids.slice(i, i + 200)).order("tao_luc").range(tr * 1000, tr * 1000 + 999);
+      tin.push(...((data ?? []) as TinPage[]));
+      if (!data || data.length < 1000) break;
+    }
+  }
+  const htTheoId = new Map(hts.map((h) => [h.id, h]));
+  const cho: ChoTraLoi[] = [];
+  for (const [id, moc] of mocChoTraLoi(tin)) {
+    if (bayGio - moc > 7 * 86400_000) continue; // khách nhắn quá 7 ngày chưa đáp: coi như hội thoại đã nguội, không báo đỏ
+    const phut = phutTrongGioLam(moc, bayGio, mo, dong);
+    const h = htTheoId.get(id);
+    if (phut > 10 && h) cho.push({ id, ma: h.ma_ngoai, ten: h.ten_khach, phut });
+  }
+  cho.sort((a, b) => b.phut - a.phut);
+  const ngayVN = (ms: number) => new Date(ms + 7 * 3600_000).toISOString().slice(0, 10);
+  const dau = new Map<string, number>(), nhanNgay = new Map<string, Set<string>>();
+  for (const t of tin) {
+    const ms = Date.parse(t.tao_luc);
+    if (!dau.has(t.hoi_thoai_id) || ms < dau.get(t.hoi_thoai_id)!) dau.set(t.hoi_thoai_id, ms);
+    if (t.huong === "den") { const n = ngayVN(ms); if (!nhanNgay.has(n)) nhanNgay.set(n, new Set()); nhanNgay.get(n)!.add(t.hoi_thoai_id); }
+  }
+  const ngay: HoiThoaiNgay[] = Array.from({ length: 14 }, (_, i) => ({ ngay: congNgay(tu14, i), moi: 0, coSdt: 0, khachNhan: nhanNgay.get(congNgay(tu14, i))?.size ?? 0 }));
+  const theoNgay = new Map(ngay.map((d) => [d.ngay, d]));
+  for (const [id, ms] of dau) { const d = theoNgay.get(ngayVN(ms)); if (d) { d.moi++; if (htTheoId.get(id)?.sdt) d.coSdt++; } }
+  const dongBoNgung = !nhip?.lan_ok || !!nhip.loi || bayGio - new Date(nhip.lan_ok).getTime() > 30 * 60_000;
+  const trongGio = phutTrongGioLam(bayGio - 60_000, bayGio, mo, dong) > 0;
+  return { cho, ngay, mo, dong, khaiGio: !!(gl.mo && gl.dong), dongBoNgung, trongGio };
 }

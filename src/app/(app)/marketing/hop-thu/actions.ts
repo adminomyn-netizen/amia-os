@@ -5,7 +5,8 @@ import { kiemQuyen, KHONG_DU_QUYEN } from "@/lib/auth";
 import { sb, thongBaoLoi } from "@/lib/db";
 import { chuoi } from "@/lib/form";
 import { chuanSdt, coSdtHopLe } from "@/lib/dinh-dang";
-import { luuTinTraLoi } from "@/lib/hop-thu";
+import { coNoiKhachTay, luuTinTraLoi } from "@/lib/hop-thu";
+import { kiemLyDo, phanLoaiTimKhach } from "@/lib/social-hub";
 
 type KQ = { ok?: true; loi?: string; ghiChu?: string };
 const lamMoi = () => revalidatePath("/marketing/hop-thu");
@@ -75,4 +76,36 @@ export async function taoLeadTuHoiThoai(fd: FormData): Promise<KQ> {
   lamMoi();
   revalidatePath("/marketing/lead", "layout");
   return { ok: true };
+}
+
+async function goiNoiKhach(fd: FormData, khachId: string | null): Promise<KQ> {
+  const nd = await kiemQuyen("lead.xu_ly");
+  if (!nd || nd.vaiTro === "chi_xem") return { loi: KHONG_DU_QUYEN };
+  const id = chuoi(fd, "hoi_thoai_id");
+  if (!(await hoiThoaiDuocPhep(nd, id))) return { loi: KHONG_DU_QUYEN };
+  const loiLyDo = kiemLyDo(chuoi(fd, "ly_do"));
+  if (loiLyDo) return { loi: loiLyDo };
+  if (!(await coNoiKhachTay())) return { loi: "Chưa bật nối khách bằng tay (chờ Sếp duyệt migration 0441)." };
+  const { error } = await sb().rpc("hop_thu_noi_khach" as never, { p_hoi_thoai: id, p_khach: khachId, p_ly_do: chuoi(fd, "ly_do").trim(), p_nguoi: nd.nhanVienId } as never);
+  if (error) return { loi: error.code === "P0001" ? error.message : thongBaoLoi(error) };
+  lamMoi();
+  return { ok: true };
+}
+
+/** Nối khách vào hội thoại bằng tay: tìm ĐÚNG MỘT khách theo mã hoặc SĐT (không đoán theo tên / ảnh), kèm lý do. */
+export async function noiKhachTay(fd: FormData): Promise<KQ> {
+  const t = phanLoaiTimKhach(chuoi(fd, "tim"), chuanSdt);
+  if (!t) return { loi: "Nhập mã khách hoặc SĐT 10–11 số." };
+  const nd = await kiemQuyen("lead.xu_ly");
+  if (!nd) return { loi: KHONG_DU_QUYEN };
+  const q = sb().from("khach_hang").select("id").limit(2);
+  const { data } = await ("sdt" in t ? q.eq("dien_thoai", t.sdt) : q.eq("ma", t.ma));
+  if (!data?.length) return { loi: "Không tìm thấy khách với mã / SĐT này." };
+  if (data.length > 1) return { loi: "Có hơn 1 khách trùng số này: nối bằng mã khách." };
+  return goiNoiKhach(fd, data[0].id);
+}
+
+/** Gỡ khách khỏi hội thoại (kèm lý do). Sau khi gỡ, máy không tự gắn lại theo SĐT. */
+export async function goKhachTay(fd: FormData): Promise<KQ> {
+  return goiNoiKhach(fd, null);
 }

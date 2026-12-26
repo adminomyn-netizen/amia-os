@@ -3,6 +3,12 @@
 // vào hop_thu_hoi_thoai / hop_thu_tin (nguon 'pancake'). CHỈ ĐỌC Pancake: không nhắn khách, không gắn thẻ — trả lời vẫn làm trên Pancake.
 // Chạy lại nhiều lần không trùng (mã tin ma_ngoai). Không tiền, không thẻ, không kho.
 // CRM Đợt 2 (2.5): mỗi lượt (chạy liền: tối đa 1 lần / phút) ghi mốc vào dong_bo_nhip ('pancake-hop-thu') để phần mềm cảnh báo khi ngừng quá 30 phút.
+// Social Hub 26/12/2026 (Sếp: "kéo api và realtime của pancake sang"):
+//   - Sau mỗi lượt có tin mới: bắn MỘT tín hiệu RỖNG vào kênh Supabase Realtime 'hop-thu' (realtime.send, như chuông 0021) → Hộp thư đang mở tự tải lại
+//     ngay; tín hiệu không mang tên/tin/SĐT. Token Pancake chỉ ở máy này, không xuống trình duyệt.
+//   - Nhớ trong bộ nhớ mốc cập nhật từng hội thoại: hội thoại không đổi thì không hỏi DB (đỡ tải Supabase gói nhỏ khi chạy liền vài giây/lượt).
+//   - 0442 đã chạy (cột hop_thu_tin.tu_dong): kéo thêm BÌNH LUẬN bài viết (loai 'binh_luan'), thẻ Pancake, người được Pancake phân công, bài viết,
+//     mã quảng cáo; mỗi tin trang ghi tên nhân viên trả lời (admin_name) hoặc tu_dong = true (bot/kịch bản), ảnh khách gửi (URL CDN). Chưa chạy thì như cũ.
 // Dùng: PW=… node scripts/pancake/dong-bo-hop-thu.mjs [phút=15] [--ghi] [--lap=<giây>]   (không có --ghi = chạy thử; --lap = chạy liền, cứ N giây kéo một lượt)
 import { execFileSync } from "node:child_process";
 import { ketNoi } from "../chuyen-salonhero/lib.mjs";
@@ -22,6 +28,7 @@ function noiDungTin(m) {
   if (chu) return chu.slice(0, 4000);
   const tep = m.attachments ?? [];
   if (!tep.length) return null; // tin rỗng (thả tim, đã xem…) thì bỏ
+  if (tep.some((a) => a.ad_id)) return "[Khách vào từ quảng cáo]"; // tin mở đầu khi khách bấm quảng cáo Click-to-Messenger
   const loai = tep.map((a) => (a.type === "photo" || a.type === "image" ? "Ảnh" : a.type === "video" ? "Video" : a.type === "sticker" ? "Nhãn dán" : a.type === "audio" ? "Ghi âm" : "Tệp đính kèm"));
   return `[${[...new Set(loai)].join(", ")}]`;
 }
@@ -41,31 +48,59 @@ async function ghiNhip(ok, loi) {
   try { await db.query("select public.ghi_nhip_dong_bo('pancake-hop-thu', $1, $2, null)", [ok, loi]); if (ok) nhipCuoi = Date.now(); } catch { /* bỏ */ }
 }
 /** 0441 đã chạy (cột khach_tay): hội thoại đã nối/gỡ khách bằng tay thì không tự gắn lại theo SĐT. Chưa chạy thì giữ cách cũ. */
-let coKhachTay = null;
+let coKhachTay = null, co0442 = null;
+/** Mốc đã ghi của từng hội thoại (updated_at Pancake + khoá thẻ/phân công): giống thì bỏ qua, không hỏi DB. */
+const daThay = new Map();
+const coCot = async (bang, cot) => (await db.query("select 1 from information_schema.columns where table_schema = 'public' and table_name = $1 and column_name = $2", [bang, cot])).rowCount > 0;
+const theCua = (c) => (c.tags ?? []).map((t) => ({ ten: String(t.text ?? "").slice(0, 60), mau: /^#[0-9a-f]{6}$/i.test(t.color ?? "") ? t.color : null })).filter((t) => t.ten).slice(0, 10);
+const phanCongCua = (c) => (c.current_assign_users ?? []).map((u) => String(u.name ?? "").trim().slice(0, 80)).filter(Boolean).slice(0, 5);
+function tepCua(m) {
+  return (m.attachments ?? []).filter((a) => a.type === "photo" || a.type === "image")
+    .map((a) => String(a.url ?? a.preview_url ?? a.image_data?.url ?? "")).filter((u) => /^https:\/\//.test(u) && u.length <= 2000 && !/access_token/i.test(u))
+    .slice(0, 4).map((url) => ({ loai: "anh", url }));
+}
+/** Tín hiệu rỗng cho Hộp thư đang mở (kênh công khai: TUYỆT ĐỐI không đưa dữ liệu vào payload). Lỗi thì bỏ, không làm hỏng lượt đồng bộ. */
+async function baoTrinhDuyet() {
+  if (!GHI || !db) return;
+  try { await db.query("select realtime.send('{}'::jsonb, 'doi', 'hop-thu', false)"); } catch { /* Realtime chưa bật: trang vẫn tự hỏi lại 90 giây/lần */ }
+}
 async function motLuot() {
-if (coKhachTay === null && db) coKhachTay = (await db.query("select 1 from information_schema.columns where table_schema = 'public' and table_name = 'hop_thu_hoi_thoai' and column_name = 'khach_tay'")).rowCount > 0;
+if (coKhachTay === null && db) coKhachTay = await coCot("hop_thu_hoi_thoai", "khach_tay");
+if (co0442 === null && db) co0442 = await coCot("hop_thu_tin", "tu_dong");
 const dem = { hoiThoai: 0, boQua: 0, moi: 0, tinMoi: 0, loi: 0 };
 try {
   const until = Math.floor(Date.now() / 1000), since = until - PHUT * 60, hts = [], co = new Set();
   for (let trang = 1; trang <= 30; trang++) {
     const moi = ((await goi(`/conversations?since=${since}&until=${until}&page_number=${trang}`)).conversations ?? []).filter((c) => !co.has(c.id));
     if (!moi.length) break;
-    for (const c of moi) { co.add(c.id); if (c.type === "INBOX") hts.push(c); }
+    for (const c of moi) { co.add(c.id); if (c.type === "INBOX" || (co0442 && c.type === "COMMENT")) hts.push(c); }
   }
   const { rows: [cn] } = await db.query("select id from public.chi_nhanh where ma = 'VINH' and hoat_dong");
   for (const c of hts) {
     dem.hoiThoai++;
-    const capNhat = lucUtc(c.updated_at);
+    const capNhat = lucUtc(c.updated_at), the = theCua(c), phanCong = phanCongCua(c);
+    const khoa = `${c.updated_at}|${JSON.stringify(the)}|${phanCong.join(",")}`;
+    if (GHI && daThay.get(c.id) === khoa) { dem.boQua++; continue; }
     const { rows: [cu] } = await db.query("select id, tin_cuoi_luc, chua_doc from public.hop_thu_hoi_thoai where kenh = 'messenger' and ma_ngoai = $1", [c.id]);
     const kh0 = (c.customers ?? [])[0] ?? {};
     const ten = String(kh0.name ?? c.from?.name ?? "").trim().slice(0, 200) || null;
     const sdts = (c.recent_phone_numbers ?? []).map((p) => chuanSdt(p.phone_number ?? p.captured)).filter(Boolean);
     const sdt = sdts.length ? sdts[sdts.length - 1] : null;
-    if (cu && cu.tin_cuoi_luc && capNhat && new Date(cu.tin_cuoi_luc) >= capNhat) { dem.boQua++; continue; }
-    let ms;
-    try { ms = ((await goi(`/conversations/${c.id}/messages?customer_id=${encodeURIComponent(kh0.id ?? "")}`)).messages ?? []); }
+    if (cu && cu.tin_cuoi_luc && capNhat && new Date(cu.tin_cuoi_luc) >= capNhat) {
+      // Không có tin mới; 0442: thẻ / người phân công trên Pancake có thể vừa đổi → cập nhật riêng hai cột đó.
+      if (GHI && co0442) { try { await db.query("update public.hop_thu_hoi_thoai set the_ngoai = $2, nguoi_phan_cong = $3 where id = $1 and (the_ngoai is distinct from $2 or nguoi_phan_cong is distinct from $3)", [cu.id, JSON.stringify(the), phanCong]); } catch (e) { dem.loi++; console.error(`  LỖI thẻ ${c.id.slice(-6)}: ${e.message}`); continue; } }
+      if (GHI) daThay.set(c.id, khoa);
+      dem.boQua++; continue;
+    }
+    let ms, baiViet = null;
+    try {
+      const j = await goi(`/conversations/${c.id}/messages?customer_id=${encodeURIComponent(kh0.id ?? "")}`);
+      ms = j.messages ?? [];
+      if (c.type === "COMMENT") baiViet = boThe(j.post?.message ?? "").replace(/\s+/g, " ").slice(0, 300) || null;
+    }
     catch (e) { dem.loi++; console.error(`  LỖI đọc tin ${c.id.slice(-6)}: ${e.message}`); continue; }
-    const tin = ms.map((m) => ({ ma: String(m.id), di: m.from?.id === PAGE, nd: noiDungTin(m), luc: lucUtc(m.inserted_at) }))
+    const tin = ms.map((m) => ({ ma: String(m.id), di: m.from?.id === PAGE, nd: noiDungTin(m), luc: lucUtc(m.inserted_at),
+        nv: m.from?.id === PAGE && m.from?.admin_name ? String(m.from.admin_name).slice(0, 120) : null, tep: tepCua(m) }))
       .filter((t) => t.nd && t.luc).sort((a, b) => a.luc - b.luc);
     if (!cu) dem.moi++;
     if (!GHI) { dem.tinMoi += tin.length; continue; }
@@ -79,8 +114,11 @@ try {
           returning id`, [c.id, ten, cn?.id ?? null, sdt, kh?.id ?? null]);
       let den = 0, them = 0;
       for (const t of tin) {
-        const r = await db.query(`insert into public.hop_thu_tin (hoi_thoai_id, huong, noi_dung, trang_thai, tao_luc, ma_ngoai) values ($1,$2,$3,$4,$5,$6)
-            on conflict (hoi_thoai_id, ma_ngoai) where ma_ngoai is not null do nothing`, [ht.id, t.di ? "di" : "den", t.nd, t.di ? "da_gui" : "da_nhan", t.luc, t.ma]);
+        const r = co0442
+          ? await db.query(`insert into public.hop_thu_tin (hoi_thoai_id, huong, noi_dung, trang_thai, tao_luc, ma_ngoai, nguoi_gui_ngoai, tu_dong, tep) values ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+              on conflict (hoi_thoai_id, ma_ngoai) where ma_ngoai is not null do nothing`, [ht.id, t.di ? "di" : "den", t.nd, t.di ? "da_gui" : "da_nhan", t.luc, t.ma, t.nv, t.di && !t.nv, JSON.stringify(t.tep)])
+          : await db.query(`insert into public.hop_thu_tin (hoi_thoai_id, huong, noi_dung, trang_thai, tao_luc, ma_ngoai) values ($1,$2,$3,$4,$5,$6)
+              on conflict (hoi_thoai_id, ma_ngoai) where ma_ngoai is not null do nothing`, [ht.id, t.di ? "di" : "den", t.nd, t.di ? "da_gui" : "da_nhan", t.luc, t.ma]);
         if (r.rowCount) { them++; if (!t.di) den++; }
       }
       const cuoi = tin[tin.length - 1];
@@ -90,10 +128,14 @@ try {
       else if (them) chuaDoc = cuoi?.di ? 0 : chuaDoc + den;
       await db.query("update public.hop_thu_hoi_thoai set tin_cuoi = $2, tin_cuoi_luc = $3, chua_doc = $4 where id = $1",
         [ht.id, cuoi ? cuoi.nd.slice(0, 200) : null, capNhat ?? cuoi?.luc ?? null, chuaDoc]);
+      if (co0442) await db.query(`update public.hop_thu_hoi_thoai set loai = $2, the_ngoai = $3, nguoi_phan_cong = $4, bai_viet = coalesce($5, bai_viet), quang_cao_id = coalesce(quang_cao_id, $6) where id = $1`,
+        [ht.id, c.type === "COMMENT" ? "binh_luan" : "tin_rieng", JSON.stringify(the), phanCong, baiViet, (c.ad_ids ?? [])[0] ? String(c.ad_ids[0]).slice(0, 60) : null]);
       await db.query("commit");
       dem.tinMoi += them;
+      daThay.set(c.id, khoa);
     } catch (e) { await db.query("rollback").catch(() => {}); dem.loi++; console.error(`  LỖI ghi ${c.id.slice(-6)}: ${e.message}`); }
   }
+  if (dem.tinMoi) await baoTrinhDuyet();
   if (!LAP || dem.tinMoi || dem.loi) console.log(`${new Date().toISOString()} hop-thu ${GHI ? "GHI" : "THỬ"} ${PHUT}p ${JSON.stringify(dem)}`);
   await ghiNhip(true, null);
 } catch (e) { console.error(new Date().toISOString(), "LỖI:", e.message); process.exitCode = 1; await ghiNhip(false, String(e.message).slice(0, 300)); throw e; }

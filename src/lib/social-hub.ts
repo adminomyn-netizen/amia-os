@@ -32,7 +32,7 @@ export function anSdt(s: string | null | undefined): string | null {
 
 export const LOC_HOP_THU = [
   { ma: "tat_ca", nhan: "Tất cả" },
-  { ma: "chua_tra_loi", nhan: "Chưa trả lời (30 ngày)" },
+  { ma: "chua_tra_loi", nhan: "Chưa trả lời" },
   { ma: "chua_doc", nhan: "Chưa đọc" },
   { ma: "cua_toi", nhan: "Của tôi" },
   { ma: "chua_giao", nhan: "Chưa giao" },
@@ -47,13 +47,16 @@ export type DongHopThu = {
   /** Người phụ trách = owner của lead đã nối (CRM AMIA). Hội thoại chưa nối lead thì null = chưa giao. */
   owner_id: string | null;
   chuaTraLoi: boolean;
+  /** 0442: 'tin_rieng' | 'binh_luan'. Chưa chạy 0442 thì không có (= tin riêng). */
+  loai?: string | null;
 };
 
 /** Lọc danh sách hội thoại theo nút lọc + kênh + người phụ trách + tìm (tên / số cuối SĐT / đoạn tin cuối, không dấu). */
-export function locHopThu<T extends DongHopThu>(ds: T[], o: { loc: MaLoc; kenh?: string | null; nguoi?: string | null; toi?: string | null; q?: string | null; boDau: (s: string) => string }): T[] {
+export function locHopThu<T extends DongHopThu>(ds: T[], o: { loc: MaLoc; kenh?: string | null; loai?: string | null; nguoi?: string | null; toi?: string | null; q?: string | null; boDau: (s: string) => string }): T[] {
   const q = o.q ? o.boDau(o.q.trim()) : "";
   return ds.filter((h) => {
     if (o.kenh && h.kenh !== o.kenh) return false;
+    if (o.loai && (h.loai ?? "tin_rieng") !== o.loai) return false;
     if (o.nguoi && h.owner_id !== o.nguoi) return false;
     switch (o.loc) {
       case "chua_tra_loi": if (!h.chuaTraLoi) return false; break;
@@ -147,3 +150,69 @@ export function tomTatVanHanh(tin: TinGon[], tuIso: string, denIso: string): Van
 
 /** Giờ hiện tại (ms) — tách hàm để trang máy chủ tính "đã chờ bao lâu" mà không gọi Date.now() trực tiếp trong lúc dựng. */
 export const bayGioMs = () => Date.now();
+
+/** Chữ cái cho ảnh đại diện khi không có ảnh (Pancake không trả ảnh khách qua API công khai): "Nguyễn Thị An" → "NA". */
+export function chuCaiDau(ten: string | null | undefined): string {
+  const t = String(ten ?? "").trim().split(/\s+/).filter(Boolean);
+  if (!t.length) return "?";
+  return (t.length === 1 ? t[0].slice(0, 2) : t[0][0] + t[t.length - 1][0]).toUpperCase();
+}
+
+/** Màu nền ảnh đại diện cố định theo tên (cùng khách luôn cùng màu). Trả chỉ số 0..n-1. */
+export function soMau(chuoi: string, n: number): number {
+  let h = 0;
+  for (const c of chuoi) h = (h * 31 + c.codePointAt(0)!) >>> 0;
+  return h % n;
+}
+
+/** Giờ ngắn kiểu app chat (giờ VN): hôm nay "14:05", hôm qua "Hôm qua", trong 7 ngày "T6", xa hơn "24/12". */
+export function gioNgan(iso: string | null | undefined, bayGio: number): string {
+  if (!iso) return "";
+  const vn = (ms: number) => new Date(ms + 7 * 3600000);
+  const d = vn(Date.parse(iso)), n = vn(bayGio);
+  const ngay = (x: Date) => Date.UTC(x.getUTCFullYear(), x.getUTCMonth(), x.getUTCDate());
+  const lech = Math.round((ngay(n) - ngay(d)) / 86400000);
+  if (lech <= 0) return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
+  if (lech === 1) return "Hôm qua";
+  if (lech < 7) return ["CN", "T2", "T3", "T4", "T5", "T6", "T7"][d.getUTCDay()];
+  return `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+/** Khách hỏi giá / ưu đãi (không dấu, chữ thường). */
+const HOI_GIA = /\bbao nhieu\b|\bbn (tien|k|ạ|a|vay)\b|\bgia (bao|the nao|sao|ca|nhieu|bn|goi|lieu trinh|dich vu|nhu the nao)\b|\b(bang|bao) gia\b|\bchi phi\b|\bnhieu tien\b|\buu dai\b|\bkhuyen mai\b|\bgia\s*\?|\bhet bao\b/;
+
+export type NguCanhGoiY = {
+  chuaTraLoi: boolean; phutCho: number | null; coSdt: boolean; coKhach: boolean;
+  lead: { ketQua: string; daDatLich: boolean } | null;
+  henSapToi: string | null; // ISO lịch hẹn sắp tới (chưa huỷ)
+  goiConBuoi: { ten: string; con: number }[];
+  ngayTuLanDenCuoi: number | null;
+  tinKhachGanDay: string[]; // vài tin khách gần nhất (đã bỏ dấu, chữ thường)
+};
+export type GoiY = { ma: string; muc: "gap" | "nen"; chu: string };
+
+/** Gợi ý việc tiếp theo cho người trực chat (chỉ là gợi ý, không tự làm gì). Tối đa 3, việc gấp lên trước. */
+export function goiYViecTiep(c: NguCanhGoiY): GoiY[] {
+  const ra: GoiY[] = [];
+  if (c.chuaTraLoi && (c.phutCho ?? 0) >= 10) ra.push({ ma: "tra_loi", muc: "gap", chu: `Khách đã chờ ${choDep(c.phutCho ?? 0)}: trả lời ngay trên Pancake` });
+  const hoiGia = c.tinKhachGanDay.some((t) => HOI_GIA.test(t));
+  const conGoi = c.goiConBuoi.filter((g) => g.con > 0);
+  if (!c.coSdt && !c.coKhach) ra.push({ ma: "xin_sdt", muc: hoiGia ? "gap" : "nen", chu: hoiGia ? "Khách hỏi giá nhưng chưa để số: xin SĐT để tư vấn và tạo lead" : "Chưa có SĐT: xin số để tạo lead" });
+  else if (c.coSdt && !c.lead && !c.coKhach) ra.push({ ma: "tao_lead", muc: "gap", chu: "Đã có SĐT nhưng chưa có lead: tạo lead từ hội thoại" });
+  if (!c.henSapToi) {
+    if (hoiGia && (c.coSdt || c.coKhach)) ra.push({ ma: "hen", muc: "gap", chu: "Khách hỏi giá, chưa có hẹn: gọi tư vấn và mời đặt lịch" });
+    else if (c.lead?.ketQua === "open" && !c.lead.daDatLich) ra.push({ ma: "hen", muc: "nen", chu: "Lead đang chăm, chưa đặt lịch: gọi hẹn" });
+    if (conGoi.length) ra.push({ ma: "nhac_buoi", muc: "nen", chu: `Khách còn ${conGoi[0].con} buổi ${conGoi[0].ten}${conGoi.length > 1 ? ` (+${conGoi.length - 1} gói)` : ""}: nhắc đặt buổi tiếp` });
+    else if (c.coKhach && (c.ngayTuLanDenCuoi ?? 0) >= 60) ra.push({ ma: "quay_lai", muc: "nen", chu: `Khách cũ ${c.ngayTuLanDenCuoi} ngày chưa quay lại: mời quay lại` });
+  } else ra.push({ ma: "xac_nhan", muc: "nen", chu: "Đã có hẹn sắp tới: nhắn xác nhận trước 1 ngày" });
+  return ra.sort((a, b) => (a.muc === b.muc ? 0 : a.muc === "gap" ? -1 : 1)).slice(0, 3);
+}
+
+/** Che SĐT khách gõ trong nội dung tin (Hộp thư luôn che SĐT): "0912 345 678" / "+84912345678" → "0912***678". Số khác (giá, mã) giữ nguyên. */
+export function cheSdtTrongChu(s: string): string {
+  return s.replace(/(?<!\d)(?:\+?84|0)(?:[\s.-]?\d){8,10}(?!\d)/g, (m) => {
+    let d = m.replace(/\D/g, "");
+    if (d.startsWith("84")) d = "0" + d.slice(2);
+    return /^0\d{9,10}$/.test(d) ? `${d.slice(0, 4)}***${d.slice(-3)}` : m;
+  });
+}

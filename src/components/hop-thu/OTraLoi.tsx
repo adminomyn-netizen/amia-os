@@ -21,9 +21,9 @@ export function OTraLoi({ hoiThoaiId, chuaDoc, duocTraLoi, traLoi, daDoc, traLoi
   }, [chuaDoc, hoiThoaiId, daDoc, router]);
   // Hội thoại lấy qua Pancake: app chỉ đọc, trả lời khách trên Pancake (tin trả lời tự hiện lại ở đây sau vài giây).
   if (traLoiNgoai) return (
-    <div className="border-t border-vien pt-3 text-[13px] text-muc-3">
-      <a href={traLoiNgoai} target="_blank" rel="noopener noreferrer" className={`${NUT_CHINH} inline-flex items-center`}>Trả lời trên Pancake ↗</a>
-      <p className="mt-2">Tin lấy từ fanpage qua Pancake, tự cập nhật khoảng 15–30 giây. Trả lời trên Pancake thì tin cũng hiện lại ở đây.</p>
+    <div className="flex items-center gap-2">
+      <div aria-disabled title="Gửi tin từ AMIA: chờ Sếp duyệt" className="flex h-10 flex-1 items-center rounded-nho border border-vien bg-giay-tram px-3 text-[13px] text-muc-3">Gửi từ AMIA chưa bật, trả lời trên Pancake</div>
+      <a href={traLoiNgoai} target="_blank" rel="noopener noreferrer" className={`${NUT_CHINH} inline-flex shrink-0 items-center`}>Trả lời trên Pancake ↗</a>
     </div>
   );
   if (!duocTraLoi) return <p className="border-t border-vien pt-3 text-[13px] text-muc-3">Bạn chỉ được xem hộp thư.</p>;

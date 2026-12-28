@@ -18,8 +18,10 @@ import { docHet } from "@/lib/kpi-muc-tieu";
 const NHOM_GOI = new Set(["tu_van", "tri_lieu", "telesale"]);
 // Không đưa vào báo cáo (nhóm AVI 23/12): Bác sĩ, Bác sĩ CTV, Hành chính Nhân sự, Kế toán viên, Tạp vụ. Giữ Quản lý chi nhánh (chị Thuý).
 const NHOM_BO = new Set(["bac_si"]);
-const CHUC_DANH_BO = new Set(["hành chính nhân sự", "kế toán viên", "nhân viên tạp vụ"]);
-const boKhoiBaoCao = (x: { nhom_hh: string | null; chuc_danh: string | null }) => NHOM_BO.has(x.nhom_hh ?? "") || CHUC_DANH_BO.has((x.chuc_danh ?? "").trim().toLowerCase());
+// 28/12 trưởng phòng KD: thêm kế toán vào báo cáo; bỏ giám đốc, thủ quỹ online và 1 chuyên viên trị liệu (theo id).
+const CHUC_DANH_BO = new Set(["hành chính nhân sự", "nhân viên tạp vụ", "giám đốc", "thủ quỹ online"]);
+const NV_BO = new Set(["84b6c2c4-91fd-4dd4-a071-1bbf7942bc8d"]);
+const boKhoiBaoCao = (x: { id: string; nhom_hh: string | null; chuc_danh: string | null }) => NV_BO.has(x.id) || NHOM_BO.has(x.nhom_hh ?? "") || CHUC_DANH_BO.has((x.chuc_danh ?? "").trim().toLowerCase());
 const tenGon = (t: string) => t.replace(/^MSC[.\-A-Z0-9]*\.\s*/, "");
 const so = (x: number) => (x ? soVN(x) : "–");
 

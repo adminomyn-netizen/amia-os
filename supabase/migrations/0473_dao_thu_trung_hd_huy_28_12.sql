@@ -19,8 +19,5 @@ select public.dao_dong_thanh_toan_hd_huy('bd62cbec-c7f6-4495-bda5-8ccd61138d43',
 --  where hoa_don_id = '70779917-78ab-4f24-a80f-3ef39b0b2de9' group by ngay order by ngay;
 -- select ma, trang_thai, da_thu from public.hoa_don where id = '70779917-78ab-4f24-a80f-3ef39b0b2de9';
 
--- Đảo ngược (chỉ khi cần trả về như trước 0473): đảo 2 dòng mới, dòng hoàn mới trước rồi dòng thu mới.
--- select public.dao_dong_thanh_toan_hd_huy((select id from public.thanh_toan where dao_cua_id = 'bd62cbec-c7f6-4495-bda5-8ccd61138d43'),
---   'Trả lại 0473', (select nguoi_id from public.thanh_toan where id = 'c1ad1ee9-d998-489f-be3e-ad3c595b961a'));
--- select public.dao_dong_thanh_toan_hd_huy((select id from public.thanh_toan where dao_cua_id = 'c1ad1ee9-d998-489f-be3e-ad3c595b961a'),
---   'Trả lại 0473', (select nguoi_id from public.thanh_toan where id = 'c1ad1ee9-d998-489f-be3e-ad3c595b961a'));
+-- Đảo ngược: KHÔNG làm bằng hàm (0472 chặn đảo một dòng đảo, để sổ quỹ 0474 ẩn cặp luôn ròng 0).
+-- Nếu kế toán đổi ý thì cần một migration riêng, được duyệt trước (hoá đơn đã huỷ chỉ nhận dòng đảo hợp lệ).

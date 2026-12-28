@@ -8,6 +8,7 @@ import { NutHop, type KetQuaHD } from "@/components/ui/BieuMau";
 import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
 import { NUT_PHU } from "@/components/ui/dinh-dang";
 import { TRANG_THAI_HD } from "@/lib/loc-hoa-don";
+import { O_GHI_NHAM } from "@/components/hoa-don/truong-huy";
 
 export type DongHoaDon = {
   id: string; ma: string; khach: string; /** SĐT khách in dưới tên như SalonHero. */ sdt?: string; ngay: string; gio: string; nguoiLap: string; phaiThu: string; daThu: string; conNo: string;
@@ -81,7 +82,7 @@ function ThaoTacDong({ r, choSua, choHuy, suaAction, huyAction }: { r: DongHoaDo
       {r.trangThai === "nhap" && <Link href={`/hoa-don/${r.id}`} className="text-[13px] font-medium text-nhan-dam hover:underline">Mở</Link>}
       {choHuy && r.trangThai !== "huy" && (
         <NutHop kieu="chu" nguy nhan="Huỷ" tieuDe={`Huỷ hoá đơn ${r.ma}`} moTa="Huỷ sẽ hoàn lại các khoản đã thu (kể cả thẻ tiền), thu hồi thẻ đã bán và trả kho. Thẻ còn buổi đã dùng thì vào hồ sơ thẻ bấm Huỷ buổi trước." an={{ hoa_don_id: r.id }} nhanLuu="Huỷ hoá đơn"
-          truong={[{ ten: "ly_do", nhan: "Lý do huỷ", loai: "nhieu_dong", batBuoc: true }]} action={huyAction} />
+          truong={[{ ten: "ly_do", nhan: "Lý do huỷ", loai: "nhieu_dong", batBuoc: true }, O_GHI_NHAM]} giaTri={{ ghi_nham: false }} action={huyAction} />
       )}
     </span>
   );

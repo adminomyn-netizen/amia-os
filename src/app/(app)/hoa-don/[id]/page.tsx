@@ -220,7 +220,7 @@ export default async function ChiTietHoaDon({ params, searchParams }: { params: 
           <NutHop kieu="phu" nhan="Huỷ hoá đơn" tieuDe="Huỷ hoá đơn" moTa="Huỷ sẽ hoàn lại các khoản đã thu (kể cả thẻ tiền), thu hồi thẻ đã bán và trả kho. Thẻ còn buổi đã dùng thì vào hồ sơ thẻ bấm Huỷ buổi trước." an={{ hoa_don_id: id }} nhanLuu="Huỷ hoá đơn"
             truong={[{ ten: "ly_do", nhan: "Lý do huỷ (ít nhất 10 ký tự)", loai: "nhieu_dong", batBuoc: true },
               { ten: "ghi_nham", nhan: "Tiền đã thu ghi nhầm, khách không nhận lại tiền (đảo phiếu thu, không ra phiếu chi)", loai: "gat", rong: true,
-                ghiChu: "Chỉ bật khi khoản thu là ghi trùng/ghi sai: từng phiếu thu được đảo vào đúng ngày thu, sổ quỹ không có khoản chi trả khách." }]}
+                ghiChu: "Chỉ bật khi khoản thu là ghi trùng/ghi sai: từng phiếu thu được đảo vào đúng ngày thu (ngày đó ròng bằng 0), không ghi khoản hoàn tiền hôm nay." }]}
             giaTri={{ ghi_nham: false }} action={huyHoaDon} />
         )}
       </TieuDeNoi>

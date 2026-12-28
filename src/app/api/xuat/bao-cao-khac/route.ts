@@ -3,7 +3,7 @@ import { docDanhGiaNo, NHAN_DANH_GIA } from "@/lib/cong-no-danh-gia";
 import { chiDoanhSoCuaMinh, coQuyen, type Quyen } from "@/lib/quyen";
 import { sdtTheoQuyen } from "@/lib/che-sdt";  // khach-dung-the: SĐT theo "khach.sdt" (rà soát 24/12/2026)
 import { sb } from "@/lib/db";
-import { congNgay, homNayHCM } from "@/lib/dinh-dang";
+import { congNgay, homNayHCM, ngayCuaIso } from "@/lib/dinh-dang";
 import { khoangNgay } from "@/lib/bao-cao";
 import { NHAN_NGUON, TRANG_THAI_KHACH } from "@/lib/khach";
 import { docNoTheoHoaDon } from "@/lib/cong-no-hoa-don";
@@ -235,11 +235,19 @@ export async function GET(req: Request) {
     const ds = await docHet((tu, den) => db.rpc("khach_gan_den_het", { p_cn: cnLoc ?? undefined }).range(tu, den));
     const ks = new Map<string, { ho_ten: string; ma: string; dien_thoai: string | null }>();
     for (let i = 0; i < ds.length; i += 300) for (const k of (await db.from("khach_hang").select("id, ho_ten, ma, dien_thoai").in("id", ds.slice(i, i + 300).map((d) => d.khach_id))).data ?? []) ks.set(k.id, k);
+    // Số ngày chưa tương tác (0471): lần liên hệ gần nhất ngoài lần đến (view khach_tuong_tac_cuoi), cùng nghĩa cột trên trang; chưa có thì để trống.
+    const tt = new Map<string, string>();
+    for (let i = 0; i < ds.length; i += 300) {
+      const { data: v, error: eTt } = await db.from("khach_tuong_tac_cuoi").select("khach_id, tt_luc").in("khach_id", ds.slice(i, i + 300).map((d) => d.khach_id));
+      if (eTt) throw new Error(eTt.message);
+      for (const r of v ?? []) if (r.khach_id && r.tt_luc) tt.set(r.khach_id, r.tt_luc);
+    }
+    const soNgayTt = (id: string) => { const l = tt.get(id); return l ? Math.round((Date.parse(hom) - Date.parse(ngayCuaIso(l))) / 86400000) : ""; };
     const xemSdt = coQuyen(nd, "khach.sdt");
     // Lần đến gần nhất = hoá đơn hoặc buổi trừ thẻ (cái muộn hơn), Số ngày chưa tới tính trong SQL giờ VN, cùng nghĩa cột trên trang (0414).
     // Lần cuối là buổi thẻ thì không có hoá đơn: cột Hoá đơn ghi "Buổi thẻ", số tiền để trống.
-    bangs.push({ ten: "Khách gần đây", dong: ds.map((d) => { const k = ks.get(d.khach_id); return { khach: k?.ho_ten ?? "", ma: k?.ma ?? "", dt: xemSdt ? (k?.dien_thoai ?? "") : "", ngay: ngay(d.ngay), so_ngay: d.so_ngay == null ? "" : Number(d.so_ngay), hd: d.hd_ma ?? "Buổi thẻ", tien: d.tien == null ? "" : Number(d.tien) }; }),
-      cot: [{ nhan: "Khách hàng", khoa: "khach", rong: 28 }, { nhan: "Mã khách", khoa: "ma", rong: 16 }, { nhan: "Điện thoại", khoa: "dt", rong: 14 }, { nhan: "Lần đến gần nhất", khoa: "ngay", rong: 16 }, { nhan: "Số ngày chưa tới", khoa: "so_ngay", so: true, rong: 16 }, { nhan: "Hoá đơn", khoa: "hd", rong: 16 }, { nhan: "Số tiền hoá đơn", khoa: "tien", tien: true, rong: 18 }] });
+    bangs.push({ ten: "Khách gần đây", dong: ds.map((d) => { const k = ks.get(d.khach_id); return { khach: k?.ho_ten ?? "", ma: k?.ma ?? "", dt: xemSdt ? (k?.dien_thoai ?? "") : "", ngay: ngay(d.ngay), so_ngay: d.so_ngay == null ? "" : Number(d.so_ngay), so_ngay_tt: soNgayTt(d.khach_id), hd: d.hd_ma ?? "Buổi thẻ", tien: d.tien == null ? "" : Number(d.tien) }; }),
+      cot: [{ nhan: "Khách hàng", khoa: "khach", rong: 28 }, { nhan: "Mã khách", khoa: "ma", rong: 16 }, { nhan: "Điện thoại", khoa: "dt", rong: 14 }, { nhan: "Lần đến gần nhất", khoa: "ngay", rong: 16 }, { nhan: "Số ngày chưa tới", khoa: "so_ngay", so: true, rong: 16 }, { nhan: "Số ngày chưa tương tác", khoa: "so_ngay_tt", so: true, rong: 20 }, { nhan: "Hoá đơn", khoa: "hd", rong: 16 }, { nhan: "Số tiền hoá đơn", khoa: "tien", tien: true, rong: 18 }] });
     tenTep = `khach-gan-day-${hom}`; Object.assign(chiTiet, { cn: cnLoc });
   } else if (loai === "marketing") {
     const den = ngayTham("den") ?? hom, tu = ngayTham("tu") ?? congNgay(den, -29);

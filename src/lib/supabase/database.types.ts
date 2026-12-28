@@ -14857,6 +14857,13 @@ export type Database = {
         }
         Relationships: []
       }
+      khach_tuong_tac_cuoi: {
+        Row: {
+          khach_id: string | null
+          tt_luc: string | null
+        }
+        Relationships: []
+      }
       v_the_khach: {
         Row: {
           cap_tay: boolean | null
@@ -16734,6 +16741,7 @@ export type Database = {
       }
       khach_gan_den_tong: { Args: { p_chua_den?: number; p_chua_tu?: number; p_cn?: string; p_den?: string; p_q?: string; p_tu?: string }; Returns: number }
       khach_gan_den_het: { Args: { p_cn?: string }; Returns: { hd_ma: string | null; khach_id: string; ngay: string; so_ngay: number; tien: number | null }[] }
+      khach_gan_den_tong_2: { Args: { p_chua_den?: number; p_chua_tu?: number; p_cn?: string; p_den?: string; p_q?: string; p_tt_den?: number; p_tt_tu?: number; p_tu?: string }; Returns: number }
       thong_ke_khach_ngay: { Args: { p_den?: string; p_so_ngay?: number }; Returns: Json }
       nhac_cham_soc_loc: {
         Args: { p_cn?: string; p_den?: string; p_lim?: number; p_off?: number; p_phu_trach?: string; p_q?: string; p_tt?: string; p_tu?: string }

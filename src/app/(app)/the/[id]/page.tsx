@@ -7,7 +7,7 @@ import { giaTriThe, ngayCuaIso, ngayGioVN, ngayVN, tienVN } from "@/lib/dinh-dan
 import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { HangChiSo } from "@/components/ui/HangChiSo";
 import { MucTrang } from "@/components/ui/MucTrang";
-import { Bang } from "@/components/ui/Table";
+import { Bang, type Cot } from "@/components/ui/Table";
 import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
 import { NutHop } from "@/components/ui/BieuMau";
 import { NutBuoi } from "@/components/the/NutBuoi";
@@ -17,8 +17,8 @@ import { NhanTinhTrangThe } from "@/components/the/NhanTinhTrangThe";
 import { lichSuSuaThe } from "@/lib/lich-su-sua-the";
 import { MAU_TRANG_THAI, NHAN_TRANG_THAI } from "@/lib/lich-hen";
 import { luaChonNhanVien } from "@/lib/lua-chon-nhan-vien";
-import { huyYeuCauThe, xinDieuChinhThe } from "../xin-dieu-chinh-actions";
-import { loaiXinDuoc, NHAN_LOAI_XIN_THE, TT_XIN_THE, type LoaiXinThe } from "@/lib/xin-dieu-chinh-the";
+import { duyetYeuCauThe, huyYeuCauThe, tuChoiYeuCauThe, xinDieuChinhThe } from "../xin-dieu-chinh-actions";
+import { loaiXinDuoc, moTaViecXin, NHAN_LOAI_XIN_THE, TT_XIN_THE, type LoaiXinThe } from "@/lib/xin-dieu-chinh-the";
 
 const NHAN_LOAI: Record<string, string> = { cap: "Cấp thẻ", dung_buoi: "Dùng 1 buổi", hoan_buoi: "Hoàn buổi", dieu_chinh: "Điều chỉnh", nap: "Nạp tiền", tru_tien: "Trừ tiền", hoan_tien: "Hoàn tiền", thu_hoi: "Thu hồi", khoa: "Khoá thẻ", mo_khoa: "Mở khoá thẻ", sua_the: "Sửa thẻ" };
 
@@ -100,7 +100,21 @@ export default async function HoSoThe({ params }: { params: Promise<{ id: string
   // Xin điều chỉnh thẻ (0443): người xem thẻ không có the.dieuchinh gửi yêu cầu; kế toán / quản lý duyệt ở Trung tâm phê duyệt.
   const { data: dsYc } = await db.from("the_yeu_cau_dieu_chinh").select("*").eq("the_id", id).order("xin_luc", { ascending: false }).limit(20);
   const ycCho = (dsYc ?? []).find((y) => y.trang_thai === "cho_duyet");
+  // Dải "Chờ duyệt" (chị Dung 28/12/2026: dòng cũ mờ, chìm): người có the.dieuchinh duyệt / từ chối ngay trên dải (cùng action với Trung tâm phê duyệt), trừ yêu cầu của chính mình.
+  const duyetTaiCho = !!ycCho && dieuChinh && (ycCho.nguoi_xin_id !== nd.nhanVienId || nd.vaiTro === "ky_thuat");
+  const ycXuLy = (dsYc ?? []).filter((y) => y.trang_thai !== "cho_duyet");
   const loaiXin = dieuChinh || ycCho ? [] : loaiXinDuoc(t.trang_thai).filter((l) => l !== "mo_khoa" || !dangBaoLuu);
+
+  type DongYc = NonNullable<typeof dsYc>[number];
+  const cotYc: Cot<DongYc>[] = [
+              { nhan: "Xin lúc", chinh: true, hienThi: (r) => <div><span className="tabular-nums">{ngayGioVN(r.xin_luc)}</span><div className="text-[12.5px] text-muc-3">{r.ma} · {tenNv.get(r.nguoi_xin_id) ?? ""}</div></div> },
+              { nhan: "Việc", hienThi: (r) => `${NHAN_LOAI_XIN_THE[r.loai as LoaiXinThe] ?? r.loai}${r.loai === "gia_han" ? `: ${ngayVN(r.han_cu) || "không hạn"} → ${ngayVN(r.han_moi)}` : ""}` },
+              { nhan: "Lý do", hienThi: (r) => <span className="[overflow-wrap:anywhere]">{r.ly_do}</span> },
+              { nhan: "Trạng thái", hienThi: (r) => <div><NhanTrangThai kieu={TT_XIN_THE[r.trang_thai]?.kieu ?? "tram"}>{TT_XIN_THE[r.trang_thai]?.ten ?? r.trang_thai}</NhanTrangThai>
+                {r.duyet_luc && r.trang_thai !== "huy" && <div className="mt-0.5 text-[12.5px] text-muc-3">{tenNv.get(r.nguoi_duyet_id ?? "") ?? ""} · {ngayGioVN(r.duyet_luc)}</div>}
+                {r.ly_do_tu_choi && <div className="mt-0.5 text-[13px] text-loi">{r.ly_do_tu_choi}</div>}</div> },
+              { nhan: "", hienThi: (r) => (r.trang_thai === "cho_duyet" && r.nguoi_xin_id === nd.nhanVienId ? <NutHop kieu="chu" nguy nhan="Huỷ yêu cầu" tieuDe="Huỷ yêu cầu" xacNhan={`Huỷ yêu cầu ${r.ma}?`} an={{ id: r.id }} nhanLuu="Huỷ yêu cầu" action={huyYeuCauThe} /> : null) },
+  ];
 
   return (
     <>
@@ -123,7 +137,20 @@ export default async function HoSoThe({ params }: { params: Promise<{ id: string
             { ten: "han_moi", nhan: "Ngày hết hạn mới", loai: "ngay", batBuoc: true, hienKhi: { ten: "loai", la: ["gia_han"] }, ghiChu: `Hạn hiện tại: ${ngayVN(t.han_dung) || "không hạn"}.` },
             { ten: "ly_do", nhan: "Lý do", loai: "nhieu_dong", batBuoc: true, goiY: "Vd: khách ốm phải hoãn liệu trình, xin gia hạn thêm 1 tháng" }]} action={xinDieuChinhThe} />}
       </TieuDeNoi>
-      {ycCho && <p className="mb-4 rounded-nho border border-vien bg-dat-nen px-4 py-3 text-[14px] text-muc-2">Đang chờ duyệt: {NHAN_LOAI_XIN_THE[ycCho.loai as LoaiXinThe] ?? ycCho.loai}{ycCho.loai === "gia_han" && ycCho.han_moi ? ` đến ${ngayVN(ycCho.han_moi)}` : ""} · {ycCho.ly_do} <span className="text-muc-3">({tenNv.get(ycCho.nguoi_xin_id) ?? ""}, {ngayGioVN(ycCho.xin_luc)})</span>{dieuChinh && <> · <Link href="/noi-lam-viec/phe-duyet?tab=cho-duyet" className="font-medium text-nhan-dam hover:underline">Duyệt ở Trung tâm phê duyệt</Link></>}</p>}
+      {ycCho && (
+        <div role="status" className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-nho border-2 border-canh-bao bg-canh-bao-nen px-4 py-3 text-canh-bao">
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-semibold">Chờ duyệt · {moTaViecXin(ycCho.loai, ycCho.han_moi)} · {tenNv.get(ycCho.nguoi_xin_id) ?? ""}, {ngayGioVN(ycCho.xin_luc)}</p>
+            <p className="mt-0.5 text-[13.5px] [overflow-wrap:anywhere]">Lý do: {ycCho.ly_do}</p>
+          </div>
+          {duyetTaiCho && (
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <NutHop kieu="chinh" nhan="Duyệt" tieuDe="Duyệt" xacNhan={`Duyệt ${ycCho.ma}: ${moTaViecXin(ycCho.loai, ycCho.han_moi)}?`} an={{ id: ycCho.id }} nhanLuu="Duyệt" action={duyetYeuCauThe} />
+              <NutHop kieu="phu" nhan="Từ chối" tieuDe="Từ chối" an={{ id: ycCho.id }} truong={[{ ten: "ly_do", nhan: "Lý do từ chối", loai: "nhieu_dong", batBuoc: true }]} nhanLuu="Từ chối" action={tuChoiYeuCauThe} />
+            </div>
+          )}
+        </div>
+      )}
       {t.trang_thai === "thu_hoi" && (() => { const k0 = (so ?? []).find((r) => r.loai === "thu_hoi"); return <p className="mb-4 rounded-nho border border-vien bg-loi-nen px-4 py-3 text-[14px] text-loi">Thẻ đã thu hồi{k0 ? <>: {k0.ghi_chu} <span className="text-muc-3">({ngayGioVN(k0.tao_luc)}{tenNv.get(k0.nguoi_id ?? "") ? `, ${tenNv.get(k0.nguoi_id ?? "")}` : ""})</span></> : " (chuyển từ SalonHero)."}</p>; })()}
       {t.trang_thai === "khoa" && (() => { const k0 = (so ?? []).find((r) => r.loai === "khoa"); return k0 ? <p className="mb-4 rounded-nho border border-vien bg-dat-nen px-4 py-3 text-[14px] text-muc-2">Thẻ đang khoá: {k0.ghi_chu} <span className="text-muc-3">({ngayGioVN(k0.tao_luc)}{tenNv.get(k0.nguoi_id ?? "") ? `, ${tenNv.get(k0.nguoi_id ?? "")}` : ""})</span></p> : null; })()}
       <HangChiSo muc={t.loai === "lan"
@@ -165,15 +192,13 @@ export default async function HoSoThe({ params }: { params: Promise<{ id: string
         )}
         {(dsYc ?? []).length > 0 && (
           <MucTrang noi tieuDe="Yêu cầu điều chỉnh thẻ">
-            <Bang duLieu={dsYc ?? []} khoa={(r) => r.id} cot={[
-              { nhan: "Xin lúc", chinh: true, hienThi: (r) => <div><span className="tabular-nums">{ngayGioVN(r.xin_luc)}</span><div className="text-[12.5px] text-muc-3">{r.ma} · {tenNv.get(r.nguoi_xin_id) ?? ""}</div></div> },
-              { nhan: "Việc", hienThi: (r) => `${NHAN_LOAI_XIN_THE[r.loai as LoaiXinThe] ?? r.loai}${r.loai === "gia_han" ? `: ${ngayVN(r.han_cu) || "không hạn"} → ${ngayVN(r.han_moi)}` : ""}` },
-              { nhan: "Lý do", hienThi: (r) => <span className="[overflow-wrap:anywhere]">{r.ly_do}</span> },
-              { nhan: "Trạng thái", hienThi: (r) => <div><NhanTrangThai kieu={TT_XIN_THE[r.trang_thai]?.kieu ?? "tram"}>{TT_XIN_THE[r.trang_thai]?.ten ?? r.trang_thai}</NhanTrangThai>
-                {r.duyet_luc && r.trang_thai !== "huy" && <div className="mt-0.5 text-[12.5px] text-muc-3">{tenNv.get(r.nguoi_duyet_id ?? "") ?? ""} · {ngayGioVN(r.duyet_luc)}</div>}
-                {r.ly_do_tu_choi && <div className="mt-0.5 text-[13px] text-loi">{r.ly_do_tu_choi}</div>}</div> },
-              { nhan: "", hienThi: (r) => (r.trang_thai === "cho_duyet" && r.nguoi_xin_id === nd.nhanVienId ? <NutHop kieu="chu" nguy nhan="Huỷ yêu cầu" tieuDe="Huỷ yêu cầu" xacNhan={`Huỷ yêu cầu ${r.ma}?`} an={{ id: r.id }} nhanLuu="Huỷ yêu cầu" action={huyYeuCauThe} /> : null) },
-            ]} />
+            {ycCho && <Bang duLieu={[ycCho]} khoa={(r) => r.id} cot={cotYc} />}
+            {ycXuLy.length > 0 && (
+              <details className={ycCho ? "mt-4 border-t border-vien pt-3" : ""}>
+                <summary className="cursor-pointer text-[13px] font-semibold text-muc-2">Đã xử lý ({ycXuLy.length})</summary>
+                <div className="mt-2"><Bang duLieu={ycXuLy} khoa={(r) => r.id} cot={cotYc} /></div>
+              </details>
+            )}
           </MucTrang>
         )}
         <MucTrang noi tieuDe="Lịch sử sửa thẻ">

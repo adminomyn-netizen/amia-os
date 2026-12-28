@@ -6,7 +6,8 @@ import { coQuyen } from "@/lib/quyen";
 import { sb, thongBaoLoi } from "@/lib/db";
 import { chuoi } from "@/lib/form";
 import { dauVet } from "@/lib/nhat-ky-sua-may-chu";
-import { kiemYeuCauXinThe } from "@/lib/xin-dieu-chinh-the";
+import { kiemYeuCauXinThe, moTaViecXin } from "@/lib/xin-dieu-chinh-the";
+import { guiChoNhanVien, nguoiCoQuyen } from "@/lib/push";
 
 // Xin điều chỉnh thẻ (0443, kế toán 26/12/2026). Người xin: có quyền xem thẻ nhưng KHÔNG có the.dieuchinh (thu ngân, lễ tân…).
 // Người duyệt: ai có the.dieuchinh (kế toán hoặc quản lý). Duyệt = hàm duyet_yeu_cau_dieu_chinh_the chạy đúng hàm điều chỉnh thẻ có sẵn trong một giao dịch.
@@ -16,6 +17,10 @@ const lamMoi = (theId?: string | null) => {
   revalidatePath("/noi-lam-viec/phe-duyet"); revalidatePath("/the"); revalidatePath("/khach-hang/dung-the");
   if (theId) revalidatePath(`/the/${theId}`);
 };
+/** Thông báo đẩy (kế toán 28/12/2026: người duyệt phải thấy ngay). Lỗi gửi không làm hỏng thao tác; chuông trong phần mềm vẫn hiện qua mục "the". */
+async function bao(ids: string[], tin: Parameters<typeof guiChoNhanVien>[1]) {
+  try { if (ids.length) await guiChoNhanVien(ids, tin); } catch (e) { console.error("[xin-the] gửi thông báo lỗi", (e as Error).message); }
+}
 
 /** Thu ngân gửi yêu cầu gia hạn / khoá / mở lại khoá / thu hồi một thẻ. Lý do bắt buộc; mỗi thẻ chỉ 1 yêu cầu đang chờ. */
 export async function xinDieuChinhThe(fd: FormData): Promise<KQ> {
@@ -32,12 +37,15 @@ export async function xinDieuChinhThe(fd: FormData): Promise<KQ> {
     const { data: bl } = await db.from("the_bao_luu").select("id").eq("the_id", t.id).is("ket_thuc_luc", null).maybeSingle();
     if (bl) return { loi: "Thẻ đang bảo lưu: xin quản lý bấm \"Kết thúc bảo lưu\" trên thẻ thay vì mở khoá." };
   }
-  const { error } = await db.from("the_yeu_cau_dieu_chinh").insert({
+  const { data: moi, error } = await db.from("the_yeu_cau_dieu_chinh").insert({
     the_id: t.id, chi_nhanh_id: t.chi_nhanh_id, loai, han_cu: t.han_dung, han_moi: loai === "gia_han" ? hanMoi : null, ly_do: lyDo, nguoi_xin_id: nd.nhanVienId,
-  });
+  }).select("id, ma").single();
   lamMoi(theId);
   if (error?.code === "23505") return { loi: "Thẻ này đang có một yêu cầu chờ duyệt. Chờ duyệt xong hoặc huỷ yêu cầu đó rồi gửi lại." };
-  return error ? { loi: thongBaoLoi(error) } : { ok: true };
+  if (error) return { loi: thongBaoLoi(error) };
+  const duyet = (await nguoiCoQuyen("the.dieuchinh", t.chi_nhanh_id).catch(() => [] as string[])).filter((x) => x !== nd.nhanVienId);
+  await bao(duyet, { tieuDe: "Yêu cầu điều chỉnh thẻ chờ duyệt", noiDung: `${moi.ma}: ${moTaViecXin(loai, hanMoi)} · ${nd.hoTen}`, url: `/the/${t.id}`, tag: `yct-${moi.id}` });
+  return { ok: true };
 }
 
 /** Người xin tự huỷ yêu cầu của mình khi còn chờ duyệt. */
@@ -54,7 +62,7 @@ export async function huyYeuCauThe(fd: FormData): Promise<KQ> {
 
 /** Đọc yêu cầu đang chờ trong phạm vi chi nhánh của người duyệt. */
 async function yeuCauChoDuyet(id: string, cn: string | null) {
-  const { data: y } = await sb().from("the_yeu_cau_dieu_chinh").select("id, the_id, chi_nhanh_id, trang_thai, nguoi_xin_id, ly_do").eq("id", id).maybeSingle();
+  const { data: y } = await sb().from("the_yeu_cau_dieu_chinh").select("id, ma, the_id, chi_nhanh_id, trang_thai, nguoi_xin_id, ly_do, loai, han_moi").eq("id", id).maybeSingle();
   if (!y || (cn && y.chi_nhanh_id !== cn)) return { loi: "Không tìm thấy yêu cầu." } as const;
   if (y.trang_thai !== "cho_duyet") return { loi: "Yêu cầu này đã được xử lý rồi." } as const;
   return { y } as const;
@@ -69,7 +77,9 @@ export async function duyetYeuCauThe(fd: FormData): Promise<KQ> {
   if (r.y.nguoi_xin_id === nd.nhanVienId && nd.vaiTro !== "ky_thuat") return { loi: "Không tự duyệt yêu cầu của chính mình." };
   const { error } = await sb().rpc("duyet_yeu_cau_dieu_chinh_the", { p_yc: r.y.id, p_nguoi: nd.nhanVienId }).setHeader(...(await dauVet(nd.nhanVienId, r.y.ly_do)));
   lamMoi(r.y.the_id);
-  return error ? { loi: thongBaoLoi(error) } : { ok: true };
+  if (error) return { loi: thongBaoLoi(error) };
+  if (r.y.nguoi_xin_id !== nd.nhanVienId) await bao([r.y.nguoi_xin_id], { tieuDe: "Yêu cầu điều chỉnh thẻ đã được duyệt", noiDung: `${r.y.ma}: ${moTaViecXin(r.y.loai, r.y.han_moi)}`, url: `/the/${r.y.the_id}`, tag: `yct-${r.y.id}` });
+  return { ok: true };
 }
 
 /** Từ chối: bắt buộc lý do; người xin thấy trạng thái + lý do ở hồ sơ thẻ và Trung tâm phê duyệt. Thẻ không đổi gì. */
@@ -85,5 +95,7 @@ export async function tuChoiYeuCauThe(fd: FormData): Promise<KQ> {
     .eq("id", r.y.id).eq("trang_thai", "cho_duyet").select("id");
   lamMoi(r.y.the_id);
   if (error) return { loi: thongBaoLoi(error) };
-  return data?.length ? { ok: true } : { loi: "Yêu cầu này đã được xử lý rồi." };
+  if (!data?.length) return { loi: "Yêu cầu này đã được xử lý rồi." };
+  if (r.y.nguoi_xin_id !== nd.nhanVienId) await bao([r.y.nguoi_xin_id], { tieuDe: "Yêu cầu điều chỉnh thẻ bị từ chối", noiDung: `${r.y.ma}: ${moTaViecXin(r.y.loai, r.y.han_moi)} · ${lyDo}`, url: `/the/${r.y.the_id}`, tag: `yct-${r.y.id}` });
+  return { ok: true };
 }

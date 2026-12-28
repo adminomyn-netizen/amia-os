@@ -11,6 +11,8 @@ import { chuoi, chuoiHoacNull, so } from "@/lib/form";
 import { chuanSdt, coSdtHopLe, homNayHCM } from "@/lib/dinh-dang";
 import { layLeadChoXuLy, layLeadDuocXem, nguoiCuaLead } from "@/lib/lead-quyen";
 import { HOAT_DONG_GHI_TAY, KHO_LEAD_TEP, NHAN_TEP, SO_TEP_TAI_TAY, kiemTraTepLead, loaiTepLead } from "@/lib/lead";
+import { chayNen } from "@/lib/push";
+import { baoViecDuocGiao } from "@/lib/push-su-kien";
 
 type KQ = { ok?: true; loi?: string };
 const lamMoi = () => { revalidatePath("/marketing/lead", "layout"); revalidatePath("/trang-chu"); };
@@ -168,6 +170,7 @@ export async function taoTacVu(fd: FormData): Promise<KQ> {
   const { error } = await db.from("lead_tac_vu").insert({ lead_id: lead.id, ten, giao_cho_id: giao, han, cong_viec_id: cv.id, tao_boi: nd.nhanVienId });
   if (error) { await db.from("cong_viec").delete().eq("id", cv.id); return { loi: thongBaoLoi(error) }; }
   await ghi(lead.id, "tac_vu", `Tạo tác vụ: ${ten}`, nd.nhanVienId);
+  if (giao !== nd.nhanVienId) chayNen(() => baoViecDuocGiao(cv.id));
   lamMoi();
   revalidatePath("/noi-lam-viec", "layout");
   return { ok: true };

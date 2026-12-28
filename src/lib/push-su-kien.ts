@@ -15,6 +15,14 @@ import type { Quyen } from "@/lib/quyen";
 const ten = async (id: string | null | undefined) => (id ? (await sb().from("nhan_vien").select("ho_ten").eq("id", id).maybeSingle()).data?.ho_ten ?? "" : "");
 const tenNgan = (hoTen: string) => hoTen.trim().split(/\s+/).slice(-2).join(" ");
 const boBot = (ds: string[], ...bo: (string | null | undefined)[]) => ds.filter((x) => !bo.includes(x));
+/** Người có quyền duyệt (theo quyền thật + chi nhánh), bỏ Kỹ thuật: Kỹ thuật duyệt thay được mọi thứ nhưng không phải việc hằng ngày của họ, báo hết sẽ thành rác. */
+async function nguoiDuyet(quyen: Quyen, chiNhanhId: string | null): Promise<string[]> {
+  const ids = await nguoiCoQuyen(quyen, chiNhanhId);
+  if (!ids.length) return ids;
+  const { data } = await sb().from("nhan_vien").select("id").in("id", ids).eq("vai_tro", "ky_thuat");
+  const kt = new Set((data ?? []).map((n) => n.id));
+  return ids.filter((x) => !kt.has(x));
+}
 
 // ─── Việc cần hoàn thành (Nơi làm việc → Việc) ───────────────────────────────
 /** Việc mới giao cho người nhận (không báo khi tự giao cho mình). */
@@ -59,6 +67,7 @@ export async function baoTienDoDeXuat(deXuatId: string, nguoiThaoTacId: string):
   if (d.trang_thai === "cho_duyet") {
     const buocs = (await taiBuocDeXuat([d.id])).get(d.id) ?? [];
     const coQuyenDuyet = await nguoiCoQuyen("dexuat.duyet", d.chi_nhanh_id);
+    const khongKyThuat = buocs.length ? coQuyenDuyet : await nguoiDuyet("dexuat.duyet", d.chi_nhanh_id);
     let nhan: string[], tag: string, tenBuoc = "";
     if (buocs.length) {
       const hien = buocHienTai(buocs);
@@ -67,7 +76,7 @@ export async function baoTienDoDeXuat(deXuatId: string, nguoiThaoTacId: string):
       nhan = nguoiCanBaoDuyet((nvs ?? []).map((n) => ({ nhanVienId: n.id, vaiTro: n.vai_tro, chucDanhTaiChinh: n.chuc_danh_tai_chinh })), hien, d.nguoi_gui_id, await coNguoiGiuChucDanhFn());
       tag = `dx-${d.id}-${hien.id}`; tenBuoc = hien.ten;
     } else {
-      nhan = boBot(coQuyenDuyet, d.nguoi_gui_id);
+      nhan = boBot(khongKyThuat, d.nguoi_gui_id);
       tag = `dx-${d.id}`;
     }
     nhan = boBot(nhan, nguoiThaoTacId);
@@ -91,7 +100,7 @@ export async function baoPhieuHrChoDuyet(phieuId: string): Promise<void> {
   if (!p || p.trang_thai !== "cho_duyet") return;
   const { data: nv } = await db.from("nhan_vien").select("ho_ten, chi_nhanh_id").eq("id", p.nhan_vien_id).maybeSingle();
   const quyen: Quyen = p.loai === "nghi" && Number(p.so_ngay) >= 4 ? "nghi.duyet_bgd" : "nghi.duyet";
-  const nhan = boBot(await nguoiCoQuyen(quyen, nv?.chi_nhanh_id ?? null), p.nhan_vien_id, p.nguoi_gui_id);
+  const nhan = boBot(await nguoiDuyet(quyen, nv?.chi_nhanh_id ?? null), p.nhan_vien_id, p.nguoi_gui_id);
   if (!nhan.length) return;
   await guiChoNhanVien(nhan, { tieuDe: `${LOAI_HR[p.loai] ?? "Phiếu nhân sự"} chờ bạn duyệt`, noiDung: `${p.ma}${nv?.ho_ten ? ` · ${tenNgan(nv.ho_ten)}` : ""}${p.loai === "nghi" && p.so_ngay ? ` · ${Number(p.so_ngay)} ngày` : ""}`, url: "/noi-lam-viec/phe-duyet?tab=hr", tag: `hr-${p.id}` });
 }
@@ -110,7 +119,7 @@ export async function baoKetQuaPhieuHr(phieuId: string, nguoiDuyetId: string): P
 export async function baoDonMuaChoDuyet(donId: string): Promise<void> {
   const { data: d } = await sb().from("don_mua").select("id, ma, chi_nhanh_id, nguoi_tao_id, trang_thai").eq("id", donId).maybeSingle();
   if (!d || d.trang_thai !== "cho_duyet") return;
-  const nhan = boBot(await nguoiCoQuyen("mua.duyet", d.chi_nhanh_id), d.nguoi_tao_id);
+  const nhan = boBot(await nguoiDuyet("mua.duyet", d.chi_nhanh_id), d.nguoi_tao_id);
   if (!nhan.length) return;
   await guiChoNhanVien(nhan, { tieuDe: "Đơn mua hàng chờ bạn duyệt", noiDung: `${d.ma}${d.nguoi_tao_id ? ` · ${tenNgan(await ten(d.nguoi_tao_id))} lập` : ""}`, url: "/kho-mua-sam/mua-hang", tag: `dm-${d.id}` });
 }
@@ -118,7 +127,7 @@ export async function baoDonMuaChoDuyet(donId: string): Promise<void> {
 export async function baoKiemKeChoDuyet(phieuId: string, nguoiGuiId: string): Promise<void> {
   const { data: p } = await sb().from("phieu_kiem_ke").select("id, ma, chi_nhanh_id, trang_thai").eq("id", phieuId).maybeSingle();
   if (!p || p.trang_thai !== "cho_duyet") return;
-  const nhan = boBot(await nguoiCoQuyen("kho.duyet", p.chi_nhanh_id), nguoiGuiId);
+  const nhan = boBot(await nguoiDuyet("kho.duyet", p.chi_nhanh_id), nguoiGuiId);
   if (!nhan.length) return;
   await guiChoNhanVien(nhan, { tieuDe: "Phiếu kiểm kê chờ bạn duyệt", noiDung: `${p.ma ?? "Phiếu kiểm kê"} đã đếm xong, cần duyệt chênh lệch.`, url: "/kho/kiem-ke", tag: `kk-${p.id}` });
 }
@@ -127,7 +136,7 @@ export async function baoKiemKeChoDuyet(phieuId: string, nguoiGuiId: string): Pr
 export async function baoKyLuongChoDuyet(kyId: string, nguoiGuiId: string): Promise<void> {
   const { data: k } = await sb().from("ky_luong").select("id, thang, nam, trang_thai").eq("id", kyId).maybeSingle();
   if (!k || k.trang_thai !== "cho_duyet") return;
-  const nhan = boBot(await nguoiCoQuyen("luong.duyet", null), nguoiGuiId);
+  const nhan = boBot(await nguoiDuyet("luong.duyet", null), nguoiGuiId);
   if (!nhan.length) return;
   await guiChoNhanVien(nhan, { tieuDe: "Bảng lương chờ bạn duyệt", noiDung: `Kỳ lương tháng ${String(k.thang).padStart(2, "0")}/${k.nam} đã lập xong.`, url: "/nhan-su/luong", tag: `kl-${k.id}` });
 }

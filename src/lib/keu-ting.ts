@@ -1,5 +1,10 @@
-/** Tiếng "ting" ngắn khi có việc mới (Web Audio, không cần tệp âm thanh). Trình duyệt chặn khi người dùng chưa chạm trang lần nào thì thôi. */
+let lanCuoi = 0;
+/** Tiếng "ting" ngắn khi có việc mới (Web Audio, không cần tệp âm thanh). Trình duyệt chặn khi người dùng chưa chạm trang lần nào thì thôi.
+ *  Chuông trong app (realtime) và thông báo đẩy có thể tới cùng lúc cho cùng một việc: trong 2 giây chỉ kêu một lần. */
 export function keuTing() {
+  const bay = Date.now();
+  if (bay - lanCuoi < 2000) return;
+  lanCuoi = bay;
   try {
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) return;

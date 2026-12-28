@@ -1,5 +1,6 @@
 -- 0474 — Sổ quỹ ẩn CẢ cặp đảo của thanh_toan (dòng gốc đã bị đảo + dòng đảo có dao_cua_id), như phiếu thu/chi tay đã đảo (0387).
--- Kế toán trưởng chọn 28/12/2026; áp cho mọi cặp đảo cũ (sửa hoá đơn, huỷ lần trả nợ, đảo của hoá đơn đã huỷ 0472).
+-- Kế toán trưởng chốt 28/12/2026: CHỈ áp cho cặp đảo có ngày >= mốc so_quy_an_cap_dao_tu() = 01/12/2026 (sửa hoá đơn, huỷ lần trả nợ,
+-- đảo của hoá đơn đã huỷ 0472). Trước mốc (tháng 11 trở về trước, gồm kỳ đã khoá) giữ NGUYÊN hành vi cũ: hiện cả 2 dòng, Tổng thu/chi cộng như cũ.
 -- Cặp đảo luôn cùng hoá đơn, cùng ngày, cùng hình thức/tài khoản, cùng số tiền (đã kiểm DB 28/12: 25 dòng đảo, 0 lệch, 0 chuỗi đảo-của-đảo;
 -- 0472 chặn chuỗi từ nay) → bỏ cả cặp KHÔNG đổi số dư đầu/cuối kỳ của bất kỳ quỹ/tài khoản nào, chỉ giảm Tổng thu và Tổng chi bằng nhau.
 --  1. v_so_quy: phần thanh_toan có da_dao = true cho dòng đảo và dòng gốc đã bị đảo (trước luôn false) → màn sổ quỹ ẩn khi tắt "Hiện phiếu đã đảo".
@@ -7,8 +8,15 @@
 --  3. so_quy_theo_tai_khoan: phần thanh_toan bỏ cặp đảo (Tổng thu/chi theo tài khoản).
 --  4. quet_noi_bo: phép so quy_tt_ngay với thanh_toan dùng cùng quy tắc, để không báo lệch giả.
 --  5. Cuối tệp: tinh_lai_quy_tt_ngay() tính lại quy_tt_ngay cho các (chi nhánh, ngày) lệch — chỉ ghi bảng tổng hợp quy_tt_ngay, không đụng thanh_toan.
+--     Trước mốc quy tắc không đổi nên các ngày < 01/12/2026 không lệch, không bị ghi lại.
 -- Thân hàm/view lấy NGUYÊN từ DB (pg_get_functiondef / pg_get_viewdef, 28/12/2026), chỉ thêm điều kiện ghi "0474". Giữ phân quyền (create or replace).
 -- Chạy SAU 0472 và 0473. Tệp không mở giao dịch riêng.
+
+-- Mốc bắt đầu ẩn cặp đảo thanh_toan trên sổ quỹ. Đổi mốc = sửa hàm này rồi chạy lại select public.tinh_lai_quy_tt_ngay();
+create or replace function public.so_quy_an_cap_dao_tu() returns date
+ language sql immutable parallel safe
+ set search_path to 'public', 'pg_temp'
+as $$ select date '2026-12-01' $$;
 
 CREATE OR REPLACE VIEW public.v_so_quy WITH (security_invoker = true) AS
  SELECT (s.id)::text AS id,
@@ -80,9 +88,9 @@ UNION ALL
     t.nguoi_id,
     t.tao_luc,
     NULL::uuid AS phieu_goc_id,
-    ((t.dao_cua_id IS NOT NULL) OR (EXISTS ( SELECT 1
+    ((t.ngay >= public.so_quy_an_cap_dao_tu()) AND ((t.dao_cua_id IS NOT NULL) OR (EXISTS ( SELECT 1
            FROM thanh_toan dx
-          WHERE (dx.dao_cua_id = t.id)))) AS da_dao,
+          WHERE (dx.dao_cua_id = t.id))))) AS da_dao,
     false AS sua_duoc,
     NULL::bigint AS sh_id,
     COALESCE(NULLIF(btrim("substring"(t.ghi_chu, 'SalonHero PAYMENT(?:_DEBT)? · (.*)$'::text)), ''::text),
@@ -128,7 +136,7 @@ begin
     from public.thanh_toan t join public.hoa_don h on h.id = t.hoa_don_id
     join (select distinct c, d from unnest(p_cn, p_ngay) u(c, d)) k on k.c = h.chi_nhanh_id and k.d = t.ngay
    where t.phuong_thuc <> all (array['the_tien', 'ship_cod'])
-     and t.dao_cua_id is null and not exists (select 1 from public.thanh_toan dx where dx.dao_cua_id = t.id)  -- 0474: bỏ cặp đảo
+     and (t.ngay < public.so_quy_an_cap_dao_tu() or (t.dao_cua_id is null and not exists (select 1 from public.thanh_toan dx where dx.dao_cua_id = t.id)))  -- 0474: bỏ cặp đảo từ mốc
    group by 1, 2, 3, 4;
 end $function$;
 
@@ -145,7 +153,7 @@ begin
            case t.loai when 'thu' then 'thu' else 'chi' end huong, sum(t.so_tien) so_tien
       from public.thanh_toan t join public.hoa_don h on h.id = t.hoa_don_id
      where t.phuong_thuc <> all (array['the_tien', 'ship_cod']) and h.chi_nhanh_id is not null
-       and t.dao_cua_id is null and not exists (select 1 from public.thanh_toan dx where dx.dao_cua_id = t.id)  -- 0474: bỏ cặp đảo
+       and (t.ngay < public.so_quy_an_cap_dao_tu() or (t.dao_cua_id is null and not exists (select 1 from public.thanh_toan dx where dx.dao_cua_id = t.id)))  -- 0474: bỏ cặp đảo từ mốc
      group by 1, 2, 3, 4),
   lech as (
     select distinct coalesce(a.chi_nhanh_id, b.chi_nhanh_id) c, coalesce(a.ngay, b.ngay) d
@@ -175,7 +183,7 @@ begin
       join public.hoa_don h on h.id = t.hoa_don_id
       join qnh q on q.chi_nhanh_id = h.chi_nhanh_id
      where t.phuong_thuc <> all (array['tien_mat', 'the_tien', 'ship_cod'])
-       and t.dao_cua_id is null and not exists (select 1 from public.thanh_toan dx where dx.dao_cua_id = t.id)  -- 0474: bỏ cặp đảo
+       and (t.ngay < public.so_quy_an_cap_dao_tu() or (t.dao_cua_id is null and not exists (select 1 from public.thanh_toan dx where dx.dao_cua_id = t.id)))  -- 0474: bỏ cặp đảo từ mốc
   ),
   d as (
     select f.*, tk.ngay_bat_dau tk_bd
@@ -244,7 +252,7 @@ begin
                    case x.loai when 'thu' then 'thu' else 'chi' end as huong, sum(x.so_tien)::numeric as so_tien
               from public.thanh_toan x join public.hoa_don h on h.id = x.hoa_don_id
              where x.ngay >= v_tu and x.phuong_thuc not in ('the_tien', 'ship_cod') and h.chi_nhanh_id is not null
-               and x.dao_cua_id is null and not exists (select 1 from public.thanh_toan dx where dx.dao_cua_id = x.id)  -- 0474: bỏ cặp đảo
+               and (x.ngay < public.so_quy_an_cap_dao_tu() or (x.dao_cua_id is null and not exists (select 1 from public.thanh_toan dx where dx.dao_cua_id = x.id)))  -- 0474: bỏ cặp đảo từ mốc
              group by 1, 2, 3, 4) a
       full join (select * from public.quy_tt_ngay where ngay >= v_tu) b
         on b.chi_nhanh_id = a.chi_nhanh_id and b.loai_quy = a.loai_quy and b.ngay = a.ngay and b.huong = a.huong

@@ -16565,8 +16565,17 @@ export type Database = {
         Args: { p_nguoi: string; p_phieu: string }
         Returns: undefined
       }
+      dao_dong_thanh_toan_hd_huy: {
+        Args: { p_ly_do: string; p_nguoi: string; p_tt_id: string }
+        Returns: string
+      }
       huy_hoa_don: {
-        Args: { p_id: string; p_ly_do: string; p_nguoi: string }
+        Args: {
+          p_ghi_nham?: boolean
+          p_id: string
+          p_ly_do: string
+          p_nguoi: string
+        }
         Returns: undefined
       }
       huy_phieu: {

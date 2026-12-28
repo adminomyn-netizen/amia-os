@@ -218,7 +218,10 @@ export default async function ChiTietHoaDon({ params, searchParams }: { params: 
         )}
         {h.trang_thai !== "huy" && coQuyen(nd, "ban.huy") && (
           <NutHop kieu="phu" nhan="Huỷ hoá đơn" tieuDe="Huỷ hoá đơn" moTa="Huỷ sẽ hoàn lại các khoản đã thu (kể cả thẻ tiền), thu hồi thẻ đã bán và trả kho. Thẻ còn buổi đã dùng thì vào hồ sơ thẻ bấm Huỷ buổi trước." an={{ hoa_don_id: id }} nhanLuu="Huỷ hoá đơn"
-            truong={[{ ten: "ly_do", nhan: "Lý do huỷ (ít nhất 10 ký tự)", loai: "nhieu_dong", batBuoc: true }]} action={huyHoaDon} />
+            truong={[{ ten: "ly_do", nhan: "Lý do huỷ (ít nhất 10 ký tự)", loai: "nhieu_dong", batBuoc: true },
+              { ten: "ghi_nham", nhan: "Tiền đã thu ghi nhầm, khách không nhận lại tiền (đảo phiếu thu, không ra phiếu chi)", loai: "gat", rong: true,
+                ghiChu: "Chỉ bật khi khoản thu là ghi trùng/ghi sai: từng phiếu thu được đảo vào đúng ngày thu, sổ quỹ không có khoản chi trả khách." }]}
+            giaTri={{ ghi_nham: false }} action={huyHoaDon} />
         )}
       </TieuDeNoi>
       {h.la_lich_su && h.trang_thai === "hoan_thanh" && (coQuyen(nd, "ban.sua") || coQuyen(nd, "no.xoa") || coQuyen(nd, "no.thu")) && <p className="mb-5 rounded-nho bg-giay-tram px-3 py-2.5 text-[13px] text-muc-2">Đơn chuyển từ SalonHero: không sửa hoá đơn hay huỷ lần trả nợ cũ ở đây được. Điều chỉnh nợ (xoá nợ) và huỷ lần xoá nợ làm ngay tại đây.</p>}

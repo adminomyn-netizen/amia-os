@@ -111,7 +111,9 @@ export async function huyHoaDon(fd: FormData): Promise<KQ> {
   if (!h || !cungChiNhanh(nd.chiNhanhId, h.chi_nhanh_id)) return { loi: "Không tìm thấy hoá đơn." };
   const lyDo = chuoi(fd, "ly_do").trim(), thieu = loiLyDo(lyDo, "huỷ hoá đơn");
   if (thieu) return { loi: thieu };
-  const { error } = await sb().rpc("huy_hoa_don", { p_id: id, p_ly_do: lyDo.slice(0, 500), p_nguoi: nd.nhanVienId }).setHeader(...(await dauVet(nd.nhanVienId, lyDo)));
+  // 0472: ô "thu ghi nhầm" → đảo từng phiếu thu (cùng ngày gốc) thay vì ra khoản hoàn ngày hôm nay.
+  const ghiNham = chuoi(fd, "ghi_nham") === "1";
+  const { error } = await sb().rpc("huy_hoa_don", { p_id: id, p_ly_do: lyDo.slice(0, 500), p_nguoi: nd.nhanVienId, p_ghi_nham: ghiNham }).setHeader(...(await dauVet(nd.nhanVienId, lyDo)));
   revalidatePath(`/hoa-don/${id}`);
   revalidatePath("/hoa-don");
   return error ? { loi: thongBaoLoi(error) } : { ok: true };

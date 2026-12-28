@@ -4,8 +4,9 @@
 --  1. huy_hoa_don thêm p_ghi_nham boolean default false. false = y như cũ. true = với từng dòng thu còn hiệu lực, thêm dòng 'hoan' đảo
 --     (dao_cua_id = dòng thu, ngay = ngày dòng thu), giống mo_lai_hoa_don. Thu ở tháng đã khoá sổ, hoặc đơn đã có khoản hoàn thật chưa đảo → báo lỗi.
 --     Chữ ký 3 tham số bị DROP rồi tạo hàm 4 tham số có default (tránh 2 hàm trùng tên gây "function is not unique"); app gọi rpc bằng tên tham số nên vẫn chạy.
---  2. trg_thanh_toan_truoc: hoá đơn đã huỷ chỉ nhận dòng đảo khớp đúng 1 khoản của chính đơn (loại ngược, cùng tiền, ngày, hình thức, thẻ, NH, TK, ví), gốc chưa bị đảo.
---     Các kiểm khác giữ nguyên (kể cả kiểm vượt số thu/đã thu; thẻ tiền). Mọi hoá đơn: không cho đảo một dòng vốn là dòng đảo (chuỗi đảo).
+--  2. trg_thanh_toan_truoc: MỌI dòng đảo phải khớp đúng 1 khoản của chính đơn (loại ngược, cùng tiền, ngày, hình thức, thẻ, NH, TK, ví), gốc chưa bị đảo
+--     và không phải dòng đảo (không chuỗi). Các luồng có sẵn (sửa hoá đơn, huỷ lần trả nợ, Thu ngân) đều chép đủ các cột này; DB 28/12: 25 dòng đảo, 0 lệch.
+--     Hoá đơn đã huỷ chỉ nhận dòng đảo. Các kiểm khác giữ nguyên (kể cả kiểm vượt số thu/đã thu; thẻ tiền).
 --  3. Hàm mới dao_dong_thanh_toan_hd_huy: đảo 1 dòng thanh toán của hoá đơn đã huỷ (thu→hoan hoặc hoan→thu), cùng ngày dòng gốc.
 -- Thân huy_hoa_don / trg_thanh_toan_truoc lấy NGUYÊN từ DB (pg_get_functiondef, 28/12/2026, sau 0468), chỉ thêm các khối ghi 0472.
 -- Phân quyền: như huy_hoa_don / huy_lan_tra_no / mo_lai_hoa_don — SECURITY INVOKER, chỉ service_role được gọi.
@@ -128,24 +129,23 @@ begin
   select * into h from public.hoa_don where id = new.hoa_don_id for update;
   if not found then raise exception 'Không có hoá đơn này' using errcode = 'P0001'; end if;
   if h.la_lich_su then new.la_lich_su := true; return new; end if;
-  if h.trang_thai = 'huy' then
-    -- 0472: hoá đơn đã huỷ chỉ nhận DÒNG ĐẢO đúng chuẩn của 1 dòng có sẵn trong chính hoá đơn đó
-    -- (loại ngược, cùng số tiền, cùng ngày, cùng hình thức / thẻ / ngân hàng / tài khoản / ví), dòng gốc chưa bị đảo.
-    if new.dao_cua_id is null then raise exception 'Hoá đơn đã huỷ, không ghi thanh toán được' using errcode = 'P0001'; end if;
+  -- 0472: mọi dòng đảo (dao_cua_id) phải khớp đúng 1 khoản của chính hoá đơn: loại ngược, cùng số tiền, cùng ngày,
+  -- cùng hình thức / thẻ / ngân hàng / tài khoản / ví; khoản gốc chưa bị đảo và không phải dòng đảo (không có chuỗi đảo-của-đảo).
+  -- Nhờ vậy mỗi cặp đảo luôn ròng 0 trong cùng quỹ, cùng ngày → sổ quỹ ẩn cả cặp (0474) không đổi số dư.
+  if new.dao_cua_id is not null then
     select * into g from public.thanh_toan where id = new.dao_cua_id;
     if not found or g.hoa_don_id <> new.hoa_don_id or g.loai = new.loai or g.so_tien <> new.so_tien or g.ngay <> new.ngay
        or g.phuong_thuc <> new.phuong_thuc or g.the_id is distinct from new.the_id or g.ngan_hang is distinct from new.ngan_hang
        or g.tai_khoan_id is distinct from new.tai_khoan_id or g.loai_vi is distinct from new.loai_vi then
-      raise exception 'Hoá đơn đã huỷ: chỉ ghi được dòng đảo khớp đúng một khoản của chính hoá đơn này' using errcode = 'P0001';
+      raise exception 'Dòng đảo phải khớp đúng một khoản của chính hoá đơn này (loại ngược, cùng số tiền, ngày, hình thức, tài khoản)' using errcode = 'P0001';
     end if;
+    if g.dao_cua_id is not null then raise exception 'Không đảo một dòng đảo được' using errcode = 'P0001'; end if;
     if exists (select 1 from public.thanh_toan x where x.dao_cua_id = g.id) then
       raise exception 'Khoản PT% đã được đảo rồi', g.so_phieu using errcode = 'P0001';
     end if;
   end if;
-  -- 0472: không đảo một dòng vốn là dòng đảo (không có chuỗi đảo-của-đảo) → sổ quỹ ẩn cặp đảo theo quy tắc đơn giản (0474) luôn ròng 0.
-  if new.dao_cua_id is not null and exists (select 1 from public.thanh_toan x where x.id = new.dao_cua_id and x.dao_cua_id is not null) then
-    raise exception 'Không đảo một dòng đảo được' using errcode = 'P0001';
-  end if;
+  -- 0472: hoá đơn đã huỷ chỉ nhận dòng đảo (đã kiểm ở trên).
+  if h.trang_thai = 'huy' and new.dao_cua_id is null then raise exception 'Hoá đơn đã huỷ, không ghi thanh toán được' using errcode = 'P0001'; end if;
   if new.loai = 'thu' then
     if new.so_tien > h.tong_phai_thu - h.da_thu - h.no_da_xoa then
       raise exception 'Số thu % vượt phần còn phải thu % của hoá đơn %', new.so_tien, h.tong_phai_thu - h.da_thu - h.no_da_xoa, h.ma using errcode = 'P0001';

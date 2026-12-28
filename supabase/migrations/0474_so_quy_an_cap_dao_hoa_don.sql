@@ -10,7 +10,7 @@
 -- Thân hàm/view lấy NGUYÊN từ DB (pg_get_functiondef / pg_get_viewdef, 28/12/2026), chỉ thêm điều kiện ghi "0474". Giữ phân quyền (create or replace).
 -- Chạy SAU 0472 và 0473. Tệp không mở giao dịch riêng.
 
-CREATE OR REPLACE VIEW public.v_so_quy AS
+CREATE OR REPLACE VIEW public.v_so_quy WITH (security_invoker = true) AS
  SELECT (s.id)::text AS id,
     s.ma,
     s.ngay,

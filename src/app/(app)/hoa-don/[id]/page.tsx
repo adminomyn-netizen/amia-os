@@ -217,7 +217,7 @@ export default async function ChiTietHoaDon({ params, searchParams }: { params: 
             an={{ hoa_don_id: id }} nhanLuu="Bỏ sửa" action={boSuaHoaDonForm} />
         )}
         {h.trang_thai !== "huy" && coQuyen(nd, "ban.huy") && (
-          <NutHop kieu="phu" nhan="Huỷ hoá đơn" tieuDe="Huỷ hoá đơn" moTa="Huỷ sẽ hoàn lại các khoản đã thu (kể cả thẻ tiền), thu hồi thẻ đã bán và trả kho. Không huỷ được nếu thẻ đã được dùng." an={{ hoa_don_id: id }} nhanLuu="Huỷ hoá đơn"
+          <NutHop kieu="phu" nhan="Huỷ hoá đơn" tieuDe="Huỷ hoá đơn" moTa="Huỷ sẽ hoàn lại các khoản đã thu (kể cả thẻ tiền), thu hồi thẻ đã bán và trả kho. Thẻ còn buổi đã dùng thì vào hồ sơ thẻ bấm Huỷ buổi trước." an={{ hoa_don_id: id }} nhanLuu="Huỷ hoá đơn"
             truong={[{ ten: "ly_do", nhan: "Lý do huỷ (ít nhất 10 ký tự)", loai: "nhieu_dong", batBuoc: true }]} action={huyHoaDon} />
         )}
       </TieuDeNoi>

@@ -80,7 +80,7 @@ function ThaoTacDong({ r, choSua, choHuy, suaAction, huyAction }: { r: DongHoaDo
       )}
       {r.trangThai === "nhap" && <Link href={`/hoa-don/${r.id}`} className="text-[13px] font-medium text-nhan-dam hover:underline">Mở</Link>}
       {choHuy && r.trangThai !== "huy" && (
-        <NutHop kieu="chu" nguy nhan="Huỷ" tieuDe={`Huỷ hoá đơn ${r.ma}`} moTa="Huỷ sẽ hoàn lại các khoản đã thu (kể cả thẻ tiền), thu hồi thẻ đã bán và trả kho. Không huỷ được nếu thẻ đã được dùng." an={{ hoa_don_id: r.id }} nhanLuu="Huỷ hoá đơn"
+        <NutHop kieu="chu" nguy nhan="Huỷ" tieuDe={`Huỷ hoá đơn ${r.ma}`} moTa="Huỷ sẽ hoàn lại các khoản đã thu (kể cả thẻ tiền), thu hồi thẻ đã bán và trả kho. Thẻ còn buổi đã dùng thì vào hồ sơ thẻ bấm Huỷ buổi trước." an={{ hoa_don_id: r.id }} nhanLuu="Huỷ hoá đơn"
           truong={[{ ten: "ly_do", nhan: "Lý do huỷ", loai: "nhieu_dong", batBuoc: true }]} action={huyAction} />
       )}
     </span>

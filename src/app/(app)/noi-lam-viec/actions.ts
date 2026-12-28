@@ -12,6 +12,8 @@ import { coNguoiGiuChucDanhFn, taiBuocDeXuat } from "@/lib/quy-trinh-duyet-serve
 import { vuotNganSach } from "@/lib/ngan-sach";
 import { GIO_HAN_MAC_DINH, hanGioTuNhap } from "@/lib/cong-viec-han";
 import type { Database } from "@/lib/supabase/database.types";
+import { chayNen } from "@/lib/push";
+import { baoKetQuaChamViec, baoTienDoDeXuat, baoViecChoCham, baoViecDuocGiao } from "@/lib/push-su-kien";
 
 type KQ = { ok?: true; loi?: string };
 const lamMoi = () => { revalidatePath("/noi-lam-viec", "layout"); };
@@ -36,8 +38,9 @@ export async function giaoViec(fd: FormData): Promise<KQ> {
   const tieuChi = chuoi(fd, "tieu_chi_xong");
   if (!tieuChi) return { loi: "Ghi tiêu chí xong: làm được gì, xem ở đâu, đo bằng gì, dùng thế nào." };
   const uuTien = ["thap", "thuong", "cao"].includes(chuoi(fd, "uu_tien")) ? chuoi(fd, "uu_tien") : "thuong";
-  const { error } = await sb().from("cong_viec").insert({ tieu_de: tieuDe, mo_ta: chuoiHoacNull(fd, "mo_ta"), nguoi_giao_id: nd.nhanVienId, nguoi_nhan_id: nhan, han, han_gio: hanGio, tieu_chi_xong: tieuChi, uu_tien: uuTien });
-  if (error) return { loi: thongBaoLoi(error) };
+  const { data: moi, error } = await sb().from("cong_viec").insert({ tieu_de: tieuDe, mo_ta: chuoiHoacNull(fd, "mo_ta"), nguoi_giao_id: nd.nhanVienId, nguoi_nhan_id: nhan, han, han_gio: hanGio, tieu_chi_xong: tieuChi, uu_tien: uuTien }).select("id").single();
+  if (error || !moi) return { loi: thongBaoLoi(error) };
+  if (nhan !== nd.nhanVienId) chayNen(() => baoViecDuocGiao(moi.id));
   lamMoi();
   return { ok: true };
 }
@@ -63,6 +66,7 @@ export async function doiTrangThaiViec(fd: FormData): Promise<KQ> {
   }
   const { error } = await sb().from("cong_viec").update(cap).eq("id", v.id);
   if (error) return { loi: thongBaoLoi(error) };
+  if (dich === "xong" && v.trang_thai !== "xong") chayNen(() => baoViecChoCham(v.id));
   lamMoi();
   return { ok: true };
 }
@@ -109,6 +113,7 @@ export async function chamViec(fd: FormData): Promise<KQ> {
     : { danh_gia: "chua_dat", danh_gia_ghi_chu: ghiChu, danh_gia_boi: nd.nhanVienId, danh_gia_luc: new Date().toISOString(), trang_thai: "dang_lam", hoan_thanh_luc: null };
   const { error } = await sb().from("cong_viec").update(cap).eq("id", v.id);
   if (error) return { loi: thongBaoLoi(error) };
+  chayNen(() => baoKetQuaChamViec(v.id, nd.nhanVienId));
   lamMoi();
   return { ok: true };
 }
@@ -224,6 +229,7 @@ export async function guiDeXuat(fd: FormData): Promise<KQ> {
   // Chép chuỗi bước duyệt theo quy trình đang áp dụng. Lỗi thì rút lại đề xuất, tránh đề xuất không ai duyệt được.
   const { error: eBuoc } = await db.rpc("tao_buoc_duyet", { p_de_xuat: moi.id });
   if (eBuoc) { await db.from("de_xuat").delete().eq("id", moi.id); return { loi: thongBaoLoi(eBuoc) }; }
+  chayNen(() => baoTienDoDeXuat(moi.id, nd.nhanVienId));
   lamMoi();
   return { ok: true };
 }
@@ -249,6 +255,7 @@ async function duyetTheoBuoc(nd: NonNullable<Awaited<ReturnType<typeof kiemQuyen
   }
   const { error } = await sb().rpc("duyet_buoc_de_xuat", { p_buoc: hien.id, p_nguoi: nd.nhanVienId, p_thay: kq.thay, p_ghi_chu: ghiChu });
   if (error) return { loi: thongBaoLoi(error) };
+  chayNen(() => baoTienDoDeXuat(d.id, nd.nhanVienId));
   lamMoi();
   return { ok: true };
 }
@@ -269,6 +276,7 @@ export async function duyetDeXuat(fd: FormData): Promise<KQ> {
   const { data, error } = await sb().from("de_xuat").update({ trang_thai: "da_duyet", nguoi_duyet_id: nd.nhanVienId, duyet_luc: new Date().toISOString(), ly_do: null }).eq("id", d.id).eq("trang_thai", "cho_duyet").select("id");
   if (error) return { loi: thongBaoLoi(error) };
   if (!data?.length) return { loi: "Đề xuất vừa được xử lý bởi người khác." };
+  chayNen(() => baoTienDoDeXuat(d.id, nd.nhanVienId));
   lamMoi();
   return { ok: true };
 }
@@ -289,12 +297,14 @@ export async function tuChoiDeXuat(fd: FormData): Promise<KQ> {
     if (kq.loi) return { loi: kq.loi };
     const { error: eTc } = await sb().rpc("tu_choi_buoc_de_xuat", { p_buoc: hien.id, p_nguoi: nd.nhanVienId, p_thay: kq.thay, p_ly_do: ly });
     if (eTc) return { loi: thongBaoLoi(eTc) };
+    chayNen(() => baoTienDoDeXuat(d.id, nd.nhanVienId));
     lamMoi();
     return { ok: true };
   }
   const { data, error } = await sb().from("de_xuat").update({ trang_thai: "tu_choi", nguoi_duyet_id: nd.nhanVienId, duyet_luc: new Date().toISOString(), ly_do: ly }).eq("id", d.id).eq("trang_thai", "cho_duyet").select("id");
   if (error) return { loi: thongBaoLoi(error) };
   if (!data?.length) return { loi: "Đề xuất vừa được xử lý bởi người khác." };
+  chayNen(() => baoTienDoDeXuat(d.id, nd.nhanVienId));
   lamMoi();
   return { ok: true };
 }
@@ -327,6 +337,7 @@ export async function traVeBoSungDeXuat(fd: FormData): Promise<KQ> {
   if (kq.loi) return { loi: kq.loi };
   const { error } = await sb().rpc("tra_ve_bo_sung_buoc", { p_buoc: hien.id, p_nguoi: nd.nhanVienId, p_thay: kq.thay, p_ly_do: ly });
   if (error) return { loi: thongBaoLoi(error) };
+  chayNen(() => baoTienDoDeXuat(d.id, nd.nhanVienId));
   lamMoi();
   return { ok: true };
 }
@@ -337,6 +348,8 @@ export async function guiLaiDeXuat(fd: FormData): Promise<KQ> {
   if (!nd) return { loi: KHONG_DU_QUYEN };
   const { error } = await sb().rpc("gui_lai_de_xuat", { p_de_xuat: chuoi(fd, "id"), p_nguoi: nd.nhanVienId, p_noi_dung: chuoi(fd, "noi_dung"), p_link: chuoi(fd, "link_dinh_kem"), p_ghi_chu: chuoi(fd, "ghi_chu") });
   if (error) return { loi: thongBaoLoi(error) };
+  const idGuiLai = chuoi(fd, "id");
+  chayNen(() => baoTienDoDeXuat(idGuiLai, nd.nhanVienId));
   lamMoi();
   return { ok: true };
 }

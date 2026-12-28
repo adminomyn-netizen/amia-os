@@ -57,7 +57,8 @@ export default async function KhungUngDung({ children }: { children: React.React
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <DauTrang hoTen={nd.hoTen} vaiTro={nd.vaiTro} chucDanh={nd.chucDanh} email={nd.email} chiNhanh={chiNhanh} anh={nd.anhDaiDien} caiDat={caiDat} coSo={coSo} />
           {!nd.phaiDoiMatKhau && <DaiSoLieuHomNay />}
-          <main id="noi-dung-chinh" className="noi-dung-cuon min-h-0 flex-1 px-4 pb-8 pt-6 lg:px-10 lg:pb-16 lg:pt-6">{!nd.phaiDoiMatKhau && (nd.vaiTro === "ktv" || nd.vaiTro === "bac_si") && <BatThongBao bieuNgu />}{children}</main>
+          <main id="noi-dung-chinh" className="noi-dung-cuon min-h-0 flex-1 px-4 pb-8 pt-6 lg:px-10 lg:pb-16 lg:pt-6">{children}</main>
+          {!nd.phaiDoiMatKhau && nd.vaiTro !== "nha_dau_tu" && <BatThongBao bieuNgu khachCho={nd.vaiTro === "ktv" || nd.vaiTro === "bac_si"} />}
           <CuonVeDau />
           {muc.length > 0 && <ThanhTabDuoi muc={muc} />}
           {!nd.phaiDoiMatKhau && phamViQuaGio(nd) !== "khong" && <CanhBaoQuaGio />}

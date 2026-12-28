@@ -8,6 +8,8 @@ import { chuoi, chuoiHoacNull, so, soHoacNull } from "@/lib/form";
 import { homNayHCM } from "@/lib/dinh-dang";
 import { layHangThua, moTaThua } from "@/lib/kho-phan-tich";
 import { dauVet } from "@/lib/nhat-ky-sua-may-chu";
+import { chayNen } from "@/lib/push";
+import { baoDonMuaChoDuyet } from "@/lib/push-su-kien";
 
 type KQ = { ok?: true; loi?: string; canhBao?: string };
 const lamMoi = () => { revalidatePath("/kho-mua-sam", "layout"); };
@@ -100,8 +102,9 @@ export async function guiDuyetDonMua(fd: FormData): Promise<KQ> {
   if (!count) return { loi: "Thêm ít nhất một dòng hàng trước khi gửi duyệt." };
   const thieuBg = await kiemBaoGia(don.id);
   if (thieuBg) return { loi: thieuBg };
-  const { error } = await sb().from("don_mua").update({ trang_thai: "cho_duyet", ly_do: null }).eq("id", don.id).eq("trang_thai", "nhap");
+  const { data: daGui, error } = await sb().from("don_mua").update({ trang_thai: "cho_duyet", ly_do: null }).eq("id", don.id).eq("trang_thai", "nhap").select("id");
   if (error) return { loi: thongBaoLoi(error) };
+  if (daGui?.length) chayNen(() => baoDonMuaChoDuyet(don.id));
   lamMoi();
   return { ok: true };
 }

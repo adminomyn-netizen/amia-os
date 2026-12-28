@@ -7,8 +7,9 @@ import { sb, thongBaoLoi } from "@/lib/db";
 import { bat, chuoi, chuoiHoacNull, mang, so, soHoacNull } from "@/lib/form";
 import { homNayHCM } from "@/lib/dinh-dang";
 import { caCuaNgay, type Ca } from "@/lib/ca-lam";
-import { guiChoNhanVien } from "@/lib/push";
+import { chayNen, guiChoNhanVien } from "@/lib/push";
 import { isoVN, ngayCongThem, phutTrongNgayVN, phutTuGio, soNgayGiua, thuCuaNgay } from "@/lib/nhan-su";
+import { baoKetQuaPhieuHr, baoKyLuongChoDuyet, baoPhieuHrChoDuyet } from "@/lib/push-su-kien";
 
 type KQ = { ok?: true; loi?: string };
 const lamMoi = () => { revalidatePath("/nhan-su", "layout"); revalidatePath("/noi-lam-viec", "layout"); };
@@ -233,11 +234,12 @@ export async function guiPhieuHr(fd: FormData): Promise<KQ> {
     const { count } = await db.from("phieu_hr").select("id", { count: "exact", head: true }).eq("nhan_vien_id", nv).eq("loai", "dieu_chinh_cc").eq("loi_cham_cong", "quen_cham_cong").in("trang_thai", ["cho_duyet", "da_duyet"]).gte("tu_ngay", `${tu.slice(0, 7)}-01`).lte("tu_ngay", `${tu.slice(0, 7)}-31`);
     vuot = (count ?? 0) >= 3;
   }
-  const { error } = await db.from("phieu_hr").insert({
+  const { data: phMoi, error } = await db.from("phieu_hr").insert({
     ma: await dem("phieu_hr", "PH"), loai, loai_nghi: loaiNghi, nhan_vien_id: nv, tu_ngay: tu, den_ngay: den, so_ngay: soNgay, so_gio: soGio, vao_dieu_chinh: vaoDc, ra_dieu_chinh: raDc,
     loi_cham_cong: loiCc, ly_do: lyDo, nguoi_nhan_ban_giao_id: chuoiHoacNull(fd, "nguoi_nhan_ban_giao_id"), qua_han_bao_truoc: quaHan, vuot_han_muc: vuot, nguoi_gui_id: nd.nhanVienId,
-  });
-  if (error) return { loi: thongBaoLoi(error) };
+  }).select("id").single();
+  if (error || !phMoi) return { loi: thongBaoLoi(error) };
+  chayNen(() => baoPhieuHrChoDuyet(phMoi.id));
   lamMoi();
   return { ok: true };
 }
@@ -274,6 +276,7 @@ export async function duyetPhieuHr(fd: FormData): Promise<KQ> {
       return { loi: thongBaoLoi(e2) };
     }
   }
+  chayNen(() => baoKetQuaPhieuHr(p.id, nd.nhanVienId));
   lamMoi();
   return { ok: true };
 }
@@ -288,6 +291,7 @@ export async function tuChoiPhieuHr(fd: FormData): Promise<KQ> {
   const { data, error } = await sb().from("phieu_hr").update({ trang_thai: "tu_choi", nguoi_duyet_id: nd.nhanVienId, duyet_luc: new Date().toISOString(), ly_do_duyet: ly }).eq("id", p.id).eq("trang_thai", "cho_duyet").select("id");
   if (error) return { loi: thongBaoLoi(error) };
   if (!data?.length) return { loi: "Phiếu vừa được xử lý bởi người khác." };
+  chayNen(() => baoKetQuaPhieuHr(p.id, nd.nhanVienId));
   lamMoi();
   return { ok: true };
 }
@@ -368,15 +372,17 @@ export async function tinhLaiKyLuong(fd: FormData): Promise<KQ> {
 }
 
 export async function guiDuyetKyLuong(fd: FormData): Promise<KQ> {
-  if (!(await kiemQuyen("luong.sua"))) return { loi: KHONG_DU_QUYEN };
+  const nd = await kiemQuyen("luong.sua");
+  if (!nd) return { loi: KHONG_DU_QUYEN };
   const ky = await layKy(chuoi(fd, "id"));
   if (!ky || ky.trang_thai !== "nhap") return { loi: "Kỳ lương không ở trạng thái đang lập." };
   const { count } = await sb().from("bang_luong_dong").select("id", { count: "exact", head: true }).eq("ky_id", ky.id);
   if (!count) return { loi: "Kỳ lương chưa có dòng nào. Kiểm tra điều kiện lương của nhân viên." };
   const { count: am } = await sb().from("bang_luong_dong").select("id", { count: "exact", head: true }).eq("ky_id", ky.id).lt("thuc_tra", 0);
   if (am) return { loi: `Có ${am} dòng lương thực trả ÂM (khấu trừ lớn hơn thu nhập). Kiểm tra công, tạm ứng, khoản trừ hoặc điều kiện lương trước khi gửi duyệt.` };
-  const { error } = await sb().from("ky_luong").update({ trang_thai: "cho_duyet" }).eq("id", ky.id).eq("trang_thai", "nhap");
+  const { data: daGui, error } = await sb().from("ky_luong").update({ trang_thai: "cho_duyet" }).eq("id", ky.id).eq("trang_thai", "nhap").select("id");
   if (error) return { loi: thongBaoLoi(error) };
+  if (daGui?.length) chayNen(() => baoKyLuongChoDuyet(ky.id, nd.nhanVienId));
   lamMoi();
   return { ok: true };
 }

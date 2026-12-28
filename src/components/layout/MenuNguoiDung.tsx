@@ -8,6 +8,7 @@ import { doiChiNhanhLamViec } from "@/app/(app)/chi-nhanh-lam-viec/actions";
 import { AnhDaiDien } from "./AnhDaiDien";
 import { ChonGiaoDien } from "./ChonGiaoDien";
 import { BatThongBao } from "@/components/trang-chu/BatThongBao";
+import { CaiUngDung } from "./CaiUngDung";
 
 export type NhomCaiDat = { nhan: string; the: { ten: string; moTa: string; duongDan?: string }[] };
 /** Chi nhánh được vào (vai trò theo từng chi nhánh). ≥ 2 thì bảng tài khoản có danh sách "Chọn" để đổi chi nhánh làm việc như SalonHero. */
@@ -75,6 +76,7 @@ export function MenuNguoiDung({ hoTen, vaiTro, chucDanh, email, chiNhanh, anh, t
           )}
           <ChonGiaoDien />
           <BatThongBao />
+          <CaiUngDung />
           <div className="border-t border-vien p-2">
             {caiDat.length > 0 && (
               <button type="button" role="menuitem" onClick={() => { setMo(false); setMoCD(true); }} className="flex w-full items-center gap-3 rounded-nho px-3 py-2.5 text-left text-[14px] font-medium text-muc hover:bg-giay-tram">

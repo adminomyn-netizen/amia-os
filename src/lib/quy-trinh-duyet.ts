@@ -48,6 +48,12 @@ export function kiemTraDuyet(p: { nguoi: NguoiXet; nguoiGuiId: string; buoc: Buo
   return { loi: null, thay: false };
 }
 
+/** Ai cần được báo "đề xuất đang chờ bạn duyệt" ở bước này: đúng vị trí của bước, không phải người gửi.
+ *  Kỹ thuật duyệt thay được mọi bước nhưng KHÔNG bị báo (trừ khi bước chỉ đích danh), tránh dồn thông báo. */
+export function nguoiCanBaoDuyet(ds: readonly NguoiXet[], buoc: Pick<BuocDuyet, "nguoi_duyet_loai" | "nguoi_duyet_gia_tri" | "du_phong_vai_tro">, nguoiGuiId: string, coNguoiGiuChucDanh: (cd: string) => boolean): string[] {
+  return [...new Set(ds.filter((n) => n.nhanVienId !== nguoiGuiId && duocDuyetBuoc(n, buoc, coNguoiGiuChucDanh)).map((n) => n.nhanVienId))];
+}
+
 // ─── Số tiền bằng chữ (form Lark có ô "Số tiền bằng chữ") ───
 const CHU_SO = ["không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín"];
 function docBaSo(n: number, daiDu: boolean): string {

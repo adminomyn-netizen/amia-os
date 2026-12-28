@@ -43,22 +43,36 @@ self.addEventListener("fetch", (e) => {
   }
 });
 
-/* Thông báo đẩy: máy chủ gửi {tieuDe, noiDung, url, tag, imLang}. imLang = người nhận đã bấm "Tắt tiếng" ở chuông: hiện thông báo không kêu, không rung.
- * Chạm vào thì mở/tập trung vào AMIA đúng trang. */
+/* Thông báo đẩy: máy chủ gửi {tieuDe, noiDung, url, tag, imLang}. Hiện lên màn hình kể cả khi đã đóng tab AMIA (trình duyệt còn chạy / app đã cài).
+ * Có tiếng/rung theo cài đặt hệ điều hành (silent:false); imLang = người nhận đã bấm "Tắt tiếng" ở chuông: hiện nhưng không kêu, không rung.
+ * Cùng tag (cùng một việc/phiếu) thì thay thông báo cũ và báo lại. Đang mở AMIA thì nhắn cho trang để trang kêu "ting" như chuông trong app.
+ * Chạm vào: có tab AMIA đang mở thì đưa tab đó lên và chuyển tới đúng trang; chưa có thì mở cửa sổ mới. */
 self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { noiDung: e.data ? e.data.text() : "" }; }
-  e.waitUntil(self.registration.showNotification(d.tieuDe || "AMIA OS", {
-    body: d.noiDung || "", icon: "/icon-192.png", badge: "/icon-192.png", tag: d.tag || undefined, renotify: !!d.tag && !d.imLang,
-    silent: !!d.imLang, ...(d.imLang ? {} : { vibrate: [120, 60, 120] }),
-    data: { url: d.url || "/trang-chu" },
-  }));
+  const im = !!d.imLang;
+  e.waitUntil(Promise.all([
+    self.registration.showNotification(d.tieuDe || "AMIA OS", {
+      body: d.noiDung || "", icon: "/icon-192.png", badge: "/icon-192.png", lang: "vi", timestamp: Date.now(),
+      tag: d.tag || undefined, renotify: !!d.tag && !im, silent: im, ...(im ? {} : { vibrate: [120, 60, 120] }),
+      data: { url: d.url || "/trang-chu" },
+    }),
+    self.clients.matchAll({ type: "window", includeUncontrolled: true })
+      .then((ds) => ds.forEach((c) => c.postMessage({ loai: "amia-push", imLang: im, tag: d.tag || null }))).catch(() => {}),
+  ]));
 });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   const url = new URL((e.notification.data && e.notification.data.url) || "/trang-chu", self.location.origin).href;
-  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((ds) => {
-    const co = ds.find((c) => c.url.startsWith(self.location.origin));
-    return co ? co.focus().then((c) => ("navigate" in c ? c.navigate(url) : c)) : self.clients.openWindow(url);
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (ds) => {
+    const cua = ds.filter((c) => c.url.startsWith(self.location.origin));
+    const dung = cua.find((c) => c.url === url);
+    if (dung) return dung.focus();
+    const co = cua.find((c) => c.focused) || cua[0];
+    if (co) {
+      const c = await co.focus();
+      return "navigate" in c ? c.navigate(url).catch(() => self.clients.openWindow(url)) : c;
+    }
+    return self.clients.openWindow(url);
   }));
 });

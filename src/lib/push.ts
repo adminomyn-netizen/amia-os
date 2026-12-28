@@ -1,5 +1,6 @@
 import "server-only";
 import webpush from "web-push";
+import { after } from "next/server";
 import { sb } from "@/lib/db";
 import { quyenHieuLuc, laVaiTro, type Quyen } from "@/lib/quyen";
 import { dsCoSoDuocVao, vaiTaiChiNhanh } from "@/lib/vai-chi-nhanh";
@@ -7,10 +8,13 @@ import { dsCoSoDuocVao, vaiTaiChiNhanh } from "@/lib/vai-chi-nhanh";
 export type Tin = { tieuDe: string; noiDung: string; url: string; tag?: string; /** true = gửi im lặng cho mọi người nhận (VD Web đặt lịch tắt "thông báo bằng âm thanh"). */ imLang?: boolean };
 export type KetQuaGui = { thietBi: number; thanhCong: number; daGo: number };
 
+/** Khoá công khai VAPID (đặt ở NEXT_PUBLIC_VAPID_PUBLIC_KEY hoặc VAPID_PUBLIC_KEY). Rỗng = chưa cấu hình, mọi lệnh gửi tự bỏ qua. */
+export const khoaCongKhaiVapid = () => process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || process.env.VAPID_PUBLIC_KEY || "";
+
 let daCauHinh: boolean | null = null;
 function cauHinh() {
   if (daCauHinh !== null) return daCauHinh;
-  const pub = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY, pri = process.env.VAPID_PRIVATE_KEY;
+  const pub = khoaCongKhaiVapid(), pri = process.env.VAPID_PRIVATE_KEY;
   if (!pub || !pri) { console.warn("[push] thiếu khoá VAPID, bỏ qua gửi thông báo"); return (daCauHinh = false); }
   webpush.setVapidDetails(process.env.VAPID_SUBJECT || "mailto:adminomyn@gmail.com", pub, pri);
   return (daCauHinh = true);
@@ -49,6 +53,12 @@ export async function guiChoNhanVien(nhanVienIds: string[], tin: Tin): Promise<K
     console.error("[push] lỗi", (e as Error).message);
   }
   return ra;
+}
+
+/** Chạy việc báo thông báo SAU khi đã trả kết quả cho người bấm (không làm chậm thao tác; lỗi chỉ ghi log, không bao giờ làm hỏng nghiệp vụ). */
+export function chayNen(viec: () => Promise<unknown>): void {
+  const chay = () => viec().catch((e) => console.error("[push] gửi nền lỗi", (e as Error).message));
+  try { after(chay); } catch { void chay(); /* ngoài phạm vi một yêu cầu: chạy luôn, không chờ */ }
 }
 
 /** Nhân viên đang làm việc, có quyền `quyen` (theo quyền thật: vai trò + danh sách riêng) và thuộc chi nhánh đó (hoặc phụ trách mọi chi nhánh). */

@@ -9,6 +9,10 @@ const roboto = Roboto({ variable: "--font-roboto", subsets: ["latin", "latin-ext
 export const metadata: Metadata = {
   title: "AMIA OS",
   description: "Phần mềm vận hành phòng khám AMIA: khách hàng, lịch hẹn, thu ngân, thẻ liệu trình, cấp vật tư trước ca",
+  applicationName: "AMIA OS",
+  // iPhone/iPad: "Thêm vào MH chính" mở như ứng dụng riêng (bắt buộc để iOS cho nhận thông báo đẩy), tên ngắn dưới biểu tượng.
+  appleWebApp: { capable: true, title: "AMIA", statusBarStyle: "default" },
+  formatDetection: { telephone: false },
 };
 export const viewport: Viewport = { themeColor: "#0a2b26", viewportFit: "cover", width: "device-width", initialScale: 1 };
 

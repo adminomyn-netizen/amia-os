@@ -9,6 +9,8 @@ import { HAN_NHAP_TOI_THIEU } from "@/lib/kho";
 import { xemGiaVon } from "@/lib/quyen";
 import { cauCanhBaoNhap, quyVeDonViDung, tinhGiaBinhQuan } from "@/lib/gia-nhap-binh-quan";
 import { dauVet } from "@/lib/nhat-ky-sua-may-chu";
+import { chayNen } from "@/lib/push";
+import { baoKiemKeChoDuyet } from "@/lib/push-su-kien";
 
 type KQ = { ok?: true; loi?: string };
 const lamMoi = () => { revalidatePath("/kho", "layout"); };
@@ -146,6 +148,7 @@ export async function guiDuyetKiemKe(fd: FormData): Promise<KQ> {
   const { data, error } = await db.from("phieu_kiem_ke").update({ trang_thai: "cho_duyet" }).eq("id", p.id).eq("trang_thai", "dang_dem").select("id");
   if (error) return { loi: thongBaoLoi(error) };
   if (!data?.length) return { loi: "Phiếu đã gửi duyệt." };
+  chayNen(() => baoKiemKeChoDuyet(p.id, nd.nhanVienId));
   lamMoi();
   return { ok: true };
 }

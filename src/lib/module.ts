@@ -19,6 +19,7 @@ export const MODULE: Module[] = [
       { nhan: "Công việc & chấm công", the: [
         { ten: "Việc của tôi hôm nay", moTa: "Lịch, thẻ, phiếu vật tư và việc được giao cho tôi.", duongDan: "/trang-chu", trangThai: "san_sang" },
         { ten: "Việc cần hoàn thành", moTa: "Việc được giao cho tôi, việc tôi giao và việc quá hạn.", duongDan: "/noi-lam-viec/viec", trangThai: "san_sang" },
+        { ten: "Khách nợ cần nhắc của tôi", moTa: "Khách nợ bạn phụ trách đã đến hạn: còn nợ, ngày mua, quá hạn, hẹn trả; gọi xong ghi kết quả và ngày khách hẹn trả mới.", duongDan: "/khach-no-cua-toi", trangThai: "san_sang" },
         { ten: "Bảng chốt 12h và 17h", moTa: "Việc đến hạn, đã nộp, đạt, trễ (cờ đỏ từ 30 phút) và kẹt ở ai.", duongDan: "/noi-lam-viec/chot-ngay", trangThai: "san_sang" },
         { ten: "Báo cáo ngày", moTa: "Nhân viên nộp báo cáo công việc cuối ngày.", duongDan: "/noi-lam-viec/bao-cao-ngay", trangThai: "san_sang" },
         { ten: "Checklist công việc hôm nay", moTa: "Checklist ngày theo vai: mục tự đo từ phần mềm, mục còn lại tick tay; quản lý xem % từng người, cảnh báo quá giờ.", duongDan: "/noi-lam-viec/checklist", trangThai: "san_sang" },
@@ -123,6 +124,8 @@ export const MODULE: Module[] = [
         { ten: "Công nợ tổng hợp tất cả khách", moTa: "Mỗi khách một dòng: giá trị gói, đã thu, còn phải thu (cả nợ ngoài thẻ), giá trị đã làm và buổi còn; xuất Excel.", duongDan: "/tai-chinh/cong-no-khach/tong-hop?xem=cong-no", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
         // Chị Dung 29/12: Đầu kỳ / Tăng / Giảm / Cuối kỳ từng khách, cùng hàm cổng MSC công nợ khách.
         { ten: "Công nợ phải thu theo kỳ", moTa: "Chọn kỳ: mỗi khách một dòng nợ đầu kỳ, tăng, giảm, cuối kỳ; thẻ tổng, tìm khách, xuất Excel.", duongDan: "/tai-chinh/cong-no-phai-thu-ky", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
+        // Chị Dung 29/12: khách nợ đến hạn theo từng tư vấn, giao người phụ trách, 08:00 thứ 2 tự nhắc trên chuông.
+        { ten: "Khách nợ đến hạn theo tư vấn", moTa: "Mỗi người phụ trách một dòng: số khách, tiền đến hạn, đã gọi trong tuần, ngày hẹn trả; bấm xem danh sách, giao người phụ trách, xuất Excel.", duongDan: "/tai-chinh/khach-no-den-han", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
         // Chị Dung 29/12: đặt cọc theo kỳ, cùng hàm màn Đặt cọc tổng hợp.
         { ten: "Đặt cọc theo kỳ", moTa: "Chọn kỳ: mỗi khách có cọc một dòng cọc đầu kỳ, đặt cọc, trừ cọc, điều chỉnh, cọc cuối kỳ; thẻ tổng, tìm khách, xuất Excel.", duongDan: "/tai-chinh/dat-coc-ky", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
         { ten: "Đặt cọc tổng hợp tất cả khách", moTa: "Mỗi khách có cọc một dòng: cọc đầu kỳ, đặt cọc, trừ cọc, điều chỉnh, cọc còn lại; xuất Excel.", duongDan: "/tai-chinh/cong-no-khach/tong-hop?xem=coc", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },

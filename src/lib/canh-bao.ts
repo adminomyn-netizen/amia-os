@@ -10,9 +10,10 @@ import { themCanhBaoCoc } from "@/lib/phieu-coc";
 import { demPhieuChuaChot } from "@/lib/phieu-chua-chot";
 import { canhBaoLeadSla } from "@/lib/canh-bao-lead-sla";
 import { phanChuongYeuCauThe } from "@/lib/xin-dieu-chinh-the";
+import { loiNhacTuan, thu2CuaTuan } from "@/lib/khach-no-den-han-tinh";
 
 /** `ma` = loại việc (khoá trạng thái đã đọc/đã xoá của từng nhân viên). */
-export type CanhBao = { ma: "lich" | "lichonl" | "phieu" | "phieu-buoi" | "the" | "no" | "kho" | "han" | "chuyen" | "xuatkhan" | "hdv" | "vb" | "hdld" | "ccvao" | "ccra" | "ccquen" | "luong" | "ccnguoi" | "cckhoa" | "ccnghi" | "klduyet" | "klhan" | "tomtat_tuan" | "tomtat_thang" | "tomtat_nam" | "tonam" | "tdyc" | "tduv" | "tdtin" | "knai" | "bchung" | "lead" | "leadnhac" | "leadsla" | "buoicho" | "buoidl" | "buoithieu" | "goiy" | "qdno" | "qdtra" | "qdgia" | "qdsk" | "coc" | "cocqua" | "coclich" | "bluu" | "qdmuon" | "canhbao"; nhan: string; href: string };
+export type CanhBao = { ma: "lich" | "lichonl" | "phieu" | "phieu-buoi" | "the" | "no" | "kho" | "han" | "chuyen" | "xuatkhan" | "hdv" | "vb" | "hdld" | "ccvao" | "ccra" | "ccquen" | "luong" | "ccnguoi" | "cckhoa" | "ccnghi" | "klduyet" | "klhan" | "tomtat_tuan" | "tomtat_thang" | "tomtat_nam" | "tonam" | "tdyc" | "tduv" | "tdtin" | "knai" | "bchung" | "lead" | "leadnhac" | "leadsla" | "buoicho" | "buoidl" | "buoithieu" | "goiy" | "qdno" | "qdtra" | "qdgia" | "qdsk" | "coc" | "cocqua" | "coclich" | "bluu" | "qdmuon" | "canhbao" | "nhacno"; nhan: string; href: string };
 
 /** Việc đang chờ người này xử lý (theo quyền và chi nhánh của họ): dùng cho chuông thông báo và Trang chủ. */
 /** Cảnh báo nhân sự (hợp đồng lao động...) đã chuyển sang MSC Group OS: bỏ mọi mục trỏ vào /nhan-su. */
@@ -38,6 +39,8 @@ async function layCanhBaoGoc(nd: CoQuyen & { chiNhanhId: string | null; nhanVien
   // Phiếu vật tư theo buổi của ngày đã qua chưa chốt cuối ngày (chị Lâm 19/12/2026): chỉ người được chốt (như màn /phieu-cap). Chỉ đếm, lỗi thì bỏ qua.
   // Yêu cầu điều chỉnh thẻ (0443, kế toán 28/12/2026): gộp vào mục "the" (không thêm mã mới: ràng buộc thong_bao_trang_thai_ma_check). Lỗi thì bỏ qua.
   const pYc = layPhanYeuCauThe(nd).catch(() => null);
+  // Nhắc khách nợ đến hạn (0476, Kế toán 29/12/2026): dòng pg_cron ghi lúc 08:00 thứ 2 cho chính người này, hiện suốt tuần đó. Chỉ đọc bảng, không tính lại nợ.
+  const pNhacNo = nd.nhanVienId ? Promise.resolve(db.from("nhac_no_tuan").select("so_khach, tong").eq("nhan_vien_id", nd.nhanVienId).eq("tuan", thu2CuaTuan(homNay)).maybeSingle()).then((r) => r.data).catch(() => null) : Promise.resolve(null);
   const pTreo = coQuyen(nd, "phieu.cap") || coQuyen(nd, "phieu.doichieu") ? demPhieuChuaChot(cn).catch(() => null) : Promise.resolve(null);
   const [[lich, phieu, dem, no, phieuBuoi, buoiCho, buoiDl, buoiThieu], nangCao, khieuNai, nhacCong, lead, goiY, quyDinh] = await Promise.all([Promise.all([
     // Lịch chưa xác nhận từ hôm nay trở đi (trước 15/11/2026 chỉ đếm hôm nay → lịch nhân viên/online đặt cho ngày mai không ai thấy để xác nhận).
@@ -100,6 +103,8 @@ async function layCanhBaoGoc(nd: CoQuyen & { chiNhanhId: string | null; nhanVien
   if (dsNo.length > 0) ra.push({ ma: "no", nhan: coQuyen(nd, "baocao.tien_tong") ? `${dsNo.length} hoá đơn còn nợ, tổng ${tienVN(dsNo.reduce((s, r) => s + Number(r.con_no), 0))}` : `${dsNo.length} hoá đơn còn nợ cần thu`, href: "/bao-cao?tab=no" });
   if ((kho?.count ?? 0) > 0) ra.push({ ma: "kho", nhan: `${kho!.count} mặt hàng dưới mức tồn tối thiểu`, href: "/kho?thieu=1" });
   if (goiY > 0) ra.push({ ma: "goiy", nhan: `${goiY} khách đến hạn liệu trình (buổi kế tiếp / tái khám) hôm nay hoặc đã quá hạn mà chưa có lịch`, href: "/lich-hen/goi-y?truoc=0" });
+  const nhacNo = await pNhacNo;
+  if (nhacNo && nhacNo.so_khach > 0) ra.push({ ma: "nhacno", nhan: loiNhacTuan(nhacNo.so_khach, tienVN(nhacNo.tong)), href: "/khach-no-cua-toi" });
   ra.push(...nangCao, ...khieuNai, ...lead, ...quyDinh);
   ra.unshift(...nhacCong);
   return ra;

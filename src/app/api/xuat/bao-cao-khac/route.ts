@@ -13,6 +13,8 @@ import { docKhoang } from "@/lib/api-msc-tinh";
 import { docCongNoKhachDem } from "@/lib/api-msc-cong-no-doc";
 import { congDongKy, locDongKy } from "@/lib/cong-no-phai-thu-ky";
 import { congDongCoc, docTongHopCocDem, locDongCoc } from "@/lib/dat-coc-ky";
+import { docNoCanNhac } from "@/lib/khach-no-den-han";
+import { gomTheoNguoi, KET_QUA_GOI, NGUON_PHU_TRACH } from "@/lib/khach-no-den-han-tinh";
 import { chuCanhBao, chuGiaoDich, chuThuHoaDon, nhomTuoiNo, tuoiNo, docCanhBaoCongNo, docChiTietCongNo, docThuTheoHoaDon, docNgay, docTongHopCongNo, laUuid, tongCoc, docNguonCoc, chuNguonCoc, dongNet, duNoNet, ketLuanNet, tomTatNet } from "@/lib/cong-no-the";
 import { docLocDungThe, thamSoDiaChi, thamSoRpc } from "@/lib/khach-dung-the";
 import { nhanHanThe } from "@/lib/danh-muc";
@@ -20,8 +22,8 @@ import { chuDoiTuongXuat, NHAN_LOAI, NHAN_VAI, TIEU_DE_NHAP, TIEU_DE_TEN_MUC } f
 
 /** Xuất Excel cho các màn báo cáo nằm ngoài trang Báo cáo: hoa hồng, quyết toán hoa hồng, công nợ khách, đối soát bán hàng, thống kê khách, báo cáo marketing, công nợ nhà cung cấp.
  *  Mỗi loại dùng ĐÚNG quyền của màn tương ứng (chặn ở máy chủ) và cùng nguồn số liệu với màn đó; người gắn chi nhánh chỉ xuất được chi nhánh của mình; mọi lần xuất ghi nhật ký. */
-const QUYEN: Record<string, Quyen> = { "danh-muc": "danhmuc.xem", "hoa-hong": "baocao.tien", "ti-le-hoa-hong": "baocao.tien", "mau-ti-le-hoa-hong": "danhmuc.sua", "quyet-toan-hoa-hong": "luong.xem", "cong-no-khach": "baocao.tien", "cong-no-phan-bo": "baocao.tien", "cong-no-chi-tiet": "baocao.tien", "cong-no-tong-hop": "baocao.tien", "cong-no-canh-bao": "baocao.tien", "cong-no-phai-thu-ky": "baocao.tien", "dat-coc-ky": "baocao.tien", "doi-soat": "baocao.tien", "thong-ke-khach": "khach.xem", "marketing": "mkt.xem", "cong-no-ncc": "mua.xem", "khach-dung-the": "the.xem", "khach-gan-day": "khach.xuat" };
-const CAN_TONG = new Set(["hoa-hong", "ti-le-hoa-hong", "cong-no-khach", "cong-no-phan-bo", "cong-no-chi-tiet", "cong-no-tong-hop", "cong-no-canh-bao", "cong-no-phai-thu-ky", "dat-coc-ky", "doi-soat"]);
+const QUYEN: Record<string, Quyen> = { "danh-muc": "danhmuc.xem", "hoa-hong": "baocao.tien", "ti-le-hoa-hong": "baocao.tien", "mau-ti-le-hoa-hong": "danhmuc.sua", "quyet-toan-hoa-hong": "luong.xem", "cong-no-khach": "baocao.tien", "cong-no-phan-bo": "baocao.tien", "cong-no-chi-tiet": "baocao.tien", "cong-no-tong-hop": "baocao.tien", "cong-no-canh-bao": "baocao.tien", "cong-no-phai-thu-ky": "baocao.tien", "dat-coc-ky": "baocao.tien", "khach-no-den-han": "baocao.tien", "doi-soat": "baocao.tien", "thong-ke-khach": "khach.xem", "marketing": "mkt.xem", "cong-no-ncc": "mua.xem", "khach-dung-the": "the.xem", "khach-gan-day": "khach.xuat" };
+const CAN_TONG = new Set(["hoa-hong", "ti-le-hoa-hong", "cong-no-khach", "cong-no-phan-bo", "cong-no-chi-tiet", "cong-no-tong-hop", "cong-no-canh-bao", "cong-no-phai-thu-ky", "dat-coc-ky", "khach-no-den-han", "doi-soat"]);
 const NGAY = /^\d{4}-\d{2}-\d{2}$/;
 const THANG = /^\d{4}-(0[1-9]|1[0-2])$/;
 const NHOM_NO = [{ ten: "Chưa đến hạn", den: 0 }, { ten: "1–7 ngày", den: 7 }, { ten: "8–15 ngày", den: 15 }, { ten: "16–30 ngày", den: 30 }, { ten: "31–60 ngày", den: 60 }, { ten: "Trên 60 ngày", den: 99999 }];
@@ -213,6 +215,20 @@ export async function GET(req: Request) {
     bangs.push({ ten: "Đặt cọc theo kỳ", dong: [...loc, { ho_ten: "TỔNG", ...c }],
       cot: [{ nhan: "Mã khách", khoa: "ma", rong: 16 }, { nhan: "Khách", khoa: "ho_ten", rong: 32 }, { nhan: "Cọc đầu kỳ", khoa: "coc_dau", tien: true }, { nhan: "Đặt cọc", khoa: "coc_dat", tien: true }, { nhan: "Trừ cọc", khoa: "coc_tru", tien: true }, { nhan: "Điều chỉnh", khoa: "coc_dc", tien: true }, { nhan: "Cọc cuối kỳ", khoa: "coc_con", tien: true }] });
     tenTep = `dat-coc-ky-${kh.tu}-${kh.den}`; Object.assign(chiTiet, { tu: kh.tu, den: kh.den, q: q || null, cn: cnCoc });
+  } else if (loai === "khach-no-den-han") {
+    // Màn Khách nợ đến hạn theo tư vấn (29/12/2026): cùng hàm no_den_han của màn; tài khoản gắn chi nhánh chỉ xuất chi nhánh của mình. Không có giá vốn / lãi.
+    const cnNo = nd.chiNhanhId ?? (laUuid(u.searchParams.get("cn")) ? u.searchParams.get("cn") : null);
+    const nvLoc = u.searchParams.get("nv"), chua = nvLoc === "chua", nvId = laUuid(nvLoc) ? nvLoc : null;
+    const [{ ds, daGoiTuanNay, tuTuan }, { data: nvs }] = await Promise.all([docNoCanNhac(db, cnNo), db.from("nhan_vien").select("id, ho_ten")]);
+    const tenNv = new Map((nvs ?? []).map((n) => [n.id, n.ho_ten as string]));
+    const nhomNo = gomTheoNguoi(ds, daGoiTuanNay);
+    bangs.push({ ten: "Theo người phụ trách", dong: nhomNo.map((g) => ({ nguoi: g.phu_trach_id ? tenNv.get(g.phu_trach_id) ?? "" : "Chưa có người phụ trách", so_khach: g.so_khach, tong: g.tong, goi: `${g.khach_da_goi}/${g.so_khach}`, hen: g.ngay_hen.map((d) => ngay(d)).join(", ") })),
+      cot: [{ nhan: "Người phụ trách", khoa: "nguoi", rong: 28 }, { nhan: "Số khách đến hạn", khoa: "so_khach", so: true }, { nhan: "Tiền đến hạn", khoa: "tong", tien: true }, { nhan: `Khách đã gọi từ ${ngay(tuTuan)}`, khoa: "goi", rong: 18 }, { nhan: "Ngày hẹn trả", khoa: "hen", rong: 40 }] });
+    const ct = ds.filter((d) => (d.den_han || d.hen_tra) && (chua ? !d.phu_trach_id : nvId ? d.phu_trach_id === nvId : true));
+    bangs.push({ ten: "Chi tiết", dong: ct.map((d) => ({ nguoi: d.phu_trach_id ? tenNv.get(d.phu_trach_id) ?? "" : "Chưa có", nguon: d.nguon ? NGUON_PHU_TRACH[d.nguon] ?? d.nguon : "", ma_kh: d.khach?.ma ?? "", khach: d.khach?.ho_ten ?? "", dt: sdtTheoQuyen(nd, d.khach?.dien_thoai), hd: d.ma, goi: d.goi, no: d.con_no, mua: ngay(d.ngay_hd), qua: d.den_han ? d.qua_ngay : 0, den_han: d.den_han ? "Đến hạn" : "Đã hẹn, chưa tới ngày", hen: ngay(d.hen_tra),
+      lan: d.lanCuoi ? `${KET_QUA_GOI[d.lanCuoi.ket_qua] ?? d.lanCuoi.ket_qua} (${ngay(ngayCuaIso(d.lanCuoi.luc))})${d.lanCuoi.ghi_chu ? `: ${d.lanCuoi.ghi_chu}` : ""}` : "Chưa gọi" })),
+      cot: [{ nhan: "Người phụ trách", khoa: "nguoi", rong: 24 }, { nhan: "Nguồn phụ trách", khoa: "nguon", rong: 18 }, { nhan: "Mã khách", khoa: "ma_kh", rong: 14 }, { nhan: "Khách", khoa: "khach", rong: 26 }, { nhan: "Điện thoại", khoa: "dt", rong: 14 }, { nhan: "Hoá đơn", khoa: "hd", rong: 14 }, { nhan: "Gói", khoa: "goi", rong: 36 }, { nhan: "Còn nợ", khoa: "no", tien: true }, { nhan: "Ngày mua", khoa: "mua", rong: 12 }, { nhan: "Quá hạn (ngày)", khoa: "qua", so: true }, { nhan: "Tình trạng", khoa: "den_han", rong: 20 }, { nhan: "Hẹn trả", khoa: "hen", rong: 12 }, { nhan: "Lần gọi gần nhất", khoa: "lan", rong: 44 }] });
+    tenTep = `khach-no-den-han-${hom}`; Object.assign(chiTiet, { cn: cnNo, nv: nvLoc || null });
   } else if (loai === "cong-no-canh-bao") {
     const ds = await docCanhBaoCongNo(db, nd.chiNhanhId ?? (laUuid(u.searchParams.get("cn")) ? u.searchParams.get("cn") : null));
     bangs.push({ ten: "Cần thu thêm", dong: ds.map((r) => ({ ngay: ngay(r.the.ngay_cap), nguon: r.tu_salonhero ? "SalonHero" : "AMIA OS", cn: r.chi_nhanh ?? "", ma: r.khach_ma ?? "", khach: r.ho_ten, goi: r.the.ten ?? "", the: r.the.ma ?? "", hd: r.the.hoa_don_ma ?? "", f: r.the.f, h: r.the.h, no: Math.round(r.the.e_dong ?? 0), canh: chuCanhBao(r.the), soat: "" })),

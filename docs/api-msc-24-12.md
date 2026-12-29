@@ -137,3 +137,10 @@ Doanh thu đã làm ở đây không gồm phần thẻ tiền đã nạp mà ch
 - JSON: `tu`, `den`, `tao_luc`, `tong { dau_ky, tang, giam, cuoi_ky, so_khach_no, lech? }`, `top` (10 khách nợ cuối kỳ nhiều nhất: `ma_kh, ten, no, no_tu_ngay, so_ngay`), `dong` (mọi khách có số khác 0: `ma_kh, ten, dau_ky, tang, giam, cuoi_ky, no_tu_ngay, so_ngay, lech?`, xếp `cuoi_ky` giảm dần, cộng các dòng = `tong`), `dinh_nghia`.
 - `lech` chỉ có khi `dau_ky + tang − giam ≠ cuoi_ky`; số không bị ép khớp.
 - Chỉ mã và tên khách; không SĐT, email, ghi chú, bệnh án.
+
+## 9. `GET /api/msc/can-xuat-hoa-don?ngay=YYYY-MM-DD` (thêm 29/12/2026)
+
+- Phạm vi RIÊNG `msc.can_xuat_hd`, thêm tay vào `khoa_api_ngoai.pham_vi`, không cần migration. Mặc định hôm nay, không cho ngày sau hôm nay; sai tham số 400, khoá sai / thiếu phạm vi 401. Không nhớ đệm.
+- Cùng hàm màn Tài chính › Cần xuất hoá đơn: phiếu thu vào Techcombank / Vietcombank của ngày, toàn bộ chi nhánh.
+- JSON: `ngay`, `tao_luc`, `tong { so_phieu, so_tien, chua_xuat, da_xuat, dao_huy }` (mỗi nhóm `{ so_phieu, so_tien }`; `so_phieu`/`so_tien` của tổng = chưa xuất + đã xuất), `dong [ { gio, ma_phieu, ma_hd, ma_kh, ten_kh, mst, dich_vu, tai_khoan, so_tien, trang_thai, so_hd } ]`, `link_man`, `dinh_nghia`.
+- Không SĐT, email, địa chỉ, ghi chú.

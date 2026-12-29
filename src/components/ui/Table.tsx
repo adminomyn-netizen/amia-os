@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export type Cot<T> = {
   nhan: string;
   hienThi: (dong: T) => React.ReactNode;
@@ -15,6 +17,8 @@ export function Bang<T>({
   khoa,
   trong = "Chưa có dữ liệu.",
   noi = false,
+  hrefDong,
+  dangChon,
 }: {
   cot: Cot<T>[];
   duLieu: T[];
@@ -22,6 +26,10 @@ export function Bang<T>({
   trong?: string;
   /** Đặt bảng trong thẻ nổi có chiều sâu (máy tính / iPad); điện thoại vẫn là các thẻ từng hàng như cũ. */
   noi?: boolean;
+  /** Bấm cả hàng để mở chi tiết (đường dẫn của hàng). Không truyền thì bảng như cũ. Ô đầu là liên kết bấm được bằng bàn phím, các ô khác cùng liên kết nhưng ẩn với trình đọc màn hình. */
+  hrefDong?: (dong: T) => string | undefined;
+  /** Hàng đang mở chi tiết (tô nền). */
+  dangChon?: (dong: T) => boolean;
 }) {
   return (
     <div className={noi ? "khung-bang overflow-x-auto" : "overflow-x-auto"}>
@@ -36,15 +44,20 @@ export function Bang<T>({
           </tr>
         </thead>
         <tbody>
-          {duLieu.map((dong) => (
-            <tr key={khoa(dong)} className="h-[52px] border-b border-vien transition-colors hover:bg-giay-tram/60">
-              {cot.map((c, i) => (
-                <td key={`${c.nhan}-${i}`} data-label={c.nhan} data-chinh={c.chinh ? "" : undefined} className={`py-2 pr-4 text-muc-2 ${c.phai ? "text-right tabular-nums" : ""}`}>
-                  {c.hienThi(dong)}
-                </td>
-              ))}
-            </tr>
-          ))}
+          {duLieu.map((dong) => {
+            const href = hrefDong?.(dong), chon = !!dangChon?.(dong);
+            return (
+              <tr key={khoa(dong)} aria-current={chon ? "true" : undefined} className={`h-[52px] border-b border-vien transition-colors ${href ? "cursor-pointer hover:bg-nhan-nhat/60" : "hover:bg-giay-tram/60"} ${chon ? "bg-nhan-nhat" : ""}`}>
+                {cot.map((c, i) => (
+                  <td key={`${c.nhan}-${i}`} data-label={c.nhan} data-chinh={c.chinh ? "" : undefined} className={`py-2 pr-4 text-muc-2 ${c.phai ? "text-right tabular-nums" : ""}`}>
+                    {href ? (
+                      <Link href={href} tabIndex={i ? -1 : undefined} aria-hidden={i ? true : undefined} aria-expanded={i ? undefined : chon} className={`block flex-1 ${i ? "" : "font-medium text-nhan-dam underline-offset-4 hover:underline"}`}>{c.hienThi(dong)}</Link>
+                    ) : c.hienThi(dong)}
+                  </td>
+                ))}
+              </tr>
+            );
+          })}
         </tbody>
       </table>
       {duLieu.length === 0 && <p className="chu-tieu-de py-12 text-center text-[24px] text-muc-3">{trong}</p>}

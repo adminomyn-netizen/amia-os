@@ -37,6 +37,7 @@ import { LocNo } from "@/components/bao-cao/LocNo";
 import { BaoCaoNhanVien } from "@/components/bao-cao/BaoCaoNhanVien";
 import { BaoCaoChiTietCa } from "@/components/bao-cao/BaoCaoChiTietCa";
 import { XemKhachMuc } from "@/components/bao-cao/XemKhachMuc";
+import { ChiTietKyDoanhThu } from "@/components/bao-cao/ChiTietKyDoanhThu";
 import { layVatBoSungTrongKy } from "@/lib/vat-bo-sung-truy-van";
 import { layDanhSachNo } from "@/lib/bao-cao-no";
 import { gomTheoKy, HANG_KHACH, KIEU_GOM, khoaKy, kieuGom, layDoanhThuChiSo, layDoanhThuCoCau, layCacLanTraNo, layThongKeDungDichVu, layTongKhoanChi, laySanPhamDichVu, LOAI_MUC, LOC_LOAI, type LoaiMuc, soDongTrang, soTrang } from "@/lib/bao-cao-gap";
@@ -52,7 +53,7 @@ const ChipNo = ({ nt, them }: { nt: "ds" | "tra"; them: string }) => (
 );
 const TieuDeMuc = ({ children }: { children: React.ReactNode }) => <h2 className="mb-3 mt-6 text-[15px] font-medium text-muc">{children}</h2>;
 
-export default async function TrangBaoCao({ searchParams }: { searchParams: Promise<{ tab?: string; kieu?: string; qg?: string; tu?: string; den?: string; cn?: string; nhom?: string; dc?: string; sao?: string; q?: string; trang?: string; vai?: string; the?: string; nk?: string; gom?: string; loai?: string; lm?: string; nt?: string; hang?: string; tt?: string; lt?: string; so?: string; nhom_sp?: string; nguon?: string; ncc?: string; v?: string; dv?: string; nv?: string; ct?: string; han?: string }> }) {
+export default async function TrangBaoCao({ searchParams }: { searchParams: Promise<{ tab?: string; kieu?: string; qg?: string; tu?: string; den?: string; cn?: string; nhom?: string; dc?: string; sao?: string; q?: string; trang?: string; vai?: string; the?: string; nk?: string; gom?: string; loai?: string; lm?: string; nt?: string; hang?: string; tt?: string; lt?: string; so?: string; nhom_sp?: string; nguon?: string; ncc?: string; v?: string; dv?: string; nv?: string; ct?: string; han?: string; dk?: string }> }) {
   const nd = await yeuCauQuyen("baocao.xem");
   const sp = await searchParams;
   const tien = coQuyen(nd, "baocao.tien");
@@ -196,6 +197,7 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
     const soDong = soDongTrang(sp.so), cuoiTrang = Math.max(1, Math.ceil(ds.length / soDong)), trangNay = Math.min(soTrang(sp.trang), cuoiTrang);
     const dsHien = ds.slice((trangNay - 1) * soDong, trangNay * soDong);
     const gocPhanTrang = { tab: "doanh-thu", gom: sp.gom, tu: sp.tu, den: sp.den, cn: sp.cn, so: sp.so };
+    const linkTrang = (o: Record<string, string | undefined>) => `/bao-cao?${new URLSearchParams(Object.entries({ ...gocPhanTrang, ...o }).filter((e): e is [string, string] => !!e[1])).toString()}`;
     const nhanNgan = (n: string) => (gom === "ngay" ? n.slice(0, 5).replace("-", "/") : n);
     const dsBieuDo = [...ds].reverse().map((r) => ({ nhan: r.nhan, nhanNgan: nhanNgan(r.nhan), gia_tri: r.thuc_thu }));
     // Rê/bấm từng cột: hiện số của kỳ + nút mở hoá đơn đúng khoảng ngày của kỳ đó (chị Lâm 10/11).
@@ -209,6 +211,12 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
         { ten: "Chuyển khoản", mau: "var(--sac-tim-mau)", gt: tienVN(r.chuyen_khoan) }, { ten: "Nợ mới", mau: "var(--sac-hong-mau)", gt: tienVN(r.no_moi ?? 0) },
       ] };
     });
+    // Bấm một dòng Bảng số liệu chi tiết (chị Dung 29/12/2026): ?dk=<từ>_<đến> mở khung hoá đơn + phiếu thu đúng khoảng ngày của dòng (ngày / tuần / tháng / quý, đã cắt trong khoảng đang lọc).
+    const maKy = (nhan: string) => { const kk = khoangKy.get(nhan); return kk ? `${kk.tu}_${kk.den}` : undefined; };
+    const kyMo = sp.dk ? ds.find((r) => maKy(r.nhan) === sp.dk) : undefined;
+    const kkMo = kyMo ? khoangKy.get(kyMo.nhan) : undefined;
+    const trangUrl = trangNay > 1 ? String(trangNay) : undefined;
+    const hrefDong = (r: (typeof ds)[number]) => (maKy(r.nhan) === sp.dk ? `${linkTrang({ trang: trangUrl })}#bang-so-lieu` : `${linkTrang({ trang: trangUrl, dk: maKy(r.nhan) })}#chi-tiet-ky`);
     noiDung = (
       <>
         {lc}
@@ -249,8 +257,8 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
         </nav>
         <TieuDeMuc>Thực thu theo {KIEU_GOM.find((k) => k.ma === gom)?.ten.toLowerCase()}</TieuDeMuc>
         <CotTheoKy duLieu={dsBieuDo} ten="Thực thu theo kỳ" chiTiet={chiTietCot} nutChiTiet={gom === "ngay" ? "Xem hoá đơn ngày này" : "Xem hoá đơn kỳ này"} />
-        <div className="mb-3 mt-6 flex flex-wrap items-center justify-between gap-3"><h2 className="text-[15px] font-medium text-muc">Bảng số liệu chi tiết</h2><ChonSoDong so={soDong} /></div>
-        <Bang noi duLieu={dsHien} khoa={(r) => r.nhan} trong="Không có phát sinh trong khoảng này."
+        <div id="bang-so-lieu" className="mb-3 mt-6 flex scroll-mt-24 flex-wrap items-center justify-between gap-3"><h2 className="text-[15px] font-medium text-muc">Bảng số liệu chi tiết</h2><ChonSoDong so={soDong} /></div>
+        <Bang noi duLieu={dsHien} khoa={(r) => r.nhan} trong="Không có phát sinh trong khoảng này." hrefDong={hrefDong} dangChon={(r) => r === kyMo}
           cot={[
             { nhan: "Thời gian", hienThi: (r) => r.nhan }, { nhan: "Đơn mới", hienThi: (r) => r.so_don, phai: true }, { nhan: "Doanh số", hienThi: (r) => tienVN(r.doanh_thu), phai: true },
             { nhan: "Thu đơn mới", hienThi: (r) => tienVN(r.thu_don_moi), phai: true }, { nhan: "Thu nợ cũ", hienThi: (r) => tienVN(r.thu_no_cu), phai: true }, { nhan: "Thực thu", hienThi: (r) => <span className="font-medium text-muc">{tienVN(r.thuc_thu)}</span>, phai: true },
@@ -260,8 +268,9 @@ export default async function TrangBaoCao({ searchParams }: { searchParams: Prom
             ...(coCod ? [{ nhan: "COD chờ về", hienThi: (r: (typeof ds)[number]) => tienVN(r.cod_cho_ve), phai: true }] : []),
             { nhan: "Trừ thẻ tiền", hienThi: (r) => tienVN(r.tru_the_tien), phai: true }, { nhan: "Nợ mới", hienThi: (r) => tienVN(r.no_moi), phai: true }, { nhan: "Buổi làm", hienThi: (r) => r.so_buoi, phai: true },
           ]} />
+        {kyMo && kkMo && <ChiTietKyDoanhThu nhan={kyMo.nhan} tu={kkMo.tu} den={kkMo.den} cn={cn} dong={kyMo} coCod={coCod} xemSdt={coQuyen(nd, "khach.sdt")} moHoaDon={dayDu} dongLai={`${linkTrang({ trang: trangUrl })}#bang-so-lieu`} />}
         <ThanhTrang trang={trangNay} tong={ds.length} moi={soDong} gan={(t) => `/bao-cao?${new URLSearchParams(Object.entries({ ...gocPhanTrang, trang: t ? String(t) : undefined }).filter((e): e is [string, string] => !!e[1])).toString()}`} />
-        <p className="mt-3 text-[12px] text-muc-3">Biểu đồ vẽ cột Thực thu của từng kỳ (cả khoảng ngày đã chọn, không phụ thuộc trang bảng). Doanh số = tổng đơn hoàn thành (gồm cả công nợ) như SalonHero (tiền hàng − giảm giá + VAT + phụ phí + tip) trừ phần thanh toán bằng thẻ tiền. Thực thu = tiền mặt + chuyển khoản + quẹt thẻ + ví điện tử (đã về quỹ); Ship COD còn ở bên giao hàng nên tách ra cột “COD chờ về”, không cộng vào Thực thu, Thu đơn mới, Thu nợ cũ; trừ thẻ tiền không phải tiền vào quỹ vì tiền đã vào lúc bán thẻ. “Bán mới” = thu cùng ngày với đơn, “thu nợ” = thu sau ngày đơn. Nợ mới chưa thu = nợ còn lại của các đơn trong kỳ. Cơ cấu thực thu: Thu nợ = mọi khoản thu sau ngày lập đơn; phần thu cùng ngày đơn chia vào từng dòng hoá đơn (mỹ phẩm và phần trả lúc chốt lấp trước, như hoa hồng) thành Dịch vụ (dịch vụ lẻ, bán thẻ liệu trình, bán thẻ tiền), Mỹ phẩm, Đặt cọc (thẻ tiền cọc); dùng cọc trả đơn sau là thanh toán thẻ tiền nên không cộng lại. Các ô cộng lại bằng Tổng tiền đã thu. Gom Tuần tính từ thứ Hai.</p>
+        <p className="mt-3 text-[12px] text-muc-3">Bấm một dòng của bảng để xem các hoá đơn và phiếu thu làm nên số của dòng đó. Biểu đồ vẽ cột Thực thu của từng kỳ (cả khoảng ngày đã chọn, không phụ thuộc trang bảng). Doanh số = tổng đơn hoàn thành (gồm cả công nợ) như SalonHero (tiền hàng − giảm giá + VAT + phụ phí + tip) trừ phần thanh toán bằng thẻ tiền. Thực thu = tiền mặt + chuyển khoản + quẹt thẻ + ví điện tử (đã về quỹ); Ship COD còn ở bên giao hàng nên tách ra cột “COD chờ về”, không cộng vào Thực thu, Thu đơn mới, Thu nợ cũ; trừ thẻ tiền không phải tiền vào quỹ vì tiền đã vào lúc bán thẻ. “Bán mới” = thu cùng ngày với đơn, “thu nợ” = thu sau ngày đơn. Nợ mới chưa thu = nợ còn lại của các đơn trong kỳ. Cơ cấu thực thu: Thu nợ = mọi khoản thu sau ngày lập đơn; phần thu cùng ngày đơn chia vào từng dòng hoá đơn (mỹ phẩm và phần trả lúc chốt lấp trước, như hoa hồng) thành Dịch vụ (dịch vụ lẻ, bán thẻ liệu trình, bán thẻ tiền), Mỹ phẩm, Đặt cọc (thẻ tiền cọc); dùng cọc trả đơn sau là thanh toán thẻ tiền nên không cộng lại. Các ô cộng lại bằng Tổng tiền đã thu. Gom Tuần tính từ thứ Hai.</p>
       </>
     );
   } else if (tab === "nhan-vien") {

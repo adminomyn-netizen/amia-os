@@ -123,6 +123,8 @@ export const MODULE: Module[] = [
         { ten: "Công nợ tổng hợp tất cả khách", moTa: "Mỗi khách một dòng: giá trị gói, đã thu, còn phải thu (cả nợ ngoài thẻ), giá trị đã làm và buổi còn; xuất Excel.", duongDan: "/tai-chinh/cong-no-khach/tong-hop?xem=cong-no", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
         // Chị Dung 29/12: Đầu kỳ / Tăng / Giảm / Cuối kỳ từng khách, cùng hàm cổng MSC công nợ khách.
         { ten: "Công nợ phải thu theo kỳ", moTa: "Chọn kỳ: mỗi khách một dòng nợ đầu kỳ, tăng, giảm, cuối kỳ; thẻ tổng, tìm khách, xuất Excel.", duongDan: "/tai-chinh/cong-no-phai-thu-ky", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
+        // Chị Dung 29/12: đặt cọc theo kỳ, cùng hàm màn Đặt cọc tổng hợp.
+        { ten: "Đặt cọc theo kỳ", moTa: "Chọn kỳ: mỗi khách có cọc một dòng cọc đầu kỳ, đặt cọc, trừ cọc, điều chỉnh, cọc cuối kỳ; thẻ tổng, tìm khách, xuất Excel.", duongDan: "/tai-chinh/dat-coc-ky", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
         { ten: "Đặt cọc tổng hợp tất cả khách", moTa: "Mỗi khách có cọc một dòng: cọc đầu kỳ, đặt cọc, trừ cọc, điều chỉnh, cọc còn lại; xuất Excel.", duongDan: "/tai-chinh/cong-no-khach/tong-hop?xem=coc", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },
         // Chị Dung 17/12 16:25: theo form file "Tong_hop_coc_no_net_tung_khach".
         { ten: "Tổng hợp đặt cọc – công nợ – dư nợ net", moTa: "Mỗi khách còn cọc hoặc còn nợ một dòng: cọc còn lại, tổng nợ, dư nợ net (nợ − cọc), kết luận, tuổi nợ, ghi chú kế toán, chi tiết cọc; có tóm tắt theo phân loại; xuất Excel.", duongDan: "/tai-chinh/cong-no-khach/tong-hop?xem=net", trangThai: "san_sang", quyen: ["baocao.tien_tong"] },

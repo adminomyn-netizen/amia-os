@@ -128,3 +128,12 @@ Doanh thu đã làm ở đây không gồm phần thẻ tiền đã nạp mà ch
 1. Bên AMIA chạy migration 0426. Migration chỉ thêm 4 hàm đọc, chỉ `service_role` được gọi.
 2. Người phụ trách AMIA thêm phạm vi `msc.doanh_thu_buoi`, `msc.gia_von` và `msc.hieu_suat` vào dòng khoá của MSC trong `khoa_api_ngoai.pham_vi`. Việc này làm tay trên DB thật, không nằm trong migration. Cũng có thể cấp một khoá riêng chỉ có `msc.gia_von` nếu muốn tách.
 3. MSC gọi bằng khoá đó, từ máy chủ, không gọi từ trình duyệt.
+
+## 8. `GET /api/msc/cong-no-khach?tu=YYYY-MM-DD&den=YYYY-MM-DD` (thêm 29/12/2026)
+
+- Phạm vi RIÊNG `msc.cong_no_khach` (khoá chỉ có `msc.tong_hop` không đọc được). Không cần migration: người phụ trách AMIA thêm phạm vi này vào `khoa_api_ngoai.pham_vi` của khoá MSC bằng tay. AMIA không có màn quản trị khoá.
+- Khoảng ngày như `tong-hop`: mặc định 30 ngày đến hôm nay, tối đa 92 ngày, `den` sau hôm nay thì lấy hôm nay. Sai tham số 400, khoá sai / thiếu phạm vi 401. Nhớ đệm 5 phút.
+- Nợ đầu / cuối kỳ lấy đúng hàm của màn Tài chính › Công nợ khách › Tổng hợp (`cong_no_tong_hop`, cột "Tổng nợ"), toàn bộ chi nhánh. Tăng / giảm tách theo ngày từ cùng công thức nợ.
+- JSON: `tu`, `den`, `tao_luc`, `tong { dau_ky, tang, giam, cuoi_ky, so_khach_no, lech? }`, `top` (10 khách nợ cuối kỳ nhiều nhất: `ma_kh, ten, no, no_tu_ngay, so_ngay`), `dong` (mọi khách có số khác 0: `ma_kh, ten, dau_ky, tang, giam, cuoi_ky, no_tu_ngay, so_ngay, lech?`, xếp `cuoi_ky` giảm dần, cộng các dòng = `tong`), `dinh_nghia`.
+- `lech` chỉ có khi `dau_ky + tang − giam ≠ cuoi_ky`; số không bị ép khớp.
+- Chỉ mã và tên khách; không SĐT, email, ghi chú, bệnh án.

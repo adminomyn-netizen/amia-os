@@ -129,6 +129,7 @@ export const MODULE: Module[] = [
       { thuMuc: "Hoá đơn", nhan: "Nhập liệu", the: [
         { ten: "Hoá đơn đầu vào", moTa: "Hoá đơn mua vào: theo dõi hoá đơn chưa về, đối chiếu với đơn mua.", duongDan: "/tai-chinh/hoa-don-dau-vao", trangThai: "san_sang", quyen: ["mua.xem"] },
         { ten: "Hoá đơn điện tử", moTa: "Chọn đơn cần xuất, ghi số hoá đơn điện tử bằng tay, xuất Excel.", duongDan: "/tai-chinh/hoa-don-dien-tu", trangThai: "san_sang", quyen: ["ban.xem"] },
+        { ten: "Cần xuất hoá đơn", moTa: "Phiếu thu vào Techcombank / Vietcombank theo ngày: đánh dấu đã xuất kèm số hoá đơn, tải Excel nhập meInvoice.", duongDan: "/tai-chinh/can-xuat-hoa-don", trangThai: "san_sang", quyen: ["hd.ke_toan"] },
       ] },
       { thuMuc: "Hoá đơn", nhan: "Báo cáo", the: [
         { ten: "Danh sách hoá đơn", moTa: "Hoá đơn bán hàng, thu nợ, huỷ.", duongDan: "/hoa-don", trangThai: "san_sang", quyen: ["ban.xem"] },

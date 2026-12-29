@@ -1,6 +1,7 @@
 import "server-only";
 import { sb } from "@/lib/db";
-import { congNgay, homNayHCM, tienVN } from "@/lib/dinh-dang";
+import { congNgay, homNayHCM, ngayVN, tienVN } from "@/lib/dinh-dang";
+import { demPhieuChuaXuatHd } from "@/lib/phieu-thu-xuat-hd";
 import { coQuyen, type CoQuyen } from "@/lib/quyen";
 import { layNhacCong } from "@/lib/nhac-cong";
 import { demGoiYLichDenHan } from "@/lib/goi-y-lich";
@@ -150,7 +151,7 @@ async function themCanhBaoNangCao(nd: CoQuyen & { chiNhanhId: string | null }, r
     if (nd.vaiTro !== "chu") q = q.neq("mang", "noi_bo"); // đối chiếu tiền (0436): chuông chỉ đếm cho Chủ; Kế toán trưởng xem ở màn Cảnh báo
     return q;
   };
-  const [han, chuyen, xk, hdv, vbHet, vbCho, hd, tonAm, cbDo] = await Promise.all([
+  const [han, chuyen, xk, hdv, vbHet, vbCho, hd, tonAm, cbDo, xuatHd] = await Promise.all([
     coQuyen(nd, "kho.xem") ? (cn ? db.from("v_ton_lo").select("san_pham_id", { count: "exact", head: true }).eq("chi_nhanh_id", cn) : db.from("v_ton_lo").select("san_pham_id", { count: "exact", head: true })).gt("con_lai", 0).lte("han_dung", congNgay(homNay, 30)) : null,
     coQuyen(nd, "kho.xem") ? db.from("phieu_chuyen_kho").select("id, trang_thai, den_chi_nhanh_id, han_nhan").in("trang_thai", ["dang_chuyen", "cho_xu_ly_chenh_lech"]) : null,
     coQuyen(nd, "kho.duyet") ? (cn ? db.from("phieu_xuat_khan").select("id", { count: "exact", head: true }).eq("chi_nhanh_id", cn) : db.from("phieu_xuat_khan").select("id", { count: "exact", head: true })).eq("trang_thai", "cho_hau_kiem") : null,
@@ -160,6 +161,7 @@ async function themCanhBaoNangCao(nd: CoQuyen & { chiNhanhId: string | null }, r
     coQuyen(nd, "cong.xem") ? db.from("hd_lao_dong").select("nhan_vien_id, giai_doan, den_ngay") : null,
     coQuyen(nd, "kho.xem") ? pTonAm.then((count) => ({ count })) : null, // tồn âm: đếm chung trong dem_canh_bao_nhanh
     coQuyen(nd, "kho.xem") ? demDo() : null,
+    coQuyen(nd, "hd.ke_toan") ? demPhieuChuaXuatHd(nd).catch(() => null) : null,
   ]);
   if ((tonAm?.count ?? 0) > 0) ra.push({ ma: "tonam", nhan: `${tonAm!.count} mặt hàng tồn kho đang ÂM (sổ kho sai): kiểm kê hoặc điều chỉnh`, href: "/danh-muc?tab=ra-soat&loai=ton_am" });
   if ((cbDo?.count ?? 0) > 0) ra.push({ ma: "canhbao", nhan: `${cbDo!.count} cảnh báo đỏ đang mở`, href: "/canh-bao?muc=do" });
@@ -167,7 +169,10 @@ async function themCanhBaoNangCao(nd: CoQuyen & { chiNhanhId: string | null }, r
   const ck = ((chuyen?.data ?? []) as { trang_thai: string; den_chi_nhanh_id: string; han_nhan: string }[]).filter((c) => (!cn || c.den_chi_nhanh_id === cn) && (c.trang_thai === "cho_xu_ly_chenh_lech" || new Date(c.han_nhan).getTime() < Date.now()));
   if (ck.length > 0) ra.push({ ma: "chuyen", nhan: `${ck.length} phiếu chuyển kho quá 24 giờ chưa nhận hoặc đang chờ xử lý chênh lệch`, href: "/kho/chuyen-kho" });
   if ((xk?.count ?? 0) > 0) ra.push({ ma: "xuatkhan", nhan: `${xk!.count} phiếu xuất khẩn cấp chờ hậu kiểm`, href: "/kho/xu-ly?tab=xuat-khan" });
-  if ((hdv?.count ?? 0) > 0) ra.push({ ma: "hdv", nhan: `${hdv!.count} khoản “hoá đơn chưa về” đã quá hạn`, href: "/tai-chinh/hoa-don-dau-vao" });
+  // Phiếu thu TCB/VCB chưa xuất hoá đơn VAT (Kế toán 29/12/2026): gộp vào mục "hdv" (cùng nhóm Hoá đơn, không thêm mã mới vì ràng buộc thong_bao_trang_thai_ma_check).
+  const nhanHdv = (hdv?.count ?? 0) > 0 ? `${hdv!.count} khoản “hoá đơn chưa về” đã quá hạn` : "";
+  const nhanXuat = xuatHd ? `${xuatHd.n} phiếu thu TCB/VCB chưa xuất hoá đơn (đến ngày ${ngayVN(xuatHd.den)})` : "";
+  if (nhanHdv || nhanXuat) ra.push({ ma: "hdv", nhan: [nhanXuat, nhanHdv].filter(Boolean).join(" · "), href: nhanXuat ? `/tai-chinh/can-xuat-hoa-don?tab=chua&ngay=${xuatHd!.den}` : "/tai-chinh/hoa-don-dau-vao" });
   const nVb = (vbHet?.count ?? 0) + (vbCho?.count ?? 0);
   if (nVb > 0) ra.push({ ma: "vb", nhan: `${nVb} văn bản chờ duyệt hoặc sắp hết hạn`, href: "/van-ban/danh-sach?tab=can-xu-ly" });
   if (hd?.data) {

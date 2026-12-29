@@ -12399,6 +12399,51 @@ export type Database = {
           },
         ]
       }
+      phieu_thu_xuat_hoa_don: {
+        Row: {
+          ghi_chu: string | null
+          ky_hieu: string | null
+          luc: string
+          ngay_xuat: string
+          nguoi_id: string | null
+          so_hoa_don: string
+          thanh_toan_id: string
+        }
+        Insert: {
+          ghi_chu?: string | null
+          ky_hieu?: string | null
+          luc?: string
+          ngay_xuat: string
+          nguoi_id?: string | null
+          so_hoa_don: string
+          thanh_toan_id: string
+        }
+        Update: {
+          ghi_chu?: string | null
+          ky_hieu?: string | null
+          luc?: string
+          ngay_xuat?: string
+          nguoi_id?: string | null
+          so_hoa_don?: string
+          thanh_toan_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "phieu_thu_xuat_hoa_don_nguoi_id_fkey"
+            columns: ["nguoi_id"]
+            isOneToOne: false
+            referencedRelation: "nhan_vien"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "phieu_thu_xuat_hoa_don_thanh_toan_id_fkey"
+            columns: ["thanh_toan_id"]
+            isOneToOne: true
+            referencedRelation: "thanh_toan"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       phieu_tu_van: {
         Row: {
           buoi_id: string | null

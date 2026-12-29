@@ -1,10 +1,8 @@
-import { unstable_cache } from "next/cache";
-import { sb } from "@/lib/db";
 import { homNayHCM } from "@/lib/dinh-dang";
 import { docKhoang } from "@/lib/api-msc-tinh";
 import { chayCongMsc } from "@/lib/api-msc-cong";
 import { PHAM_VI_CONG_NO_KHACH } from "@/lib/api-msc-cong-no";
-import { docCongNoKhach } from "@/lib/api-msc-cong-no-doc";
+import { docCongNoKhachDem } from "@/lib/api-msc-cong-no-doc";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -19,8 +17,6 @@ export const maxDuration = 60;
  * Nhớ đệm 5 phút theo (tu, den, hôm nay). Lỗi đọc ⇒ ném ra để không nhớ đệm kết quả hỏng.
  */
 
-const tinhCongNoKhach = unstable_cache(async (tu: string, den: string, hom: string) => { void hom; return docCongNoKhach(sb(), tu, den); }, ["api-msc-cong-no-khach-v1"], { revalidate: 300 });
-
 export async function GET(req: Request) {
   const hom = homNayHCM();
   let kh: ReturnType<typeof docKhoang> = { ok: false, loi: "" };
@@ -32,7 +28,7 @@ export async function GET(req: Request) {
     },
     tinh: async () => {
       if (!kh.ok) throw new Error("tham số");
-      return tinhCongNoKhach(kh.tu, kh.den, hom);
+      return docCongNoKhachDem(kh.tu, kh.den, hom);
     },
   });
 }

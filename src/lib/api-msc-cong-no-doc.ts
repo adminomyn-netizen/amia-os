@@ -1,7 +1,8 @@
 /**
  * Phần ĐỌC CSDL của cổng /api/msc/cong-no-khach (chỉ select + gọi hàm cong_no_tong_hop, không ghi gì). Phần tính ở api-msc-cong-no.ts.
  */
-import type { sb } from "@/lib/db";
+import { unstable_cache } from "next/cache";
+import { sb } from "@/lib/db";
 import { docTongHopCongNo } from "@/lib/cong-no-the";
 import { ghepCongNoKhach, noTuNgay, tachTangGiam, truNgay, type DongNoRpc, type GiaoDichNo, type HoaDonNo } from "@/lib/api-msc-cong-no";
 
@@ -79,3 +80,9 @@ export async function docCongNoKhach(db: Db, tu: string, den: string) {
   return ghepCongNoKhach({ tu, den, taoLuc: new Date().toISOString(), dau, cuoi, tangGiam, tuNgay, khachThem });
 }
 
+
+/**
+ * Bản có nhớ đệm 5 phút theo (tu, den, hôm nay), dùng chung cho cổng /api/msc/cong-no-khach, màn Công nợ phải thu theo kỳ và nút Xuất Excel của màn đó
+ * (cùng một kết quả, đỡ gọi hàm nặng nhiều lần trên CSDL). Lỗi đọc ⇒ ném ra để không nhớ đệm kết quả hỏng.
+ */
+export const docCongNoKhachDem = unstable_cache(async (tu: string, den: string, hom: string) => { void hom; return docCongNoKhach(sb(), tu, den); }, ["api-msc-cong-no-khach-v1"], { revalidate: 300 });

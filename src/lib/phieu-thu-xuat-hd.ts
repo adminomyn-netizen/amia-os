@@ -50,7 +50,7 @@ export async function layPhieuXuatHd(nd: { chiNhanhId: string | null }, tu: stri
   const biDao = new Set(dao.map((d) => d.dao_cua_id)), hdMap = new Map(hd.map((h) => [h.id, h])), xuatMap = new Map(xuat.map((x) => [x.thanh_toan_id, x]));
   const trongPhamVi = tt.filter((t) => { const h = hdMap.get(t.hoa_don_id); return !!h && (!nd.chiNhanhId || h.chi_nhanh_id === nd.chiNhanhId); });
   const coBan = (t: Tt) => { const h = hdMap.get(t.hoa_don_id)!; return { biDao: biDao.has(t.id), hoaDonHuy: h.trang_thai === "huy", daXuat: xuatMap.has(t.id) }; };
-  if (chiDem) return trongPhamVi.map((t) => ({ id: t.id, trangThai: trangThaiPhieu(coBan(t)) }) as PhieuXuatHd);
+  if (chiDem) return trongPhamVi.map((t) => ({ id: t.id, ngay: t.ngay, trangThai: trangThaiPhieu(coBan(t)) }) as PhieuXuatHd);
 
   const idsK = [...new Set(trongPhamVi.map((t) => hdMap.get(t.hoa_don_id)!.khach_id).filter(Boolean))] as string[];
   const idsHdPv = [...new Set(trongPhamVi.map((t) => t.hoa_don_id))];
@@ -107,6 +107,7 @@ export async function demPhieuChuaXuatHd(nd: { chiNhanhId: string | null }) {
   const k = khoangNhac(homNay, gio, congNgay(homNay, -1));
   if (!k) return null;
   const ds = await layPhieuXuatHd(nd, k.tu, k.den, true);
-  const n = ds.filter((p) => p.trangThai === "chua").length;
-  return n > 0 ? { n, den: k.den } : null;
+  const chua = ds.filter((p) => p.trangThai === "chua");
+  // Màn xem từng ngày: link mở ngày SỚM NHẤT còn phiếu chưa xuất.
+  return chua.length > 0 ? { n: chua.length, ngay: chua.map((p) => String(p.ngay).slice(0, 10)).sort()[0] } : null;
 }

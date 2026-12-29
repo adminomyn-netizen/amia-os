@@ -171,8 +171,8 @@ async function themCanhBaoNangCao(nd: CoQuyen & { chiNhanhId: string | null }, r
   if ((xk?.count ?? 0) > 0) ra.push({ ma: "xuatkhan", nhan: `${xk!.count} phiếu xuất khẩn cấp chờ hậu kiểm`, href: "/kho/xu-ly?tab=xuat-khan" });
   // Phiếu thu TCB/VCB chưa xuất hoá đơn VAT (Kế toán 29/12/2026): gộp vào mục "hdv" (cùng nhóm Hoá đơn, không thêm mã mới vì ràng buộc thong_bao_trang_thai_ma_check).
   const nhanHdv = (hdv?.count ?? 0) > 0 ? `${hdv!.count} khoản “hoá đơn chưa về” đã quá hạn` : "";
-  const nhanXuat = xuatHd ? `${xuatHd.n} phiếu thu TCB/VCB chưa xuất hoá đơn (đến ngày ${ngayVN(xuatHd.den)})` : "";
-  if (nhanHdv || nhanXuat) ra.push({ ma: "hdv", nhan: [nhanXuat, nhanHdv].filter(Boolean).join(" · "), href: nhanXuat ? `/tai-chinh/can-xuat-hoa-don?tab=chua&ngay=${xuatHd!.den}` : "/tai-chinh/hoa-don-dau-vao" });
+  const nhanXuat = xuatHd ? `${xuatHd.n} phiếu thu TCB/VCB chưa xuất hoá đơn (sớm nhất ngày ${ngayVN(xuatHd.ngay)})` : "";
+  if (nhanHdv || nhanXuat) ra.push({ ma: "hdv", nhan: [nhanXuat, nhanHdv].filter(Boolean).join(" · "), href: nhanXuat ? `/tai-chinh/can-xuat-hoa-don?tab=chua&ngay=${xuatHd!.ngay}` : "/tai-chinh/hoa-don-dau-vao" });
   const nVb = (vbHet?.count ?? 0) + (vbCho?.count ?? 0);
   if (nVb > 0) ra.push({ ma: "vb", nhan: `${nVb} văn bản chờ duyệt hoặc sắp hết hạn`, href: "/van-ban/danh-sach?tab=can-xu-ly" });
   if (hd?.data) {

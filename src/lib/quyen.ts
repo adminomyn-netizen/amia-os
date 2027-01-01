@@ -158,6 +158,8 @@ export const VAI_TRA_GOP: Record<"tragop.xem" | "tragop.lap", readonly VaiTro[]>
   "tragop.xem": ["chu", "ky_thuat", "quan_ly", "ke_toan", "thu_ngan", "le_tan", "tu_van"],
   "tragop.lap": ["chu", "ky_thuat", "quan_ly", "ke_toan", "thu_ngan", "le_tan"],
 };
+/** Cờ màn Phân quyền tự ghi vào danh sách riêng (như AN_TONG): có cờ = quyền trả góp theo đúng ô tích; danh sách cũ chưa có cờ thì theo vai. */
+export const TRA_GOP_THEO_DS = "tragop.theo_ds";
 for (const [q, vs] of Object.entries(VAI_TRA_GOP) as ["tragop.xem" | "tragop.lap", readonly VaiTro[]][]) for (const v of vs) if (!QUYEN_THEO_VAI_TRO[v].includes(q)) QUYEN_THEO_VAI_TRO[v].push(q);
 
 export const QUYEN_MAC_DINH = (vt: VaiTro): Quyen[] => QUYEN_THEO_VAI_TRO[vt];
@@ -175,8 +177,10 @@ export function quyenHieuLuc(vt: VaiTro, rieng: readonly string[] | null | undef
   if (!rieng && VAI_XEM_GIA_VON_THEM.includes(vt) && !r.includes("gia_von.xem")) r.push("gia_von.xem");
   // Lùi ngày hoá đơn: theo vai (Kế toán) khi không có danh sách riêng, hoặc danh sách riêng ghi rõ "ban.lui_ngay" (màn Phân quyền tích). Nhà đầu tư / Chỉ xem không bao giờ có.
   if (!r.includes("ban.lui_ngay") && (rieng ? rieng.includes("ban.lui_ngay") : QUYEN_THEO_VAI_TRO[vt].includes("ban.lui_ngay")) && vt !== "nha_dau_tu" && vt !== "chi_xem") r.push("ban.lui_ngay");
-  // Trả góp (0481): danh sách riêng đặt TRƯỚC khi có quyền này không ghi gì về nó → theo vai (VAI_TRA_GOP); ngoài ra danh sách riêng ghi rõ thì có. "Lập" kéo theo "xem".
-  for (const q of ["tragop.xem", "tragop.lap"] as const) if (!r.includes(q) && (VAI_TRA_GOP[q].includes(vt) || !!rieng?.includes(q)) && vt !== "nha_dau_tu" && vt !== "chi_xem") r.push(q);
+  // Trả góp (0481): danh sách riêng lưu từ màn Phân quyền (có cờ TRA_GOP_THEO_DS) → đúng ô tích; danh sách cũ (đặt trước khi có quyền này) → theo vai,
+  // cộng thêm nếu danh sách ghi rõ. Không có danh sách riêng → theo vai. "Lập" kéo theo "xem". Nhà đầu tư / Chỉ xem không bao giờ có.
+  const theoDs = !!rieng?.includes(TRA_GOP_THEO_DS);
+  for (const q of ["tragop.xem", "tragop.lap"] as const) if (!r.includes(q) && (theoDs ? rieng!.includes(q) : VAI_TRA_GOP[q].includes(vt) || !!rieng?.includes(q)) && vt !== "nha_dau_tu" && vt !== "chi_xem") r.push(q);
   if (r.includes("tragop.lap") && !r.includes("tragop.xem")) r.push("tragop.xem");
   return r;
 }

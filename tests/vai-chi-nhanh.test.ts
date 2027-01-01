@@ -54,7 +54,8 @@ describe("Vai trò theo từng chi nhánh — tính vai hiệu lực", () => {
     const hs: HoSoVai = { vai_tro: "le_tan", chi_nhanh_id: VINH, quyen_rieng: ["khach.xem", "baocao.tien"] };
     const them = [{ chi_nhanh_id: DL, vai_tro: "le_tan" }];
     // Lễ tân KHÔNG còn tự suy số tổng từ danh sách riêng cũ: ĐỔI CÓ CHỦ Ý 24/12/2026 (việc 9, Lễ tân / Thu ngân ra khỏi VAI_XEM_TONG). Trước: + "baocao.tong", "baocao.tien_tong".
-    expect(tinhVaiHieuLuc(hs, them, VINH).quyen).toEqual(["khach.xem", "baocao.tien"]);
+    // Trả góp (0481, ĐỔI CÓ CHỦ Ý): danh sách riêng cũ chưa có cờ TRA_GOP_THEO_DS thì quyền trả góp theo vai (Lễ tân kiêm thu ngân có cả hai).
+    expect(tinhVaiHieuLuc(hs, them, VINH).quyen).toEqual(["khach.xem", "baocao.tien", "tragop.xem", "tragop.lap"]);
     expect(tinhVaiHieuLuc(hs, them, DL).quyen).toEqual(QUYEN_MAC_DINH("le_tan"));
   });
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { chiaKy, congThang, gomLich, ngayCacKy, tienDenHan, type DongKy } from "@/lib/tra-gop-tinh";
-import { quyenHieuLuc, QUYEN_THEO_VAI_TRO } from "@/lib/quyen";
+import { quyenHieuLuc, QUYEN_THEO_VAI_TRO, TRA_GOP_THEO_DS } from "@/lib/quyen";
 
 const mig = (t: string) => readFileSync(join(__dirname, "../supabase/migrations", t), "utf8");
 
@@ -94,6 +94,11 @@ describe("quyền trả góp", () => {
     expect(quyenHieuLuc("marketing", ["khach.xem"])).not.toContain("tragop.xem");
     expect(quyenHieuLuc("marketing", ["khach.xem", "tragop.lap"])).toEqual(expect.arrayContaining(["tragop.xem", "tragop.lap"]));
     expect(quyenHieuLuc("chi_xem", null)).not.toContain("tragop.xem");
+    // Danh sách lưu từ màn Phân quyền (có cờ): bỏ tích là mất, tích thì có.
+    expect(quyenHieuLuc("thu_ngan", ["ban.xem", "no.thu", TRA_GOP_THEO_DS])).not.toContain("tragop.lap");
+    expect(quyenHieuLuc("thu_ngan", ["ban.xem", "no.thu", TRA_GOP_THEO_DS])).not.toContain("tragop.xem");
+    expect(quyenHieuLuc("thu_ngan", ["ban.xem", "tragop.xem", TRA_GOP_THEO_DS])).toEqual(expect.arrayContaining(["tragop.xem"]));
+    expect(quyenHieuLuc("thu_ngan", ["ban.xem", "tragop.xem", TRA_GOP_THEO_DS])).not.toContain("tragop.lap");
     expect(quyenHieuLuc("thu_ngan", null)).not.toContain("gia_von.xem");
   });
 });

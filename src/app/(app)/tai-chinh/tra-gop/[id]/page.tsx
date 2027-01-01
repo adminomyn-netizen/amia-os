@@ -59,7 +59,7 @@ export default async function TrangTraGopHoaDon({ params }: { params: Promise<{ 
   const goi = [...new Set((dong ?? []).map((d) => d.ten).filter(Boolean))].join(", ");
   const muc = [
     { nhan: "Còn nợ hiện tại", so: tienVN(conNo), ghiChu: "cùng số Công nợ tổng hợp" },
-    { nhan: "Đã trả theo lịch", so: lich ? tienVN(lich.da_tra) : "—", ghiChu: lich ? `/ ${tienVN(lich.no_lap)} lúc lập · ${lich.ky_xong}/${lich.so_ky} kỳ xong` : "chưa có lịch" },
+    { nhan: lich && lich.xoa_them > 0 ? "Đã trả / xoá nợ theo lịch" : "Đã trả theo lịch", so: lich ? tienVN(lich.da_tra) : "—", ghiChu: lich ? `/ ${tienVN(lich.no_lap)} lúc lập · ${lich.ky_xong}/${lich.so_ky} kỳ xong` : "chưa có lịch" },
     { nhan: "Quá hạn", so: lich ? tienVN(lich.tien_qua_han) : "—", ghiChu: lich ? `${lich.so_ky_qua_han} kỳ chưa trả đủ` : "" },
     { nhan: "Kỳ tới", so: lich?.ky_toi ? tienVN(lich.ky_toi.con_lai) : lich ? "Đã trả đủ" : "—", ghiChu: lich?.ky_toi ? `kỳ ${lich.ky_toi.ky} · ${ngayVN(lich.ky_toi.den_han)}` : "" },
   ];
@@ -97,7 +97,7 @@ export default async function TrangTraGopHoaDon({ params }: { params: Promise<{ 
             { nhan: "Kỳ", chinh: true, hienThi: (x) => <span className="tabular-nums">Kỳ {x.ky}</span> },
             { nhan: "Đến hạn", hienThi: (x) => ngayVN(x.den_han) },
             { nhan: "Phải trả", phai: true, hienThi: (x) => <span className="tabular-nums">{tienVN(x.so_tien)}</span> },
-            { nhan: "Đã trả", phai: true, hienThi: (x) => <span className="tabular-nums">{tienVN(x.da_tra)}</span> },
+            { nhan: lich.xoa_them > 0 ? "Đã trả / xoá nợ" : "Đã trả", phai: true, hienThi: (x) => <span className="tabular-nums">{tienVN(x.da_tra)}</span> },
             { nhan: "Còn lại", phai: true, hienThi: (x) => <span className="font-semibold tabular-nums">{tienVN(x.con_lai)}</span> },
             { nhan: "Trạng thái", hienThi: (x) => <NhanTrangThai kieu={KIEU_TT_KY[x.trang_thai]}>{TEN_TT_KY[x.trang_thai]}</NhanTrangThai> },
           ]} />

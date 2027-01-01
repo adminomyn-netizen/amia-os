@@ -5,7 +5,7 @@ import { kiemQuyen, KHONG_DU_QUYEN, xoaHoSoDem } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sb, thongBaoLoi } from "@/lib/db";
 import { bat, chuoi, chuoiHoacNull, mang, so } from "@/lib/form";
-import { AN_TONG, laVaiTro, NHOM_QUYEN } from "@/lib/quyen";
+import { AN_TONG, laVaiTro, NHOM_QUYEN, TRA_GOP_THEO_DS } from "@/lib/quyen";
 import { MK_MAC_DINH } from "@/lib/mat-khau";
 import { vaiGanTheoChiNhanh } from "@/lib/vai-chi-nhanh";
 import { laNguoiSuaQuyTrinh } from "@/lib/quy-trinh-duyet-server";
@@ -127,7 +127,8 @@ export async function datQuyen(fd: FormData): Promise<KQ> {
   const hopLe = new Set(NHOM_QUYEN.flatMap((g) => g.muc.map((m) => m.ma as string)));
   const tich = [...new Set(mang(fd, "quyen"))].filter((q) => hopLe.has(q));
   // Không tích "Xem doanh số tổng…" thì ghi cờ AN_TONG: danh sách riêng cũ (chưa có quyền này) vẫn được coi là có, chỉ danh sách lưu từ màn này mới bị ẩn số tổng.
-  const chon = bat(fd, "mac_dinh") ? null : tich.includes("baocao.tong") ? tich : [...tich, AN_TONG];
+  // Cờ TRA_GOP_THEO_DS: từ nay quyền trả góp theo đúng ô tích (bỏ tích là mất), danh sách cũ chưa có cờ vẫn theo vai.
+  const chon = bat(fd, "mac_dinh") ? null : [...(tich.includes("baocao.tong") ? tich : [...tich, AN_TONG]), TRA_GOP_THEO_DS];
   const { error } = await sb().from("nhan_vien").update({ quyen_rieng: chon }).eq("id", id);
   xoaHoSoDem();
   return error ? { loi: thongBaoLoi(error) } : xong();

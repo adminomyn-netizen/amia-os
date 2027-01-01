@@ -20,7 +20,7 @@ export default async function TrangChinhSach({ searchParams }: { searchParams: P
   const db = sb();
   const [{ data: cs }, { data: dg }, { data: dm }] = await Promise.all([
     db.from("cs_hoa_hong").select("ten, hieu_luc_tu, cau_hinh").order("hieu_luc_tu", { ascending: false }).limit(1).maybeSingle(),
-    db.from("phi_tl_don_gia").select("doi_tuong, nhom, stt, ten, dvt, don_gia").order("doi_tuong").order("stt"),
+    db.from("phi_tl_don_gia").select("doi_tuong, nhom, stt, ten, dvt, don_gia, kieu, ti_le").order("doi_tuong").order("stt"),
     db.from("cs_hh_danh_muc").select("ten, gia_khuyen_mai").order("thu_tu"),
   ]);
   const c = docCauHinh(cs?.cau_hinh);
@@ -36,7 +36,7 @@ export default async function TrangChinhSach({ searchParams }: { searchParams: P
             <tbody key={n} className="divide-y divide-vien">
               <tr><td colSpan={4} className="bg-giay-tram px-2 py-1.5 text-[12px] font-semibold uppercase tracking-wide text-muc-3">{n}</td></tr>
               {ds.filter((x) => x.nhom === n).map((x) => (
-                <tr key={x.stt}><td className="py-2 pr-3 tabular-nums text-muc-3">{x.stt}</td><td className="py-2 pr-3 text-muc">{x.ten}</td><td className="py-2 pr-3 text-muc-3">{x.dvt}</td><td className="py-2 text-right font-semibold tabular-nums text-nhan-dam">{Number(x.don_gia) ? tien(Number(x.don_gia)) : "Không tính"}</td></tr>
+                <tr key={x.stt}><td className="py-2 pr-3 tabular-nums text-muc-3">{x.stt}</td><td className="py-2 pr-3 text-muc">{x.ten}</td><td className="py-2 pr-3 text-muc-3">{x.dvt}</td><td className="py-2 text-right font-semibold tabular-nums text-nhan-dam">{x.kieu === "phan_tram" ? (x.ti_le == null ? <span className="text-[12px] font-medium text-sac-cam">Chưa cài</span> : `${Number(x.ti_le).toLocaleString("vi-VN")}% giá trị ca`) : x.don_gia == null ? <span className="text-[12px] font-medium text-sac-cam">Chưa cài</span> : Number(x.don_gia) ? tien(Number(x.don_gia)) : "Không tính"}</td></tr>
               ))}
             </tbody>
           ))}

@@ -180,6 +180,10 @@ export const duocDoiChieuCoc = (nd: CoQuyen | null | undefined) => !!nd && (nd.v
 export const xemGiaVon = (nd: CoQuyen | null | undefined) => coQuyen(nd, "gia_von.xem");
 /** Lùi ngày hoá đơn ở Thu ngân (việc 5, rà soát 24/12/2026): chỉ người có "ban.lui_ngay" (mặc định Chủ, Kế toán). */
 export const duocLuiNgay = (nd: CoQuyen | null | undefined) => coQuyen(nd, "ban.lui_ngay");
+/** Cài đơn giá hoa hồng theo buổi (phí trị liệu bác sĩ / trị liệu viên, tab "Đơn giá phí trị liệu"): chỉ Chủ và Kế toán sửa (Sếp giao 01/01/2027).
+ *  Kỹ thuật vẫn vào được màn Cài đặt chính sách (hethong.phanquyen) nhưng tab này chỉ xem. Bác sĩ / trị liệu viên chỉ xem hoa hồng của chính mình ở /thu-nhap-cua-toi. */
+export const VAI_SUA_PHI_TL: readonly VaiTro[] = ["chu", "ke_toan"];
+export const duocSuaPhiTl = (nd: { vaiTro: VaiTro } | null | undefined) => !!nd && VAI_SUA_PHI_TL.includes(nd.vaiTro);
 export const duocSuaNganHang = (nd: { vaiTro: VaiTro } | null | undefined) => !!nd && VAI_SUA_NGAN_HANG.includes(nd.vaiTro);
 /** Thêm ghi chú điều trị (chị Lâm 11/11/2026, nhân viên: "chỗ điện thoại thấy dấu cộng thêm note"): như SalonHero, ai xem được ghi chú và được sửa khách
  *  (chuyên viên trị liệu…) thì ghi thêm được. Sửa ghi chú người khác vẫn cần "hoso.sua"; ghi chú của chính mình thì tự sửa được. Vai Chỉ xem không có khach.sua. */

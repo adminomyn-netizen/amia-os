@@ -5,10 +5,12 @@ import { sb } from "@/lib/db";
 import { congNgay } from "@/lib/dinh-dang";
 import type { TyLeDong } from "@/lib/hoa-hong-ngay";
 import { docHet } from "@/lib/xuat-excel";
+import { layNhomDichVu } from "@/lib/ca-tri-lieu";
 import {
   buoiMoiDonVi, docCauHinh, doanhSoTelesale, giaXetTuGoi, nguoiChot, doanhThuGiaSan, heSoTran, hoaHongGiamDoc, hoaHongMarketing, khoaTen, NHAN_KHOAN_BAN, phanLoaiDong, thuongGianTiep,
   thuongVuotChiTieu, tiLeKhoanBan, tiLeThang, tinhHoaHongBan, tinhPhiTriLieu,
-  type CaDichVu, type CauHinhHh, type DongDoanhSo, type DongDonGia, type KhoanBan, type NguCanhGia,
+  COT_DON_GIA, docDongDonGia,
+  type CaDichVu, type CauHinhHh, type DongDoanhSo, type DongDonGia, type DongDonGiaDb, type KhoanBan, type NguCanhGia,
 } from "@/lib/cs-hoa-hong";
 
 /** Bảng tính hoa hồng + phí trị liệu một tháng theo chính sách từ 01/11/2026. Một nguồn cho: màn tính tháng của kế toán, màn tính thử từng người,
@@ -73,11 +75,12 @@ async function tinh(nam: number, thang: number, den: string, caThang = false): P
     db.from("cs_hh_thang_cn").select("chi_nhanh_id, doanh_so_chot, doanh_so_dv_chot, chi_phi_qc").eq("nam", nam).eq("thang", thang),
     db.from("cs_hh_thang_nv").select("nhan_vien_id, chi_tieu, dat_dieu_kien").eq("nam", nam).eq("thang", thang),
     db.from("chi_phi_qc_ngay").select("chi_phi").gte("ngay", tu).lte("ngay", toi),
-    db.from("phi_tl_don_gia").select("id, doi_tuong, stt, ten, dvt, don_gia, dich_vu_ids, ten_ghep"),
+    db.from("phi_tl_don_gia").select(COT_DON_GIA),
     db.from("cs_hh_chot").select("so_tien, chot_luc, nhan_vien_id").eq("nam", nam).eq("thang", thang),
     docHet((a, b) => db.from("cs_hh_gia_goi").select("dong_id, gia_ca_goi, so_buoi, ghi_chu").order("dong_id").range(a, b)),
   ]);
-  for (const r of [dongKq, caKq]) if (r.error) throw new Error(r.error.message);
+  // Bảng đơn giá lỗi (ví dụ chưa chạy 0483) thì báo lỗi, không lặng lẽ coi mọi ca là chưa có đơn giá.
+  for (const r of [dongKq, caKq, dgKq]) if (r.error) throw new Error(r.error.message);
   const cfg = docCauHinh(cs.data?.cau_hinh);
   const nv = new Map((nvKq.data ?? []).map((x) => [x.id, x]));
   const tenNv = (id: string) => nv.get(id)?.ho_ten.replace(/^MSC[.\-A-Z0-9]*\.\s*/, "") ?? "(đã xoá)";
@@ -205,14 +208,17 @@ async function tinh(nam: number, thang: number, den: string, caThang = false): P
   }
 
   // Phí trị liệu
-  const donGia: DongDonGia[] = (dgKq.data ?? []).map((x) => ({ id: x.id, doiTuong: x.doi_tuong as "bac_si" | "tri_lieu", stt: x.stt, ten: x.ten, dvt: x.dvt, donGia: n(x.don_gia), dvIds: new Set(x.dich_vu_ids), tenGhep: new Set(x.ten_ghep) }));
-  const caDs: CaDichVu[] = (caKq.data ?? []).map((r) => ({ dongId: r.dong_id, ngay: r.ngay_hd, maHd: r.ma_hd, khach: r.khach, dvId: r.dich_vu_id, ten: r.ten, soLuong: n(r.so_luong) || 1, nguoi: ((r.nguoi as { nv: string; tl: number }[] | null) ?? []).map((p) => ({ nv: p.nv, tl: n(p.tl) })), loaiTru: r.loai_tru }));
+  const donGia: DongDonGia[] = ((dgKq.data ?? []) as DongDonGiaDb[]).map(docDongDonGia);
+  const nhomDv = await layNhomDichVu(db, donGia);
+  const caDs: CaDichVu[] = (caKq.data ?? []).map((r) => ({ dongId: r.dong_id, ngay: r.ngay_hd, maHd: r.ma_hd, khach: r.khach, dvId: r.dich_vu_id, ten: r.ten, soLuong: n(r.so_luong) || 1, nguoi: ((r.nguoi as { nv: string; tl: number }[] | null) ?? []).map((p) => ({ nv: p.nv, tl: n(p.tl) })), loaiTru: r.loai_tru,
+    giaTri: n(r.thanh_tien), nhomDvId: r.dich_vu_id ? nhomDv.get(r.dich_vu_id) ?? null : null, laLichSu: !!r.la_lich_su }));
   const caChuaNguoiLam = caDs.filter((c) => !c.nguoi.length && !c.loaiTru).length;
   const phi = tinhPhiTriLieu(caDs.filter((c) => c.nguoi.length || c.loaiTru), donGia, nhomNv, cfg);
   const tongBs = phi.dong.filter((d) => d.doiTuong === "bac_si").reduce((s, d) => s + d.tien, 0), tongTlv = phi.dong.filter((d) => d.doiTuong === "tri_lieu").reduce((s, d) => s + d.tien, 0);
   const bs = { tong: tongBs, ...heSoTran(tongBs, tong.dsDv, cfg.phi_tl.tran_bs) }, tlv = { tong: tongTlv, ...heSoTran(tongTlv, tong.dsDv, cfg.phi_tl.tran_tlv) };
   const phiNv = new Map<string, { tien: number; soCa: number; doiTuong: "bac_si" | "tri_lieu" }>();
-  for (const d of phi.dong) { if (d.ca.ngay < tuTra) continue; const x = phiNv.get(d.nv) ?? { tien: 0, soCa: 0, doiTuong: d.doiTuong }; x.tien += d.tien; x.soCa += 1; phiNv.set(d.nv, x); }
+  // Ca nhập lịch sử (SalonHero) không trả hoa hồng theo buổi (0484); vẫn nằm trong tổng để xét trần tháng như trước.
+  for (const d of phi.dong) { if (d.ca.ngay < tuTra || d.ca.laLichSu) continue; const x = phiNv.get(d.nv) ?? { tien: 0, soCa: 0, doiTuong: d.doiTuong }; x.tien += d.tien; x.soCa += 1; phiNv.set(d.nv, x); }
   for (const [id, x] of phiNv) {
     const hs = x.doiTuong === "bac_si" ? bs.heSo : tlv.heSo;
     them(id, { ma: "phi_tl", nhan: x.doiTuong === "bac_si" ? "Phí trị liệu bác sĩ (PL01)" : "Phí trị liệu trị liệu viên (PL02)", ds: x.tien, tl: hs, tien: x.tien * hs, ghiChu: `${x.soCa} ca${hs < 1 ? ` · vượt trần, nhân hệ số ${hs.toFixed(4)}` : ""}${ghiMoc ? ` · ${ghiMoc}` : ""}` });
@@ -230,7 +236,7 @@ async function tinh(nam: number, thang: number, den: string, caThang = false): P
     khongThuocDien: khongThuocDien.sort((a, b) => b.ds - a.ds),
     phi: {
       bs, tlv, caChuaNguoiLam, caNguoiKhac: phi.nguoiKhac.length,
-      ca: phi.dong.map((d) => ({ dongId: d.ca.dongId, ngay: d.ca.ngay, maHd: d.ca.maHd, khach: d.ca.khach ?? "Khách lẻ", ten: d.ca.ten, soDv: d.soDv, nv: d.nv, tenNv: tenNv(d.nv), doiTuong: d.doiTuong, laPhuBs: d.laPhuBs, dongGia: d.phuKtv ? "Phụ ca trị liệu viên" : d.laPhuBs ? "Phụ bác sĩ" : d.dong?.ten ?? "", donGia: d.donGia, tien: d.tien })).sort((a, b) => (a.ngay < b.ngay ? 1 : a.ngay > b.ngay ? -1 : a.maHd < b.maHd ? 1 : a.maHd > b.maHd ? -1 : 0)),
+      ca: phi.dong.map((d) => ({ dongId: d.ca.dongId, ngay: d.ca.ngay, maHd: d.ca.maHd, khach: d.ca.khach ?? "Khách lẻ", ten: d.ca.ten, soDv: d.soDv, nv: d.nv, tenNv: tenNv(d.nv), doiTuong: d.doiTuong, laPhuBs: d.laPhuBs, dongGia: d.phuKtv ? "Phụ ca trị liệu viên" : d.laPhuBs ? "Phụ bác sĩ" : d.dong?.ten ?? "", donGia: d.donGia, tien: d.ca.laLichSu && d.ca.ngay >= tuTra ? 0 : d.tien })).sort((a, b) => (a.ngay < b.ngay ? 1 : a.ngay > b.ngay ? -1 : a.maHd < b.maHd ? 1 : a.maHd > b.maHd ? -1 : 0)),
       caChuaGia: phi.chuaDonGia.map((c) => ({ dongId: c.ca.dongId, ngay: c.ca.ngay, maHd: c.ca.maHd, khach: c.ca.khach ?? "Khách lẻ", ten: c.ca.ten, soDv: c.ca.soLuong, nv: c.nv, doiTuong: c.doiTuong })),
       chuaDonGia: [...chuaDonGia.values()].sort((a, b) => b.soCa - a.soCa),
       loaiTru: phi.loaiTru.map((c) => ({ dongId: c.dongId, ngay: c.ngay, maHd: c.maHd, ten: c.ten, lyDo: c.loaiTru ?? "" })),

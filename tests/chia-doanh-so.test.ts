@@ -72,6 +72,11 @@ describe("ca trị liệu", () => {
     expect(c.triLieu[0].phu).toBe("phụ bác sĩ");
     expect(c.ghiChu).toBe("");
   });
+  it("0484: ca nhập lịch sử SalonHero vẫn hiện người làm, không có phí", () => {
+    const ds = chay([ca({ dongId: "ls", laLichSu: true })]);
+    expect(ds[0].phi).toBe(0); expect(ds[0].ghiChu).toBe("Không tính phí: nhập lịch sử SalonHero");
+    expect([...ds[0].bacSi, ...ds[0].triLieu].every((p) => p.phi === null)).toBe(true);
+  });
   it("nêu rõ ca chưa tính được phí, phí cộng cả tháng", () => {
     const ds = chay([ca({ dongId: "a", dvId: "khac", ten: "Khác", nguoi: [{ nv: "bs", tl: 100 }] }), ca({ dongId: "b", nguoi: [] }), ca({ dongId: "c", ngay: "2026-11-05" })]);
     expect(ds.map((c) => c.ghiChu)).toEqual(["Chưa có đơn giá phí", "Chưa ghi người làm", ""]);

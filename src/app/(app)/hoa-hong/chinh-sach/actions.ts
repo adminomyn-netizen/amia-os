@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath, revalidateTag } from "next/cache";
-import { kiemQuyen, KHONG_DU_QUYEN } from "@/lib/auth";
+import { kiemQuyen, KHONG_DU_QUYEN, layNguoiDungHienTai } from "@/lib/auth";
+import { duocSuaPhiTl } from "@/lib/quyen";
 import { sb, thongBaoLoi } from "@/lib/db";
 import { bat, chuoi, chuoiHoacNull, mang, so, soHoacNull } from "@/lib/form";
 import { homNayHCM } from "@/lib/dinh-dang";
@@ -187,22 +188,60 @@ export async function luuNhomHh(fd: FormData): Promise<KQ> {
   return { ok: true };
 }
 
-/** Đơn giá phí trị liệu và các dịch vụ / tên dòng ghép vào. */
+/** Người được sửa đơn giá hoa hồng theo buổi (phí trị liệu): chỉ Chủ và Kế toán. */
+async function nguoiSuaPhiTl() {
+  const nd = await layNguoiDungHienTai();
+  return nd && !nd.phaiDoiMatKhau && duocSuaPhiTl(nd) ? nd : null;
+}
+
+/** Đọc phần số của một dòng đơn giá: kiểu tiền (đồng / đơn vị) hoặc % giá trị ca. Để trống = chưa cài (không tính, màn hiện "Chưa cài"). */
+function docSoDonGia(fd: FormData): { kieu: "tien" | "phan_tram"; don_gia: number | null; ti_le: number | null } | { loi: string } {
+  const kieu = chuoi(fd, "kieu") === "phan_tram" ? "phan_tram" : "tien";
+  // % nhận cả "1,5" lẫn "1.5" (không coi dấu chấm là phân cách nghìn như ô tiền).
+  const tlChu = chuoi(fd, "ti_le").replace(",", ".").replace(/[^\d.]/g, "");
+  const donGia = soHoacNull(fd, "don_gia"), tiLe = tlChu === "" ? null : Number(tlChu);
+  if (donGia != null && !(donGia >= 0)) return { loi: "Đơn giá không hợp lệ." };
+  if (tiLe != null && !(tiLe >= 0 && tiLe <= 100)) return { loi: "Tỉ lệ phải từ 0 đến 100%." };
+  return { kieu, don_gia: kieu === "tien" ? donGia : null, ti_le: kieu === "phan_tram" ? tiLe : null };
+}
+
+/** Đơn giá phí trị liệu và các dịch vụ / nhóm dịch vụ / tên dòng ghép vào. */
 export async function luuDonGia(fd: FormData): Promise<KQ> {
-  const nd = await kiemQuyen("hethong.phanquyen");
+  const nd = await nguoiSuaPhiTl();
   if (!nd) return { loi: KHONG_DU_QUYEN };
-  const id = chuoi(fd, "id"), donGia = so(fd, "don_gia");
-  if (!(donGia >= 0)) return { loi: "Đơn giá không hợp lệ." };
+  const id = chuoi(fd, "id"), gia = docSoDonGia(fd);
+  if ("loi" in gia) return gia;
   const tenGhep = chuoi(fd, "ten_ghep").split("\n").map(khoaTen).filter(Boolean);
-  const { error } = await sb().from("phi_tl_don_gia").update({ don_gia: donGia, dich_vu_ids: mang(fd, "dich_vu_ids"), ten_ghep: [...new Set(tenGhep)] }).eq("id", id);
+  const { error } = await sb().from("phi_tl_don_gia").update({ ...gia, dich_vu_ids: mang(fd, "dich_vu_ids"), nhom_dich_vu_ids: mang(fd, "nhom_dich_vu_ids"), ten_ghep: [...new Set(tenGhep)] }).eq("id", id);
   if (error) return { loi: thongBaoLoi(error) };
-  await nhatKy(nd.nhanVienId, "sua_don_gia_phi_tl", { id, don_gia: donGia }); xong();
+  await nhatKy(nd.nhanVienId, "sua_don_gia_phi_tl", { id, ...gia }); xong();
+  return { ok: true };
+}
+
+/** Thêm một dòng đơn giá mới (dịch vụ / nhóm dịch vụ × bác sĩ hoặc trị liệu viên). Số để trống = chưa cài, chờ chốt. */
+export async function themDonGia(fd: FormData): Promise<KQ> {
+  const nd = await nguoiSuaPhiTl();
+  if (!nd) return { loi: KHONG_DU_QUYEN };
+  const doiTuong = chuoi(fd, "doi_tuong"), ten = chuoi(fd, "ten"), dvt = chuoi(fd, "dvt") || "Buổi", nhom = chuoi(fd, "nhom") || "Bổ sung";
+  if (doiTuong !== "bac_si" && doiTuong !== "tri_lieu") return { loi: "Chọn bác sĩ hoặc trị liệu viên." };
+  if (!ten) return { loi: "Nhập tên dòng." };
+  const gia = docSoDonGia(fd);
+  if ("loi" in gia) return gia;
+  const db = sb();
+  const { data: cuoi } = await db.from("phi_tl_don_gia").select("stt").eq("doi_tuong", doiTuong).order("stt", { ascending: false }).limit(1).maybeSingle();
+  const tenGhep = chuoi(fd, "ten_ghep").split("\n").map(khoaTen).filter(Boolean);
+  const { error } = await db.from("phi_tl_don_gia").insert({
+    doi_tuong: doiTuong, nhom, stt: (cuoi?.stt ?? 0) + 1, ten, dvt, ...gia,
+    dich_vu_ids: mang(fd, "dich_vu_ids"), nhom_dich_vu_ids: mang(fd, "nhom_dich_vu_ids"), ten_ghep: [...new Set(tenGhep)], tao_boi: nd.nhanVienId, tao_luc: new Date().toISOString(),
+  });
+  if (error) return { loi: thongBaoLoi(error) };
+  await nhatKy(nd.nhanVienId, "them_don_gia_phi_tl", { doi_tuong: doiTuong, ten, ...gia }); xong();
   return { ok: true };
 }
 
 /** Ghép nhanh một tên dòng dịch vụ (đang "chưa có đơn giá") vào một dòng đơn giá. */
 export async function ghepTenDonGia(fd: FormData): Promise<KQ> {
-  const nd = await kiemQuyen("hethong.phanquyen");
+  const nd = await nguoiSuaPhiTl();
   if (!nd) return { loi: KHONG_DU_QUYEN };
   const id = chuoi(fd, "don_gia_id"), ten = khoaTen(chuoi(fd, "ten"));
   if (!id || !ten) return { loi: "Chọn dòng đơn giá." };

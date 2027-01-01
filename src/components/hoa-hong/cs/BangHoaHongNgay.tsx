@@ -36,7 +36,7 @@ export function BangHoaHongNgay({ x, hom, loi }: { x: ReturnType<typeof gopTheoN
                   {n.ca.map((v, j) => (
                     <li key={`c${v.dongId}-${j}`} className="flex justify-between gap-3">
                       <span className="min-w-0"><span className="text-muc">{v.ten}{v.soDv !== 1 ? ` × ${v.soDv}` : ""}</span><span className="block text-[11.5px] text-muc-3">{v.maHd} · {v.khach} · ca trị liệu</span></span>
-                      <span className="shrink-0 font-medium tabular-nums">{v.chuaGia ? <span className="text-[11.5px] font-normal text-sac-cam">Chưa có đơn giá</span> : tien(v.phi)}</span>
+                      <span className="shrink-0 font-medium tabular-nums">{v.chuaGia ? <span className="text-[11.5px] font-normal text-sac-cam">Chưa cài đơn giá</span> : tien(v.phi)}</span>
                     </li>
                   ))}
                 </ul>

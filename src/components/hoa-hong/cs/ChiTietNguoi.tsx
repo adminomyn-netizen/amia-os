@@ -46,7 +46,7 @@ export function ChiTietNguoi({ r, b, toiDaCa = 300 }: { r: DongNv; b: BangThang;
                     <td className="py-2 pr-3 text-muc">{c.ten}<span className="block text-[11.5px] text-muc-3">{c.maHd} · {c.khach}</span></td>
                     <td className="py-2 pr-3 text-muc-2">{c.dongGia}</td>
                     <td className="py-2 pr-3 text-right tabular-nums">{c.soDv}</td>
-                    <td className="py-2 text-right font-medium tabular-nums">{c.chuaGia ? <span className="whitespace-nowrap rounded-tag bg-sac-cam-nen px-2 py-0.5 text-[11.5px] font-normal text-sac-cam">Chưa có đơn giá</span> : tien(c.tien)}</td>
+                    <td className="py-2 text-right font-medium tabular-nums">{c.chuaGia ? <span className="whitespace-nowrap rounded-tag bg-sac-cam-nen px-2 py-0.5 text-[11.5px] font-normal text-sac-cam">Chưa cài đơn giá</span> : tien(c.tien)}</td>
                   </tr>
                 ))}
               </tbody>

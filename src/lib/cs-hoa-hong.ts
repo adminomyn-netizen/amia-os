@@ -201,8 +201,41 @@ export function hoaHongMarketing(dsCn: number, dsMkt: number, chiPhiQc: number, 
 
 /* ---------------- Phí trị liệu ---------------- */
 
-export type DongDonGia = { id: string; doiTuong: "bac_si" | "tri_lieu"; stt: number; ten: string; dvt: string; donGia: number; dvIds: Set<string>; tenGhep: Set<string> };
-export type CaDichVu = { dongId: string; ngay: string; maHd: string; khach: string | null; dvId: string | null; ten: string; soLuong: number; nguoi: { nv: string; tl: number }[]; loaiTru: string | null };
+export type DongDonGia = {
+  id: string; doiTuong: "bac_si" | "tri_lieu"; stt: number; ten: string; dvt: string; donGia: number; dvIds: Set<string>; tenGhep: Set<string>;
+  /** 0483: "tien" = số tiền cố định mỗi đơn vị (như cũ); "phan_tram" = % giá trị ca. */
+  kieu?: "tien" | "phan_tram"; tiLe?: number | null;
+  /** Ghép theo nhóm dịch vụ (dich_vu.nhom_id), ưu tiên thấp hơn dịch vụ / tên dòng. */
+  nhomIds?: Set<string>;
+  /** Dòng có ghép nhưng chưa có số (đơn giá / % để trống): ca không tính tiền, hiện "Chưa cài đơn giá". */
+  chuaCai?: boolean;
+};
+export type CaDichVu = {
+  dongId: string; ngay: string; maHd: string; khach: string | null; dvId: string | null; ten: string; soLuong: number; nguoi: { nv: string; tl: number }[]; loaiTru: string | null;
+  /** Giá trị ca: buổi thẻ = giá trị buổi ghi lúc trừ buổi; dòng hoá đơn = thành tiền dòng. Dùng khi đơn giá kiểu %. */
+  giaTri?: number;
+  /** Nhóm dịch vụ của dvId (để ghép đơn giá theo nhóm). */
+  nhomDvId?: string | null;
+  /** Ca nhập lịch sử (SalonHero): không sinh hoa hồng theo buổi (0484). */
+  laLichSu?: boolean;
+};
+
+/** Dòng phi_tl_don_gia → DongDonGia. Đơn giá / % để trống = chưa cài. */
+export type DongDonGiaDb = { id: string; doi_tuong: string; stt: number; ten: string; dvt: string; don_gia: number | null; dich_vu_ids: string[]; ten_ghep: string[]; kieu?: string | null; ti_le?: number | null; nhom_dich_vu_ids?: string[] | null };
+export const COT_DON_GIA = "id, doi_tuong, stt, ten, dvt, don_gia, dich_vu_ids, ten_ghep, kieu, ti_le, nhom_dich_vu_ids";
+export function docDongDonGia(x: DongDonGiaDb): DongDonGia {
+  const kieu = x.kieu === "phan_tram" ? "phan_tram" : "tien";
+  const tiLe = x.ti_le == null ? null : Number(x.ti_le);
+  return {
+    id: x.id, doiTuong: x.doi_tuong as "bac_si" | "tri_lieu", stt: x.stt, ten: x.ten, dvt: x.dvt, donGia: Number(x.don_gia ?? 0), dvIds: new Set(x.dich_vu_ids), tenGhep: new Set(x.ten_ghep),
+    kieu, tiLe, nhomIds: new Set(x.nhom_dich_vu_ids ?? []), chuaCai: kieu === "phan_tram" ? tiLe == null : x.don_gia == null,
+  };
+}
+/** Tiền một ca theo dòng đơn giá: kiểu % = giá trị ca × %, kiểu tiền = số đơn vị × đơn giá. */
+export function tienTheoDong(d: DongDonGia, c: Pick<CaDichVu, "soLuong" | "giaTri">) {
+  if (d.kieu === "phan_tram") { const t = Math.round(Math.max(0, c.giaTri ?? 0) * (d.tiLe ?? 0) / 100); return { soDv: 1, donGia: t, tien: t }; }
+  return { soDv: c.soLuong, donGia: d.donGia, tien: c.soLuong * d.donGia };
+}
 export type DongPhi = { ca: CaDichVu; nv: string; doiTuong: "bac_si" | "tri_lieu"; dong: DongDonGia | null; laPhuBs: boolean; phuKtv?: boolean; soDv: number; donGia: number; tien: number };
 export type KetQuaPhi = {
   dong: DongPhi[];
@@ -212,9 +245,12 @@ export type KetQuaPhi = {
 
 export const khoaTen = (t: string) => t.trim().toLowerCase();
 
-export function timDonGia(ds: DongDonGia[], doiTuong: "bac_si" | "tri_lieu", ca: Pick<CaDichVu, "dvId" | "ten">) {
+/** Ưu tiên: dịch vụ ghép trực tiếp / tên dòng (như cũ), sau đó mới tới nhóm dịch vụ (0483). */
+export function timDonGia(ds: DongDonGia[], doiTuong: "bac_si" | "tri_lieu", ca: Pick<CaDichVu, "dvId" | "ten" | "nhomDvId">) {
   const k = khoaTen(ca.ten);
-  return ds.find((d) => d.doiTuong === doiTuong && ((ca.dvId && d.dvIds.has(ca.dvId)) || d.tenGhep.has(k))) ?? null;
+  return ds.find((d) => d.doiTuong === doiTuong && ((ca.dvId && d.dvIds.has(ca.dvId)) || d.tenGhep.has(k)))
+    ?? (ca.nhomDvId ? ds.find((d) => d.doiTuong === doiTuong && !!d.nhomIds?.has(ca.nhomDvId as string)) : undefined)
+    ?? null;
 }
 
 /** Mỗi ca chỉ tính cho người thực hiện chính. Có bác sĩ thực hiện chính: trị liệu viên hỗ trợ được phí phụ bác sĩ. Không có bác sĩ: trị liệu viên tính theo đơn giá PL02.
@@ -227,14 +263,15 @@ export function tinhPhiTriLieu(ca: CaDichVu[], donGia: DongDonGia[], nhomNv: (nv
     const tlv = c.nguoi.find((p) => nhomNv(p.nv) === "tri_lieu");
     if (bs) {
       const d = timDonGia(donGia, "bac_si", c);
-      if (d) kq.dong.push({ ca: c, nv: bs.nv, doiTuong: "bac_si", dong: d, laPhuBs: false, soDv: c.soLuong, donGia: d.donGia, tien: c.soLuong * d.donGia });
+      if (d && !d.chuaCai) kq.dong.push({ ca: c, nv: bs.nv, doiTuong: "bac_si", dong: d, laPhuBs: false, ...tienTheoDong(d, c) });
       else kq.chuaDonGia.push({ ca: c, doiTuong: "bac_si", nv: bs.nv });
       if (tlv) kq.dong.push({ ca: c, nv: tlv.nv, doiTuong: "tri_lieu", dong: null, laPhuBs: true, soDv: 1, donGia: cfg.phi_tl.phu_bs, tien: cfg.phi_tl.phu_bs });
     } else if (tlv) {
       const d = timDonGia(donGia, "tri_lieu", c);
-      if (d) {
-        kq.dong.push({ ca: c, nv: tlv.nv, doiTuong: "tri_lieu", dong: d, laPhuBs: false, soDv: c.soLuong, donGia: d.donGia, tien: c.soLuong * d.donGia });
-        if (d.donGia > 0) for (const p of c.nguoi) if (p.nv !== tlv.nv && nhomNv(p.nv) === "tri_lieu")
+      if (d && !d.chuaCai) {
+        const t = tienTheoDong(d, c);
+        kq.dong.push({ ca: c, nv: tlv.nv, doiTuong: "tri_lieu", dong: d, laPhuBs: false, ...t });
+        if (t.donGia > 0) for (const p of c.nguoi) if (p.nv !== tlv.nv && nhomNv(p.nv) === "tri_lieu")
           kq.dong.push({ ca: c, nv: p.nv, doiTuong: "tri_lieu", dong: null, laPhuBs: true, phuKtv: true, soDv: 1, donGia: cfg.phi_tl.phu_ktv, tien: cfg.phi_tl.phu_ktv });
       } else kq.chuaDonGia.push({ ca: c, doiTuong: "tri_lieu", nv: tlv.nv });
     } else kq.nguoiKhac.push(c);

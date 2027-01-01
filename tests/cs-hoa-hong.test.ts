@@ -122,6 +122,19 @@ describe("Phí trị liệu", () => {
     const r = tinhPhiTriLieu([ca("Dịch vụ lạ", 1, ["bs"]), { ...ca("Pico Plus Full", 1, ["bs"]), loaiTru: "Bảo hành" }, ca("Pico Plus Full", 1, ["le_tan"])], bang, nhom, C);
     expect(r.chuaDonGia).toHaveLength(1); expect(r.loaiTru).toHaveLength(1); expect(r.nguoiKhac).toHaveLength(1); expect(r.dong).toHaveLength(0);
   });
+  it("0483: kiểu % tính trên giá trị ca; dòng để trống số là chưa cài", () => {
+    const pt: DongDonGia = { ...dg("tri_lieu", 9, 0, "Peel"), kieu: "phan_tram", tiLe: 2 };
+    const trong: DongDonGia = { ...dg("tri_lieu", 10, 0, "Mới"), chuaCai: true };
+    const r = tinhPhiTriLieu([{ ...ca("Peel", 1, ["tlv"]), giaTri: 1_250_000 }, ca("Mới", 1, ["tlv"])], [pt, trong], nhom, C);
+    expect(r.dong.map((x) => x.tien)).toEqual([25_000]);
+    expect(r.chuaDonGia).toHaveLength(1);
+  });
+  it("0483: ghép theo nhóm dịch vụ, dịch vụ ghép trực tiếp được ưu tiên", () => {
+    const theoNhom: DongDonGia = { ...dg("bac_si", 30, 50_000, "x"), tenGhep: new Set(), nhomIds: new Set(["nhom-laser"]) };
+    const truocTiep: DongDonGia = { ...dg("bac_si", 31, 90_000, "y"), tenGhep: new Set(), dvIds: new Set(["dv-pico"]) };
+    const r = tinhPhiTriLieu([{ ...ca("Pico", 1, ["bs"]), dvId: "dv-pico", nhomDvId: "nhom-laser" }, { ...ca("CO2", 1, ["bs"]), dvId: "dv-co2", nhomDvId: "nhom-laser" }], [theoNhom, truocTiep], nhom, C);
+    expect(r.dong.map((x) => x.tien)).toEqual([90_000, 50_000]);
+  });
   it("trần chi: vượt 3% doanh số dịch vụ thì nhân hệ số", () => {
     const h = heSoTran(3.7 * tr, 100 * tr, 0.03); expect(h.tran).toBeCloseTo(3 * tr); expect(h.heSo).toBeCloseTo(3 / 3.7);
     expect(heSoTran(1 * tr, 100 * tr, 0.03).heSo).toBe(1);

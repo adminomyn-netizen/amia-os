@@ -3874,35 +3874,50 @@ export type Database = {
         Row: {
           dich_vu_ids: string[]
           doi_tuong: string
-          don_gia: number
+          don_gia: number | null
           dvt: string
           id: string
+          kieu: string
           nhom: string
+          nhom_dich_vu_ids: string[]
           stt: number
+          tao_boi: string | null
+          tao_luc: string | null
           ten: string
           ten_ghep: string[]
+          ti_le: number | null
         }
         Insert: {
           dich_vu_ids?: string[]
           doi_tuong: string
-          don_gia?: number
+          don_gia?: number | null
           dvt: string
           id?: string
+          kieu?: string
           nhom: string
+          nhom_dich_vu_ids?: string[]
           stt: number
+          tao_boi?: string | null
+          tao_luc?: string | null
           ten: string
           ten_ghep?: string[]
+          ti_le?: number | null
         }
         Update: {
           dich_vu_ids?: string[]
           doi_tuong?: string
-          don_gia?: number
+          don_gia?: number | null
           dvt?: string
           id?: string
+          kieu?: string
           nhom?: string
+          nhom_dich_vu_ids?: string[]
           stt?: number
+          tao_boi?: string | null
+          tao_luc?: string | null
           ten?: string
           ten_ghep?: string[]
+          ti_le?: number | null
         }
         Relationships: []
       }
@@ -15724,6 +15739,7 @@ export type Database = {
           dong_id: string
           hoa_don_id: string
           khach: string | null
+          la_lich_su: boolean
           loai_tru: string | null
           ma_hd: string
           ngay_hd: string

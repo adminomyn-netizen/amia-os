@@ -36,24 +36,24 @@ await db.query("rollback"); await db.end();
 
 const csv = (v) => { const s = String(v ?? ""); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 const dongRa = [["ma_the", "ten_the", "con_amia_moc_chot", "con_sh", "lech", "con_amia_hien_tai", "bien_dong_sau_moc", "sh_da_dung", "sh_dung_ban_dau", "buoi_lich_su", "ghi_chu"]];
-const tk = { the_buoi_so_sanh: 0, khop: 0, lech: 0, khong_gioi_han_bo_qua: 0, chi_amia: 0, the_tien_bo_qua: 0, lich_su_khop_da_dung: 0, lich_su_lech_da_dung: 0 };
+const tk = { the_buoi_so_sanh: 0, khop: 0, lech: 0, khong_gioi_han: 0, khong_gioi_han_khop: 0, khong_gioi_han_lech: 0, chi_amia: 0, the_tien_bo_qua: 0, lich_su_khop_da_dung: 0, lich_su_lech_da_dung: 0 };
 const daXet = new Set();
 for (const a of am) {
   const c = sh.get(Number(a.sh_id)); daXet.add(Number(a.sh_id));
   if (a.loai !== "lan") { tk.the_tien_bo_qua++; continue; }
   if (!c) { tk.chi_amia++; dongRa.push([a.ma, a.ten, a.con_moc, "", "", a.con_nay, a.con_nay - a.con_moc, "", "", a.buoi_ls, "Không có trong bản chụp SalonHero"]); continue; }
-  if (Number(c.use_limit) >= 999999 || Number(a.so_buoi_tong) >= 999999) { tk.khong_gioi_han_bo_qua++; continue; }
-  tk.the_buoi_so_sanh++;
+  const khongGh = Number(c.use_limit) >= 999999 || Number(a.so_buoi_tong) >= 999999; // thẻ không giới hạn: vẫn so (AMIA ghi 999999 − đã dùng), đếm riêng
+  tk.the_buoi_so_sanh++; if (khongGh) tk.khong_gioi_han++;
   const s = conSh(c), daDung = Math.round(Number(c.use_count) || 0), banDau = Math.round(Number(c.initial_use_count) || 0);
   const lsKhop = a.buoi_ls === daDung - banDau; lsKhop ? tk.lich_su_khop_da_dung++ : tk.lich_su_lech_da_dung++;
   if (a.con_moc === s) {
-    tk.khop++;
+    tk.khop++; if (khongGh) tk.khong_gioi_han_khop++;
     if (!lsKhop) dongRa.push([a.ma, a.ten || c.card_name, a.con_moc, s, 0, a.con_nay, a.con_nay - a.con_moc, daDung, banDau, a.buoi_ls, "Số buổi còn khớp; số buổi có lịch sử ≠ SH đã dùng − dùng ban đầu"]);
     continue;
   }
-  tk.lech++;
+  tk.lech++; if (khongGh) tk.khong_gioi_han_lech++;
   dongRa.push([a.ma, a.ten || c.card_name, a.con_moc, s, a.con_moc - s, a.con_nay, a.con_nay - a.con_moc, daDung, banDau, a.buoi_ls,
-    [c.is_deleted ? "SH đã xoá" : "", c.is_revoked ? "SH thu hồi" : "", c.is_locked ? "SH khoá" : "", a.trang_thai !== "hoat_dong" ? `AMIA ${a.trang_thai}` : ""].filter(Boolean).join("; ")]);
+    [c.is_deleted ? "SH đã xoá" : "", c.is_revoked ? "SH thu hồi" : "", c.is_locked ? "SH khoá" : "", a.trang_thai !== "hoat_dong" ? `AMIA ${a.trang_thai}` : "", khongGh ? "không giới hạn" : ""].filter(Boolean).join("; ")]);
 }
 let chiSh = 0;
 for (const [id, c] of sh) if (!daXet.has(id) && c.card_type === "USING" && !c.is_deleted) {

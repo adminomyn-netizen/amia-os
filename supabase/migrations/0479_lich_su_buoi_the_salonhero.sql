@@ -28,3 +28,4 @@ create index hoa_don_dong_nguoi_lam_sh_dong on public.hoa_don_dong_nguoi_lam_sh 
 alter table public.hoa_don_dong_nguoi_lam_sh enable row level security;
 create trigger hoa_don_dong_nguoi_lam_sh_chi_them before update or delete on public.hoa_don_dong_nguoi_lam_sh for each row execute function public.chi_them_dong();
 comment on table public.hoa_don_dong_nguoi_lam_sh is 'Lịch sử SalonHero (chỉ đọc, chỉ thêm): tên người làm / tư vấn gốc của dòng dùng thẻ. Không báo cáo nào đọc bảng này.';
+notify pgrst, 'reload schema';

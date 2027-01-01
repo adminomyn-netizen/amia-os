@@ -195,14 +195,15 @@ async function nguoiSuaPhiTl() {
 }
 
 /** Đọc phần số của một dòng đơn giá: kiểu tiền (đồng / đơn vị) hoặc % giá trị ca. Để trống = chưa cài (không tính, màn hiện "Chưa cài"). */
-function docSoDonGia(fd: FormData): { kieu: "tien" | "phan_tram"; don_gia: number | null; ti_le: number | null } | { loi: string } {
+/** Chỉ ghi ô của kiểu đang chọn; ô của kiểu kia giữ nguyên số cũ (đổi qua lại không mất đơn giá thật). */
+function docSoDonGia(fd: FormData): { kieu: "tien" | "phan_tram"; don_gia?: number | null; ti_le?: number | null } | { loi: string } {
   const kieu = chuoi(fd, "kieu") === "phan_tram" ? "phan_tram" : "tien";
   // % nhận cả "1,5" lẫn "1.5" (không coi dấu chấm là phân cách nghìn như ô tiền).
   const tlChu = chuoi(fd, "ti_le").replace(",", ".").replace(/[^\d.]/g, "");
   const donGia = soHoacNull(fd, "don_gia"), tiLe = tlChu === "" ? null : Number(tlChu);
   if (donGia != null && !(donGia >= 0)) return { loi: "Đơn giá không hợp lệ." };
   if (tiLe != null && !(tiLe >= 0 && tiLe <= 100)) return { loi: "Tỉ lệ phải từ 0 đến 100%." };
-  return { kieu, don_gia: kieu === "tien" ? donGia : null, ti_le: kieu === "phan_tram" ? tiLe : null };
+  return kieu === "tien" ? { kieu, don_gia: donGia } : { kieu, ti_le: tiLe };
 }
 
 /** Đơn giá phí trị liệu và các dịch vụ / nhóm dịch vụ / tên dòng ghép vào. */

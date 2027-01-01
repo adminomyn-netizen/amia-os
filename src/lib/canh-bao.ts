@@ -11,6 +11,7 @@ import { demPhieuChuaChot } from "@/lib/phieu-chua-chot";
 import { canhBaoLeadSla } from "@/lib/canh-bao-lead-sla";
 import { phanChuongYeuCauThe } from "@/lib/xin-dieu-chinh-the";
 import { loiNhacTuan, thu2CuaTuan } from "@/lib/khach-no-den-han-tinh";
+import { ghepChuongTraGop, nhanNhacTraGop } from "@/lib/tra-gop";
 
 /** `ma` = loại việc (khoá trạng thái đã đọc/đã xoá của từng nhân viên). */
 export type CanhBao = { ma: "lich" | "lichonl" | "phieu" | "phieu-buoi" | "the" | "no" | "kho" | "han" | "chuyen" | "xuatkhan" | "hdv" | "vb" | "hdld" | "ccvao" | "ccra" | "ccquen" | "luong" | "ccnguoi" | "cckhoa" | "ccnghi" | "klduyet" | "klhan" | "tomtat_tuan" | "tomtat_thang" | "tomtat_nam" | "tonam" | "tdyc" | "tduv" | "tdtin" | "knai" | "bchung" | "lead" | "leadnhac" | "leadsla" | "buoicho" | "buoidl" | "buoithieu" | "goiy" | "qdno" | "qdtra" | "qdgia" | "qdsk" | "coc" | "cocqua" | "coclich" | "bluu" | "qdmuon" | "canhbao" | "nhacno"; nhan: string; href: string };
@@ -41,6 +42,8 @@ async function layCanhBaoGoc(nd: CoQuyen & { chiNhanhId: string | null; nhanVien
   const pYc = layPhanYeuCauThe(nd).catch(() => null);
   // Nhắc khách nợ đến hạn (0476, Kế toán 29/12/2026): dòng pg_cron ghi lúc 08:00 thứ 2 cho chính người này, hiện suốt tuần đó. Chỉ đọc bảng, không tính lại nợ.
   const pNhacNo = nd.nhanVienId ? Promise.resolve(db.from("nhac_no_tuan").select("so_khach, tong").eq("nhan_vien_id", nd.nhanVienId).eq("tuan", thu2CuaTuan(homNay)).maybeSingle()).then((r) => r.data).catch(() => null) : Promise.resolve(null);
+  // Kỳ trả góp đến hạn (0482): dòng pg_cron ghi 07:30 hằng ngày. Gộp vào mục "nhacno" (không thêm mã mới vì ràng buộc thong_bao_trang_thai_ma_check). Lỗi thì bỏ qua.
+  const pTraGop = nhanNhacTraGop(db, nd, homNay).catch(() => "");
   const pTreo = coQuyen(nd, "phieu.cap") || coQuyen(nd, "phieu.doichieu") ? demPhieuChuaChot(cn).catch(() => null) : Promise.resolve(null);
   const [[lich, phieu, dem, no, phieuBuoi, buoiCho, buoiDl, buoiThieu], nangCao, khieuNai, nhacCong, lead, goiY, quyDinh] = await Promise.all([Promise.all([
     // Lịch chưa xác nhận từ hôm nay trở đi (trước 15/11/2026 chỉ đếm hôm nay → lịch nhân viên/online đặt cho ngày mai không ai thấy để xác nhận).
@@ -105,6 +108,7 @@ async function layCanhBaoGoc(nd: CoQuyen & { chiNhanhId: string | null; nhanVien
   if (goiY > 0) ra.push({ ma: "goiy", nhan: `${goiY} khách đến hạn liệu trình (buổi kế tiếp / tái khám) hôm nay hoặc đã quá hạn mà chưa có lịch`, href: "/lich-hen/goi-y?truoc=0" });
   const nhacNo = await pNhacNo;
   if (nhacNo && nhacNo.so_khach > 0) ra.push({ ma: "nhacno", nhan: loiNhacTuan(nhacNo.so_khach, tienVN(nhacNo.tong)), href: "/khach-no-cua-toi" });
+  ghepChuongTraGop(ra, await pTraGop);
   ra.push(...nangCao, ...khieuNai, ...lead, ...quyDinh);
   ra.unshift(...nhacCong);
   return ra;

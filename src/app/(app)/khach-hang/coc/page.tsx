@@ -47,6 +47,7 @@ export default async function TrangPhieuCoc() {
           { nhan: "Lịch hẹn", hienThi: (r) => (r.lich_hen_id && lich.get(r.lich_hen_id) ? ngayVN(lich.get(r.lich_hen_id)!.slice(0, 10)) : <NhanTrangThai kieu="cho">Chưa có lịch</NhanTrangThai>) },
           { nhan: "Tư vấn viên", hienThi: (r) => (r.tu_van_id ? tenNv.get(r.tu_van_id) ?? "" : "") },
           { nhan: "Trạng thái", hienThi: (r) => <NhanTrangThai kieu={KIEU[r.tt]}>{TEN_TT_COC[r.tt]}</NhanTrangThai> },
+          { nhan: "Phiếu", hienThi: (r) => <a href={`/in/phieu-coc/${r.id}`} target="_blank" rel="noopener" className="text-nhan-dam hover:underline">In BM08</a> },
         ]} />
     </div>
   );

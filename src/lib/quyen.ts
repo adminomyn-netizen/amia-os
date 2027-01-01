@@ -47,6 +47,7 @@ export type Quyen =
   | "tongquan.xem"
   | "ban.lui_ngay" // Lùi ngày hoá đơn ở Thu ngân (rà soát 24/12/2026, việc 5): chỉ Chủ và Kế toán; Kỹ thuật, Quản lý cũng không. Không nằm trong TAT_CA; cấp người khác bằng tích quyền riêng.
   | "gia_von.xem" // Giá vốn / giá nhập / lãi / giá trị kho (rà soát 24/12/2026): CHỈ Chủ (CEO), kể cả Kỹ thuật cũng không. Không nằm trong TAT_CA nên Quản lý không tự có; cấp người khác bằng danh sách quyền riêng hoặc VAI_XEM_GIA_VON_THEM.
+  | "tragop.xem" | "tragop.lap" // Trả góp theo kỳ (0481): xem lịch + tiến độ / lập, huỷ lịch. Cấp theo VAI_TRA_GOP (không nằm trong TAT_CA), xem quyenHieuLuc.
   | "hethong.phanquyen";
 
 // Quyền quản trị hệ thống (tài khoản, vai trò, phân quyền, cài đặt) chỉ Chủ và Kỹ thuật nắm; không nằm trong TAT_CA của Quản lý / Leader.
@@ -150,6 +151,15 @@ for (const v of VAI_TRO) {
 export const VAI_LUI_NGAY: readonly VaiTro[] = ["chu", "ke_toan"];
 for (const v of VAI_LUI_NGAY) if (!QUYEN_THEO_VAI_TRO[v].includes("ban.lui_ngay")) QUYEN_THEO_VAI_TRO[v].push("ban.lui_ngay");
 
+/** Trả góp theo kỳ (0481, chờ Kế toán chốt): XEM = Thu ngân, Tư vấn (chỉ khoản mình phụ trách), Kế toán, Chủ; LẬP / HUỶ lịch = Thu ngân, Kế toán, Chủ.
+ *  Theo 2 luật đã chốt: Lễ tân kiêm thu ngân có mọi quyền của Thu ngân (02/12/2026) và Quản lý / Kỹ thuật có mọi quyền nghiệp vụ AMIA → cũng có cả hai.
+ *  Cấp thêm người khác bằng tích quyền riêng ở màn Phân quyền. Không đụng giá vốn / lãi. */
+export const VAI_TRA_GOP: Record<"tragop.xem" | "tragop.lap", readonly VaiTro[]> = {
+  "tragop.xem": ["chu", "ky_thuat", "quan_ly", "ke_toan", "thu_ngan", "le_tan", "tu_van"],
+  "tragop.lap": ["chu", "ky_thuat", "quan_ly", "ke_toan", "thu_ngan", "le_tan"],
+};
+for (const [q, vs] of Object.entries(VAI_TRA_GOP) as ["tragop.xem" | "tragop.lap", readonly VaiTro[]][]) for (const v of vs) if (!QUYEN_THEO_VAI_TRO[v].includes(q)) QUYEN_THEO_VAI_TRO[v].push(q);
+
 export const QUYEN_MAC_DINH = (vt: VaiTro): Quyen[] => QUYEN_THEO_VAI_TRO[vt];
 
 /** Tập quyền thật của một người: Chủ và Kỹ thuật luôn đủ; người khác theo danh sách riêng (nếu Kỹ thuật đã đặt) hoặc mặc định của vai trò.
@@ -159,12 +169,15 @@ export const QUYEN_MAC_DINH = (vt: VaiTro): Quyen[] => QUYEN_THEO_VAI_TRO[vt];
 export function quyenHieuLuc(vt: VaiTro, rieng: readonly string[] | null | undefined): Quyen[] {
   if (vt === "ky_thuat" || vt === "chu") return QUYEN_THEO_VAI_TRO[vt];
   const goc = rieng ? TAT_CA.filter((q) => rieng.includes(q)) : QUYEN_THEO_VAI_TRO[vt];
-  const r = themTong(vt, boLuongQuanLy(vt, chiDoc(vt, boTuyenDau(vt, goc.filter((q) => q !== "hethong.phanquyen" && q !== "ban.lui_ngay" && (vt === "ke_toan" || !CHI_KE_TOAN.includes(q)))))), !!rieng?.includes(AN_TONG));
+  const r = themTong(vt, boLuongQuanLy(vt, chiDoc(vt, boTuyenDau(vt, goc.filter((q) => q !== "hethong.phanquyen" && q !== "ban.lui_ngay" && !q.startsWith("tragop.") && (vt === "ke_toan" || !CHI_KE_TOAN.includes(q)))))), !!rieng?.includes(AN_TONG));
   // Giá vốn: theo vai (VAI_XEM_GIA_VON_THEM) hoặc danh sách riêng ghi rõ "gia_von.xem" (Chủ tích cho từng người, ví dụ kế toán trưởng).
   if (!r.includes("gia_von.xem") && (rieng ? rieng.includes("gia_von.xem") : QUYEN_THEO_VAI_TRO[vt].includes("gia_von.xem")) && vt !== "nha_dau_tu" && vt !== "chi_xem") r.push("gia_von.xem");
   if (!rieng && VAI_XEM_GIA_VON_THEM.includes(vt) && !r.includes("gia_von.xem")) r.push("gia_von.xem");
   // Lùi ngày hoá đơn: theo vai (Kế toán) khi không có danh sách riêng, hoặc danh sách riêng ghi rõ "ban.lui_ngay" (màn Phân quyền tích). Nhà đầu tư / Chỉ xem không bao giờ có.
   if (!r.includes("ban.lui_ngay") && (rieng ? rieng.includes("ban.lui_ngay") : QUYEN_THEO_VAI_TRO[vt].includes("ban.lui_ngay")) && vt !== "nha_dau_tu" && vt !== "chi_xem") r.push("ban.lui_ngay");
+  // Trả góp (0481): danh sách riêng đặt TRƯỚC khi có quyền này không ghi gì về nó → theo vai (VAI_TRA_GOP); ngoài ra danh sách riêng ghi rõ thì có. "Lập" kéo theo "xem".
+  for (const q of ["tragop.xem", "tragop.lap"] as const) if (!r.includes(q) && (VAI_TRA_GOP[q].includes(vt) || !!rieng?.includes(q)) && vt !== "nha_dau_tu" && vt !== "chi_xem") r.push(q);
+  if (r.includes("tragop.lap") && !r.includes("tragop.xem")) r.push("tragop.xem");
   return r;
 }
 
@@ -218,6 +231,7 @@ export const NHOM_QUYEN: { nhom: string; muc: { ma: Quyen; nhan: string }[] }[] 
   { nhom: "Khách hàng", muc: [{ ma: "khach.xem", nhan: "Xem khách" }, { ma: "khach.sua", nhan: "Thêm / sửa khách" }, { ma: "khach.nhap", nhan: "Nhập Excel khách" }, { ma: "khach.xuat", nhan: "Xuất Excel khách" }, { ma: "khach.sdt", nhan: "Xem SĐT khách" }, { ma: "khach.email", nhan: "Xem email khách" }, { ma: "hoso.xem", nhan: "Xem hồ sơ điều trị" }, { ma: "hoso.sua", nhan: "Ghi hồ sơ điều trị" }, { ma: "anh.xem", nhan: "Xem ảnh khách" }, { ma: "anh.them", nhan: "Thêm ảnh khách" }] },
   { nhom: "Lịch hẹn", muc: [{ ma: "lich.xem", nhan: "Xem lịch" }, { ma: "lich.sua", nhan: "Đặt / đổi / huỷ lịch" }, { ma: "lich.xuat", nhan: "Xuất Excel lịch hẹn" }] },
   { nhom: "Bán hàng", muc: [{ ma: "ban.xem", nhan: "Xem hoá đơn" }, { ma: "ban.tao", nhan: "Bán hàng (thu ngân)" }, { ma: "ban.huy", nhan: "Huỷ hoá đơn" }, { ma: "ban.sua", nhan: "Sửa hoá đơn đã chốt (mở lại về nháp)" }, { ma: "ban.giamgia", nhan: "Giảm giá khi bán" }, { ma: "ban.sua_khoa", nhan: "Sửa hoá đơn đã khoá" }, { ma: "ban.toan_co_so", nhan: "Xem hoá đơn toàn cơ sở" }, { ma: "ban.tip", nhan: "Nhập tiền tip" }, { ma: "ban.lui_ngay", nhan: "Lùi ngày hoá đơn (mặc định chỉ Chủ, Kế toán)" }, { ma: "no.thu", nhan: "Thu nợ" }, { ma: "hd.vat", nhan: "Ghi nhận đã xuất hoá đơn VAT" }, { ma: "hd.ke_toan", nhan: "Xác nhận hoá đơn với Kế toán" }] },
+  { nhom: "Trả góp theo kỳ", muc: [{ ma: "tragop.xem", nhan: "Xem lịch trả góp (tư vấn chỉ thấy khoản mình phụ trách)" }, { ma: "tragop.lap", nhan: "Lập / huỷ lịch trả góp" }] },
   { nhom: "Thẻ liệu trình", muc: [{ ma: "the.xem", nhan: "Xem thẻ" }, { ma: "the.thuchien", nhan: "Thực hiện buổi" }, { ma: "the.dieuchinh", nhan: "Điều chỉnh / cấp thẻ tay" }] },
   { nhom: "Vật tư & kho", muc: [{ ma: "phieu.xem", nhan: "Xem phiếu cấp vật tư" }, { ma: "phieu.chidinh", nhan: "Bác sĩ chỉ định vật tư" }, { ma: "phieu.cap", nhan: "Kho cấp vật tư" }, { ma: "phieu.nhan", nhan: "Chuyên viên trị liệu nhận vật tư" }, { ma: "phieu.doichieu", nhan: "Đối chiếu phiếu" }, { ma: "kho.xem", nhan: "Xem kho" }, { ma: "kho.nhap", nhan: "Nhập / kiểm kho" }, { ma: "kho.duyet", nhan: "Duyệt kiểm kê, xử lý vật tư, hậu kiểm xuất khẩn cấp" }] },
   { nhom: "Mua hàng", muc: [{ ma: "mua.xem", nhan: "Xem đơn mua, nhà cung cấp, công nợ" }, { ma: "mua.tao", nhan: "Lập đơn mua, nhà cung cấp" }, { ma: "mua.duyet", nhan: "Duyệt / từ chối đơn mua" }] },

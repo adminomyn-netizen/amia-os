@@ -39,9 +39,9 @@ export const PHU_BM: Record<string, Phu> = {
     "ghi": "Đồng ý chụp ảnh theo dõi điều trị và đồng ý dùng ảnh cho truyền thông (có hạn, rút lại được)."
   },
   "BM08": {
-    "tt": "mot_phan",
-    "link": "/ban-hang",
-    "ghi": "Có đơn bán và công nợ; chưa có phiếu chốt đơn / đặt cọc riêng và kiểm tra tỷ lệ cọc."
+    "tt": "co",
+    "link": "/khach-hang/coc",
+    "ghi": "Phiếu cọc in theo mẫu BM08 (gói, giá, % cọc so với mức tối thiểu, hình thức thanh toán, chữ ký TV + Kế toán); trả góp theo kỳ cho phần còn nợ."
   },
   "BM09": {
     "tt": "co",
@@ -286,9 +286,9 @@ export const PHU_BUOC: Record<string, Phu> = {
     "ghi": "Câu chốt (KB7)."
   },
   "QT-05.B5": {
-    "tt": "thieu",
-    "link": "",
-    "ghi": "Chưa có phiếu chốt / đặt cọc BM08."
+    "tt": "co",
+    "link": "/khach-hang/coc",
+    "ghi": "Phiếu cọc tự sinh khi bán gói đặt cọc, in BM08 từ màn Phiếu cọc."
   },
   "QT-05.B6": {
     "tt": "thieu",

@@ -49,6 +49,7 @@ import { moTaLapNhac } from "@/lib/nhac-cham-soc";
 import { docQuyDinh } from "@/lib/quy-dinh";
 import { nhomNoKhach, TEN_TT_COC, VIEC_NHOM_NO } from "@/lib/quy-dinh-tinh";
 import { layPhieuCocKhach } from "@/lib/phieu-coc";
+import { KhoiTraGopKhach } from "@/components/cong-no/KhoiTraGopKhach";
 import { dichVuChoNhac } from "@/lib/nhac-cham-soc-may-chu";
 import { HopTaoNhac } from "@/components/khach/HopTaoNhac";
 import { NutTrangThaiNhac } from "@/components/khach/NutTrangThaiNhac";
@@ -701,6 +702,7 @@ export default async function HoSoKhach({ params, searchParams }: { params: Prom
                 <li key={c.id} className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-muc-2">{tienVN(c.soTien)} · cọc {ngayVN(c.ngayCoc)} · hạn {ngayVN(c.hanTatToan)}{c.tt === "dang_giu" ? ` (còn ${Math.max(0, c.conNgay)} ngày)` : ""} · {c.lichBatDau ? `lịch ${ngayVN(c.lichBatDau.slice(0, 10))}` : "chưa có lịch hẹn"}</span>
                   <span className="flex items-center gap-2"><NhanTrangThai kieu={c.tt === "da_tat_toan" ? "tot" : c.tt === "cho_xu_ly" ? "loi" : c.tt === "dang_giu" ? "cho" : "tram"}>{TEN_TT_COC[c.tt]}</NhanTrangThai>
+                    <a href={`/in/phieu-coc/${c.id}`} target="_blank" rel="noopener" className="font-medium text-nhan-dam hover:underline">In BM08</a>
                     {sua && (c.tt === "dang_giu" || c.tt === "cho_xu_ly") && <NutHop kieu="chu" nhan="Bảo lưu" tieuDe="Bảo lưu cọc" moTa={`Khách chưa dùng nhưng muốn đổi lịch (có xác nhận): bảo lưu tối đa ${qdNo.cocBaoLuuNgay} ngày, quá hạn thì cọc mất hiệu lực.`} truong={[{ ten: "ly_do", nhan: "Lý do / xác nhận của khách", loai: "nhieu_dong", rong: true, batBuoc: true }]} an={{ id: c.id, viec: "bao_luu" }} nhanLuu="Bảo lưu" action={xuLyPhieuCoc} />}
                     {sua && c.tt !== "da_tat_toan" && c.tt !== "het_hieu_luc" && <NutHop kieu="chu" nhan="Huỷ cọc" tieuDe="Huỷ phiếu cọc" moTa="Chỉ ghi nhận phiếu theo dõi. Hoàn hay giữ tiền cọc làm theo quy định PL11 (trừ ở thẻ tiền)." truong={[{ ten: "ly_do", nhan: "Lý do", loai: "nhieu_dong", rong: true, batBuoc: true }]} an={{ id: c.id, viec: "huy" }} nhanLuu="Huỷ phiếu" action={xuLyPhieuCoc} />}</span>
                 </li>
@@ -708,6 +710,7 @@ export default async function HoSoKhach({ params, searchParams }: { params: Prom
             </ul>
           </div>
         )}
+        <KhoiTraGopKhach nd={nd} khachId={id} hoaDonNo={(no ?? []).map((r) => ({ id: r.id as string, ma: r.ma as string }))} />
         {(xemSucKhoe || sua) && (
           <div className="mt-3 rounded-nho border border-vien px-3 py-2 text-[13px]" aria-label="Hồ sơ sức khỏe">
             <div className="flex items-center justify-between gap-3">

@@ -4374,6 +4374,30 @@ export type Database = {
         Update: { nhan_vien_id?: string; tuan?: string; so_khach?: number; so_hd?: number; tong?: number; tao_luc?: string }
         Relationships: []
       }
+      phieu_coc_bm08: {
+        Row: { id: string; phieu_coc_id: string; ten_goi: string; gia_goi: number; ghi_chu: string | null; nguoi_id: string; luc: string }
+        Insert: { id?: string; phieu_coc_id: string; ten_goi: string; gia_goi: number; ghi_chu?: string | null; nguoi_id: string; luc?: string }
+        Update: { id?: string; phieu_coc_id?: string; ten_goi?: string; gia_goi?: number; ghi_chu?: string | null; nguoi_id?: string; luc?: string }
+        Relationships: []
+      }
+      tra_gop_lich: {
+        Row: { id: string; hoa_don_id: string; khach_id: string; chi_nhanh_id: string; so_ky: number; no_lap: number; thu_lap: number; xoa_lap: number; ghi_chu: string | null; tao_boi: string; tao_luc: string; huy_luc: string | null; huy_boi: string | null; ly_do_huy: string | null }
+        Insert: { id?: string; hoa_don_id: string; khach_id: string; chi_nhanh_id: string; so_ky: number; no_lap: number; thu_lap: number; xoa_lap: number; ghi_chu?: string | null; tao_boi: string; tao_luc?: string; huy_luc?: string | null; huy_boi?: string | null; ly_do_huy?: string | null }
+        Update: { id?: string; hoa_don_id?: string; khach_id?: string; chi_nhanh_id?: string; so_ky?: number; no_lap?: number; thu_lap?: number; xoa_lap?: number; ghi_chu?: string | null; tao_boi?: string; tao_luc?: string; huy_luc?: string | null; huy_boi?: string | null; ly_do_huy?: string | null }
+        Relationships: []
+      }
+      tra_gop_ky: {
+        Row: { lich_id: string; ky: number; den_han: string; so_tien: number }
+        Insert: { lich_id: string; ky: number; den_han: string; so_tien: number }
+        Update: { lich_id?: string; ky?: number; den_han?: string; so_tien?: number }
+        Relationships: []
+      }
+      nhac_tra_gop_ngay: {
+        Row: { ngay: string; loai: string; doi_tuong_id: string; so_khach: number; so_ky: number; so_qua_han: number; tong: number; tao_luc: string }
+        Insert: { ngay: string; loai: string; doi_tuong_id: string; so_khach: number; so_ky: number; so_qua_han: number; tong: number; tao_luc?: string }
+        Update: { ngay?: string; loai?: string; doi_tuong_id?: string; so_khach?: number; so_ky?: number; so_qua_han?: number; tong?: number; tao_luc?: string }
+        Relationships: []
+      }
       cong_no_khach_xu_ly: {
         Row: {
           cap_nhat_luc: string
@@ -15224,6 +15248,18 @@ export type Database = {
         Args: { p_chay_kho?: boolean; p_moc?: number }
         Returns: Json
       }
+      lap_tra_gop: { Args: { p_hoa_don: string; p_ky: Json; p_nguoi: string; p_ghi_chu?: string | null }; Returns: string }
+      huy_tra_gop: { Args: { p_lich: string; p_nguoi: string; p_ly_do: string }; Returns: undefined }
+      tra_gop_no_hd: { Args: { p_hoa_don: string }; Returns: { con_no: number; da_thu: number; da_xoa: number }[] }
+      tra_gop_tinh: {
+        Args: { p_cn?: string; p_khach?: string }
+        Returns: {
+          lich_id: string; hoa_don_id: string; ma: string; khach_id: string; chi_nhanh_id: string; ngay_hd: string; so_ky: number; tao_luc: string
+          no_lap: number; thu_them: number; xoa_them: number; no_nay: number; lech: boolean
+          ky: number; den_han: string; so_tien: number; da_tra: number; con_lai: number; trang_thai: string
+        }[]
+      }
+      tao_nhac_tra_gop: { Args: { p_chay_kho?: boolean; p_truoc?: number }; Returns: Json }
       cong_no_tong_hop: {
         Args: { p_cn?: string; p_den?: string; p_tu?: string }
         Returns: Json

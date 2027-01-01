@@ -188,7 +188,7 @@ export async function luuNhomHh(fd: FormData): Promise<KQ> {
   return { ok: true };
 }
 
-/** Người được sửa đơn giá hoa hồng theo buổi (phí trị liệu): chỉ Chủ và Kế toán. */
+/** Người được sửa đơn giá hoa hồng theo buổi (phí trị liệu): Chủ, Kỹ thuật, Kế toán. */
 async function nguoiSuaPhiTl() {
   const nd = await layNguoiDungHienTai();
   return nd && !nd.phaiDoiMatKhau && duocSuaPhiTl(nd) ? nd : null;

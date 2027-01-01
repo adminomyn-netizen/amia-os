@@ -20,7 +20,7 @@ const p100 = (x: number) => Math.round(x * 100_000) / 1000;
 /** Cài đặt chính sách hoa hồng từ 11/2026: tỉ lệ, danh mục gói thẻ, nhóm hưởng từng nhân viên, đơn giá phí trị liệu (ghép dịch vụ), giá khuyến mại / tối thiểu. */
 export default async function TrangCaiDatCs({ searchParams }: { searchParams: Promise<{ tab?: string; q?: string; tat_ca?: string }> }) {
   const [nd, sp] = await Promise.all([yeuCauNoiBo(), searchParams]);
-  // Chủ, Kỹ thuật: đủ các tab. Kế toán: chỉ tab Đơn giá phí trị liệu (hoa hồng theo buổi). Sửa đơn giá: chỉ Chủ và Kế toán.
+  // Chủ, Kỹ thuật: đủ các tab. Kế toán: chỉ tab Đơn giá phí trị liệu (hoa hồng theo buổi). Sửa đơn giá: Chủ, Kỹ thuật, Kế toán.
   const quanTri = coQuyen(nd, "hethong.phanquyen"), suaPhi = duocSuaPhiTl(nd);
   if (!quanTri && !suaPhi) return <p className="text-[14px] text-muc-3">Bạn không có quyền sửa chính sách hoa hồng.</p>;
   const tabs = quanTri ? TAB : TAB.filter((t) => t.ma === "phi");

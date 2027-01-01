@@ -6881,6 +6881,50 @@ export type Database = {
           },
         ]
       }
+      hoa_don_dong_nguoi_lam_sh: {
+        Row: {
+          dong_id: string
+          dong_sh_id: number
+          la_lich_su: boolean
+          nguoi_lam: string | null
+          nguoi_lam_sh_ids: number[]
+          nhap_dot: string | null
+          tao_luc: string
+          the_sh_id: number
+          tu_van: string | null
+        }
+        Insert: {
+          dong_id: string
+          dong_sh_id: number
+          la_lich_su?: boolean
+          nguoi_lam?: string | null
+          nguoi_lam_sh_ids?: number[]
+          nhap_dot?: string | null
+          tao_luc?: string
+          the_sh_id: number
+          tu_van?: string | null
+        }
+        Update: {
+          dong_id?: string
+          dong_sh_id?: number
+          la_lich_su?: boolean
+          nguoi_lam?: string | null
+          nguoi_lam_sh_ids?: number[]
+          nhap_dot?: string | null
+          tao_luc?: string
+          the_sh_id?: number
+          tu_van?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hoa_don_dong_nguoi_lam_sh_dong_id_fkey"
+            columns: ["dong_id"]
+            isOneToOne: false
+            referencedRelation: "hoa_don_dong"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       hoa_hong_cai_dat: {
         Row: {
           chi_nhanh_id: string

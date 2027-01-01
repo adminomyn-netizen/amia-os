@@ -36,6 +36,16 @@ export default async function HoSoThe({ params }: { params: Promise<{ id: string
     db.from("goi_the_dich_vu").select("dich_vu_id").eq("goi_id", t.goi_id ?? ""),
     db.from("the_buoi_ke_tiep").select("id, ngay_hen, noi_dung, nguoi_id, tao_luc").eq("the_id", id).order("ngay_hen", { ascending: false }).limit(10),
   ]);
+  // Buổi dùng thẻ thời SalonHero (trước 17/11/2026): dòng dịch vụ trừ thẻ trên hoá đơn SH không huỷ (hoa_don_dong.the_khach_sh_id).
+  // Người làm: nhân viên AMIA đã khớp (dong_nhan_vien), không có thì tên gốc SalonHero (bảng tra 0479). Chỉ đọc, không đổi số dư.
+  type DongSh = { id: string; ten: string; so_luong: number; hoa_don: { id: string; ma: string; sh_ma: string | null; ngay_hd: string }; dong_nhan_vien: { vai: string; nhan_vien_id: string }[] };
+  const [{ data: dongShGoc }, { data: nlSh }] = t.sh_id != null && t.loai === "lan" ? await Promise.all([
+    db.from("hoa_don_dong").select("id, ten, so_luong, hoa_don!inner(id, ma, sh_ma, ngay_hd, trang_thai), dong_nhan_vien(vai, nhan_vien_id)").eq("the_khach_sh_id", t.sh_id).neq("loai", "san_pham").neq("hoa_don.trang_thai", "huy"),
+    db.from("hoa_don_dong_nguoi_lam_sh").select("dong_id, nguoi_lam, tu_van").eq("the_sh_id", t.sh_id),
+  ]) : [{ data: [] }, { data: [] }];
+  const buoiSh = ((dongShGoc ?? []) as unknown as DongSh[]).sort((a, b) => b.hoa_don.ngay_hd.localeCompare(a.hoa_don.ngay_hd));
+  const tenGocSh = new Map((nlSh ?? []).map((x) => [x.dong_id, x]));
+  const tongBuoiSh = buoiSh.reduce((s, r) => s + Number(r.so_luong || 0), 0);
   // Bảo lưu liệu trình (0372): mỗi thẻ 1 lần, 90 ngày; thẻ đang bảo lưu bị khoá.
   const { data: bl } = await db.from("the_bao_luu").select("tu_ngay, het_han, ly_do, ket_thuc_luc").eq("the_id", id).maybeSingle();
   const dangBaoLuu = !!bl && !bl.ket_thuc_luc;
@@ -159,7 +169,7 @@ export default async function HoSoThe({ params }: { params: Promise<{ id: string
       <div className="mt-8 space-y-8">
         {t.loai === "lan" && (
           <MucTrang noi tieuDe="Các buổi đã làm">
-            <Bang duLieu={buoi ?? []} khoa={(r) => r.id} trong="Chưa làm buổi nào." cot={[
+            <Bang duLieu={buoi ?? []} khoa={(r) => r.id} trong={buoiSh.length ? "Chưa làm buổi nào trên AMIA OS (buổi thời SalonHero ở mục dưới)." : "Chưa làm buổi nào."} cot={[
               { nhan: "Ngày", hienThi: (r) => ngayVN(r.ngay_lam) }, { nhan: "Dịch vụ", hienThi: (r) => tenDv.get(r.dich_vu_id) ?? "" }, { nhan: "Người làm", hienThi: (r) => { const ds = nguoiBuoi(r.id, "thuc_hien"); return (ds.length ? ds : [r.nv_thuc_hien_id]).map((x) => tenNv.get(x) ?? "").filter(Boolean).join(", "); } },
               { nhan: "Tư vấn", hienThi: (r) => { const ds = nguoiBuoi(r.id, "tu_van").map((x) => tenNv.get(x) ?? "").filter(Boolean), p = tvBuoi.get(r.id);
                 return ds.length || p ? <span className="block max-w-[280px] text-[13px]">{ds.join(", ")}{p && <span className="block text-muc-3">{[p.dat_van_de, p.phan_tich].filter(Boolean).join(" · ")}</span>}</span> : ""; } },
@@ -168,6 +178,18 @@ export default async function HoSoThe({ params }: { params: Promise<{ id: string
               { nhan: "", hienThi: (r) => <Link href={`/in/phieu-lam/${r.id}`} target="_blank" className="whitespace-nowrap text-[13px] font-medium text-nhan-dam hover:underline">In phiếu</Link> },
               { nhan: "", hienThi: (r) => (r.trang_thai === "huy" ? <span className="text-[13px] text-muc-3">Đã huỷ: {r.ly_do_huy}</span> : dieuChinh ? <NutHop kieu="chu" nguy nhan="Huỷ buổi" tieuDe="Huỷ buổi đã làm" moTa="Hoàn lại 1 buổi vào thẻ." an={{ buoi_id: r.id, the_id: id }} nhanLuu="Huỷ buổi" truong={[{ ten: "ly_do", nhan: "Lý do", loai: "chu", batBuoc: true, rong: true }]} action={huyBuoi} /> : null) },
             ]} />
+          </MucTrang>
+        )}
+        {buoiSh.length > 0 && (
+          <MucTrang noi tieuDe={`Buổi đã làm thời SalonHero (${tongBuoiSh} buổi)`}>
+            <Bang duLieu={buoiSh} khoa={(r) => r.id} cot={[
+              { nhan: "Ngày", chinh: true, hienThi: (r) => <span className="tabular-nums">{ngayVN(r.hoa_don.ngay_hd)}</span> },
+              { nhan: "Dịch vụ", hienThi: (r) => r.ten }, { nhan: "Buổi", hienThi: (r) => r.so_luong, phai: true },
+              { nhan: "Người làm", hienThi: (r) => r.dong_nhan_vien.filter((x) => x.vai === "phuc_vu").map((x) => tenNv.get(x.nhan_vien_id) ?? "").filter(Boolean).join(", ") || tenGocSh.get(r.id)?.nguoi_lam || <span className="text-muc-3">Không ghi</span> },
+              { nhan: "Tư vấn", hienThi: (r) => r.dong_nhan_vien.filter((x) => x.vai === "tu_van").map((x) => tenNv.get(x.nhan_vien_id) ?? "").filter(Boolean).join(", ") || tenGocSh.get(r.id)?.tu_van || "" },
+              { nhan: "Hoá đơn", hienThi: (r) => <Link className="text-nhan-dam hover:underline" href={`/hoa-don/${r.hoa_don.id}`}>{r.hoa_don.sh_ma ?? r.hoa_don.ma}</Link> },
+            ]} />
+            <p className="mt-2 text-[12.5px] text-muc-3">Lịch sử chuyển từ SalonHero (dòng trừ thẻ trên hoá đơn cũ). Số buổi còn của thẻ đã tính các buổi này; mục này chỉ để tra, không trừ thêm.</p>
           </MucTrang>
         )}
         {t.loai === "lan" && (heKt ?? []).length > 0 && (

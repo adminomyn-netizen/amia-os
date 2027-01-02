@@ -26,7 +26,7 @@ export default async function TrangDieuPhoi({ searchParams }: { searchParams: Pr
   const sp = await searchParams, ng = await nguoiThaoTac(nd), bay = bayGio(), hom = homNayHCM();
   const tu = sp.tu && NGAY.test(sp.tu) ? sp.tu : "", den = sp.den && NGAY.test(sp.den) ? sp.den : "";
   const [{ coBang, ds: tatCa }, nhanSu, { data: cd }] = await Promise.all([
-    layViec(ng, { nguoi: sp.nguoi || undefined, chienDich: sp.cd || undefined, loai: sp.loai || undefined, chiNhanh: sp.cn || undefined, nguon: sp.nguon === "outsource" || sp.nguon === "noi_bo" ? sp.nguon : undefined }),
+    layViec(ng, { nguoi: sp.nguoi || undefined, chienDich: sp.cd || undefined, loai: sp.loai || undefined, chiNhanh: nd.chiNhanhId ?? (sp.cn || undefined), nguon: sp.nguon === "outsource" || sp.nguon === "noi_bo" ? sp.nguon : undefined }),
     nhanSuMkt(), sb().from("chien_dich").select("id, ten, ma").order("tao_luc", { ascending: false }).limit(300),
   ]);
   const ds = tu && den ? tatCa.filter((v) => trongKy(v, tu, den)) : tatCa;

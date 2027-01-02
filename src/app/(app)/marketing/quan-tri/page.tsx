@@ -31,7 +31,8 @@ export default async function TrangTongQuanMkt({ searchParams }: { searchParams:
   const sp = await searchParams, ng = await nguoiThaoTac(nd), hom = homNayHCM(), bay = bayGio();
   const ky = docKyDt(sp.ky), k = khoangKyDt(ky, hom, sp.tu, sp.den), { tu, den } = k;
   const nguon = sp.nguon === "outsource" || sp.nguon === "noi_bo" ? sp.nguon : undefined;
-  const cn = sp.cn || undefined; // chỉ lọc cơ sở khi người xem chọn; việc / chiến dịch không gắn cơ sở tính cho mọi cơ sở
+  // Người gắn một cơ sở chỉ xem cơ sở mình (như Báo cáo marketing có sẵn); việc / chiến dịch không gắn cơ sở tính cho mọi cơ sở.
+  const cn = nd.chiNhanhId ?? (sp.cn || undefined);
   const [viecKq, coSan, nhanSu, { data: cnDs }, daChi] = await Promise.all([
     layViec(ng, { nguoi: sp.nguoi || undefined, chienDich: sp.cd || undefined, loai: sp.loai || undefined, chiNhanh: cn, nguon }),
     laySoCoSan({ tu, den, chienDich: sp.cd || undefined, chiNhanh: cn }), nhanSuMkt(), sb().from("chi_nhanh").select("id, ten").eq("hoat_dong", true).order("thu_tu"), daChiTheoChienDich(),
@@ -95,7 +96,7 @@ export default async function TrangTongQuanMkt({ searchParams }: { searchParams:
         { ten: "nguoi", nhan: "Nhân sự", loai: "chon", gt: sp.nguoi, lc: [{ gia_tri: "", nhan: "Tất cả" }, ...nhanSu.map((n) => ({ gia_tri: n.id, nhan: n.ho_ten }))] },
         { ten: "cd", nhan: "Chiến dịch", loai: "chon", gt: sp.cd, lc: [{ gia_tri: "", nhan: "Tất cả" }, ...coSan.chienDich.map((c) => ({ gia_tri: c.id, nhan: tenChienDich(c.ten) }))] },
         { ten: "loai", nhan: "Loại việc", loai: "chon", gt: sp.loai, lc: [{ gia_tri: "", nhan: "Tất cả" }, ...Object.entries(LOAI_VIEC).map(([gia_tri, nhan]) => ({ gia_tri, nhan }))] },
-        { ten: "cn", nhan: "Cơ sở", loai: "chon", gt: sp.cn, lc: [{ gia_tri: "", nhan: "Tất cả" }, ...(cnDs ?? []).map((c) => ({ gia_tri: c.id, nhan: c.ten }))] },
+        ...(nd.chiNhanhId ? [] : [{ ten: "cn", nhan: "Cơ sở", loai: "chon" as const, gt: sp.cn, lc: [{ gia_tri: "", nhan: "Tất cả" }, ...(cnDs ?? []).map((c) => ({ gia_tri: c.id, nhan: c.ten }))] }]),
         { ten: "nguon", nhan: "Nội bộ / outsource", loai: "chon", gt: nguon, lc: [{ gia_tri: "", nhan: "Tất cả" }, { gia_tri: "noi_bo", nhan: "Nội bộ" }, { gia_tri: "outsource", nhan: "Outsource" }] },
       ]} />
       {k.catBot && <p className="mb-3 text-[13px] text-canh-bao">Khoảng dài quá 366 ngày, đã cắt lấy đoạn cuối.</p>}

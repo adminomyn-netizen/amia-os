@@ -16,7 +16,8 @@ export async function layDuLieuBaoCao(nd: NguoiDung, ng: NguoiThaoTac, loc: LocB
   const db = sb(), caPhong = xemCaPhong(ng), xemTien = xemTienMkt(nd, ng);
   const thang = thangVN(new Date(`${loc.den}T12:00:00+07:00`).toISOString());
   const [viecKq, coSan, { so }, { ds: kpi }, tuan] = await Promise.all([
-    layViec(ng, { nguoi: loc.nguoi, chienDich: loc.cd, loai: loc.loai }), laySoCoSan({ tu: loc.tu, den: loc.den, chienDich: loc.cd }),
+    // Người gắn một cơ sở chỉ thấy (và chỉ xuất) số của cơ sở mình, như Báo cáo marketing có sẵn.
+    layViec(ng, { nguoi: loc.nguoi, chienDich: loc.cd, loai: loc.loai, chiNhanh: nd.chiNhanhId ?? undefined }), laySoCoSan({ tu: loc.tu, den: loc.den, chienDich: loc.cd, chiNhanh: nd.chiNhanhId ?? undefined }),
     laySo({ tuThang: `${loc.tu.slice(0, 7)}-01`, denThang: thang }), layKpiThang(thang), Promise.resolve(tuanSau(loc.den)),
   ]);
   const cdKenh = new Map(coSan.chienDich.map((c) => [c.id, c.kenh]));

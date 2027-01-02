@@ -3,7 +3,7 @@ import { cache } from "react";
 import { sb } from "@/lib/db";
 import { coQuyen } from "@/lib/quyen";
 import type { NguoiDung } from "@/lib/auth";
-import { KHOA_NGUONG_CHU_DUYET, dangBiChan, docNguong, xemCaPhong, type ChiTieuThang, type DongSo, type NguoiThaoTac, type SuKienChan, type SuKienKhoa, type ViecGon } from "@/lib/mkt-quan-tri";
+import { dangBiChan, xemCaPhong, type ChiTieuThang, type DongSo, type NguoiThaoTac, type SuKienChan, type SuKienKhoa, type ViecGon } from "@/lib/mkt-quan-tri";
 
 // Đọc dữ liệu Quản trị MKT (migration 0486). Bảng / cột chưa có (chưa chạy 0486) ⇒ `coBang: false` để trang hiện trạng thái trống, KHÔNG làm vỡ trang.
 // Mọi nơi gọi đã phải qua yeuCauQuyen("mkt.xem") / kiemQuyen và tự lọc phạm vi người xem.
@@ -26,7 +26,7 @@ export const phongTiepThiId = cache(async (): Promise<string | null> => {
 /** Người thao tác cho luật Quản trị: cờ quản trị = tích "mkt.quan_tri" hoặc là trưởng phòng Tiếp thị. */
 export async function nguoiThaoTac(nd: Pick<NguoiDung, "nhanVienId" | "vaiTro" | "quyen">): Promise<NguoiThaoTac> {
   const tp = await truongPhongTiepThiId();
-  return { nhanVienId: nd.nhanVienId, vaiTro: nd.vaiTro, quanTri: coQuyen(nd, "mkt.quan_tri") || (!!tp && tp === nd.nhanVienId), duyet: coQuyen(nd, "mkt.duyet"), sua: coQuyen(nd, "mkt.sua"), taiLen: coQuyen(nd, "mkt.tai_tai_nguyen") };
+  return { nhanVienId: nd.nhanVienId, vaiTro: nd.vaiTro, quanTri: coQuyen(nd, "mkt.quan_tri") || (!!tp && tp === nd.nhanVienId), duyet: coQuyen(nd, "mkt.duyet"), sua: coQuyen(nd, "mkt.sua") };
 }
 /** Quyền xem tiền outsource: Chủ, quản trị phòng, hoặc người có "baocao.tien". */
 export const xemTienMkt = (nd: Pick<NguoiDung, "vaiTro" | "quyen">, ng: NguoiThaoTac) => nd.vaiTro === "chu" || ng.quanTri || coQuyen(nd, "baocao.tien");
@@ -147,9 +147,4 @@ export const bayGio = () => Date.now();
 export async function coCotChienDichMoi(): Promise<boolean> {
   const { error } = await sb().from("chien_dich").select("insight").limit(1);
   return !error;
-}
-/** Ngưỡng bắt buộc Sếp duyệt (cau_hinh "mkt.nguong_chu_duyet"). Chưa có dòng / lỗi đọc ⇒ mặc định 0 đ (mọi khoản có tiền Chủ duyệt). */
-export async function layNguongChuDuyet(): Promise<{ nguong: number; macDinh: boolean; ghiChu: string | null }> {
-  const { data } = await sb().from("cau_hinh").select("gia_tri, ghi_chu").eq("khoa", KHOA_NGUONG_CHU_DUYET).maybeSingle();
-  return { nguong: docNguong(data?.gia_tri), macDinh: !data, ghiChu: data?.ghi_chu ?? null };
 }

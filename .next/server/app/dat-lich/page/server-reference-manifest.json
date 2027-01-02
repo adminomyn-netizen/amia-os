@@ -1,0 +1,35 @@
+{
+  "node": {
+    "608af355e4e8a2bb237863e4b09a555a1fa91b7125": {
+      "workers": {
+        "app/dat-lich/page": {
+          "moduleId": 690801,
+          "async": false
+        }
+      },
+      "exportedName": "datLichOnline",
+      "filename": "src/app/dat-lich/actions.ts"
+    },
+    "7cc1e3994ff979455b3ab940a7732b43c3b75aa3f4": {
+      "workers": {
+        "app/dat-lich/page": {
+          "moduleId": 690801,
+          "async": false
+        }
+      },
+      "exportedName": "layKhungGio",
+      "filename": "src/app/dat-lich/actions.ts"
+    },
+    "400a807be13ecfec1bace67bb5c7e5b5e7cd616933": {
+      "workers": {
+        "app/dat-lich/page": {
+          "moduleId": 690801,
+          "async": false
+        }
+      },
+      "exportedName": "traGioiThieu",
+      "filename": "src/app/dat-lich/actions.ts"
+    }
+  },
+  "edge": {}
+}

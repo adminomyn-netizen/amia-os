@@ -1,0 +1,145 @@
+{
+  "node": {
+    "60b69c6770ed2217911a41f211521dd67175498cad": {
+      "workers": {
+        "app/(app)/nhan-su/tuyen-dung/email/page": {
+          "moduleId": 982808,
+          "async": false
+        }
+      },
+      "exportedName": "dangKyThongBao",
+      "filename": "src/app/(app)/tai-khoan/thong-bao-actions.ts"
+    },
+    "00547cc6d0eafada0c6ec9645616fe5fbd7e039880": {
+      "workers": {
+        "app/(app)/nhan-su/tuyen-dung/email/page": {
+          "moduleId": 982808,
+          "async": false
+        }
+      },
+      "exportedName": "guiThuThongBao",
+      "filename": "src/app/(app)/tai-khoan/thong-bao-actions.ts"
+    },
+    "4003856dde413f5381b37eb4b1fc9dfaf81ca37249": {
+      "workers": {
+        "app/(app)/nhan-su/tuyen-dung/email/page": {
+          "moduleId": 982808,
+          "async": false
+        }
+      },
+      "exportedName": "huyThongBao",
+      "filename": "src/app/(app)/tai-khoan/thong-bao-actions.ts"
+    },
+    "00baca538d3f7cd9eda841d4c6dd53a239550b667c": {
+      "workers": {
+        "app/(app)/nhan-su/tuyen-dung/email/page": {
+          "moduleId": 982808,
+          "async": false
+        }
+      },
+      "exportedName": "dangXuat",
+      "filename": "src/app/dang-nhap/actions.ts"
+    },
+    "40ff39224ab158e9dcd89bd03ef11305831d791147": {
+      "workers": {
+        "app/(app)/nhan-su/tuyen-dung/email/page": {
+          "moduleId": 982808,
+          "async": false
+        }
+      },
+      "exportedName": "doiChiNhanhLamViec",
+      "filename": "src/app/(app)/chi-nhanh-lam-viec/actions.ts"
+    },
+    "40c92db1ac098ab89ec56430a3d994fdd265a90c79": {
+      "workers": {
+        "app/(app)/nhan-su/tuyen-dung/email/page": {
+          "moduleId": 982808,
+          "async": false
+        }
+      },
+      "exportedName": "timChung",
+      "filename": "src/app/(app)/tim-kiem/actions.ts"
+    },
+    "001faaf8538a737823b6b6d35489a7111d2e03ad68": {
+      "workers": {
+        "app/(app)/nhan-su/tuyen-dung/email/page": {
+          "moduleId": 982808,
+          "async": false
+        }
+      },
+      "exportedName": "xacNhanDaXem",
+      "filename": "src/app/(app)/so-lieu-cua-toi/actions.ts"
+    },
+    "40d9248574008f689faf30efab906e3cfc84d272f0": {
+      "workers": {
+        "app/(app)/nhan-su/tuyen-dung/email/page": {
+          "moduleId": 982808,
+          "async": false
+        }
+      },
+      "exportedName": "xacNhanChiTieu",
+      "filename": "src/app/(app)/so-lieu-cua-toi/actions.ts"
+    },
+    "404f1f709f3c9bf76afe831758241f8302755c0ff7": {
+      "workers": {
+        "app/(app)/nhan-su/tuyen-dung/email/page": {
+          "moduleId": 982808,
+          "async": false
+        }
+      },
+      "exportedName": "chucMung",
+      "filename": "src/app/(app)/vinh-danh/actions.ts"
+    },
+    "008934508f7a555a9fde3cb2b0e5024b2240756c73": {
+      "workers": {
+        "app/(app)/nhan-su/tuyen-dung/email/page": {
+          "moduleId": 982808,
+          "async": false
+        }
+      },
+      "exportedName": "ngatGmail",
+      "filename": "src/app/(app)/nhan-su/tuyen-dung/email/actions.ts"
+    },
+    "406599aee96c5ba46bd5d03105bbb2935a47efcc79": {
+      "workers": {
+        "app/(app)/nhan-su/tuyen-dung/email/page": {
+          "moduleId": 982808,
+          "async": false
+        }
+      },
+      "exportedName": "guiThuTrongHangDoi",
+      "filename": "src/app/(app)/nhan-su/tuyen-dung/email/actions.ts"
+    },
+    "40836aa8063886f876cbeb1fa42aeeb0c0930a9009": {
+      "workers": {
+        "app/(app)/nhan-su/tuyen-dung/email/page": {
+          "moduleId": 982808,
+          "async": false
+        }
+      },
+      "exportedName": "luuMauThu",
+      "filename": "src/app/(app)/nhan-su/tuyen-dung/email/actions.ts"
+    },
+    "40c6ebbc68bd8ec541240d23d221af817006aebe17": {
+      "workers": {
+        "app/(app)/nhan-su/tuyen-dung/email/page": {
+          "moduleId": 982808,
+          "async": false
+        }
+      },
+      "exportedName": "huyThuTrongHangDoi",
+      "filename": "src/app/(app)/nhan-su/tuyen-dung/email/actions.ts"
+    },
+    "40db820ec8e1499210d91079098a343eaf33bdbba7": {
+      "workers": {
+        "app/(app)/nhan-su/tuyen-dung/email/page": {
+          "moduleId": 982808,
+          "async": false
+        }
+      },
+      "exportedName": "ketNoiGmail",
+      "filename": "src/app/(app)/nhan-su/tuyen-dung/email/actions.ts"
+    }
+  },
+  "edge": {}
+}

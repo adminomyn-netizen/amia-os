@@ -1,0 +1,145 @@
+{
+  "node": {
+    "60b69c6770ed2217911a41f211521dd67175498cad": {
+      "workers": {
+        "app/(app)/marketing/hop-thu/page": {
+          "moduleId": 646089,
+          "async": false
+        }
+      },
+      "exportedName": "dangKyThongBao",
+      "filename": "src/app/(app)/tai-khoan/thong-bao-actions.ts"
+    },
+    "00547cc6d0eafada0c6ec9645616fe5fbd7e039880": {
+      "workers": {
+        "app/(app)/marketing/hop-thu/page": {
+          "moduleId": 646089,
+          "async": false
+        }
+      },
+      "exportedName": "guiThuThongBao",
+      "filename": "src/app/(app)/tai-khoan/thong-bao-actions.ts"
+    },
+    "4003856dde413f5381b37eb4b1fc9dfaf81ca37249": {
+      "workers": {
+        "app/(app)/marketing/hop-thu/page": {
+          "moduleId": 646089,
+          "async": false
+        }
+      },
+      "exportedName": "huyThongBao",
+      "filename": "src/app/(app)/tai-khoan/thong-bao-actions.ts"
+    },
+    "00baca538d3f7cd9eda841d4c6dd53a239550b667c": {
+      "workers": {
+        "app/(app)/marketing/hop-thu/page": {
+          "moduleId": 646089,
+          "async": false
+        }
+      },
+      "exportedName": "dangXuat",
+      "filename": "src/app/dang-nhap/actions.ts"
+    },
+    "40ff39224ab158e9dcd89bd03ef11305831d791147": {
+      "workers": {
+        "app/(app)/marketing/hop-thu/page": {
+          "moduleId": 646089,
+          "async": false
+        }
+      },
+      "exportedName": "doiChiNhanhLamViec",
+      "filename": "src/app/(app)/chi-nhanh-lam-viec/actions.ts"
+    },
+    "40c92db1ac098ab89ec56430a3d994fdd265a90c79": {
+      "workers": {
+        "app/(app)/marketing/hop-thu/page": {
+          "moduleId": 646089,
+          "async": false
+        }
+      },
+      "exportedName": "timChung",
+      "filename": "src/app/(app)/tim-kiem/actions.ts"
+    },
+    "001faaf8538a737823b6b6d35489a7111d2e03ad68": {
+      "workers": {
+        "app/(app)/marketing/hop-thu/page": {
+          "moduleId": 646089,
+          "async": false
+        }
+      },
+      "exportedName": "xacNhanDaXem",
+      "filename": "src/app/(app)/so-lieu-cua-toi/actions.ts"
+    },
+    "40d9248574008f689faf30efab906e3cfc84d272f0": {
+      "workers": {
+        "app/(app)/marketing/hop-thu/page": {
+          "moduleId": 646089,
+          "async": false
+        }
+      },
+      "exportedName": "xacNhanChiTieu",
+      "filename": "src/app/(app)/so-lieu-cua-toi/actions.ts"
+    },
+    "404f1f709f3c9bf76afe831758241f8302755c0ff7": {
+      "workers": {
+        "app/(app)/marketing/hop-thu/page": {
+          "moduleId": 646089,
+          "async": false
+        }
+      },
+      "exportedName": "chucMung",
+      "filename": "src/app/(app)/vinh-danh/actions.ts"
+    },
+    "402033b67bc16f86709bf369996cf92b977fb8fd24": {
+      "workers": {
+        "app/(app)/marketing/hop-thu/page": {
+          "moduleId": 646089,
+          "async": false
+        }
+      },
+      "exportedName": "noiKhachTay",
+      "filename": "src/app/(app)/marketing/hop-thu/actions.ts"
+    },
+    "4033f44ac2d27c245a6f29a7de96184de07b7e1f49": {
+      "workers": {
+        "app/(app)/marketing/hop-thu/page": {
+          "moduleId": 646089,
+          "async": false
+        }
+      },
+      "exportedName": "taoLeadTuHoiThoai",
+      "filename": "src/app/(app)/marketing/hop-thu/actions.ts"
+    },
+    "406d914dc91df80cf7f9ebc9d0f65c77291ae9c00f": {
+      "workers": {
+        "app/(app)/marketing/hop-thu/page": {
+          "moduleId": 646089,
+          "async": false
+        }
+      },
+      "exportedName": "traLoiKhach",
+      "filename": "src/app/(app)/marketing/hop-thu/actions.ts"
+    },
+    "407ac5390f5579b91c90e1137e804a6d53b4d7a359": {
+      "workers": {
+        "app/(app)/marketing/hop-thu/page": {
+          "moduleId": 646089,
+          "async": false
+        }
+      },
+      "exportedName": "goKhachTay",
+      "filename": "src/app/(app)/marketing/hop-thu/actions.ts"
+    },
+    "40c95504e63fa4d3ad4ae75698c43917e0e013bff5": {
+      "workers": {
+        "app/(app)/marketing/hop-thu/page": {
+          "moduleId": 646089,
+          "async": false
+        }
+      },
+      "exportedName": "danhDauDaDoc",
+      "filename": "src/app/(app)/marketing/hop-thu/actions.ts"
+    }
+  },
+  "edge": {}
+}

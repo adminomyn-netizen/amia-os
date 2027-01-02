@@ -1,0 +1,15 @@
+{
+  "node": {
+    "40dedb3b4f76a83266074213a2c352748e81fa2ef2": {
+      "workers": {
+        "app/in/phieu-coc/[id]/page": {
+          "moduleId": 757921,
+          "async": false
+        }
+      },
+      "exportedName": "ghiGoiBm08",
+      "filename": "src/app/in/phieu-coc/actions.ts"
+    }
+  },
+  "edge": {}
+}

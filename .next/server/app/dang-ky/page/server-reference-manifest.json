@@ -1,0 +1,15 @@
+{
+  "node": {
+    "60f2ac39a083420c171bda61a8af3d30b577686b21": {
+      "workers": {
+        "app/dang-ky/page": {
+          "moduleId": 919132,
+          "async": false
+        }
+      },
+      "exportedName": "dangKyTaiKhoan",
+      "filename": "src/app/dang-ky/actions.ts"
+    }
+  },
+  "edge": {}
+}

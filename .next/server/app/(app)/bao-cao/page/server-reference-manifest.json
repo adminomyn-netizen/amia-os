@@ -1,0 +1,205 @@
+{
+  "node": {
+    "60b69c6770ed2217911a41f211521dd67175498cad": {
+      "workers": {
+        "app/(app)/bao-cao/page": {
+          "moduleId": 624954,
+          "async": false
+        }
+      },
+      "exportedName": "dangKyThongBao",
+      "filename": "src/app/(app)/tai-khoan/thong-bao-actions.ts"
+    },
+    "00547cc6d0eafada0c6ec9645616fe5fbd7e039880": {
+      "workers": {
+        "app/(app)/bao-cao/page": {
+          "moduleId": 624954,
+          "async": false
+        }
+      },
+      "exportedName": "guiThuThongBao",
+      "filename": "src/app/(app)/tai-khoan/thong-bao-actions.ts"
+    },
+    "4003856dde413f5381b37eb4b1fc9dfaf81ca37249": {
+      "workers": {
+        "app/(app)/bao-cao/page": {
+          "moduleId": 624954,
+          "async": false
+        }
+      },
+      "exportedName": "huyThongBao",
+      "filename": "src/app/(app)/tai-khoan/thong-bao-actions.ts"
+    },
+    "00baca538d3f7cd9eda841d4c6dd53a239550b667c": {
+      "workers": {
+        "app/(app)/bao-cao/page": {
+          "moduleId": 624954,
+          "async": false
+        }
+      },
+      "exportedName": "dangXuat",
+      "filename": "src/app/dang-nhap/actions.ts"
+    },
+    "40ff39224ab158e9dcd89bd03ef11305831d791147": {
+      "workers": {
+        "app/(app)/bao-cao/page": {
+          "moduleId": 624954,
+          "async": false
+        }
+      },
+      "exportedName": "doiChiNhanhLamViec",
+      "filename": "src/app/(app)/chi-nhanh-lam-viec/actions.ts"
+    },
+    "40c92db1ac098ab89ec56430a3d994fdd265a90c79": {
+      "workers": {
+        "app/(app)/bao-cao/page": {
+          "moduleId": 624954,
+          "async": false
+        }
+      },
+      "exportedName": "timChung",
+      "filename": "src/app/(app)/tim-kiem/actions.ts"
+    },
+    "001faaf8538a737823b6b6d35489a7111d2e03ad68": {
+      "workers": {
+        "app/(app)/bao-cao/page": {
+          "moduleId": 624954,
+          "async": false
+        }
+      },
+      "exportedName": "xacNhanDaXem",
+      "filename": "src/app/(app)/so-lieu-cua-toi/actions.ts"
+    },
+    "40d9248574008f689faf30efab906e3cfc84d272f0": {
+      "workers": {
+        "app/(app)/bao-cao/page": {
+          "moduleId": 624954,
+          "async": false
+        }
+      },
+      "exportedName": "xacNhanChiTieu",
+      "filename": "src/app/(app)/so-lieu-cua-toi/actions.ts"
+    },
+    "404f1f709f3c9bf76afe831758241f8302755c0ff7": {
+      "workers": {
+        "app/(app)/bao-cao/page": {
+          "moduleId": 624954,
+          "async": false
+        }
+      },
+      "exportedName": "chucMung",
+      "filename": "src/app/(app)/vinh-danh/actions.ts"
+    },
+    "402792f1a405631911e8fda62cc5abc18b18461590": {
+      "workers": {
+        "app/(app)/bao-cao/page": {
+          "moduleId": 624954,
+          "async": false
+        }
+      },
+      "exportedName": "apDungSaoChep",
+      "filename": "src/app/(app)/hoa-hong/actions.ts"
+    },
+    "4066e53f3d0c330d2563b5b2953f4e6ebd82f834db": {
+      "workers": {
+        "app/(app)/bao-cao/page": {
+          "moduleId": 624954,
+          "async": false
+        }
+      },
+      "exportedName": "luuMucGioiThieu",
+      "filename": "src/app/(app)/hoa-hong/actions.ts"
+    },
+    "4068d3b963f80b5de330fae711f23c2450d3000c50": {
+      "workers": {
+        "app/(app)/bao-cao/page": {
+          "moduleId": 624954,
+          "async": false
+        }
+      },
+      "exportedName": "themNguonGioiThieu",
+      "filename": "src/app/(app)/hoa-hong/actions.ts"
+    },
+    "407e28b84ddc46e0f083c48bbfa5cc7a7cc52f59a8": {
+      "workers": {
+        "app/(app)/bao-cao/page": {
+          "moduleId": 624954,
+          "async": false
+        }
+      },
+      "exportedName": "xoaTiLe",
+      "filename": "src/app/(app)/hoa-hong/actions.ts"
+    },
+    "40862c1c8a5a0f1a162b78a8a080dc513f0ede992c": {
+      "workers": {
+        "app/(app)/bao-cao/page": {
+          "moduleId": 624954,
+          "async": false
+        }
+      },
+      "exportedName": "luuTiLe",
+      "filename": "src/app/(app)/hoa-hong/actions.ts"
+    },
+    "40919b3ceb49107aa1cda635a9f41e5c5bbcdb6553": {
+      "workers": {
+        "app/(app)/bao-cao/page": {
+          "moduleId": 624954,
+          "async": false
+        }
+      },
+      "exportedName": "luuCaiDatNangCao",
+      "filename": "src/app/(app)/hoa-hong/actions.ts"
+    },
+    "40975be83239663689edf91851d662fc0f003e56c8": {
+      "workers": {
+        "app/(app)/bao-cao/page": {
+          "moduleId": 624954,
+          "async": false
+        }
+      },
+      "exportedName": "xemTruocNhapTiLe",
+      "filename": "src/app/(app)/hoa-hong/actions.ts"
+    },
+    "40ab4bbeeaa5e9e0ea4ce13c08a4ea2799d8defe55": {
+      "workers": {
+        "app/(app)/bao-cao/page": {
+          "moduleId": 624954,
+          "async": false
+        }
+      },
+      "exportedName": "apDungNhapTiLe",
+      "filename": "src/app/(app)/hoa-hong/actions.ts"
+    },
+    "40e43f5fdb02e35ffc862259a2cf6e03906800302e": {
+      "workers": {
+        "app/(app)/bao-cao/page": {
+          "moduleId": 624954,
+          "async": false
+        }
+      },
+      "exportedName": "xemTruocSaoChep",
+      "filename": "src/app/(app)/hoa-hong/actions.ts"
+    },
+    "40f1710484c1f6d9ac5f3dcc015b5f11c961386373": {
+      "workers": {
+        "app/(app)/bao-cao/page": {
+          "moduleId": 624954,
+          "async": false
+        }
+      },
+      "exportedName": "thuNoNhieuDon",
+      "filename": "src/app/(app)/hoa-don/actions.ts"
+    },
+    "7c5c74abf362b968b2010a8e46453534724c7db671": {
+      "workers": {
+        "app/(app)/bao-cao/page": {
+          "moduleId": 624954,
+          "async": false
+        }
+      },
+      "exportedName": "layKhachCuaMuc",
+      "filename": "src/app/(app)/bao-cao/actions.ts"
+    }
+  },
+  "edge": {}
+}

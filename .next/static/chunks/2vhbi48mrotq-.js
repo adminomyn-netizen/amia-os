@@ -1,0 +1,1 @@
+(globalThis.TURBOPACK||(globalThis.TURBOPACK=[])).push(["object"==typeof document?document.currentScript:void 0,56047,a=>{"use strict";var b=a.i(843476),c=a.i(698225);a.s(["InNgay",0,function(){return(0,b.jsx)("button",{type:"button",className:c.J,onClick:()=>window.print(),children:"In trang này"})}])}]);

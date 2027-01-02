@@ -1,0 +1,175 @@
+{
+  "node": {
+    "60b69c6770ed2217911a41f211521dd67175498cad": {
+      "workers": {
+        "app/(app)/nhan-su/tuyen-dung/page": {
+          "moduleId": 606724,
+          "async": false
+        }
+      },
+      "exportedName": "dangKyThongBao",
+      "filename": "src/app/(app)/tai-khoan/thong-bao-actions.ts"
+    },
+    "00547cc6d0eafada0c6ec9645616fe5fbd7e039880": {
+      "workers": {
+        "app/(app)/nhan-su/tuyen-dung/page": {
+          "moduleId": 606724,
+          "async": false
+        }
+      },
+      "exportedName": "guiThuThongBao",
+      "filename": "src/app/(app)/tai-khoan/thong-bao-actions.ts"
+    },
+    "4003856dde413f5381b37eb4b1fc9dfaf81ca37249": {
+      "workers": {
+        "app/(app)/nhan-su/tuyen-dung/page": {
+          "moduleId": 606724,
+          "async": false
+        }
+      },
+      "exportedName": "huyThongBao",
+      "filename": "src/app/(app)/tai-khoan/thong-bao-actions.ts"
+    },
+    "00baca538d3f7cd9eda841d4c6dd53a239550b667c": {
+      "workers": {
+        "app/(app)/nhan-su/tuyen-dung/page": {
+          "moduleId": 606724,
+          "async": false
+        }
+      },
+      "exportedName": "dangXuat",
+      "filename": "src/app/dang-nhap/actions.ts"
+    },
+    "40ff39224ab158e9dcd89bd03ef11305831d791147": {
+      "workers": {
+        "app/(app)/nhan-su/tuyen-dung/page": {
+          "moduleId": 606724,
+          "async": false
+        }
+      },
+      "exportedName": "doiChiNhanhLamViec",
+      "filename": "src/app/(app)/chi-nhanh-lam-viec/actions.ts"
+    },
+    "40c92db1ac098ab89ec56430a3d994fdd265a90c79": {
+      "workers": {
+        "app/(app)/nhan-su/tuyen-dung/page": {
+          "moduleId": 606724,
+          "async": false
+        }
+      },
+      "exportedName": "timChung",
+      "filename": "src/app/(app)/tim-kiem/actions.ts"
+    },
+    "001faaf8538a737823b6b6d35489a7111d2e03ad68": {
+      "workers": {
+        "app/(app)/nhan-su/tuyen-dung/page": {
+          "moduleId": 606724,
+          "async": false
+        }
+      },
+      "exportedName": "xacNhanDaXem",
+      "filename": "src/app/(app)/so-lieu-cua-toi/actions.ts"
+    },
+    "40d9248574008f689faf30efab906e3cfc84d272f0": {
+      "workers": {
+        "app/(app)/nhan-su/tuyen-dung/page": {
+          "moduleId": 606724,
+          "async": false
+        }
+      },
+      "exportedName": "xacNhanChiTieu",
+      "filename": "src/app/(app)/so-lieu-cua-toi/actions.ts"
+    },
+    "404f1f709f3c9bf76afe831758241f8302755c0ff7": {
+      "workers": {
+        "app/(app)/nhan-su/tuyen-dung/page": {
+          "moduleId": 606724,
+          "async": false
+        }
+      },
+      "exportedName": "chucMung",
+      "filename": "src/app/(app)/vinh-danh/actions.ts"
+    },
+    "4011b27b14d2337b0f8fb6d35c7127550cd9900b62": {
+      "workers": {
+        "app/(app)/nhan-su/tuyen-dung/page": {
+          "moduleId": 606724,
+          "async": false
+        }
+      },
+      "exportedName": "xoaUngVien",
+      "filename": "src/app/(app)/nhan-su/tuyen-dung/actions.ts"
+    },
+    "40273d52661717235797599ca20db45372076d8b1d": {
+      "workers": {
+        "app/(app)/nhan-su/tuyen-dung/page": {
+          "moduleId": 606724,
+          "async": false
+        }
+      },
+      "exportedName": "chuyenYeuCau",
+      "filename": "src/app/(app)/nhan-su/tuyen-dung/actions.ts"
+    },
+    "403610aadb04ba5e3ceb6445fe0ea76370e045a89f": {
+      "workers": {
+        "app/(app)/nhan-su/tuyen-dung/page": {
+          "moduleId": 606724,
+          "async": false
+        }
+      },
+      "exportedName": "goDangKenh",
+      "filename": "src/app/(app)/nhan-su/tuyen-dung/actions.ts"
+    },
+    "40415ac7ea58701ddc650c7ae7eb3d2796fda77173": {
+      "workers": {
+        "app/(app)/nhan-su/tuyen-dung/page": {
+          "moduleId": 606724,
+          "async": false
+        }
+      },
+      "exportedName": "luuDangKenh",
+      "filename": "src/app/(app)/nhan-su/tuyen-dung/actions.ts"
+    },
+    "405a31585943a16c5e12f17b2f5678f693251a3e71": {
+      "workers": {
+        "app/(app)/nhan-su/tuyen-dung/page": {
+          "moduleId": 606724,
+          "async": false
+        }
+      },
+      "exportedName": "guiYeuCauTuyen",
+      "filename": "src/app/(app)/nhan-su/tuyen-dung/actions.ts"
+    },
+    "4082a773354b55920b0159a9d69f0bceef78cd3e03": {
+      "workers": {
+        "app/(app)/nhan-su/tuyen-dung/page": {
+          "moduleId": 606724,
+          "async": false
+        }
+      },
+      "exportedName": "luuUngVien",
+      "filename": "src/app/(app)/nhan-su/tuyen-dung/actions.ts"
+    },
+    "40a7fca175875c24b76688b2bd939a268e9382fff9": {
+      "workers": {
+        "app/(app)/nhan-su/tuyen-dung/page": {
+          "moduleId": 606724,
+          "async": false
+        }
+      },
+      "exportedName": "luuTinTuyen",
+      "filename": "src/app/(app)/nhan-su/tuyen-dung/actions.ts"
+    },
+    "40efbc8216f4ea7d6507bfc716e431fd9cd1172f55": {
+      "workers": {
+        "app/(app)/nhan-su/tuyen-dung/page": {
+          "moduleId": 606724,
+          "async": false
+        }
+      },
+      "exportedName": "xoaTinTuyen",
+      "filename": "src/app/(app)/nhan-su/tuyen-dung/actions.ts"
+    }
+  },
+  "edge": {}
+}

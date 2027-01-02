@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  banMoiNhat, chuBuocSop, docBuocSop, docThe, dungViecTuSop, hanCacBuoc, kiemChuyenSop, duocSuaTaiNguyen, duocTaiTaiNguyen, duocXemTaiNguyen, hetHanQuyenSuDung, khopTimTaiNguyen, kiemChuyenNganSach, kiemDaoChi, kiemTraTepTaiNguyen, nguonThucChi,
+  anChiPhiDeXuat, banMoiNhat, chuBuocSop, duocDuyetDeXuat, duocGanDeXuat, kiemChuyenDeXuat, suaDuocDeXuat, xemDuocDeXuat, docBuocSop, docThe, dungViecTuSop, hanCacBuoc, kiemChuyenSop, duocSuaTaiNguyen, duocTaiTaiNguyen, duocXemTaiNguyen, hetHanQuyenSuDung, khopTimTaiNguyen, kiemChuyenNganSach, kiemDaoChi, kiemTraTepTaiNguyen, nguonThucChi,
   quyenHieuLucTaiNguyen, thucChiKhoan, tinhKhoan, tongNganSach, trungNguonKhoan, type NguoiThaoTac,
 } from "@/lib/mkt-quan-tri";
 
@@ -195,5 +195,49 @@ describe("quy trình & SOP (đặc tả 11)", () => {
     expect(code).toMatch(/select viec_goc_id into v_goc from public\.mkt_sop_ap_dung where id = p_khoa;\s+if found then return v_goc; end if;/);
     expect(code).toMatch(/Không tự duyệt phiên bản SOP mình soạn/);
     expect(code).toMatch(/revoke all on function public\.mkt_tao_viec_tu_sop\(uuid, uuid, jsonb, uuid\) from public, anon, authenticated/);
+  });
+});
+
+describe("đề xuất & phê duyệt (đặc tả 11, 12)", () => {
+  const TP: NguoiThaoTac = { nhanVienId: "tp", vaiTro: "marketing", quanTri: true, duyet: false, sua: true }; // trưởng phòng Tiếp thị
+  const QT2: NguoiThaoTac = { ...QT, nhanVienId: "ql2" };
+  const o = (ng: NguoiThaoTac, laNguoiGui: boolean, cap = "quan_ly", ghiChu = "") => ({ ng, laNguoiGui, cap, ghiChu });
+  it("cấp quản lý: Sếp hoặc quản trị phòng duyệt; cấp Sếp: chỉ Sếp; không ai tự duyệt", () => {
+    expect([duocDuyetDeXuat("quan_ly", QT, false), duocDuyetDeXuat("quan_ly", CHU, false), duocDuyetDeXuat("quan_ly", NV, false)]).toEqual([true, true, false]);
+    expect([duocDuyetDeXuat("chu", QT, false), duocDuyetDeXuat("chu", CHU, false)]).toEqual([false, true]);
+    expect([duocDuyetDeXuat("quan_ly", QT, true), duocDuyetDeXuat("chu", CHU, true)]).toEqual([false, false]);
+  });
+  it("trưởng phòng gửi đề xuất: phải người khác (Sếp / quản trị khác) duyệt", () => {
+    expect(kiemChuyenDeXuat("da_gui", "da_duyet", o(TP, true))).toEqual({ loi: "Không tự duyệt đề xuất của chính mình." });
+    expect(kiemChuyenDeXuat("da_gui", "da_duyet", o(QT2, false))).toEqual({ ok: true });
+    expect(kiemChuyenDeXuat("da_gui", "da_duyet", o(CHU, false))).toEqual({ ok: true });
+    expect("loi" in kiemChuyenDeXuat("da_gui", "da_duyet", o(QT2, false, "chu"))).toBe(true);
+  });
+  it("luồng: gửi / bổ sung / gửi lại / huỷ; từ chối + yêu cầu bổ sung cần ghi chú", () => {
+    expect(kiemChuyenDeXuat("nhap", "da_gui", o(NV, true))).toEqual({ ok: true });
+    expect("loi" in kiemChuyenDeXuat("nhap", "da_gui", o(QT, false))).toBe(true);
+    expect("loi" in kiemChuyenDeXuat("da_gui", "tu_choi", o(QT, false))).toBe(true);
+    expect(kiemChuyenDeXuat("da_gui", "can_bo_sung", o(QT, false, "quan_ly", "Thiếu báo giá"))).toEqual({ ok: true });
+    expect(kiemChuyenDeXuat("can_bo_sung", "da_gui", o(NV, true))).toEqual({ ok: true });
+    expect(kiemChuyenDeXuat("can_bo_sung", "huy", o(NV, true))).toEqual({ ok: true });
+    expect("loi" in kiemChuyenDeXuat("da_duyet", "huy", o(NV, true))).toBe(true);
+    expect("loi" in kiemChuyenDeXuat("tu_choi", "da_gui", o(NV, true))).toBe(true);
+    expect([suaDuocDeXuat("nhap"), suaDuocDeXuat("can_bo_sung"), suaDuocDeXuat("da_gui"), suaDuocDeXuat("da_duyet")]).toEqual([true, true, false, false]);
+  });
+  it("gắn liên kết sau duyệt: người đã duyệt hoặc quản trị; xem / ẩn chi phí", () => {
+    expect(duocGanDeXuat({ trang_thai: "da_duyet", duyet_boi: "chu" }, CHU)).toBe(true);
+    expect(duocGanDeXuat({ trang_thai: "da_duyet", duyet_boi: "chu" }, QT)).toBe(true);
+    expect(duocGanDeXuat({ trang_thai: "da_duyet", duyet_boi: "chu" }, NV)).toBe(false);
+    expect(duocGanDeXuat({ trang_thai: "da_gui", duyet_boi: null }, QT)).toBe(false);
+    expect([xemDuocDeXuat({ nguoi_gui_id: "nv" }, NV), xemDuocDeXuat({ nguoi_gui_id: "khac" }, NV), xemDuocDeXuat({ nguoi_gui_id: "khac" }, QT)]).toEqual([true, false, true]);
+    expect(anChiPhiDeXuat({ chi_phi: 500, nguoi_gui_id: "khac" }, "nv", false).chi_phi).toBeNull();
+    expect(anChiPhiDeXuat({ chi_phi: 500, nguoi_gui_id: "nv" }, "nv", false).chi_phi).toBe(500);
+    expect(anChiPhiDeXuat({ chi_phi: 500, nguoi_gui_id: "khac" }, "nv", true).chi_phi).toBe(500);
+  });
+  it("migration 0490: chỉ bảng mới, DB chặn tự duyệt, liên kết chỉ khi đã duyệt", () => {
+    const code = kiemMigration("0490_mkt_de_xuat.sql");
+    expect(code).toMatch(/check \(duyet_boi is null or duyet_boi <> nguoi_gui_id\)/);
+    expect(code).toMatch(/check \(\(ns_khoan_id is null and viec_id is null\) or trang_thai = 'da_duyet'\)/);
+    expect(code).toMatch(/mkt_de_xuat_lich_su_chi_them before update or delete/);
   });
 });

@@ -15936,6 +15936,108 @@ export type Database = {
         }
         Relationships: []
       }
+      mkt_de_xuat: {
+        Row: {
+          cap_duyet: string
+          chi_phi: number | null
+          chien_dich_id: string | null
+          chung_tu: string | null
+          duyet_boi: string | null
+          duyet_luc: string | null
+          gui_luc: string | null
+          id: string
+          ke_hoach_id: string | null
+          loai: string
+          ly_do: string | null
+          ma: string
+          nguoi_gui_id: string
+          noi_dung: string | null
+          ns_khoan_id: string | null
+          quyet_dinh: string | null
+          sua_luc: string
+          tao_luc: string
+          tieu_de: string
+          trang_thai: string
+          viec_id: string | null
+        }
+        Insert: {
+          cap_duyet?: string
+          chi_phi?: number | null
+          chien_dich_id?: string | null
+          chung_tu?: string | null
+          duyet_boi?: string | null
+          duyet_luc?: string | null
+          gui_luc?: string | null
+          id?: string
+          ke_hoach_id?: string | null
+          loai: string
+          ly_do?: string | null
+          ma: string
+          nguoi_gui_id: string
+          noi_dung?: string | null
+          ns_khoan_id?: string | null
+          quyet_dinh?: string | null
+          sua_luc?: string
+          tao_luc?: string
+          tieu_de: string
+          trang_thai?: string
+          viec_id?: string | null
+        }
+        Update: {
+          cap_duyet?: string
+          chi_phi?: number | null
+          chien_dich_id?: string | null
+          chung_tu?: string | null
+          duyet_boi?: string | null
+          duyet_luc?: string | null
+          gui_luc?: string | null
+          id?: string
+          ke_hoach_id?: string | null
+          loai?: string
+          ly_do?: string | null
+          ma?: string
+          nguoi_gui_id?: string
+          noi_dung?: string | null
+          ns_khoan_id?: string | null
+          quyet_dinh?: string | null
+          sua_luc?: string
+          tao_luc?: string
+          tieu_de?: string
+          trang_thai?: string
+          viec_id?: string | null
+        }
+        Relationships: []
+      }
+      mkt_de_xuat_lich_su: {
+        Row: {
+          de_xuat_id: string
+          den_trang_thai: string | null
+          ghi_chu: string | null
+          id: number
+          luc: string
+          nguoi_id: string | null
+          tu_trang_thai: string | null
+        }
+        Insert: {
+          de_xuat_id: string
+          den_trang_thai?: string | null
+          ghi_chu?: string | null
+          id?: number
+          luc?: string
+          nguoi_id?: string | null
+          tu_trang_thai?: string | null
+        }
+        Update: {
+          de_xuat_id?: string
+          den_trang_thai?: string | null
+          ghi_chu?: string | null
+          id?: number
+          luc?: string
+          nguoi_id?: string | null
+          tu_trang_thai?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       v_cong_no_ncc: {

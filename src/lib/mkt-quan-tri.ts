@@ -741,3 +741,37 @@ export function dungViecTuSop(o: {
     bat_dau: i === 0 ? o.batDau : han[i - 1], han: han[i], gio_du_kien: b.sla_gio, bat_buoc: true,
   }))];
 }
+
+// ---------- Đề xuất & phê duyệt (đặc tả 11, 12; migration 0490) ----------
+export const LOAI_DE_XUAT = { chi_phi: "Chi phí", booking: "Booking (KOC / báo / địa điểm)", thay_doi_ke_hoach: "Thay đổi kế hoạch", khac: "Khác" } as const;
+export const laLoaiDeXuat = (v: unknown): v is keyof typeof LOAI_DE_XUAT => typeof v === "string" && v in LOAI_DE_XUAT;
+export const CAP_DUYET_DE_XUAT = { quan_ly: "Quản lý Marketing duyệt", chu: "Sếp duyệt (cấp cuối)" } as const;
+export type CapDuyetDeXuat = keyof typeof CAP_DUYET_DE_XUAT;
+export const laCapDuyetDeXuat = (v: unknown): v is CapDuyetDeXuat => v === "quan_ly" || v === "chu";
+export const TT_DE_XUAT: Record<string, { ten: string; kieu: Kieu }> = {
+  nhap: { ten: "Nháp", kieu: "tram" }, da_gui: { ten: "Chờ duyệt", kieu: "cho" }, can_bo_sung: { ten: "Cần bổ sung", kieu: "loi" }, da_duyet: { ten: "Đã duyệt", kieu: "tot" },
+  tu_choi: { ten: "Từ chối", kieu: "loi" }, huy: { ten: "Đã huỷ", kieu: "tram" },
+};
+/** Người duyệt theo luật quyền 0486: cấp quản lý = Sếp hoặc quản trị phòng; cấp Sếp = chỉ vai Chủ. Không ai tự duyệt đề xuất của chính mình. */
+export function duocDuyetDeXuat(cap: string, ng: Pick<NguoiThaoTac, "vaiTro" | "quanTri">, laNguoiGui: boolean): boolean {
+  if (laNguoiGui) return false;
+  return cap === "chu" ? ng.vaiTro === "chu" : laQuanTriPhong(ng);
+}
+/** Nháp → Chờ duyệt → Đã duyệt / Từ chối / Cần bổ sung; Cần bổ sung → gửi lại; Nháp / Cần bổ sung → Huỷ (người gửi). Từ chối / yêu cầu bổ sung phải ghi lý do. */
+export function kiemChuyenDeXuat(tu: string, den: string, o: { ng: NguoiThaoTac; laNguoiGui: boolean; cap: string; ghiChu: string }): { ok: true } | { loi: string } {
+  const duoc: Record<string, string[]> = { nhap: ["da_gui", "huy"], da_gui: ["da_duyet", "tu_choi", "can_bo_sung"], can_bo_sung: ["da_gui", "huy"] };
+  if (!(duoc[tu] ?? []).includes(den)) return { loi: "Không chuyển được sang trạng thái này." };
+  if (tu !== "da_gui") return o.laNguoiGui ? { ok: true } : { loi: "Chỉ người gửi gửi / huỷ đề xuất của mình." };
+  if (o.laNguoiGui) return { loi: "Không tự duyệt đề xuất của chính mình." };
+  if (!duocDuyetDeXuat(o.cap, o.ng, false)) return { loi: o.cap === "chu" ? "Đề xuất cấp Sếp: chỉ Sếp duyệt." : "Chỉ Sếp hoặc quản trị phòng Marketing duyệt đề xuất." };
+  if ((den === "tu_choi" || den === "can_bo_sung") && !o.ghiChu.trim()) return { loi: den === "tu_choi" ? "Ghi lý do từ chối." : "Ghi cần bổ sung gì." };
+  return { ok: true };
+}
+/** Người gửi sửa nội dung khi còn Nháp hoặc Cần bổ sung. */
+export const suaDuocDeXuat = (tt: string) => tt === "nhap" || tt === "can_bo_sung";
+/** Gắn khoản ngân sách / việc có sẵn sau khi duyệt: người đã duyệt hoặc quản trị phòng. Chỉ gắn, không đổi số ngân sách. */
+export const duocGanDeXuat = (dx: { trang_thai: string; duyet_boi: string | null }, ng: NguoiThaoTac) => dx.trang_thai === "da_duyet" && (dx.duyet_boi === ng.nhanVienId || laQuanTriPhong(ng));
+/** Ai thấy đề xuất: người gửi, người xem cả phòng (quản trị / Sếp / có quyền duyệt MKT). */
+export const xemDuocDeXuat = (dx: { nguoi_gui_id: string }, ng: NguoiThaoTac) => dx.nguoi_gui_id === ng.nhanVienId || xemCaPhong(ng);
+/** Chi phí chỉ hiện cho người gửi và người xem được chi phí Marketing. */
+export const anChiPhiDeXuat = <T extends { chi_phi: number | null; nguoi_gui_id: string }>(dx: T, nhanVienId: string, xemTien: boolean): T => (xemTien || dx.nguoi_gui_id === nhanVienId ? dx : { ...dx, chi_phi: null });

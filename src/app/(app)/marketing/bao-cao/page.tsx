@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { NutXuatExcel } from "@/components/ui/NutXuatExcel";
 import { yeuCauQuyen } from "@/lib/auth";
@@ -25,6 +26,7 @@ export default async function TrangBaoCaoMkt({ searchParams }: { searchParams: P
   return (
     <div>
       <TieuDeNoi quayLai={{ href: "/marketing", nhan: "Marketing" }} tieuDe="Báo cáo marketing" phu="Chi phí quảng cáo, tin nhắn Pancake, lead và phễu tới thực thu. Khách đến và doanh thu lấy từ lịch hẹn, hoá đơn và thanh toán, không phải số nhập tay.">
+        <Link href={`/marketing/bao-cao/van-hanh?tab=ngay&ky=tuy-chinh&tu=${khoang.tu}&den=${khoang.den}`} className="h-10 rounded-nho border border-vien-dam px-4 text-[14px] font-medium leading-10 text-muc-2 hover:bg-giay-tram">Báo cáo vận hành (ngày / tuần / tháng / chiến dịch / outsource)</Link>
         <NutXuatExcel loai="marketing" ten="báo cáo marketing theo khoảng ngày đang chọn" tham={{ tu: khoang.tu, den: khoang.den }} />
       </TieuDeNoi>
       <ChonKy dang={ky} goc={GOC} ds={DS_KY_MKT} them={{ "tuy-chinh": themTc }} luoi />

@@ -216,6 +216,7 @@ export const MODULE: Module[] = [
         { ten: "Kế hoạch", moTa: "Kế hoạch tuần / tháng / quý / năm: lịch, bảng theo kênh / dịch vụ / nhân sự, gửi duyệt, tạo việc không trùng, so với thực tế.", duongDan: "/marketing/quan-tri/ke-hoach", trangThai: "san_sang", quyen: ["mkt.xem"] },
         { ten: "KPI tháng", moTa: "Chỉ tiêu từng người do quản lý giao, sản lượng nghiệm thu, đúng hạn, khoá sổ theo tháng.", duongDan: "/marketing/quan-tri/kpi", trangThai: "san_sang", quyen: ["mkt.xem"] },
         { ten: "Outsource", moTa: "Đối tác, hợp đồng, cam kết, bàn giao, nghiệm thu từng phần, đề nghị thanh toán.", duongDan: "/marketing/quan-tri/outsource", trangThai: "san_sang", quyen: ["mkt.xem"] },
+        { ten: "Báo cáo vận hành", moTa: "Báo cáo ngày / tuần / tháng / chiến dịch / outsource, lọc theo kỳ, người, chiến dịch, kênh, loại việc; xuất CSV / XLSX; nhận xét quản lý.", duongDan: "/marketing/bao-cao/van-hanh", trangThai: "san_sang", quyen: ["mkt.xem"] },
       ] },
       { nhan: "Giới thiệu & theo dõi", the: [
         { ten: "Nguồn giới thiệu / cộng tác viên", moTa: "Giới thiệu & CTV: mã REF = SĐT, link/QR/poster đặt lịch, hoa hồng theo dịch vụ, sổ bút toán, chi trả hoa hồng.", duongDan: "/marketing/doi-tac", trangThai: "san_sang", quyen: ["mkt.xem"] },

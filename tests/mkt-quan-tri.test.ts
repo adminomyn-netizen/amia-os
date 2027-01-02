@@ -249,3 +249,28 @@ describe("migration 0486", () => {
     expect(sql).toMatch(/create unique index if not exists mkt_kpi_so_ghi_mot_lan/);
   });
 });
+
+describe("báo cáo vận hành (đặc tả 10, U17)", async () => {
+  const { dungBaoCao, vaiTroCua, tuanSau } = await import("@/lib/mkt-bao-cao");
+  const rong = {
+    tu: "2027-01-01", den: "2027-01-31", bay: Date.parse("2027-01-15T05:00:00Z"), coBang: true, xemTien: false, viec: [], so: [], chan: new Map(), kpi: [], thang: "2027-01-01",
+    ten: new Map<string, string>(), tenCd: new Map<string, string>(), chienDich: [], chiPhi: [], lead: [], hangMuc: [], keHoachTuanSau: [],
+    os: { coBang: true, hopDong: [{ id: "h", ma: "OS0001", ten: "HĐ", doi_tac: "ĐT", gia_tri: null }], hangMuc: [{ id: "m", hop_dong_id: "h", loai: "Video", don_vi: "video", so_luong_cam_ket: 10 }], banGiao: [{ hang_muc_id: "m", so_luong: 4, so_luong_nghiem_thu: 3, ket_qua: "dat_mot_phan" }], thanhToan: [] },
+  };
+  it("outsource: không xem tiền thì không có cột tiền; còn thiếu đúng theo hạng mục", () => {
+    const { bang } = dungBaoCao("outsource", rong);
+    expect(bang[0].cot.map((c) => c.khoa)).not.toContain("gt");
+    expect(bang[0].dong[0]).toMatchObject({ ck: 10, bg: 4, nt: 3, thieu: 7 });
+    const coTien = dungBaoCao("outsource", { ...rong, xemTien: true, os: { ...rong.os, hopDong: [{ ...rong.os.hopDong[0], gia_tri: 1000 }], thanhToan: [{ hop_dong_id: "h", so_tien: 400, trang_thai: "da_tra" }] } });
+    expect(coTien.bang[0].cot.map((c) => c.khoa)).toEqual(expect.arrayContaining(["gt", "tra", "no"]));
+  });
+  it("thiếu nguồn ghi N/A, không chia 0", () => {
+    const { bang } = dungBaoCao("thang", { ...rong, chiPhi: [{ ngay: "2027-01-02", chien_dich_id: "c", chi_phi: 0, click: 0, hien_thi: 0 }], chienDich: [{ id: "c", ten: "CD", kenh: "Facebook", ngan_sach: 0, trang_thai: "dang_chay" }] });
+    expect(bang.find((b) => b.ten === "Hiệu quả theo kênh")!.dong[0]).toMatchObject({ kenh: "Facebook", cpl: "N/A" });
+    expect(dungBaoCao("chien_dich", { ...rong, coBang: false, chienDich: [{ id: "c", ten: "CD", kenh: null, ngan_sach: 0, trang_thai: "dang_chay" }] }).bang[0].dong[0]).toMatchObject({ td: "N/A", kpi: "N/A" });
+  });
+  it("vai trò theo loại việc, tuần sau bắt đầu thứ Hai", () => {
+    expect([vaiTroCua("content"), vaiTroCua("posm"), vaiTroCua("video"), vaiTroCua("event")]).toEqual(["Content", "Designer", "Editor", "Khác"]);
+    expect(tuanSau("2027-01-06")).toEqual({ tu: "2027-01-11", den: "2027-01-17" });
+  });
+});

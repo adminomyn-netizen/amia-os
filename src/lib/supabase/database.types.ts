@@ -4028,6 +4028,13 @@ export type Database = {
       }
       chien_dich: {
         Row: {
+          doi_tuong: string | null
+          insight: string | null
+          key_visual: string | null
+          kpi_don_vi: string | null
+          kpi_mo_ta: string | null
+          kpi_muc_tieu: number | null
+          thong_diep: string | null
           bat_dau: string | null
           chi_nhanh_id: string | null
           ghi_chu: string | null
@@ -4045,6 +4052,13 @@ export type Database = {
           trang_thai: string
         }
         Insert: {
+          doi_tuong?: string | null
+          insight?: string | null
+          key_visual?: string | null
+          kpi_don_vi?: string | null
+          kpi_mo_ta?: string | null
+          kpi_muc_tieu?: number | null
+          thong_diep?: string | null
           bat_dau?: string | null
           chi_nhanh_id?: string | null
           ghi_chu?: string | null
@@ -4062,6 +4076,13 @@ export type Database = {
           trang_thai?: string
         }
         Update: {
+          doi_tuong?: string | null
+          insight?: string | null
+          key_visual?: string | null
+          kpi_don_vi?: string | null
+          kpi_mo_ta?: string | null
+          kpi_muc_tieu?: number | null
+          thong_diep?: string | null
           bat_dau?: string | null
           chi_nhanh_id?: string | null
           ghi_chu?: string | null
@@ -14679,6 +14700,882 @@ export type Database = {
           },
         ]
       }
+      mkt_ban_giao: {
+        Row: {
+          ghi_chu: string | null
+          id: string
+          link: string | null
+          luc: string
+          nguoi_nop_id: string | null
+          phien_ban: number
+          viec_id: string
+        }
+        Insert: {
+          ghi_chu?: string | null
+          id?: string
+          link?: string | null
+          luc?: string
+          nguoi_nop_id?: string | null
+          phien_ban: number
+          viec_id: string
+        }
+        Update: {
+          ghi_chu?: string | null
+          id?: string
+          link?: string | null
+          luc?: string
+          nguoi_nop_id?: string | null
+          phien_ban?: number
+          viec_id?: string
+        }
+        Relationships: []
+      }
+      mkt_ban_giao_gop_y: {
+        Row: {
+          ban_giao_id: string
+          id: number
+          luc: string
+          nguoi_id: string | null
+          noi_dung: string
+          yeu_cau_sua: boolean
+        }
+        Insert: {
+          ban_giao_id: string
+          id?: number
+          luc?: string
+          nguoi_id?: string | null
+          noi_dung: string
+          yeu_cau_sua?: boolean
+        }
+        Update: {
+          ban_giao_id?: string
+          id?: number
+          luc?: string
+          nguoi_id?: string | null
+          noi_dung?: string
+          yeu_cau_sua?: boolean
+        }
+        Relationships: []
+      }
+      mkt_bc_nhan_xet: {
+        Row: {
+          chien_dich_id: string | null
+          den: string
+          id: number
+          kho_khan: string | null
+          loai: string
+          luc: string
+          nguoi_id: string | null
+          nhan_xet: string | null
+          tu: string
+        }
+        Insert: {
+          chien_dich_id?: string | null
+          den: string
+          id?: number
+          kho_khan?: string | null
+          loai: string
+          luc?: string
+          nguoi_id?: string | null
+          nhan_xet?: string | null
+          tu: string
+        }
+        Update: {
+          chien_dich_id?: string | null
+          den?: string
+          id?: number
+          kho_khan?: string | null
+          loai?: string
+          luc?: string
+          nguoi_id?: string | null
+          nhan_xet?: string | null
+          tu?: string
+        }
+        Relationships: []
+      }
+      mkt_cd_hang_muc: {
+        Row: {
+          bat_dau: string | null
+          chi_phi: number | null
+          chi_tieu: string | null
+          chien_dich_id: string
+          han: string | null
+          id: string
+          loai: string
+          owner_id: string | null
+          rui_ro: string | null
+          tao_boi: string | null
+          tao_luc: string
+          ten: string
+          trong_so: number | null
+        }
+        Insert: {
+          bat_dau?: string | null
+          chi_phi?: number | null
+          chi_tieu?: string | null
+          chien_dich_id: string
+          han?: string | null
+          id?: string
+          loai: string
+          owner_id?: string | null
+          rui_ro?: string | null
+          tao_boi?: string | null
+          tao_luc?: string
+          ten: string
+          trong_so?: number | null
+        }
+        Update: {
+          bat_dau?: string | null
+          chi_phi?: number | null
+          chi_tieu?: string | null
+          chien_dich_id?: string
+          han?: string | null
+          id?: string
+          loai?: string
+          owner_id?: string | null
+          rui_ro?: string | null
+          tao_boi?: string | null
+          tao_luc?: string
+          ten?: string
+          trong_so?: number | null
+        }
+        Relationships: []
+      }
+      mkt_ke_hoach: {
+        Row: {
+          chi_nhanh_id: string | null
+          den: string
+          dich_vu: string | null
+          duyet_boi: string | null
+          duyet_luc: string | null
+          gui_boi: string | null
+          gui_luc: string | null
+          id: string
+          kenh: string | null
+          ky_loai: string
+          ma: string
+          muc_tieu: string | null
+          ngan_sach_du_kien: number | null
+          owner_id: string | null
+          phien_ban: number
+          san_luong_muc_tieu: number | null
+          sao_tu_id: string | null
+          sua_luc: string
+          tao_boi: string | null
+          tao_luc: string
+          ten: string
+          trang_thai: string
+          tu: string
+        }
+        Insert: {
+          chi_nhanh_id?: string | null
+          den: string
+          dich_vu?: string | null
+          duyet_boi?: string | null
+          duyet_luc?: string | null
+          gui_boi?: string | null
+          gui_luc?: string | null
+          id?: string
+          kenh?: string | null
+          ky_loai: string
+          ma: string
+          muc_tieu?: string | null
+          ngan_sach_du_kien?: number | null
+          owner_id?: string | null
+          phien_ban?: number
+          san_luong_muc_tieu?: number | null
+          sao_tu_id?: string | null
+          sua_luc?: string
+          tao_boi?: string | null
+          tao_luc?: string
+          ten: string
+          trang_thai?: string
+          tu: string
+        }
+        Update: {
+          chi_nhanh_id?: string | null
+          den?: string
+          dich_vu?: string | null
+          duyet_boi?: string | null
+          duyet_luc?: string | null
+          gui_boi?: string | null
+          gui_luc?: string | null
+          id?: string
+          kenh?: string | null
+          ky_loai?: string
+          ma?: string
+          muc_tieu?: string | null
+          ngan_sach_du_kien?: number | null
+          owner_id?: string | null
+          phien_ban?: number
+          san_luong_muc_tieu?: number | null
+          sao_tu_id?: string | null
+          sua_luc?: string
+          tao_boi?: string | null
+          tao_luc?: string
+          ten?: string
+          trang_thai?: string
+          tu?: string
+        }
+        Relationships: []
+      }
+      mkt_ke_hoach_dong: {
+        Row: {
+          chien_dich_id: string | null
+          dich_vu: string | null
+          don_vi: string | null
+          ghi_chu: string | null
+          id: string
+          ke_hoach_id: string
+          kenh: string | null
+          loai: string
+          ma: string
+          ngan_sach: number | null
+          ngay: string | null
+          nguoi_lam_id: string | null
+          so_luong: number | null
+          tao_luc: string
+          tieu_de: string
+        }
+        Insert: {
+          chien_dich_id?: string | null
+          dich_vu?: string | null
+          don_vi?: string | null
+          ghi_chu?: string | null
+          id?: string
+          ke_hoach_id: string
+          kenh?: string | null
+          loai: string
+          ma: string
+          ngan_sach?: number | null
+          ngay?: string | null
+          nguoi_lam_id?: string | null
+          so_luong?: number | null
+          tao_luc?: string
+          tieu_de: string
+        }
+        Update: {
+          chien_dich_id?: string | null
+          dich_vu?: string | null
+          don_vi?: string | null
+          ghi_chu?: string | null
+          id?: string
+          ke_hoach_id?: string
+          kenh?: string | null
+          loai?: string
+          ma?: string
+          ngan_sach?: number | null
+          ngay?: string | null
+          nguoi_lam_id?: string | null
+          so_luong?: number | null
+          tao_luc?: string
+          tieu_de?: string
+        }
+        Relationships: []
+      }
+      mkt_ke_hoach_phien_ban: {
+        Row: {
+          ban_chup: Json
+          id: number
+          ke_hoach_id: string
+          luc: string
+          ly_do: string
+          nguoi_id: string | null
+          phien_ban: number
+        }
+        Insert: {
+          ban_chup: Json
+          id?: number
+          ke_hoach_id: string
+          luc?: string
+          ly_do: string
+          nguoi_id?: string | null
+          phien_ban: number
+        }
+        Update: {
+          ban_chup?: Json
+          id?: number
+          ke_hoach_id?: string
+          luc?: string
+          ly_do?: string
+          nguoi_id?: string | null
+          phien_ban?: number
+        }
+        Relationships: []
+      }
+      mkt_kpi_khoa_thang: {
+        Row: {
+          id: number
+          khoa: boolean
+          luc: string
+          ly_do: string | null
+          nguoi_id: string | null
+          thang: string
+        }
+        Insert: {
+          id?: number
+          khoa: boolean
+          luc?: string
+          ly_do?: string | null
+          nguoi_id?: string | null
+          thang: string
+        }
+        Update: {
+          id?: number
+          khoa?: boolean
+          luc?: string
+          ly_do?: string | null
+          nguoi_id?: string | null
+          thang?: string
+        }
+        Relationships: []
+      }
+      mkt_kpi_so: {
+        Row: {
+          chat_luong: number | null
+          dao_cua_id: number | null
+          do_phuc_tap: string | null
+          dung_han: boolean | null
+          id: number
+          lan: number
+          loai: string
+          ly_do: string | null
+          nguoi_id: string
+          so_luong: number
+          tao_boi: string | null
+          tao_luc: string
+          thang: string
+          viec_goc_id: string
+          viec_id: string
+        }
+        Insert: {
+          chat_luong?: number | null
+          dao_cua_id?: number | null
+          do_phuc_tap?: string | null
+          dung_han?: boolean | null
+          id?: number
+          lan: number
+          loai: string
+          ly_do?: string | null
+          nguoi_id: string
+          so_luong: number
+          tao_boi?: string | null
+          tao_luc?: string
+          thang: string
+          viec_goc_id: string
+          viec_id: string
+        }
+        Update: {
+          chat_luong?: number | null
+          dao_cua_id?: number | null
+          do_phuc_tap?: string | null
+          dung_han?: boolean | null
+          id?: number
+          lan?: number
+          loai?: string
+          ly_do?: string | null
+          nguoi_id?: string
+          so_luong?: number
+          tao_boi?: string | null
+          tao_luc?: string
+          thang?: string
+          viec_goc_id?: string
+          viec_id?: string
+        }
+        Relationships: []
+      }
+      mkt_kpi_thang: {
+        Row: {
+          chat_luong: number | null
+          ghi_chu: string | null
+          giao_boi: string | null
+          giao_luc: string
+          gio_kha_dung: number | null
+          id: string
+          nguoi_id: string
+          san_luong: number | null
+          sua_boi: string | null
+          sua_luc: string
+          thang: string
+          trong_so_l: number | null
+          trong_so_m: number | null
+          trong_so_s: number | null
+          trong_so_xl: number | null
+          ty_le_dung_han: number | null
+        }
+        Insert: {
+          chat_luong?: number | null
+          ghi_chu?: string | null
+          giao_boi?: string | null
+          giao_luc?: string
+          gio_kha_dung?: number | null
+          id?: string
+          nguoi_id: string
+          san_luong?: number | null
+          sua_boi?: string | null
+          sua_luc?: string
+          thang: string
+          trong_so_l?: number | null
+          trong_so_m?: number | null
+          trong_so_s?: number | null
+          trong_so_xl?: number | null
+          ty_le_dung_han?: number | null
+        }
+        Update: {
+          chat_luong?: number | null
+          ghi_chu?: string | null
+          giao_boi?: string | null
+          giao_luc?: string
+          gio_kha_dung?: number | null
+          id?: string
+          nguoi_id?: string
+          san_luong?: number | null
+          sua_boi?: string | null
+          sua_luc?: string
+          thang?: string
+          trong_so_l?: number | null
+          trong_so_m?: number | null
+          trong_so_s?: number | null
+          trong_so_xl?: number | null
+          ty_le_dung_han?: number | null
+        }
+        Relationships: []
+      }
+      mkt_os_ban_giao: {
+        Row: {
+          ghi_chu: string | null
+          gop_y: string | null
+          hang_muc_id: string
+          id: string
+          ket_qua: string
+          link: string | null
+          ngay_giao: string
+          nghiem_thu_boi: string | null
+          nghiem_thu_luc: string | null
+          nguon: string
+          nhap_boi: string | null
+          phien_ban: number
+          so_luong: number
+          so_luong_nghiem_thu: number | null
+          tao_luc: string
+          viec_id: string | null
+        }
+        Insert: {
+          ghi_chu?: string | null
+          gop_y?: string | null
+          hang_muc_id: string
+          id?: string
+          ket_qua?: string
+          link?: string | null
+          ngay_giao: string
+          nghiem_thu_boi?: string | null
+          nghiem_thu_luc?: string | null
+          nguon?: string
+          nhap_boi?: string | null
+          phien_ban: number
+          so_luong: number
+          so_luong_nghiem_thu?: number | null
+          tao_luc?: string
+          viec_id?: string | null
+        }
+        Update: {
+          ghi_chu?: string | null
+          gop_y?: string | null
+          hang_muc_id?: string
+          id?: string
+          ket_qua?: string
+          link?: string | null
+          ngay_giao?: string
+          nghiem_thu_boi?: string | null
+          nghiem_thu_luc?: string | null
+          nguon?: string
+          nhap_boi?: string | null
+          phien_ban?: number
+          so_luong?: number
+          so_luong_nghiem_thu?: number | null
+          tao_luc?: string
+          viec_id?: string | null
+        }
+        Relationships: []
+      }
+      mkt_os_doi_tac: {
+        Row: {
+          id: string
+          lien_he: string | null
+          loai_dich_vu: string | null
+          quan_ly_id: string | null
+          tao_boi: string | null
+          tao_luc: string
+          ten: string
+          trang_thai: string
+        }
+        Insert: {
+          id?: string
+          lien_he?: string | null
+          loai_dich_vu?: string | null
+          quan_ly_id?: string | null
+          tao_boi?: string | null
+          tao_luc?: string
+          ten: string
+          trang_thai?: string
+        }
+        Update: {
+          id?: string
+          lien_he?: string | null
+          loai_dich_vu?: string | null
+          quan_ly_id?: string | null
+          tao_boi?: string | null
+          tao_luc?: string
+          ten?: string
+          trang_thai?: string
+        }
+        Relationships: []
+      }
+      mkt_os_hang_muc: {
+        Row: {
+          don_gia: number | null
+          don_vi: string
+          ghi_chu: string | null
+          han: string | null
+          hop_dong_id: string
+          id: string
+          loai: string
+          so_luong_cam_ket: number
+          tao_boi: string | null
+          tao_luc: string
+        }
+        Insert: {
+          don_gia?: number | null
+          don_vi: string
+          ghi_chu?: string | null
+          han?: string | null
+          hop_dong_id: string
+          id?: string
+          loai: string
+          so_luong_cam_ket: number
+          tao_boi?: string | null
+          tao_luc?: string
+        }
+        Update: {
+          don_gia?: number | null
+          don_vi?: string
+          ghi_chu?: string | null
+          han?: string | null
+          hop_dong_id?: string
+          id?: string
+          loai?: string
+          so_luong_cam_ket?: number
+          tao_boi?: string | null
+          tao_luc?: string
+        }
+        Relationships: []
+      }
+      mkt_os_hop_dong: {
+        Row: {
+          bat_dau: string | null
+          chien_dich_id: string | null
+          dieu_khoan: string | null
+          doi_tac_id: string
+          gia_tri: number | null
+          id: string
+          ket_thuc: string | null
+          link_file: string | null
+          ma: string
+          phu_trach_id: string | null
+          sua_luc: string
+          tao_boi: string | null
+          tao_luc: string
+          ten: string
+          trang_thai: string
+        }
+        Insert: {
+          bat_dau?: string | null
+          chien_dich_id?: string | null
+          dieu_khoan?: string | null
+          doi_tac_id: string
+          gia_tri?: number | null
+          id?: string
+          ket_thuc?: string | null
+          link_file?: string | null
+          ma: string
+          phu_trach_id?: string | null
+          sua_luc?: string
+          tao_boi?: string | null
+          tao_luc?: string
+          ten: string
+          trang_thai?: string
+        }
+        Update: {
+          bat_dau?: string | null
+          chien_dich_id?: string | null
+          dieu_khoan?: string | null
+          doi_tac_id?: string
+          gia_tri?: number | null
+          id?: string
+          ket_thuc?: string | null
+          link_file?: string | null
+          ma?: string
+          phu_trach_id?: string | null
+          sua_luc?: string
+          tao_boi?: string | null
+          tao_luc?: string
+          ten?: string
+          trang_thai?: string
+        }
+        Relationships: []
+      }
+      mkt_os_thanh_toan: {
+        Row: {
+          chung_tu: string | null
+          de_nghi_boi: string | null
+          duyet_boi: string | null
+          duyet_luc: string | null
+          ghi_chu: string | null
+          hop_dong_id: string
+          id: string
+          ma: string
+          ngay: string
+          so_tien: number
+          sua_luc: string
+          tao_luc: string
+          trang_thai: string
+        }
+        Insert: {
+          chung_tu?: string | null
+          de_nghi_boi?: string | null
+          duyet_boi?: string | null
+          duyet_luc?: string | null
+          ghi_chu?: string | null
+          hop_dong_id: string
+          id?: string
+          ma: string
+          ngay: string
+          so_tien: number
+          sua_luc?: string
+          tao_luc?: string
+          trang_thai?: string
+        }
+        Update: {
+          chung_tu?: string | null
+          de_nghi_boi?: string | null
+          duyet_boi?: string | null
+          duyet_luc?: string | null
+          ghi_chu?: string | null
+          hop_dong_id?: string
+          id?: string
+          ma?: string
+          ngay?: string
+          so_tien?: number
+          sua_luc?: string
+          tao_luc?: string
+          trang_thai?: string
+        }
+        Relationships: []
+      }
+      mkt_viec: {
+        Row: {
+          bat_buoc: boolean
+          bat_dau: string | null
+          brief: string | null
+          cap_nghiem_thu: string
+          chi_nhanh_id: string | null
+          chien_dich_id: string | null
+          dich_vu: string | null
+          do_phuc_tap: string | null
+          doi_tac_id: string | null
+          don_vi: string | null
+          duyet_luc: string | null
+          gio_du_kien: number | null
+          han: string | null
+          han_goc: string | null
+          hang_muc_id: string | null
+          hoan_thanh_luc: string | null
+          id: string
+          ke_hoach_dong_id: string | null
+          kenh: string | null
+          loai: string
+          luu_tru: boolean
+          ly_do_cuoi: string | null
+          ma: string
+          nguoi_duyet_id: string | null
+          nguoi_lam_id: string | null
+          nguoi_tao_id: string | null
+          noi_dung_id: string | null
+          nop_luc: string | null
+          so_luong: number | null
+          sua_boi: string | null
+          sua_luc: string
+          tao_luc: string
+          tieu_de: string
+          trang_thai: string
+          uu_tien: string
+          viec_cha_id: string | null
+        }
+        Insert: {
+          bat_buoc?: boolean
+          bat_dau?: string | null
+          brief?: string | null
+          cap_nghiem_thu?: string
+          chi_nhanh_id?: string | null
+          chien_dich_id?: string | null
+          dich_vu?: string | null
+          do_phuc_tap?: string | null
+          doi_tac_id?: string | null
+          don_vi?: string | null
+          duyet_luc?: string | null
+          gio_du_kien?: number | null
+          han?: string | null
+          han_goc?: string | null
+          hang_muc_id?: string | null
+          hoan_thanh_luc?: string | null
+          id?: string
+          ke_hoach_dong_id?: string | null
+          kenh?: string | null
+          loai?: string
+          luu_tru?: boolean
+          ly_do_cuoi?: string | null
+          ma: string
+          nguoi_duyet_id?: string | null
+          nguoi_lam_id?: string | null
+          nguoi_tao_id?: string | null
+          noi_dung_id?: string | null
+          nop_luc?: string | null
+          so_luong?: number | null
+          sua_boi?: string | null
+          sua_luc?: string
+          tao_luc?: string
+          tieu_de: string
+          trang_thai?: string
+          uu_tien?: string
+          viec_cha_id?: string | null
+        }
+        Update: {
+          bat_buoc?: boolean
+          bat_dau?: string | null
+          brief?: string | null
+          cap_nghiem_thu?: string
+          chi_nhanh_id?: string | null
+          chien_dich_id?: string | null
+          dich_vu?: string | null
+          do_phuc_tap?: string | null
+          doi_tac_id?: string | null
+          don_vi?: string | null
+          duyet_luc?: string | null
+          gio_du_kien?: number | null
+          han?: string | null
+          han_goc?: string | null
+          hang_muc_id?: string | null
+          hoan_thanh_luc?: string | null
+          id?: string
+          ke_hoach_dong_id?: string | null
+          kenh?: string | null
+          loai?: string
+          luu_tru?: boolean
+          ly_do_cuoi?: string | null
+          ma?: string
+          nguoi_duyet_id?: string | null
+          nguoi_lam_id?: string | null
+          nguoi_tao_id?: string | null
+          noi_dung_id?: string | null
+          nop_luc?: string | null
+          so_luong?: number | null
+          sua_boi?: string | null
+          sua_luc?: string
+          tao_luc?: string
+          tieu_de?: string
+          trang_thai?: string
+          uu_tien?: string
+          viec_cha_id?: string | null
+        }
+        Relationships: []
+      }
+      mkt_viec_chan: {
+        Row: {
+          bat: boolean
+          id: number
+          luc: string
+          ly_do: string | null
+          nguoi_id: string | null
+          viec_id: string
+        }
+        Insert: {
+          bat: boolean
+          id?: number
+          luc?: string
+          ly_do?: string | null
+          nguoi_id?: string | null
+          viec_id: string
+        }
+        Update: {
+          bat?: boolean
+          id?: number
+          luc?: string
+          ly_do?: string | null
+          nguoi_id?: string | null
+          viec_id?: string
+        }
+        Relationships: []
+      }
+      mkt_viec_lich_su: {
+        Row: {
+          den_trang_thai: string | null
+          han_cu: string | null
+          han_moi: string | null
+          id: number
+          luc: string
+          ly_do: string | null
+          nguoi_id: string | null
+          nguoi_lam_cu: string | null
+          nguoi_lam_moi: string | null
+          tu_trang_thai: string | null
+          viec_id: string
+        }
+        Insert: {
+          den_trang_thai?: string | null
+          han_cu?: string | null
+          han_moi?: string | null
+          id?: number
+          luc?: string
+          ly_do?: string | null
+          nguoi_id?: string | null
+          nguoi_lam_cu?: string | null
+          nguoi_lam_moi?: string | null
+          tu_trang_thai?: string | null
+          viec_id: string
+        }
+        Update: {
+          den_trang_thai?: string | null
+          han_cu?: string | null
+          han_moi?: string | null
+          id?: number
+          luc?: string
+          ly_do?: string | null
+          nguoi_id?: string | null
+          nguoi_lam_cu?: string | null
+          nguoi_lam_moi?: string | null
+          tu_trang_thai?: string | null
+          viec_id?: string
+        }
+        Relationships: []
+      }
+      mkt_viec_phu_thuoc: {
+        Row: {
+          can_truoc_id: string
+          tao_luc: string
+          viec_id: string
+        }
+        Insert: {
+          can_truoc_id: string
+          tao_luc?: string
+          viec_id: string
+        }
+        Update: {
+          can_truoc_id?: string
+          tao_luc?: string
+          viec_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       v_cong_no_ncc: {
@@ -15186,6 +16083,14 @@ export type Database = {
       }
     }
     Functions: {
+      mkt_nghiem_thu: {
+        Args: { p_dong: Json; p_nguoi: string; p_viec: string }
+        Returns: number
+      }
+      mkt_mo_lai_nghiem_thu: {
+        Args: { p_dong: Json; p_ly_do: string; p_nguoi: string; p_viec: string }
+        Returns: number
+      }
       bc_pheu_lead: {
         Args: { p_cn?: string; p_den: string; p_tu: string }
         Returns: {

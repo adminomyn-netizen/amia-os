@@ -210,6 +210,11 @@ export const MODULE: Module[] = [
         { ten: "Quảng cáo theo ngày", moTa: "Chi phí và số liệu quảng cáo từng ngày theo chiến dịch.", duongDan: "/marketing/quang-cao", trangThai: "san_sang", quyen: ["mkt.xem"] },
         { ten: "Nội dung", moTa: "Việc làm nội dung: người làm, hạn, duyệt, link bài đăng.", duongDan: "/marketing/noi-dung", trangThai: "san_sang", quyen: ["mkt.xem"] },
       ] },
+      { nhan: "Quản trị phòng", the: [
+        { ten: "Điều phối việc", moTa: "Giao việc, bàn giao phiên bản, duyệt, nghiệm thu (mới ghi KPI), bị chặn, quá hạn.", duongDan: "/marketing/quan-tri/viec", trangThai: "san_sang", quyen: ["mkt.xem"] },
+        { ten: "KPI tháng", moTa: "Chỉ tiêu từng người do quản lý giao, sản lượng nghiệm thu, đúng hạn, khoá sổ theo tháng.", duongDan: "/marketing/quan-tri/kpi", trangThai: "san_sang", quyen: ["mkt.xem"] },
+        { ten: "Outsource", moTa: "Đối tác, hợp đồng, cam kết, bàn giao, nghiệm thu từng phần, đề nghị thanh toán.", duongDan: "/marketing/quan-tri/outsource", trangThai: "san_sang", quyen: ["mkt.xem"] },
+      ] },
       { nhan: "Giới thiệu & theo dõi", the: [
         { ten: "Nguồn giới thiệu / cộng tác viên", moTa: "Giới thiệu & CTV: mã REF = SĐT, link/QR/poster đặt lịch, hoa hồng theo dịch vụ, sổ bút toán, chi trả hoa hồng.", duongDan: "/marketing/doi-tac", trangThai: "san_sang", quyen: ["mkt.xem"] },
         { ten: "Link / mã QR theo dõi", moTa: "Link đếm lượt bấm và mã QR cho từng chiến dịch.", duongDan: "/marketing/link", trangThai: "san_sang", quyen: ["mkt.xem"] },

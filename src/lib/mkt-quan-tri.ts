@@ -534,3 +534,81 @@ export function oCsv(v: unknown): string {
 export function taoCsv(cot: readonly { nhan: string; khoa: string }[], dong: readonly Record<string, unknown>[]): string {
   return "\uFEFF" + [cot.map((c) => oCsv(c.nhan)).join(","), ...dong.map((r) => cot.map((c) => oCsv(r[c.khoa])).join(","))].join("\r\n");
 }
+
+// ---------- Ngân sách (đặc tả 9; migration 0487) ----------
+// Số KẾ HOẠCH của phòng MKT: dự toán / cam kết / thực chi tách riêng để không cộng trùng. Không tạo phiếu chi, không ghi sổ quỹ / kế toán.
+export const LOAI_CHI = { ads: "Ads", koc: "KOC", pr: "PR", posm: "POSM", event: "Event", outsource: "Outsource", khac: "Khác" } as const;
+export type LoaiChi = keyof typeof LOAI_CHI;
+export const laLoaiChi = (v: unknown): v is LoaiChi => typeof v === "string" && v in LOAI_CHI;
+/** Draft → Submitted → Approved / Rejected → Committed → Closed (Paid hiện theo số: thực chi ≥ cam kết). */
+export const TT_NGAN_SACH: Record<string, { ten: string; kieu: Kieu }> = {
+  nhap: { ten: "Nháp", kieu: "tram" }, da_gui: { ten: "Chờ duyệt", kieu: "cho" }, da_duyet: { ten: "Đã duyệt", kieu: "tot" }, tu_choi: { ten: "Từ chối", kieu: "loi" },
+  da_cam_ket: { ten: "Đã cam kết", kieu: "tot" }, da_dong: { ten: "Đã đóng", kieu: "tram" }, huy: { ten: "Huỷ", kieu: "tram" },
+};
+/** Trạng thái đã có dự toán duyệt (tính vào "còn ngân sách"). */
+export const TT_NS_DA_DUYET: readonly string[] = ["da_duyet", "da_cam_ket", "da_dong"];
+/** Thực chi lấy từ đâu: Ads = chi phí quảng cáo theo ngày của chiến dịch; Outsource = thanh toán outsource đã trả; loại khác = đợt MKT ghi nhận. */
+export const nguonThucChi = (loai: string): "quang_cao" | "outsource" | "ghi_nhan" => (loai === "ads" ? "quang_cao" : loai === "outsource" ? "outsource" : "ghi_nhan");
+export const TEN_NGUON_THUC_CHI = { quang_cao: "Chi phí quảng cáo theo ngày (tự động)", outsource: "Thanh toán outsource đã trả (tự động)", ghi_nhan: "Đợt chi MKT ghi nhận" } as const;
+
+/** Chuyển trạng thái khoản ngân sách. Duyệt / từ chối / trả về: chỉ quản trị phòng, không tự duyệt khoản mình đề xuất; từ chối / trả về / huỷ khoản đã duyệt cần lý do. */
+export function kiemChuyenNganSach(tu: string, den: string, o: { ng: NguoiThaoTac; laNguoiDeXuat: boolean; camKet: number | null; lyDo: string }): { ok: true } | { loi: string } {
+  const duoc: Record<string, string[]> = { nhap: ["da_gui", "huy"], da_gui: ["da_duyet", "tu_choi", "nhap"], da_duyet: ["da_cam_ket", "da_dong", "huy"], da_cam_ket: ["da_dong"] };
+  if (!(duoc[tu] ?? []).includes(den)) return { loi: "Không chuyển được sang trạng thái này." };
+  const qt = laQuanTriPhong(o.ng), lyDo = o.lyDo.trim();
+  if (tu === "nhap") return qt || o.laNguoiDeXuat ? { ok: true } : { loi: "Chỉ người đề xuất hoặc quản trị phòng gửi duyệt / huỷ khoản nháp." };
+  if (!qt) return { loi: "Chỉ Sếp hoặc quản trị phòng Marketing duyệt / đổi khoản ngân sách." };
+  if (tu === "da_gui" && den === "da_duyet" && o.laNguoiDeXuat) return { loi: "Không tự duyệt khoản ngân sách mình đề xuất." };
+  if ((den === "tu_choi" || den === "nhap" || (tu === "da_duyet" && den === "huy")) && !lyDo) return { loi: "Ghi lý do." };
+  if (den === "da_cam_ket" && !(o.camKet != null && o.camKet > 0)) return { loi: "Nhập số cam kết (lớn hơn 0) trước khi chuyển Đã cam kết." };
+  return { ok: true };
+}
+/** Sửa nội dung / dự toán: chỉ khi còn Nháp (người đề xuất hoặc quản trị). Cam kết: quản trị sửa được khi đã duyệt / đã cam kết. */
+export const suaDuocKhoan = (tt: string) => tt === "nhap";
+export const suaDuocCamKet = (tt: string) => tt === "da_duyet" || tt === "da_cam_ket";
+
+export type NguonQc = { ngay: string; chien_dich_id: string; chi_phi: number };
+export type NguonOsTt = { hop_dong_id: string; so_tien: number; trang_thai: string };
+export type NguonChiMkt = { khoan_id: string; loai: string; so_tien: number };
+type KhoanNguon = { id: string; loai_chi: string; chien_dich_id: string | null; hop_dong_id: string | null; thang: string };
+/** Thực chi của một khoản (đọc nguồn có sẵn, không ghi). Ads: chi phí QC của chiến dịch trong tháng của khoản. Outsource: thanh toán 'da_tra' của hợp đồng. Khác: Σ ghi − Σ đảo. */
+export function thucChiKhoan(k: KhoanNguon, src: { qc: readonly NguonQc[]; osTt: readonly NguonOsTt[]; chi: readonly NguonChiMkt[] }): number {
+  const nguon = nguonThucChi(k.loai_chi);
+  if (nguon === "quang_cao") {
+    const thang = k.thang.slice(0, 7);
+    return k.chien_dich_id ? src.qc.filter((r) => r.chien_dich_id === k.chien_dich_id && r.ngay.slice(0, 7) === thang).reduce((s, r) => s + Number(r.chi_phi), 0) : 0;
+  }
+  if (nguon === "outsource") return k.hop_dong_id ? src.osTt.filter((t) => t.hop_dong_id === k.hop_dong_id && t.trang_thai === "da_tra").reduce((s, t) => s + Number(t.so_tien), 0) : 0;
+  return src.chi.filter((c) => c.khoan_id === k.id).reduce((s, c) => s + (c.loai === "dao" ? -1 : 1) * Number(c.so_tien), 0);
+}
+/** Khoản còn hiệu lực trùng nguồn tự động (cùng chiến dịch + tháng cho Ads, cùng hợp đồng cho Outsource) ⇒ thực chi bị cộng hai lần. DB cũng chặn bằng unique index. */
+export function trungNguonKhoan(moi: Omit<KhoanNguon, "id"> & { id?: string }, ds: readonly (KhoanNguon & { trang_thai: string })[]): boolean {
+  return ds.some((k) => k.id !== moi.id && !["tu_choi", "huy"].includes(k.trang_thai) && k.loai_chi === moi.loai_chi && (
+    (moi.loai_chi === "ads" && !!moi.chien_dich_id && k.chien_dich_id === moi.chien_dich_id && k.thang.slice(0, 7) === moi.thang.slice(0, 7)) ||
+    (moi.loai_chi === "outsource" && !!moi.hop_dong_id && k.hop_dong_id === moi.hop_dong_id)));
+}
+export type SoNganSach = { duToanDuyet: number | null; thucChi: number; camKetChuaTra: number; conNganSach: number | null; conKhaDung: number | null; suDung: number | null; vuot: boolean; daTraDu: boolean };
+/** Còn ngân sách = dự toán duyệt − thực chi; còn khả dụng sau cam kết = dự toán − thực chi − cam kết chưa thanh toán (cam kết chưa trả = max(cam kết − thực chi, 0)).
+ *  Khoản chưa duyệt: không có "còn" (null). Dự toán 0 ⇒ % sử dụng N/A (không chia 0). */
+export function tinhKhoan(k: { du_toan: number; cam_ket: number | null; trang_thai: string }, thucChi: number): SoNganSach {
+  const duyet = TT_NS_DA_DUYET.includes(k.trang_thai), dt = Number(k.du_toan);
+  const ck = Math.max(Number(k.cam_ket ?? 0) - thucChi, 0);
+  return {
+    duToanDuyet: duyet ? dt : null, thucChi, camKetChuaTra: ck, conNganSach: duyet ? dt - thucChi : null, conKhaDung: duyet ? dt - thucChi - ck : null,
+    suDung: dt > 0 ? Math.round((thucChi / dt) * 1000) / 10 : null, vuot: duyet && (thucChi > dt || thucChi + ck > dt), daTraDu: k.cam_ket != null && k.cam_ket > 0 && thucChi >= k.cam_ket,
+  };
+}
+/** Cộng nhiều khoản (theo tháng / chiến dịch / nhóm / đối tác). Chỉ khoản đã duyệt góp vào dự toán duyệt và "còn". */
+export function tongNganSach(ds: readonly SoNganSach[]): { duToanDuyet: number; thucChi: number; camKetChuaTra: number; conNganSach: number; conKhaDung: number; vuot: number } {
+  const duyet = ds.filter((d) => d.duToanDuyet != null);
+  return {
+    duToanDuyet: duyet.reduce((s, d) => s + (d.duToanDuyet ?? 0), 0), thucChi: ds.reduce((s, d) => s + d.thucChi, 0), camKetChuaTra: duyet.reduce((s, d) => s + d.camKetChuaTra, 0),
+    conNganSach: duyet.reduce((s, d) => s + (d.conNganSach ?? 0), 0), conKhaDung: duyet.reduce((s, d) => s + (d.conKhaDung ?? 0), 0), vuot: ds.filter((d) => d.vuot).length,
+  };
+}
+/** Đảo một đợt chi đã ghi: chỉ dòng 'ghi' chưa bị đảo; lý do bắt buộc. */
+export function kiemDaoChi(dong: { id: number; loai: string } | null, daDao: ReadonlySet<number>, lyDo: string): { ok: true } | { loi: string } {
+  if (!dong || dong.loai !== "ghi") return { loi: "Chỉ đảo được đợt chi đã ghi." };
+  if (daDao.has(dong.id)) return { loi: "Đợt chi này đã được đảo." };
+  return lyDo.trim() ? { ok: true } : { loi: "Ghi lý do đảo." };
+}

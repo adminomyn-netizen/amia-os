@@ -211,6 +211,7 @@ export const MODULE: Module[] = [
         { ten: "Nội dung", moTa: "Việc làm nội dung: người làm, hạn, duyệt, link bài đăng.", duongDan: "/marketing/noi-dung", trangThai: "san_sang", quyen: ["mkt.xem"] },
       ] },
       { nhan: "Quản trị phòng", the: [
+        { ten: "Tổng quan Quản trị", moTa: "Thẻ việc bấm ra đúng danh sách, nhân sự, cảnh báo, chi phí quảng cáo, lead, hội thoại, tiến độ và ngân sách chiến dịch.", duongDan: "/marketing/quan-tri", trangThai: "san_sang", quyen: ["mkt.xem"] },
         { ten: "Điều phối việc", moTa: "Giao việc, bàn giao phiên bản, duyệt, nghiệm thu (mới ghi KPI), bị chặn, quá hạn.", duongDan: "/marketing/quan-tri/viec", trangThai: "san_sang", quyen: ["mkt.xem"] },
         { ten: "KPI tháng", moTa: "Chỉ tiêu từng người do quản lý giao, sản lượng nghiệm thu, đúng hạn, khoá sổ theo tháng.", duongDan: "/marketing/quan-tri/kpi", trangThai: "san_sang", quyen: ["mkt.xem"] },
         { ten: "Outsource", moTa: "Đối tác, hợp đồng, cam kết, bàn giao, nghiệm thu từng phần, đề nghị thanh toán.", duongDan: "/marketing/quan-tri/outsource", trangThai: "san_sang", quyen: ["mkt.xem"] },

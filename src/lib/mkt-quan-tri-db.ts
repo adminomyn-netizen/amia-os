@@ -49,7 +49,7 @@ export async function layViec(ng: NguoiThaoTac, loc: LocViec = {}): Promise<{ co
     if (loc.nguoi) q = q.eq("nguoi_lam_id", loc.nguoi);
     if (loc.chienDich) q = q.eq("chien_dich_id", loc.chienDich);
     if (loc.loai) q = q.eq("loai", loc.loai);
-    if (loc.chiNhanh) q = q.eq("chi_nhanh_id", loc.chiNhanh);
+    if (loc.chiNhanh) q = q.or(`chi_nhanh_id.eq.${loc.chiNhanh},chi_nhanh_id.is.null`); // việc không gắn cơ sở = dùng chung mọi cơ sở
     if (loc.nguon === "outsource") q = q.not("doi_tac_id", "is", null);
     if (loc.nguon === "noi_bo") q = q.is("doi_tac_id", null);
     if (loc.ids) q = q.in("id", loc.ids.length ? loc.ids : ["00000000-0000-0000-0000-000000000000"]);

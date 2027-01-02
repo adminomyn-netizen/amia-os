@@ -15,7 +15,7 @@ import { luuViec } from "../actions";
 import { BoLoc, ChuaBat, truongViec } from "../ui";
 
 export const metadata = { title: "Điều phối việc · Marketing" };
-type SP = { tab?: string; the?: string; nguoi?: string; cd?: string; loai?: string; tu?: string; den?: string; nguon?: string };
+type SP = { tab?: string; the?: string; nguoi?: string; cd?: string; loai?: string; tu?: string; den?: string; nguon?: string; cn?: string };
 const TAB = { dang_mo: "Đang mở", cho_nt: "Đã duyệt, chờ nghiệm thu", da_nt: "Đã nghiệm thu", tat_ca: "Tất cả" } as const;
 type MaTab = keyof typeof TAB;
 const NGAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -26,7 +26,7 @@ export default async function TrangDieuPhoi({ searchParams }: { searchParams: Pr
   const sp = await searchParams, ng = await nguoiThaoTac(nd), bay = bayGio(), hom = homNayHCM();
   const tu = sp.tu && NGAY.test(sp.tu) ? sp.tu : "", den = sp.den && NGAY.test(sp.den) ? sp.den : "";
   const [{ coBang, ds: tatCa }, nhanSu, { data: cd }] = await Promise.all([
-    layViec(ng, { nguoi: sp.nguoi || undefined, chienDich: sp.cd || undefined, loai: sp.loai || undefined, nguon: sp.nguon === "outsource" || sp.nguon === "noi_bo" ? sp.nguon : undefined }),
+    layViec(ng, { nguoi: sp.nguoi || undefined, chienDich: sp.cd || undefined, loai: sp.loai || undefined, chiNhanh: sp.cn || undefined, nguon: sp.nguon === "outsource" || sp.nguon === "noi_bo" ? sp.nguon : undefined }),
     nhanSuMkt(), sb().from("chien_dich").select("id, ten, ma").order("tao_luc", { ascending: false }).limit(300),
   ]);
   const ds = tu && den ? tatCa.filter((v) => trongKy(v, tu, den)) : tatCa;
@@ -40,7 +40,7 @@ export default async function TrangDieuPhoi({ searchParams }: { searchParams: Pr
   const hien = the ? locThe(ds, the, bay, chan) : tabDs[tab];
   const ten = await tenNguoi(hien.map((v) => v.nguoi_lam_id));
   const tenCd = new Map((cd ?? []).map((c) => [c.id, tenChienDich(c.ten)]));
-  const loc = { nguoi: sp.nguoi, cd: sp.cd, loai: sp.loai, tu, den, nguon: sp.nguon };
+  const loc = { nguoi: sp.nguoi, cd: sp.cd, loai: sp.loai, tu, den, nguon: sp.nguon, cn: sp.cn };
   const them = Object.entries(loc).filter(([, v]) => v).map(([k, v]) => `&${k}=${encodeURIComponent(v!)}`).join("");
   const truong = truongViec({ nhanSu, chienDich: (cd ?? []).map((c) => ({ id: c.id, ten: tenChienDich(c.ten) })), viecCha: tatCa.filter((v) => !v.viec_cha_id && v.trang_thai !== "huy").slice(0, 300), quanTri: laQuanTriPhong(ng) });
   return (
@@ -50,7 +50,7 @@ export default async function TrangDieuPhoi({ searchParams }: { searchParams: Pr
         {coBang && coQuyen(nd, "mkt.sua") && <NutHop nhan="Tạo việc" tieuDe="Tạo việc Marketing" truong={truong} action={luuViec} giaTri={{ loai: "content", uu_tien: "thuong", bat_buoc: "1", cap_nghiem_thu: "quan_ly" }} rong />}
       </TieuDeNoi>
       {!coBang && <ChuaBat chu="Chưa có dữ liệu, chờ bật phân hệ: bảng việc Marketing (mkt_viec) chưa có trên cơ sở dữ liệu (chờ Sếp duyệt chạy migration 0486)." />}
-      <BoLoc action="/marketing/quan-tri/viec" giu={{ tab: the ? undefined : tab, the: the ?? undefined }} nutXoa="/marketing/quan-tri/viec" o={[
+      <BoLoc action="/marketing/quan-tri/viec" giu={{ tab: the ? undefined : tab, the: the ?? undefined, cn: sp.cn }} nutXoa="/marketing/quan-tri/viec" o={[
         { ten: "tu", nhan: "Từ ngày", loai: "ngay", gt: tu }, { ten: "den", nhan: "Đến ngày", loai: "ngay", gt: den },
         { ten: "nguoi", nhan: "Nhân sự", loai: "chon", gt: sp.nguoi, lc: [{ gia_tri: "", nhan: "Tất cả" }, ...nhanSu.map((n) => ({ gia_tri: n.id, nhan: n.ho_ten }))] },
         { ten: "cd", nhan: "Chiến dịch", loai: "chon", gt: sp.cd, lc: [{ gia_tri: "", nhan: "Tất cả" }, ...(cd ?? []).map((c) => ({ gia_tri: c.id, nhan: tenChienDich(c.ten) }))] },

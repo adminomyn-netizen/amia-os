@@ -3,8 +3,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   anChiPhiDeXuat, banMoiNhat, chuBuocSop, duocDuyetDeXuat, duocGanDeXuat, kiemChuyenDeXuat, suaDuocDeXuat, xemDuocDeXuat, docBuocSop, docThe, dungViecTuSop, hanCacBuoc, kiemChuyenSop, duocSuaTaiNguyen, duocTaiTaiNguyen, duocXemTaiNguyen, hetHanQuyenSuDung, khopTimTaiNguyen, kiemChuyenNganSach, kiemDaoChi, kiemTraTepTaiNguyen, nguonThucChi,
-  quyenHieuLucTaiNguyen, thucChiKhoan, tinhKhoan, tongNganSach, trungNguonKhoan, type NguoiThaoTac,
+  canChuDuyet, capHieuLuc, congNgayLamViec, docNguong, duocTaiLenTaiNguyen, quyenHieuLucTaiNguyen, thucChiKhoan, tinhKhoan, tongNganSach, trungNguonKhoan, type NguoiThaoTac,
 } from "@/lib/mkt-quan-tri";
+import { NHOM_QUYEN, quyenHieuLuc } from "@/lib/quyen";
 
 // Quản trị Marketing P1 (migration 0487–0490): Ngân sách, Kho tài nguyên, SOP, Đề xuất & phê duyệt. Số liệu giả, tròn.
 const QT: NguoiThaoTac = { nhanVienId: "ql", vaiTro: "marketing", quanTri: true, duyet: true, sua: true };
@@ -43,8 +44,21 @@ describe("ngân sách (đặc tả 9)", () => {
   });
   it("không tự duyệt khoản mình đề xuất (kể cả quản trị / Sếp)", () => {
     expect(kiemChuyenNganSach("da_gui", "da_duyet", { ng: QT, laNguoiDeXuat: true, camKet: null, lyDo: "" })).toEqual({ loi: "Không tự duyệt khoản ngân sách mình đề xuất." });
-    expect("loi" in kiemChuyenNganSach("da_gui", "da_duyet", { ng: CHU, laNguoiDeXuat: true, camKet: null, lyDo: "" })).toBe(true);
+    expect("loi" in kiemChuyenNganSach("da_gui", "da_duyet", { ng: CHU, laNguoiDeXuat: true, camKet: null, lyDo: "" })).toBe(true); // không có tiền ⇒ không cần Chủ ⇒ cấm tự duyệt
     expect(kiemChuyenNganSach("da_gui", "da_duyet", { ng: CHU, laNguoiDeXuat: false, camKet: null, lyDo: "" })).toEqual({ ok: true });
+  });
+  it("ngưỡng Sếp duyệt (mặc định 0 đ): có tiền ⇒ chỉ Chủ; Chủ tự duyệt khoản mình (tuDuyet); người khác vẫn cấm tự duyệt", () => {
+    const o = (x: Partial<Parameters<typeof kiemChuyenNganSach>[2]> = {}) => ({ ng: QT, laNguoiDeXuat: false, camKet: null, lyDo: "", duToan: 1000, nguong: 0, ...x });
+    expect("loi" in kiemChuyenNganSach("da_gui", "da_duyet", o())).toBe(true); // quản trị không duyệt được khoản có tiền
+    expect("loi" in kiemChuyenNganSach("da_gui", "tu_choi", o({ lyDo: "x" }))).toBe(true);
+    expect(kiemChuyenNganSach("da_gui", "da_duyet", o({ ng: CHU }))).toEqual({ ok: true });
+    expect(kiemChuyenNganSach("da_gui", "da_duyet", o({ ng: CHU, laNguoiDeXuat: true }))).toEqual({ ok: true, tuDuyet: true });
+    expect(kiemChuyenNganSach("da_gui", "da_duyet", o({ duToan: 0 }))).toEqual({ ok: true }); // 0 đ không vượt ngưỡng 0
+    expect(kiemChuyenNganSach("da_gui", "da_duyet", o({ nguong: 5000 }))).toEqual({ ok: true });
+    expect("loi" in kiemChuyenNganSach("da_gui", "da_duyet", o({ nguong: 5000, laNguoiDeXuat: true }))).toBe(true);
+    expect("loi" in kiemChuyenNganSach("da_gui", "da_duyet", o({ ng: CHU, laNguoiDeXuat: true, nguong: 5000 }))).toBe(true); // dưới ngưỡng: Chủ cũng không tự duyệt
+    expect([docNguong(null), docNguong(""), docNguong("abc"), docNguong("0"), docNguong("2000000")]).toEqual([0, 0, 0, 0, 2000000]);
+    expect([canChuDuyet(null, 0), canChuDuyet(0, 0), canChuDuyet(1, 0), canChuDuyet(5000, 5000)]).toEqual([false, false, true, false]);
   });
   it("thực chi: Ads từ chi phí QC của chiến dịch trong tháng; Outsource chỉ thanh toán đã trả; khác = ghi − đảo", () => {
     const qc = [{ ngay: "2027-01-05", chien_dich_id: "c1", chi_phi: 300 }, { ngay: "2027-01-20", chien_dich_id: "c1", chi_phi: 200 }, { ngay: "2027-02-01", chien_dich_id: "c1", chi_phi: 999 }, { ngay: "2027-01-05", chien_dich_id: "c2", chi_phi: 50 }];
@@ -84,8 +98,10 @@ describe("ngân sách (đặc tả 9)", () => {
     expect("loi" in kiemDaoChi({ id: 2, loai: "dao" }, new Set(), "x")).toBe(true);
     expect("loi" in kiemDaoChi({ id: 1, loai: "ghi" }, new Set(), " ")).toBe(true);
   });
-  it("migration 0487: chỉ bảng mới, có chặn trùng nguồn Ads / Outsource", () => {
+  it("migration 0487: chỉ bảng mới + một dòng cài đặt ngưỡng mặc định 0, có chặn trùng nguồn Ads / Outsource", () => {
     const code = kiemMigration("0487_mkt_ngan_sach.sql");
+    expect(code).toMatch(/insert into public\.cau_hinh \(khoa, gia_tri, ghi_chu\) values\s+\('mkt\.nguong_chu_duyet', '0',[^;]*on conflict \(khoa\) do nothing;/);
+    expect(code).toMatch(/or duyet_boi <> de_xuat_boi or tu_duyet\)/);
     expect(code).toMatch(/create unique index if not exists mkt_ns_khoan_ads_mot on public\.mkt_ns_khoan \(chien_dich_id, thang\) where loai_chi = 'ads'/);
     expect(code).toMatch(/create unique index if not exists mkt_ns_khoan_os_mot on public\.mkt_ns_khoan \(hop_dong_id\) where loai_chi = 'outsource'/);
     expect(code).toMatch(/mkt_ns_chi_chi_them before update or delete on public\.mkt_ns_chi/);
@@ -98,11 +114,17 @@ describe("kho tài nguyên (đặc tả 11)", () => {
   const CHI_XEM: NguoiThaoTac = { nhanVienId: "x", vaiTro: "chi_xem", quanTri: false, duyet: false, sua: false };
   it("tư liệu khách hàng không bao giờ để cả phòng xem", () => {
     expect(quyenHieuLucTaiNguyen("phong", true)).toBe("quan_tri");
-    expect(quyenHieuLucTaiNguyen("rieng", true)).toBe("rieng");
+    expect(quyenHieuLucTaiNguyen("rieng", true)).toBe("quan_tri");
     expect(quyenHieuLucTaiNguyen("phong", false)).toBe("phong");
     // Dữ liệu cũ lỡ để 'phong' + tư liệu khách (DB đã chặn) vẫn bị coi là chỉ quản trị.
     expect(duocXemTaiNguyen(tn({ tu_lieu_khach: true }), NV2)).toBe(false);
     expect(duocXemTaiNguyen(tn({ tu_lieu_khach: true }), QT)).toBe(true);
+    // Người đưa lên (chủ sở hữu) cũng mất quyền xem / tải / sửa; chỉ trưởng marketing + Chủ.
+    expect(duocXemTaiNguyen(tn({ tu_lieu_khach: true, quyen: "rieng" }), NV)).toBe(false);
+    expect(duocTaiTaiNguyen(tn({ tu_lieu_khach: true, quyen: "quan_tri" }), NV, "2027-01-02")).toBe(false);
+    expect(duocTaiTaiNguyen(tn({ tu_lieu_khach: true, quyen: "quan_tri" }), CHU, "2027-01-02")).toBe(true);
+    expect(duocSuaTaiNguyen(tn({ tu_lieu_khach: true }), NV)).toBe(false);
+    expect(duocSuaTaiNguyen(tn({ tu_lieu_khach: true }), QT)).toBe(true);
   });
   it("xem theo quyền truy cập; quyền lạ coi như chỉ quản trị", () => {
     expect(duocXemTaiNguyen(tn(), NV2)).toBe(true);
@@ -121,6 +143,15 @@ describe("kho tài nguyên (đặc tả 11)", () => {
     expect(duocTaiTaiNguyen(tn({ han_quyen_su_dung: "2027-01-01" }), QT, "2027-01-02")).toBe(true);
     expect(hetHanQuyenSuDung(null, "2027-01-02")).toBe(false);
     expect([duocSuaTaiNguyen(tn(), NV), duocSuaTaiNguyen(tn(), NV2), duocSuaTaiNguyen(tn(), QT)]).toEqual([true, false, true]);
+  });
+  it("quyền riêng mkt.tai_tai_nguyen: chỉ khi danh sách riêng ghi rõ; Chủ / quản trị luôn tải lên được; Nhà đầu tư / Chỉ xem không bao giờ", () => {
+    expect(quyenHieuLuc("marketing", null)).not.toContain("mkt.tai_tai_nguyen");
+    expect(quyenHieuLuc("marketing", ["mkt.xem", "mkt.sua"])).not.toContain("mkt.tai_tai_nguyen");
+    expect(quyenHieuLuc("marketing", ["mkt.xem", "mkt.tai_tai_nguyen"])).toContain("mkt.tai_tai_nguyen");
+    expect(quyenHieuLuc("chi_xem", ["mkt.xem", "mkt.tai_tai_nguyen"])).not.toContain("mkt.tai_tai_nguyen");
+    expect(quyenHieuLuc("nha_dau_tu", ["mkt.xem", "mkt.tai_tai_nguyen"])).not.toContain("mkt.tai_tai_nguyen");
+    expect(NHOM_QUYEN.find((g) => g.nhom === "Marketing")!.muc.some((m) => m.ma === "mkt.tai_tai_nguyen")).toBe(true);
+    expect([duocTaiLenTaiNguyen(NV), duocTaiLenTaiNguyen({ ...NV, taiLen: true }), duocTaiLenTaiNguyen(QT), duocTaiLenTaiNguyen(CHU)]).toEqual([false, true, true, true]);
   });
   it("tệp: chỉ ảnh / PDF ≤ 10 MB", () => {
     expect(kiemTraTepTaiNguyen("a.png", 1000)).toBeNull();
@@ -143,7 +174,7 @@ describe("kho tài nguyên (đặc tả 11)", () => {
   });
   it("migration 0488: chỉ bảng mới, kho riêng tư không ghi đè, tư liệu khách không để cả phòng", () => {
     const code = kiemMigration("0488_mkt_tai_nguyen.sql");
-    expect(code).toMatch(/check \(not tu_lieu_khach or quyen <> 'phong'\)/);
+    expect(code).toMatch(/check \(not tu_lieu_khach or quyen = 'quan_tri'\)/);
     expect(code).toMatch(/values \('mkt-tai-nguyen', 'mkt-tai-nguyen', false,/);
     expect(code).toMatch(/on conflict \(id\) do nothing/);
     expect(code).toMatch(/mkt_tai_nguyen_tai_chi_them before update or delete/);
@@ -163,6 +194,13 @@ describe("quy trình & SOP (đặc tả 11)", () => {
     expect("loi" in docBuocSop("")).toBe(true);
     expect(docBuocSop("A | thu_ky | 1")).toMatchObject({ loi: expect.stringMatching(/vai trò/) });
     expect(docBuocSop("A | content | -2")).toMatchObject({ loi: expect.stringMatching(/SLA/) });
+  });
+  it("ngày làm việc: bỏ T7, CN và ngày lễ", () => {
+    const le = new Set(["2027-01-11"]);
+    expect(congNgayLamViec("2027-01-08", 1)).toBe("2027-01-11"); // thứ Sáu + 1 ⇒ thứ Hai
+    expect(congNgayLamViec("2027-01-08", 1, le)).toBe("2027-01-12"); // thứ Hai nghỉ lễ
+    expect(congNgayLamViec("2027-01-09", 0)).toBe("2027-01-11"); // bắt đầu thứ Bảy ⇒ thứ Hai
+    expect(hanCacBuoc("2027-01-07", [{ sla_gio: 8 }, { sla_gio: 16 }], le)).toEqual(["2027-01-08", "2027-01-13"]);
   });
   it("hạn từng bước = bắt đầu + SLA cộng dồn (8 giờ = 1 ngày, làm tròn lên)", () => {
     expect(hanCacBuoc("2027-01-04", [{ sla_gio: 8 }, { sla_gio: 12 }, { sla_gio: null }, { sla_gio: 5 }])).toEqual(["2027-01-05", "2027-01-07", "2027-01-07", "2027-01-08"]);
@@ -205,7 +243,14 @@ describe("đề xuất & phê duyệt (đặc tả 11, 12)", () => {
   it("cấp quản lý: Sếp hoặc quản trị phòng duyệt; cấp Sếp: chỉ Sếp; không ai tự duyệt", () => {
     expect([duocDuyetDeXuat("quan_ly", QT, false), duocDuyetDeXuat("quan_ly", CHU, false), duocDuyetDeXuat("quan_ly", NV, false)]).toEqual([true, true, false]);
     expect([duocDuyetDeXuat("chu", QT, false), duocDuyetDeXuat("chu", CHU, false)]).toEqual([false, true]);
-    expect([duocDuyetDeXuat("quan_ly", QT, true), duocDuyetDeXuat("chu", CHU, true)]).toEqual([false, false]);
+    expect([duocDuyetDeXuat("quan_ly", QT, true), duocDuyetDeXuat("quan_ly", CHU, true)]).toEqual([false, false]);
+    expect(duocDuyetDeXuat("chu", CHU, true)).toBe(true); // Chủ tự duyệt đề xuất cấp Sếp của mình
+  });
+  it("Chủ gửi ở cấp Sếp: được tự duyệt (tuDuyet, ghi nhật ký); chi phí trên ngưỡng tự lên cấp Sếp", () => {
+    expect(kiemChuyenDeXuat("da_gui", "da_duyet", o(CHU, true, "chu"))).toEqual({ ok: true, tuDuyet: true });
+    expect("loi" in kiemChuyenDeXuat("da_gui", "da_duyet", o(CHU, true, "quan_ly"))).toBe(true);
+    expect("loi" in kiemChuyenDeXuat("da_gui", "da_duyet", o(QT, true, "chu"))).toBe(true);
+    expect([capHieuLuc("quan_ly", 1, 0), capHieuLuc("quan_ly", 0, 0), capHieuLuc("quan_ly", null, 0), capHieuLuc("quan_ly", 900, 1000), capHieuLuc("chu", null, 1000)]).toEqual(["chu", "quan_ly", "quan_ly", "quan_ly", "chu"]);
   });
   it("trưởng phòng gửi đề xuất: phải người khác (Sếp / quản trị khác) duyệt", () => {
     expect(kiemChuyenDeXuat("da_gui", "da_duyet", o(TP, true))).toEqual({ loi: "Không tự duyệt đề xuất của chính mình." });
@@ -236,7 +281,7 @@ describe("đề xuất & phê duyệt (đặc tả 11, 12)", () => {
   });
   it("migration 0490: chỉ bảng mới, DB chặn tự duyệt, liên kết chỉ khi đã duyệt", () => {
     const code = kiemMigration("0490_mkt_de_xuat.sql");
-    expect(code).toMatch(/check \(duyet_boi is null or duyet_boi <> nguoi_gui_id\)/);
+    expect(code).toMatch(/check \(duyet_boi is null or duyet_boi <> nguoi_gui_id or \(tu_duyet and cap_duyet = 'chu'\)\)/);
     expect(code).toMatch(/check \(\(ns_khoan_id is null and viec_id is null\) or trang_thai = 'da_duyet'\)/);
     expect(code).toMatch(/mkt_de_xuat_lich_su_chi_them before update or delete/);
   });

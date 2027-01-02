@@ -57,7 +57,7 @@ export default async function TrangSop() {
               {ng.sua && hl && x.trang_thai === "dang_dung" && (
                 <NutHop kieu="phu" nhan={`Tạo việc từ V${hl.phien_ban}`} tieuDe={`Tạo việc theo ${x.ma} V${hl.phien_ban}`} an={{ id: hl.id, khoa: randomUUID() }} action={taoViecTuSop} rong giaTri={{ bat_dau: homNayHCM() }}
                   truong={[
-                    { ten: "tieu_de", nhan: "Tiêu đề việc", loai: "chu", batBuoc: true, rong: true }, { ten: "bat_dau", nhan: "Ngày bắt đầu", loai: "ngay", batBuoc: true, ghiChu: "Hạn từng bước = bắt đầu + SLA cộng dồn (8 giờ = 1 ngày)." },
+                    { ten: "tieu_de", nhan: "Tiêu đề việc", loai: "chu", batBuoc: true, rong: true }, { ten: "bat_dau", nhan: "Ngày bắt đầu", loai: "ngay", batBuoc: true, ghiChu: "Hạn từng bước = bắt đầu + SLA cộng dồn theo ngày làm việc (8 giờ = 1 ngày; bỏ T7, CN, ngày nghỉ lễ)." },
                     { ten: "nguoi_content", nhan: "Người làm bước Content", loai: "chon", luaChon: lcNs("Chưa giao") }, { ten: "nguoi_design", nhan: "Người làm bước Designer", loai: "chon", luaChon: lcNs("Chưa giao") },
                     { ten: "nguoi_editor", nhan: "Người làm bước Editor", loai: "chon", luaChon: lcNs("Chưa giao") },
                     { ten: "chien_dich_id", nhan: "Chiến dịch", loai: "chon", luaChon: [{ gia_tri: "", nhan: "—" }, ...(cd ?? []).map((c) => ({ gia_tri: c.id, nhan: tenChienDich(c.ten) }))] },

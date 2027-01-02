@@ -2,7 +2,8 @@
 -- Tài nguyên = link (Drive, Canva...) hoặc tệp ở kho riêng tư 'mkt-tai-nguyen' (cùng cách lưu tệp với 'lead-tep': tải bằng link ký, mở bằng link ký 60 giây).
 -- Kho chỉ nhận ảnh + PDF tối đa 10 MB (video / file nguồn nặng để dạng link) — giữ dung lượng Supabase hiện có, không nâng gói.
 -- Phiên bản: bản mới là dòng mới cùng `goc_id` (bản đầu: goc_id = null, nhóm = coalesce(goc_id, id)); bản cũ giữ nguyên, tệp đã gắn không đổi.
--- Tư liệu khách hàng (tu_lieu_khach) KHÔNG được để quyền 'phong' (cả phòng): chỉ quản trị / chủ sở hữu xem, không công khai.
+-- Tư liệu khách hàng (tu_lieu_khach) BẮT BUỘC quyền 'quan_tri': chỉ trưởng marketing (trưởng phòng Tiếp thị / cờ mkt.quan_tri) + Chủ xem / tải; người đưa lên cũng không giữ quyền.
+-- Tải lên: cờ quyền riêng mkt.tai_tai_nguyen (màn Phân quyền), Chủ / quản trị phòng luôn được — kiểm ở máy chủ.
 -- Không đụng bảng cũ nào. Tệp KHÔNG có begin/commit riêng. Chưa chạy lên DB thật.
 -- ĐẢO (theo thứ tự):
 --   drop table if exists public.mkt_tai_nguyen_tai, public.mkt_tai_nguyen;
@@ -33,7 +34,7 @@ create table if not exists public.mkt_tai_nguyen (
   tao_boi uuid references public.nhan_vien (id),
   tao_luc timestamptz not null default now(),
   sua_luc timestamptz not null default now(),
-  check (not tu_lieu_khach or quyen <> 'phong'),
+  check (not tu_lieu_khach or quyen = 'quan_tri'),
   check (goc_id is null or goc_id <> id),
   check ((goc_id is null) = (phien_ban = 1))
 );

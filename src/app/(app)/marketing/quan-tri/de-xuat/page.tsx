@@ -7,9 +7,9 @@ import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
 import { NutHop, type Truong } from "@/components/ui/BieuMau";
 import {
-  CAP_DUYET_DE_XUAT, LOAI_DE_XUAT, TT_DE_XUAT, anChiPhiDeXuat, duocDuyetDeXuat, duocGanDeXuat, suaDuocDeXuat, xemCaPhong, xemDuocDeXuat,
+  CAP_DUYET_DE_XUAT, LOAI_DE_XUAT, TT_DE_XUAT, anChiPhiDeXuat, capHieuLuc, duocDuyetDeXuat, duocGanDeXuat, suaDuocDeXuat, xemCaPhong, xemDuocDeXuat,
 } from "@/lib/mkt-quan-tri";
-import { nguoiThaoTac, tenNguoi, thieuBang, xemTienMkt } from "@/lib/mkt-quan-tri-db";
+import { layNguongChuDuyet, nguoiThaoTac, tenNguoi, thieuBang, xemTienMkt } from "@/lib/mkt-quan-tri-db";
 import { chuyenDeXuat, ganDeXuat, luuDeXuat } from "./actions";
 import { BoLoc, ChuaBat, Khoi, TheSo } from "../ui";
 
@@ -30,15 +30,16 @@ export default async function TrangDeXuat({ searchParams }: { searchParams: Prom
   let q = db.from("mkt_de_xuat").select("id, ma, loai, tieu_de, noi_dung, chi_phi, ly_do, chung_tu, cap_duyet, trang_thai, quyet_dinh, chien_dich_id, ke_hoach_id, ns_khoan_id, viec_id, nguoi_gui_id, gui_luc, duyet_boi, duyet_luc, tao_luc").order("tao_luc", { ascending: false }).limit(1000);
   if (!caPhong) q = q.eq("nguoi_gui_id", nd.nhanVienId);
   if (sp.tt && sp.tt in TT_DE_XUAT) q = q.eq("trang_thai", sp.tt);
-  const [{ data, error }, { data: cd }, { data: kh }, { data: ns }, { data: vs }] = await Promise.all([
+  const [{ data, error }, { data: cd }, { data: kh }, { data: ns }, { data: vs }, { nguong }] = await Promise.all([
     q, db.from("chien_dich").select("id, ten").order("tao_luc", { ascending: false }).limit(300),
     db.from("mkt_ke_hoach").select("id, ma, ten").order("tu", { ascending: false }).limit(300),
     xemTien ? db.from("mkt_ns_khoan").select("id, ma, ten, thang").order("tao_luc", { ascending: false }).limit(500) : Promise.resolve({ data: [] as { id: string; ma: string; ten: string; thang: string }[] }),
     caPhong ? db.from("mkt_viec").select("id, ma, tieu_de").eq("luu_tru", false).order("tao_luc", { ascending: false }).limit(500) : Promise.resolve({ data: [] as { id: string; ma: string; tieu_de: string }[] }),
+    layNguongChuDuyet(),
   ]);
   const coBang = !thieuBang(error);
   // Lọc quyền + ẩn chi phí ở máy chủ trước khi dựng trang.
-  const tatCa = ((data ?? []) as DeXuat[]).filter((d) => xemDuocDeXuat(d, ng)).map((d) => anChiPhiDeXuat({ ...d, chi_phi: d.chi_phi == null ? null : Number(d.chi_phi) }, nd.nhanVienId, xemTien));
+  const tatCa = ((data ?? []) as DeXuat[]).filter((d) => xemDuocDeXuat(d, ng)).map((d) => { const cp = d.chi_phi == null ? null : Number(d.chi_phi); return anChiPhiDeXuat({ ...d, chi_phi: cp, cap_duyet: d.trang_thai === "da_gui" ? capHieuLuc(d.cap_duyet, cp, nguong) : d.cap_duyet }, nd.nhanVienId, xemTien); });
   const choToi = tatCa.filter((d) => d.trang_thai === "da_gui" && duocDuyetDeXuat(d.cap_duyet, ng, d.nguoi_gui_id === nd.nhanVienId));
   const ds = tab === "cho_toi" ? choToi : tab === "cua_toi" ? tatCa.filter((d) => d.nguoi_gui_id === nd.nhanVienId) : tatCa;
   const ten = await tenNguoi(tatCa.flatMap((d) => [d.nguoi_gui_id, d.duyet_boi]));
@@ -58,7 +59,7 @@ export default async function TrangDeXuat({ searchParams }: { searchParams: Prom
   ];
   return (
     <div>
-      <TieuDeNoi quayLai={{ href: "/marketing/quan-tri", nhan: "Tổng quan" }} tieuDe="Đề xuất & phê duyệt" phu="Cấp quản lý: Sếp hoặc quản trị phòng Marketing duyệt; cấp Sếp: chỉ Sếp. Không ai tự duyệt đề xuất của mình. Duyệt xong gắn khoản ngân sách / việc có sẵn, không tạo phiếu chi.">
+      <TieuDeNoi quayLai={{ href: "/marketing/quan-tri", nhan: "Tổng quan" }} tieuDe="Đề xuất & phê duyệt" phu={<>Cấp quản lý: Sếp hoặc quản trị phòng Marketing duyệt; cấp Sếp: chỉ Sếp. Chi phí trên <b>{tienVN(nguong)}</b> tự lên cấp Sếp (mặc định 0 đ, chỉnh được trong <Link className="text-nhan-dam hover:underline" href="/marketing/quan-tri/cai-dat">Cài đặt</Link>). Không tự duyệt đề xuất của mình, trừ Sếp với đề xuất cấp Sếp (lịch sử ghi “tự duyệt”). Duyệt xong gắn khoản ngân sách / việc có sẵn, không tạo phiếu chi.</>}>
         {coBang && ng.sua && <NutHop nhan="Tạo đề xuất" tieuDe="Tạo đề xuất" action={luuDeXuat} truong={truong} rong giaTri={{ loai: "chi_phi", cap_duyet: "quan_ly", gui: "1" }} />}
       </TieuDeNoi>
       {!coBang && <ChuaBat chu="Chưa có dữ liệu, chờ bật phân hệ: bảng Đề xuất chưa có trên cơ sở dữ liệu (chờ Sếp duyệt chạy migration 0490, sau 0487)." />}
@@ -102,7 +103,7 @@ export default async function TrangDeXuat({ searchParams }: { searchParams: Prom
                         giaTri={{ loai: d.loai, tieu_de: d.tieu_de, noi_dung: d.noi_dung ?? "", chi_phi: d.chi_phi == null ? "" : String(d.chi_phi), ly_do: d.ly_do ?? "", chung_tu: d.chung_tu ?? "", cap_duyet: d.cap_duyet, chien_dich_id: d.chien_dich_id ?? "", ke_hoach_id: d.ke_hoach_id ?? "", gui: "1" }} />}
                       {minh && d.trang_thai === "nhap" && <NutHop kieu="chu" nhan="Gửi duyệt" tieuDe={`Gửi duyệt ${d.ma}?`} an={{ id: d.id, den: "da_gui" }} action={chuyenDeXuat} xacNhan="Gửi tới người duyệt theo cấp đã chọn." />}
                       {minh && suaDuocDeXuat(d.trang_thai) && <NutHop kieu="chu" nguy nhan="Huỷ" tieuDe={`Huỷ ${d.ma}?`} an={{ id: d.id, den: "huy" }} action={chuyenDeXuat} xacNhan="Huỷ đề xuất này?" />}
-                      {duyet && <NutHop kieu="chu" nhan="Duyệt" tieuDe={`Duyệt ${d.ma}`} an={{ id: d.id, den: "da_duyet" }} action={chuyenDeXuat} truong={[{ ten: "ghi_chu", nhan: "Ghi chú quyết định (không bắt buộc)", loai: "nhieu_dong", rong: true }]} />}
+                      {duyet && <NutHop kieu="chu" nhan={minh ? "Tự duyệt" : "Duyệt"} tieuDe={`Duyệt ${d.ma}`} an={{ id: d.id, den: "da_duyet" }} action={chuyenDeXuat} truong={[{ ten: "ghi_chu", nhan: "Ghi chú quyết định (không bắt buộc)", loai: "nhieu_dong", rong: true }]} />}
                       {duyet && <NutHop kieu="chu" nhan="Yêu cầu bổ sung" tieuDe={`Yêu cầu bổ sung ${d.ma}`} an={{ id: d.id, den: "can_bo_sung" }} action={chuyenDeXuat} truong={[{ ten: "ghi_chu", nhan: "Cần bổ sung gì", loai: "nhieu_dong", batBuoc: true, rong: true }]} />}
                       {duyet && <NutHop kieu="chu" nguy nhan="Từ chối" tieuDe={`Từ chối ${d.ma}`} an={{ id: d.id, den: "tu_choi" }} action={chuyenDeXuat} truong={[{ ten: "ghi_chu", nhan: "Lý do từ chối", loai: "nhieu_dong", batBuoc: true, rong: true }]} />}
                       {d.trang_thai === "da_gui" && minh && <span className="text-[12.5px] text-muc-3">Đang chờ {d.cap_duyet === "chu" ? "Sếp" : "quản lý Marketing"} duyệt.</span>}

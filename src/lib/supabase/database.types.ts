@@ -15600,6 +15600,7 @@ export type Database = {
           thang: string
           tien_te: string
           trang_thai: string
+          tu_duyet: boolean
         }
         Insert: {
           cam_ket?: number | null
@@ -15624,6 +15625,7 @@ export type Database = {
           thang: string
           tien_te?: string
           trang_thai?: string
+          tu_duyet?: boolean
         }
         Update: {
           cam_ket?: number | null
@@ -15648,6 +15650,7 @@ export type Database = {
           thang?: string
           tien_te?: string
           trang_thai?: string
+          tu_duyet?: boolean
         }
         Relationships: []
       }
@@ -15958,6 +15961,7 @@ export type Database = {
           tao_luc: string
           tieu_de: string
           trang_thai: string
+          tu_duyet: boolean
           viec_id: string | null
         }
         Insert: {
@@ -15981,6 +15985,7 @@ export type Database = {
           tao_luc?: string
           tieu_de: string
           trang_thai?: string
+          tu_duyet?: boolean
           viec_id?: string | null
         }
         Update: {
@@ -16004,6 +16009,7 @@ export type Database = {
           tao_luc?: string
           tieu_de?: string
           trang_thai?: string
+          tu_duyet?: boolean
           viec_id?: string | null
         }
         Relationships: []

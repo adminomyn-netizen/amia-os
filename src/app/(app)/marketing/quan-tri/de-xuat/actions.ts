@@ -4,8 +4,8 @@ import { revalidatePath } from "next/cache";
 import { kiemQuyen, KHONG_DU_QUYEN } from "@/lib/auth";
 import { sb, thongBaoLoi } from "@/lib/db";
 import { chuoi, chuoiHoacNull, so } from "@/lib/form";
-import { chuanLink, duocGanDeXuat, kiemChuyenDeXuat, laCapDuyetDeXuat, laLoaiDeXuat, suaDuocDeXuat } from "@/lib/mkt-quan-tri";
-import { maKe, nguoiThaoTac, thieuBang, xemTienMkt } from "@/lib/mkt-quan-tri-db";
+import { capHieuLuc, chuanLink, duocGanDeXuat, kiemChuyenDeXuat, laCapDuyetDeXuat, laLoaiDeXuat, suaDuocDeXuat } from "@/lib/mkt-quan-tri";
+import { layNguongChuDuyet, maKe, nguoiThaoTac, thieuBang, xemTienMkt } from "@/lib/mkt-quan-tri-db";
 
 // Đề xuất & phê duyệt (0490, đặc tả 11). Duyệt theo luật quyền 0486, không tự duyệt. Sau duyệt chỉ GẮN khoản ngân sách / việc có sẵn: không tạo phiếu chi.
 type KQ = { ok?: true; loi?: string };
@@ -41,8 +41,10 @@ export async function luuDeXuat(fd: FormData): Promise<KQ> {
   if ((loai === "chi_phi" || loai === "booking") && chiPhi == null) return { loi: "Đề xuất chi phí / booking: nhập số tiền dự kiến." };
   const ctRaw = chuoi(fd, "chung_tu"), chungTu = ctRaw ? (/^https?:/i.test(ctRaw) ? chuanLink(ctRaw) : ctRaw.slice(0, 500)) : null;
   if (ctRaw && !chungTu) return { loi: "Link chứng từ không hợp lệ." };
+  // Chi phí trên ngưỡng (mặc định 0 đ) ⇒ tự nâng lên cấp Sếp duyệt.
+  const { nguong } = await layNguongChuDuyet();
   const row = {
-    loai, tieu_de: tieuDe, noi_dung: chuoiHoacNull(fd, "noi_dung"), chi_phi: chiPhi, ly_do: chuoiHoacNull(fd, "ly_do"), chung_tu: chungTu, cap_duyet: cap,
+    loai, tieu_de: tieuDe, noi_dung: chuoiHoacNull(fd, "noi_dung"), chi_phi: chiPhi, ly_do: chuoiHoacNull(fd, "ly_do"), chung_tu: chungTu, cap_duyet: capHieuLuc(cap, chiPhi, nguong),
     chien_dich_id: chuoiHoacNull(fd, "chien_dich_id"), ke_hoach_id: chuoiHoacNull(fd, "ke_hoach_id"), sua_luc: new Date().toISOString(),
   };
   const gui = chuoi(fd, "gui") === "1", bay = new Date().toISOString(), id = chuoi(fd, "id");
@@ -73,16 +75,18 @@ export async function chuyenDeXuat(fd: FormData): Promise<KQ> {
   if (e0) return loi(e0);
   if (!dx) return { loi: "Đề xuất không tồn tại." };
   const den = chuoi(fd, "den"), ghiChu = chuoi(fd, "ghi_chu").slice(0, 2000);
-  const r = kiemChuyenDeXuat(dx.trang_thai, den, { ng: q.ng, laNguoiGui: dx.nguoi_gui_id === q.nd.nhanVienId, cap: dx.cap_duyet, ghiChu });
+  const { nguong } = await layNguongChuDuyet(), cap = capHieuLuc(dx.cap_duyet, dx.chi_phi == null ? null : Number(dx.chi_phi), nguong);
+  const r = kiemChuyenDeXuat(dx.trang_thai, den, { ng: q.ng, laNguoiGui: dx.nguoi_gui_id === q.nd.nhanVienId, cap, ghiChu });
   if ("loi" in r) return r;
+  const tuDuyet = "tuDuyet" in r && !!r.tuDuyet;
   const bay = new Date().toISOString(), quyetDinh = ["da_duyet", "tu_choi", "can_bo_sung"].includes(den);
   const { data, error } = await sb().from("mkt_de_xuat").update({
     trang_thai: den, sua_luc: bay, ...(den === "da_gui" ? { gui_luc: bay } : {}), ...(quyetDinh ? { quyet_dinh: ghiChu || null } : {}),
-    ...(den === "da_duyet" || den === "tu_choi" ? { duyet_boi: q.nd.nhanVienId, duyet_luc: bay } : {}),
+    ...(den === "da_duyet" || den === "tu_choi" ? { duyet_boi: q.nd.nhanVienId, duyet_luc: bay, cap_duyet: cap, tu_duyet: tuDuyet } : {}),
   }).eq("id", dx.id).eq("trang_thai", dx.trang_thai).select("id");
   if (error) return loi(error);
   if (!data?.length) return { loi: "Đề xuất vừa được người khác đổi, tải lại trang." };
-  await ghiLichSu(dx.id, dx.trang_thai, den, ghiChu || null, q.nd.nhanVienId);
+  await ghiLichSu(dx.id, dx.trang_thai, den, tuDuyet ? `Tự duyệt (Sếp duyệt đề xuất cấp Sếp do chính mình gửi)${ghiChu ? ` · ${ghiChu}` : ""}` : ghiChu || null, q.nd.nhanVienId);
   lamMoi();
   return { ok: true };
 }

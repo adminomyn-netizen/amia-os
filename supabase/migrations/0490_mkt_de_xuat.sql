@@ -1,6 +1,7 @@
 -- 0490 — Quản trị Marketing P1: Đề xuất & phê duyệt (đặc tả AMIA_Marketing_SRS mục 11, 12).
 -- Đề xuất: loại (chi phí / booking / thay đổi kế hoạch / khác), nội dung, chi phí, lý do, người gửi, cấp duyệt, chứng từ, quyết định.
--- Người duyệt theo luật quyền 0486: cấp 'quan_ly' = Sếp hoặc quản trị phòng (trưởng phòng Tiếp thị / cờ mkt.quan_tri); cấp 'chu' = chỉ Sếp. KHÔNG tự duyệt đề xuất của chính mình.
+-- Người duyệt theo luật quyền 0486: cấp 'quan_ly' = Sếp hoặc quản trị phòng (trưởng phòng Tiếp thị / cờ mkt.quan_tri); cấp 'chu' = chỉ Sếp.
+--   Chi phí trên ngưỡng cau_hinh 'mkt.nguong_chu_duyet' (0487, mặc định 0 đ) ⇒ cấp 'chu'. KHÔNG tự duyệt, TRỪ Chủ duyệt đề xuất cấp Sếp của chính mình: cờ tu_duyet + lịch sử ghi "tự duyệt".
 -- Sau duyệt chỉ GẮN với khoản ngân sách (mkt_ns_khoan, 0487) hoặc việc (mkt_viec) có sẵn: không tạo phiếu chi, không đổi số ngân sách, không ghi sổ quỹ / kế toán.
 -- Không đụng bảng cũ nào. Tệp KHÔNG có begin/commit riêng. Chưa chạy lên DB thật (chạy sau 0487).
 -- ĐẢO (theo thứ tự):
@@ -27,9 +28,10 @@ create table if not exists public.mkt_de_xuat (
   gui_luc timestamptz,
   duyet_boi uuid references public.nhan_vien (id),
   duyet_luc timestamptz,
+  tu_duyet boolean not null default false,
   tao_luc timestamptz not null default now(),
   sua_luc timestamptz not null default now(),
-  check (duyet_boi is null or duyet_boi <> nguoi_gui_id),
+  check (duyet_boi is null or duyet_boi <> nguoi_gui_id or (tu_duyet and cap_duyet = 'chu')),
   check ((ns_khoan_id is null and viec_id is null) or trang_thai = 'da_duyet')
 );
 create index if not exists mkt_de_xuat_tt_idx on public.mkt_de_xuat (trang_thai, tao_luc);

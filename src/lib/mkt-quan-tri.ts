@@ -38,7 +38,9 @@ export const laTrangThaiViec = (v: unknown): v is TrangThaiViec => typeof v === 
 
 // ---------- Người thao tác ----------
 /** `quanTri` = trưởng phòng Tiếp thị hoặc có cờ "mkt.quan_tri"; `duyet` = quyền "mkt.duyet"; `sua` = quyền "mkt.sua". */
-export type NguoiThaoTac = { nhanVienId: string; vaiTro: VaiTro; quanTri: boolean; duyet: boolean; sua: boolean };
+export type NguoiThaoTac = { nhanVienId: string; vaiTro: VaiTro; quanTri: boolean; duyet: boolean; sua: boolean; taiLen?: boolean };
+/** Tải tài nguyên lên Kho MKT: cờ riêng "mkt.tai_tai_nguyen" (taiLen); Chủ / quản trị phòng luôn được. */
+export const duocTaiLenTaiNguyen = (ng: NguoiThaoTac) => laQuanTriPhong(ng) || !!ng.taiLen;
 /** Chủ (Sếp) hoặc người quản trị phòng: khoá sổ, duyệt kế hoạch, quản hợp đồng / nghiệm thu / duyệt thanh toán outsource, nghiệm thu việc. */
 export const laQuanTriPhong = (ng: Pick<NguoiThaoTac, "vaiTro" | "quanTri">) => ng.vaiTro === "chu" || ng.quanTri;
 /** Thấy cả phòng (bảng điều phối, tổng quan, báo cáo đầy đủ): quản trị phòng, Chủ, hoặc người duyệt MKT. Người khác chỉ thấy việc của mình. */
@@ -551,15 +553,31 @@ export const TT_NS_DA_DUYET: readonly string[] = ["da_duyet", "da_cam_ket", "da_
 export const nguonThucChi = (loai: string): "quang_cao" | "outsource" | "ghi_nhan" => (loai === "ads" ? "quang_cao" : loai === "outsource" ? "outsource" : "ghi_nhan");
 export const TEN_NGUON_THUC_CHI = { quang_cao: "Chi phí quảng cáo theo ngày (tự động)", outsource: "Thanh toán outsource đã trả (tự động)", ghi_nhan: "Đợt chi MKT ghi nhận" } as const;
 
-/** Chuyển trạng thái khoản ngân sách. Duyệt / từ chối / trả về: chỉ quản trị phòng, không tự duyệt khoản mình đề xuất; từ chối / trả về / huỷ khoản đã duyệt cần lý do. */
-export function kiemChuyenNganSach(tu: string, den: string, o: { ng: NguoiThaoTac; laNguoiDeXuat: boolean; camKet: number | null; lyDo: string }): { ok: true } | { loi: string } {
+// Ngưỡng bắt buộc Sếp (vai Chủ) duyệt — cài đặt cau_hinh "mkt.nguong_chu_duyet". MẶC ĐỊNH 0 đ: mọi khoản / đề xuất có tiền (> 0) đều Chủ duyệt, tới khi Chủ đặt số khác.
+export const KHOA_NGUONG_CHU_DUYET = "mkt.nguong_chu_duyet";
+export const NGUONG_CHU_DUYET_MAC_DINH = 0;
+/** Đọc ngưỡng từ cài đặt; trống / sai ⇒ mặc định 0. */
+export const docNguong = (raw: string | null | undefined) => { const n = Number(String(raw ?? "").replace(/[^\d]/g, "")); return raw != null && /\d/.test(raw) && Number.isFinite(n) ? n : NGUONG_CHU_DUYET_MAC_DINH; };
+/** Số tiền vượt ngưỡng (> ngưỡng) ⇒ cần Chủ duyệt. Không có tiền (null) ⇒ không. */
+export const canChuDuyet = (soTien: number | null | undefined, nguong: number) => soTien != null && Number(soTien) > nguong;
+const LOI_CHU_DUYET = (nguong: number) => `Số tiền trên ngưỡng ${nguong.toLocaleString("vi-VN")} đ: chỉ Sếp duyệt (ngưỡng mặc định 0 đ, chỉnh được trong Cài đặt Quản trị Marketing).`;
+
+/** Chuyển trạng thái khoản ngân sách. Duyệt / từ chối / trả về: dự toán trên ngưỡng ⇒ chỉ Chủ; còn lại quản trị phòng. Không tự duyệt khoản mình đề xuất,
+ *  TRỪ Chủ khi khoản cần Chủ duyệt (không còn ai cao hơn) ⇒ `tuDuyet: true`, máy chủ ghi lịch sử "tự duyệt". Từ chối / trả về / huỷ khoản đã duyệt cần lý do. */
+export function kiemChuyenNganSach(tu: string, den: string, o: { ng: NguoiThaoTac; laNguoiDeXuat: boolean; camKet: number | null; lyDo: string; duToan?: number; nguong?: number }): { ok: true; tuDuyet?: true } | { loi: string } {
   const duoc: Record<string, string[]> = { nhap: ["da_gui", "huy"], da_gui: ["da_duyet", "tu_choi", "nhap"], da_duyet: ["da_cam_ket", "da_dong", "huy"], da_cam_ket: ["da_dong"] };
   if (!(duoc[tu] ?? []).includes(den)) return { loi: "Không chuyển được sang trạng thái này." };
-  const qt = laQuanTriPhong(o.ng), lyDo = o.lyDo.trim();
+  const qt = laQuanTriPhong(o.ng), lyDo = o.lyDo.trim(), nguong = o.nguong ?? NGUONG_CHU_DUYET_MAC_DINH;
   if (tu === "nhap") return qt || o.laNguoiDeXuat ? { ok: true } : { loi: "Chỉ người đề xuất hoặc quản trị phòng gửi duyệt / huỷ khoản nháp." };
   if (!qt) return { loi: "Chỉ Sếp hoặc quản trị phòng Marketing duyệt / đổi khoản ngân sách." };
-  if (tu === "da_gui" && den === "da_duyet" && o.laNguoiDeXuat) return { loi: "Không tự duyệt khoản ngân sách mình đề xuất." };
-  if ((den === "tu_choi" || den === "nhap" || (tu === "da_duyet" && den === "huy")) && !lyDo) return { loi: "Ghi lý do." };
+  if (tu === "da_gui") {
+    const canChu = canChuDuyet(o.duToan, nguong);
+    if (canChu && o.ng.vaiTro !== "chu") return { loi: LOI_CHU_DUYET(nguong) };
+    if ((den === "tu_choi" || den === "nhap") && !lyDo) return { loi: "Ghi lý do." };
+    if (den === "da_duyet" && o.laNguoiDeXuat) return canChu && o.ng.vaiTro === "chu" ? { ok: true, tuDuyet: true } : { loi: "Không tự duyệt khoản ngân sách mình đề xuất." };
+    return { ok: true };
+  }
+  if (tu === "da_duyet" && den === "huy" && !lyDo) return { loi: "Ghi lý do." };
   if (den === "da_cam_ket" && !(o.camKet != null && o.camKet > 0)) return { loi: "Nhập số cam kết (lớn hơn 0) trước khi chuyển Đã cam kết." };
   return { ok: true };
 }
@@ -634,12 +652,13 @@ export function kiemTraTepTaiNguyen(ten: string, kichThuoc: number): string | nu
   return null;
 }
 type TaiNguyenQuyen = { quyen: string; tu_lieu_khach: boolean; chu_so_huu_id: string | null; tao_boi: string | null };
-/** Tư liệu khách hàng không bao giờ để cả phòng xem: ép về "chỉ quản trị". */
-export const quyenHieuLucTaiNguyen = (quyen: QuyenTaiNguyen, tuLieuKhach: boolean): QuyenTaiNguyen => (tuLieuKhach && quyen === "phong" ? "quan_tri" : quyen);
+/** Tư liệu khách hàng: luôn "chỉ quản trị" (trưởng marketing + Chủ), kể cả người đưa lên cũng không giữ quyền. */
+export const quyenHieuLucTaiNguyen = (quyen: QuyenTaiNguyen, tuLieuKhach: boolean): QuyenTaiNguyen => (tuLieuKhach ? "quan_tri" : quyen);
 const laChu = (t: Pick<TaiNguyenQuyen, "chu_so_huu_id" | "tao_boi">, id: string) => t.chu_so_huu_id === id || (!t.chu_so_huu_id && t.tao_boi === id);
 /** Xem (thấy trong danh sách): cả phòng với quyền 'phong' (không phải tư liệu khách); 'quan_tri' → quản trị; 'rieng' → chủ sở hữu + quản trị. */
 export function duocXemTaiNguyen(t: TaiNguyenQuyen, ng: NguoiThaoTac): boolean {
   if (laQuanTriPhong(ng)) return true;
+  if (t.tu_lieu_khach) return false; // tư liệu khách: chỉ Chủ + trưởng phòng Tiếp thị / cờ mkt.quan_tri
   const q = quyenHieuLucTaiNguyen(laQuyenTaiNguyen(t.quyen) ? t.quyen : "quan_tri", t.tu_lieu_khach);
   if (q === "phong") return true;
   return q === "rieng" && laChu(t, ng.nhanVienId);
@@ -652,7 +671,7 @@ export function duocTaiTaiNguyen(t: TaiNguyenQuyen & { han_quyen_su_dung: string
   return laChu(t, ng.nhanVienId) || ng.sua;
 }
 /** Sửa thông tin / lưu trữ / thêm phiên bản: chủ sở hữu hoặc quản trị. */
-export const duocSuaTaiNguyen = (t: Pick<TaiNguyenQuyen, "chu_so_huu_id" | "tao_boi">, ng: NguoiThaoTac) => laQuanTriPhong(ng) || laChu(t, ng.nhanVienId);
+export const duocSuaTaiNguyen = (t: Pick<TaiNguyenQuyen, "chu_so_huu_id" | "tao_boi"> & { tu_lieu_khach?: boolean }, ng: NguoiThaoTac) => laQuanTriPhong(ng) || (!t.tu_lieu_khach && laChu(t, ng.nhanVienId));
 export const hetHanQuyenSuDung = (han: string | null, homNay: string) => !!han && han.slice(0, 10) < homNay;
 /** Nhóm phiên bản: bản đầu là chính nó. */
 export const nhomTaiNguyen = (t: { id: string; goc_id: string | null }) => t.goc_id ?? t.id;
@@ -718,27 +737,36 @@ export function kiemChuyenSop(tu: string, den: string, o: { ng: NguoiThaoTac; la
   if (den === "nhap" && !o.lyDo.trim()) return { loi: "Ghi lý do trả về." };
   return { ok: true };
 }
-/** Hạn từng bước = ngày bắt đầu + số ngày cộng dồn theo SLA (mặc định 8 giờ làm việc / ngày, làm tròn lên; tính theo ngày lịch). Bước không SLA lấy hạn bước trước. */
-export function hanCacBuoc(batDau: string, buoc: readonly Pick<BuocSop, "sla_gio">[], gioMotNgay = 8): string[] {
+/** Ngày làm việc: bỏ thứ Bảy, Chủ nhật và ngày lễ (bảng ngay_le). */
+export const laNgayLamViec = (ngay: string, ngayLe: ReadonlySet<string> = new Set()) => { const t = new Date(`${ngay}T00:00:00Z`).getUTCDay(); return t !== 0 && t !== 6 && !ngayLe.has(ngay); };
+/** Cộng n ngày làm việc (n = 0 ⇒ chính ngày đó, hoặc ngày làm việc kế tiếp nếu rơi vào nghỉ). */
+export function congNgayLamViec(ngay: string, n: number, ngayLe: ReadonlySet<string> = new Set()): string {
+  let d = ngay, con = n;
+  while (!laNgayLamViec(d, ngayLe)) d = cong(d, 1);
+  while (con > 0) { d = cong(d, 1); if (laNgayLamViec(d, ngayLe)) con--; }
+  return d;
+}
+/** Hạn từng bước = ngày bắt đầu + số NGÀY LÀM VIỆC cộng dồn theo SLA (mặc định 8 giờ làm việc / ngày, làm tròn lên; bỏ T7, CN, ngày lễ). Bước không SLA lấy hạn bước trước. */
+export function hanCacBuoc(batDau: string, buoc: readonly Pick<BuocSop, "sla_gio">[], ngayLe: ReadonlySet<string> = new Set(), gioMotNgay = 8): string[] {
   let gio = 0;
-  return buoc.map((b) => { gio += b.sla_gio ?? 0; return cong(batDau, Math.ceil(gio / gioMotNgay)); });
+  return buoc.map((b) => { gio += b.sla_gio ?? 0; return congNgayLamViec(batDau, Math.ceil(gio / gioMotNgay), ngayLe); });
 }
 export type DongViecSop = { tieu_de: string; brief: string | null; loai: string; chien_dich_id: string | null; nguoi_lam_id: string | null; nguoi_duyet_id: string | null; bat_dau: string; han: string; gio_du_kien: number | null; bat_buoc: boolean };
 /** Dựng việc gốc + việc từng bước (checklist + phiên bản vào brief). Người làm theo vai trò; vai "Quản lý" / "Khác" để trống cho quản lý giao. */
 export function dungViecTuSop(o: {
   sop: { ma: string; ten: string; loai_viec: string | null; nguoi_duyet_id: string | null }; phienBan: number; buoc: readonly BuocSop[]; tieuDe: string; batDau: string; brief: string | null;
-  chienDichId: string | null; nguoiTheoVai: Partial<Record<VaiTroSop, string | null>>;
+  chienDichId: string | null; nguoiTheoVai: Partial<Record<VaiTroSop, string | null>>; ngayLe?: ReadonlySet<string>;
 }): DongViecSop[] {
-  const han = hanCacBuoc(o.batDau, o.buoc), nhan = `SOP ${o.sop.ma} · ${o.sop.ten} · phiên bản V${o.phienBan}`;
+  const han = hanCacBuoc(o.batDau, o.buoc, o.ngayLe), nhan = `SOP ${o.sop.ma} · ${o.sop.ten} · phiên bản V${o.phienBan}`;
   const goc: DongViecSop = {
     tieu_de: o.tieuDe.slice(0, 300), brief: [o.brief, `Theo ${nhan}. Việc con là từng bước, bước sau chờ bước trước Duyệt.`].filter(Boolean).join("\n\n").slice(0, 5000), loai: o.sop.loai_viec ?? "khac",
-    chien_dich_id: o.chienDichId, nguoi_lam_id: null, nguoi_duyet_id: o.sop.nguoi_duyet_id, bat_dau: o.batDau, han: han[han.length - 1] ?? o.batDau, gio_du_kien: null, bat_buoc: false,
+    chien_dich_id: o.chienDichId, nguoi_lam_id: null, nguoi_duyet_id: o.sop.nguoi_duyet_id, bat_dau: congNgayLamViec(o.batDau, 0, o.ngayLe), han: han[han.length - 1] ?? o.batDau, gio_du_kien: null, bat_buoc: false,
   };
   return [goc, ...o.buoc.map((b, i) => ({
     tieu_de: `${o.tieuDe.slice(0, 200)} · B${i + 1} ${b.ten}`.slice(0, 300),
     brief: [`${nhan} · bước ${i + 1}/${o.buoc.length} · vai trò ${VAI_TRO_SOP[b.vai_tro]}${b.sla_gio ? ` · SLA ${b.sla_gio} giờ` : ""}`, b.checklist.length ? `Checklist:\n${b.checklist.map((c) => `- [ ] ${c}`).join("\n")}` : ""].filter(Boolean).join("\n\n").slice(0, 5000),
     loai: LOAI_THEO_VAI[b.vai_tro], chien_dich_id: o.chienDichId, nguoi_lam_id: o.nguoiTheoVai[b.vai_tro] ?? null, nguoi_duyet_id: o.sop.nguoi_duyet_id,
-    bat_dau: i === 0 ? o.batDau : han[i - 1], han: han[i], gio_du_kien: b.sla_gio, bat_buoc: true,
+    bat_dau: i === 0 ? congNgayLamViec(o.batDau, 0, o.ngayLe) : han[i - 1], han: han[i], gio_du_kien: b.sla_gio, bat_buoc: true,
   }))];
 }
 
@@ -752,20 +780,25 @@ export const TT_DE_XUAT: Record<string, { ten: string; kieu: Kieu }> = {
   nhap: { ten: "Nháp", kieu: "tram" }, da_gui: { ten: "Chờ duyệt", kieu: "cho" }, can_bo_sung: { ten: "Cần bổ sung", kieu: "loi" }, da_duyet: { ten: "Đã duyệt", kieu: "tot" },
   tu_choi: { ten: "Từ chối", kieu: "loi" }, huy: { ten: "Đã huỷ", kieu: "tram" },
 };
-/** Người duyệt theo luật quyền 0486: cấp quản lý = Sếp hoặc quản trị phòng; cấp Sếp = chỉ vai Chủ. Không ai tự duyệt đề xuất của chính mình. */
+/** Cấp duyệt thực tế: cấp người gửi chọn, nâng lên "Sếp duyệt" khi chi phí trên ngưỡng (mặc định 0 đ ⇒ có tiền là Sếp duyệt). */
+export const capHieuLuc = (cap: string, chiPhi: number | null | undefined, nguong: number): CapDuyetDeXuat => (cap === "chu" || canChuDuyet(chiPhi, nguong) ? "chu" : "quan_ly");
+/** Người duyệt theo luật quyền 0486: cấp quản lý = Sếp hoặc quản trị phòng, không tự duyệt; cấp Sếp = chỉ vai Chủ — Chủ được tự duyệt đề xuất của chính mình (ghi nhật ký "tự duyệt"). */
 export function duocDuyetDeXuat(cap: string, ng: Pick<NguoiThaoTac, "vaiTro" | "quanTri">, laNguoiGui: boolean): boolean {
-  if (laNguoiGui) return false;
-  return cap === "chu" ? ng.vaiTro === "chu" : laQuanTriPhong(ng);
+  if (cap === "chu") return ng.vaiTro === "chu";
+  return !laNguoiGui && laQuanTriPhong(ng);
 }
-/** Nháp → Chờ duyệt → Đã duyệt / Từ chối / Cần bổ sung; Cần bổ sung → gửi lại; Nháp / Cần bổ sung → Huỷ (người gửi). Từ chối / yêu cầu bổ sung phải ghi lý do. */
-export function kiemChuyenDeXuat(tu: string, den: string, o: { ng: NguoiThaoTac; laNguoiGui: boolean; cap: string; ghiChu: string }): { ok: true } | { loi: string } {
+/** Nháp → Chờ duyệt → Đã duyệt / Từ chối / Cần bổ sung; Cần bổ sung → gửi lại; Nháp / Cần bổ sung → Huỷ (người gửi). Từ chối / yêu cầu bổ sung phải ghi lý do.
+ *  `cap` là cấp thực tế (capHieuLuc). Chủ duyệt đề xuất cấp Sếp do chính mình gửi ⇒ `tuDuyet: true`. */
+export function kiemChuyenDeXuat(tu: string, den: string, o: { ng: NguoiThaoTac; laNguoiGui: boolean; cap: string; ghiChu: string }): { ok: true; tuDuyet?: true } | { loi: string } {
   const duoc: Record<string, string[]> = { nhap: ["da_gui", "huy"], da_gui: ["da_duyet", "tu_choi", "can_bo_sung"], can_bo_sung: ["da_gui", "huy"] };
   if (!(duoc[tu] ?? []).includes(den)) return { loi: "Không chuyển được sang trạng thái này." };
   if (tu !== "da_gui") return o.laNguoiGui ? { ok: true } : { loi: "Chỉ người gửi gửi / huỷ đề xuất của mình." };
-  if (o.laNguoiGui) return { loi: "Không tự duyệt đề xuất của chính mình." };
-  if (!duocDuyetDeXuat(o.cap, o.ng, false)) return { loi: o.cap === "chu" ? "Đề xuất cấp Sếp: chỉ Sếp duyệt." : "Chỉ Sếp hoặc quản trị phòng Marketing duyệt đề xuất." };
+  if (!duocDuyetDeXuat(o.cap, o.ng, o.laNguoiGui)) {
+    if (o.laNguoiGui) return { loi: "Không tự duyệt đề xuất của chính mình." };
+    return { loi: o.cap === "chu" ? "Đề xuất cấp Sếp (hoặc chi phí trên ngưỡng, mặc định 0 đ): chỉ Sếp duyệt." : "Chỉ Sếp hoặc quản trị phòng Marketing duyệt đề xuất." };
+  }
   if ((den === "tu_choi" || den === "can_bo_sung") && !o.ghiChu.trim()) return { loi: den === "tu_choi" ? "Ghi lý do từ chối." : "Ghi cần bổ sung gì." };
-  return { ok: true };
+  return o.laNguoiGui && den === "da_duyet" ? { ok: true, tuDuyet: true } : { ok: true };
 }
 /** Người gửi sửa nội dung khi còn Nháp hoặc Cần bổ sung. */
 export const suaDuocDeXuat = (tt: string) => tt === "nhap" || tt === "can_bo_sung";

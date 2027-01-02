@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { kiemQuyen, KHONG_DU_QUYEN } from "@/lib/auth";
 import { sb, thongBaoLoi } from "@/lib/db";
 import { chuoi, chuoiHoacNull } from "@/lib/form";
-import { docBuocSop, dungViecTuSop, kiemChuyenSop, laLoaiViec, laQuanTriPhong, type BuocSop, type VaiTroSop } from "@/lib/mkt-quan-tri";
+import { cong, docBuocSop, dungViecTuSop, kiemChuyenSop, laLoaiViec, laQuanTriPhong, type BuocSop, type VaiTroSop } from "@/lib/mkt-quan-tri";
 import { maKe, nguoiThaoTac, nhanSuMkt, thieuBang } from "@/lib/mkt-quan-tri-db";
 
 // Quy trình & SOP (0489, đặc tả 11). Soạn: người có "mkt.sua" hoặc quản trị; duyệt: quản trị phòng, không tự duyệt bản mình soạn.
@@ -129,7 +129,10 @@ export async function taoViecTuSop(fd: FormData): Promise<KQ> {
     if (id && !ns.has(id)) return { loi: "Người làm phải là nhân sự Marketing đang làm." };
     vai[v] = id;
   }
-  const dong = dungViecTuSop({ sop, phienBan: pb.phien_ban, buoc: pb.buoc, tieuDe, batDau, brief: chuoiHoacNull(fd, "brief"), chienDichId: chuoiHoacNull(fd, "chien_dich_id"), nguoiTheoVai: vai });
+  // Hạn theo ngày làm việc: bỏ T7, CN và ngày nghỉ trong bảng ngay_le có sẵn (đọc được thì trừ, lỗi đọc thì chỉ bỏ cuối tuần).
+  const { data: le } = await sb().from("ngay_le").select("ngay").gte("ngay", batDau).lte("ngay", cong(batDau, 400)).limit(500);
+  const ngayLe = new Set((le ?? []).map((x) => String(x.ngay).slice(0, 10)));
+  const dong = dungViecTuSop({ sop, phienBan: pb.phien_ban, buoc: pb.buoc, tieuDe, batDau, brief: chuoiHoacNull(fd, "brief"), chienDichId: chuoiHoacNull(fd, "chien_dich_id"), nguoiTheoVai: vai, ngayLe });
   const coMa = [];
   for (const d of dong) coMa.push({ ...d, ma: await maKe("mkt_viec", "MV") });
   const { error } = await sb().rpc("mkt_tao_viec_tu_sop", { p_khoa: khoa, p_phien_ban: pb.id, p_viec: coMa, p_nguoi: q.nd.nhanVienId });

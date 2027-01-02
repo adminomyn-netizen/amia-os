@@ -3,6 +3,7 @@
 -- Nội dung phiên bản khoá lại khi rời Nháp (trigger): muốn đổi thì tạo phiên bản mới. Mỗi SOP tối đa một bản hiệu lực + một bản đang soạn / chờ duyệt.
 -- Tạo việc từ SOP: hàm mkt_tao_viec_tu_sop tạo việc gốc + việc con từng bước + phụ thuộc tuần tự trong MỘT giao dịch, lưu phiên bản áp dụng ở mkt_sop_ap_dung
 --   (khoá = mã lần bấm sinh sẵn ở biểu mẫu: bấm lại không tạo trùng). KHÔNG thêm cột vào mkt_viec.
+-- Hạn từng bước tính theo NGÀY LÀM VIỆC (bỏ thứ Bảy, Chủ nhật và ngày trong bảng ngay_le có sẵn) ở máy chủ web trước khi gọi hàm.
 -- Không đụng bảng cũ nào. Tệp KHÔNG có begin/commit riêng. Chưa chạy lên DB thật.
 -- ĐẢO (theo thứ tự):
 --   drop function if exists public.mkt_tao_viec_tu_sop(uuid, uuid, jsonb, uuid), public.mkt_sop_duyet(uuid, uuid), public.mkt_sop_phien_ban_khoa();

@@ -9,11 +9,12 @@ import { TieuDeNoi } from "@/components/ui/TieuDeNoi";
 import { Bang } from "@/components/ui/Table";
 import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
 import { NutHop, type Truong } from "@/components/ui/BieuMau";
+import { CanhBaoMetaAds } from "@/components/marketing/CanhBaoMetaAds";
 import {
-  LOAI_CHI, TEN_NGUON_THUC_CHI, TT_NGAN_SACH, cuoiThang, docThang, laQuanTriPhong, nguonThucChi, suaDuocCamKet, suaDuocKhoan, thucChiKhoan, tinhKhoan, tongNganSach,
+  LOAI_CHI, TEN_NGUON_THUC_CHI, TT_NGAN_SACH, canChuDuyet, cuoiThang, docThang, laQuanTriPhong, nguonThucChi, suaDuocCamKet, suaDuocKhoan, thucChiKhoan, tinhKhoan, tongNganSach,
   type NguonChiMkt, type NguonOsTt, type NguonQc, type SoNganSach,
 } from "@/lib/mkt-quan-tri";
-import { nguoiThaoTac, tenNguoi, thieuBang, xemTienMkt } from "@/lib/mkt-quan-tri-db";
+import { layNguongChuDuyet, nguoiThaoTac, tenNguoi, thieuBang, xemTienMkt } from "@/lib/mkt-quan-tri-db";
 import { chuyenKhoan, daoDotChi, ghiDotChi, luuKhoan, suaCamKet } from "./actions";
 import { BoLoc, ChuaBat, Khoi, TheSo } from "../ui";
 
@@ -41,10 +42,14 @@ export default async function TrangNganSach({ searchParams }: { searchParams: Pr
   let qKhoan = db.from("mkt_ns_khoan").select("id, ma, ten, thang, loai_chi, chien_dich_id, doi_tac_id, hop_dong_id, du_toan, cam_ket, ngay, chung_tu, ghi_chu, trang_thai, de_xuat_boi, duyet_boi, duyet_luc, ly_do_cuoi").eq("thang", thang).order("tao_luc").limit(2000);
   if (sp.cd) qKhoan = qKhoan.eq("chien_dich_id", sp.cd);
   if (sp.loai && sp.loai in LOAI_CHI) qKhoan = qKhoan.eq("loai_chi", sp.loai);
-  const [{ data: kd, error }, { data: cd }, { data: dt }, { data: hd }] = await Promise.all([
+  const [{ data: kd, error }, { data: cd }, { data: dt }, { data: hd }, { nguong }] = await Promise.all([
     qKhoan, db.from("chien_dich").select("id, ten").order("tao_luc", { ascending: false }).limit(500),
     db.from("mkt_os_doi_tac").select("id, ten").order("ten").limit(500), db.from("mkt_os_hop_dong").select("id, ma, ten, doi_tac_id").order("tao_luc", { ascending: false }).limit(500),
+    layNguongChuDuyet(),
   ]);
+  /** Nút Duyệt / Từ chối / Trả về: trên ngưỡng ⇒ chỉ Chủ (Chủ được tự duyệt khoản mình, có ghi lịch sử); dưới ngưỡng ⇒ quản trị, không tự duyệt. */
+  const duocQuyetDinh = (k: { du_toan: number; de_xuat_boi: string | null }) => (canChuDuyet(k.du_toan, nguong) ? nd.vaiTro === "chu" : qt);
+  const duocDuyet = (k: { du_toan: number; de_xuat_boi: string | null }) => duocQuyetDinh(k) && (k.de_xuat_boi !== nd.nhanVienId || (canChuDuyet(k.du_toan, nguong) && nd.vaiTro === "chu"));
   const coBang = !thieuBang(error);
   const khoan = ((kd ?? []) as Khoan[]).map((k) => ({ ...k, du_toan: Number(k.du_toan), cam_ket: k.cam_ket == null ? null : Number(k.cam_ket) }));
   const cdIds = [...new Set(khoan.filter((k) => k.loai_chi === "ads" && k.chien_dich_id).map((k) => k.chien_dich_id!))];
@@ -79,6 +84,11 @@ export default async function TrangNganSach({ searchParams }: { searchParams: Pr
         {coTao && <NutHop nhan="Thêm khoản" tieuDe="Thêm khoản ngân sách" action={luuKhoan} truong={truongKhoan} rong giaTri={{ thang: thang.slice(0, 7), loai_chi: "ads", du_toan: "" }} />}
       </TieuDeNoi>
       {!coBang && <ChuaBat chu="Chưa có dữ liệu, chờ bật phân hệ: bảng Ngân sách Marketing chưa có trên cơ sở dữ liệu (chờ Sếp duyệt chạy migration 0487)." />}
+      <CanhBaoMetaAds />
+      <p className="mb-4 rounded-nho bg-giay-tram px-3 py-2 text-[13px] text-muc-2">
+        Dự toán trên <b>{tienVN(nguong)}</b> thì chỉ Sếp duyệt (mặc định 0 đ, chỉnh được trong <Link className="text-nhan-dam hover:underline" href="/marketing/quan-tri/cai-dat">Cài đặt</Link>).
+        Thực chi Ads lấy từ chi phí quảng cáo kéo về hằng ngày: khi kéo số Meta ngừng (đang thiếu từ 17/11/2026) thì thực chi Ads thấp hơn thật.
+      </p>
       <BoLoc action="/marketing/quan-tri/ngan-sach" nutXoa="/marketing/quan-tri/ngan-sach" o={[
         { ten: "thang", nhan: "Tháng", loai: "chon", gt: thang.slice(0, 7), lc: thangLc },
         { ten: "nhom", nhan: "Gộp theo", loai: "chon", gt: nhom, lc: Object.entries(NHOM).map(([gia_tri, nhan]) => ({ gia_tri, nhan })) },
@@ -119,9 +129,9 @@ export default async function TrangNganSach({ searchParams }: { searchParams: Pr
                   <div className="flex flex-wrap justify-end gap-1.5">
                     {suaDuocKhoan(k.trang_thai) && (qt || minh) && <NutHop kieu="chu" nhan="Sửa" tieuDe={`Sửa ${k.ma}`} an={{ id: k.id }} action={luuKhoan} truong={truongKhoan} rong giaTri={{ ten: k.ten, loai_chi: k.loai_chi, thang: k.thang.slice(0, 7), du_toan: String(k.du_toan), chien_dich_id: k.chien_dich_id ?? "", hop_dong_id: k.hop_dong_id ?? "", doi_tac_id: k.doi_tac_id ?? "", ngay: k.ngay ?? "", chung_tu: k.chung_tu ?? "", ghi_chu: k.ghi_chu ?? "" }} />}
                     {k.trang_thai === "nhap" && (qt || minh) && <NutHop kieu="chu" nhan="Gửi duyệt" tieuDe={`Gửi duyệt ${k.ma}?`} an={{ id: k.id, den: "da_gui" }} action={chuyenKhoan} xacNhan={`Dự toán ${tienVN(k.du_toan)}.`} />}
-                    {k.trang_thai === "da_gui" && qt && !minh && <NutHop kieu="chu" nhan="Duyệt" tieuDe={`Duyệt ${k.ma}?`} an={{ id: k.id, den: "da_duyet" }} action={chuyenKhoan} xacNhan={`Duyệt dự toán ${tienVN(k.du_toan)}? Chỉ là số kế hoạch, không tạo phiếu chi.`} />}
-                    {k.trang_thai === "da_gui" && qt && <NutHop kieu="chu" nhan="Trả về" tieuDe={`Trả ${k.ma} về Nháp`} an={{ id: k.id, den: "nhap" }} action={chuyenKhoan} truong={[{ ten: "ly_do", nhan: "Cần bổ sung gì", loai: "nhieu_dong", batBuoc: true, rong: true }]} />}
-                    {k.trang_thai === "da_gui" && qt && <NutHop kieu="chu" nguy nhan="Từ chối" tieuDe={`Từ chối ${k.ma}`} an={{ id: k.id, den: "tu_choi" }} action={chuyenKhoan} truong={[{ ten: "ly_do", nhan: "Lý do", loai: "nhieu_dong", batBuoc: true, rong: true }]} />}
+                    {k.trang_thai === "da_gui" && duocDuyet(k) && <NutHop kieu="chu" nhan={minh ? "Tự duyệt" : "Duyệt"} tieuDe={`Duyệt ${k.ma}?`} an={{ id: k.id, den: "da_duyet" }} action={chuyenKhoan} xacNhan={`Duyệt dự toán ${tienVN(k.du_toan)}? Chỉ là số kế hoạch, không tạo phiếu chi.`} />}
+                    {k.trang_thai === "da_gui" && duocQuyetDinh(k) && <NutHop kieu="chu" nhan="Trả về" tieuDe={`Trả ${k.ma} về Nháp`} an={{ id: k.id, den: "nhap" }} action={chuyenKhoan} truong={[{ ten: "ly_do", nhan: "Cần bổ sung gì", loai: "nhieu_dong", batBuoc: true, rong: true }]} />}
+                    {k.trang_thai === "da_gui" && duocQuyetDinh(k) && <NutHop kieu="chu" nguy nhan="Từ chối" tieuDe={`Từ chối ${k.ma}`} an={{ id: k.id, den: "tu_choi" }} action={chuyenKhoan} truong={[{ ten: "ly_do", nhan: "Lý do", loai: "nhieu_dong", batBuoc: true, rong: true }]} />}
                     {k.trang_thai === "da_duyet" && qt && <NutHop kieu="chu" nhan="Cam kết" tieuDe={`Ghi cam kết ${k.ma}`} an={{ id: k.id, den: "da_cam_ket" }} action={chuyenKhoan} truong={[{ ten: "cam_ket", nhan: "Số cam kết (booking / hợp đồng)", loai: "tien", batBuoc: true }]} giaTri={{ cam_ket: k.cam_ket == null ? "" : String(k.cam_ket) }} />}
                     {suaDuocCamKet(k.trang_thai) && qt && <NutHop kieu="chu" nhan="Sửa cam kết" tieuDe={`Sửa cam kết ${k.ma}`} an={{ id: k.id }} action={suaCamKet} truong={[{ ten: "cam_ket", nhan: "Cam kết", loai: "tien" }, { ten: "ly_do", nhan: "Lý do", loai: "nhieu_dong", batBuoc: true, rong: true }]} giaTri={{ cam_ket: k.cam_ket == null ? "" : String(k.cam_ket) }} />}
                     {["da_duyet", "da_cam_ket"].includes(k.trang_thai) && qt && nguonThucChi(k.loai_chi) === "ghi_nhan" && <NutHop kieu="chu" nhan="Ghi đợt chi" tieuDe={`Ghi đợt đã chi · ${k.ma}`} an={{ khoan_id: k.id, ma: `NSC-${randomUUID()}` }} action={ghiDotChi} giaTri={{ ngay: homNayHCM() }} xacNhan="Chỉ là số theo dõi của phòng MKT, không ghi sổ quỹ / phiếu chi." truong={[{ ten: "so_tien", nhan: "Số tiền", loai: "tien", batBuoc: true }, { ten: "ngay", nhan: "Ngày", loai: "ngay", batBuoc: true }, { ten: "chung_tu", nhan: "Chứng từ (link / số)", loai: "chu", rong: true }, { ten: "ghi_chu", nhan: "Ghi chú", loai: "nhieu_dong", rong: true }]} />}

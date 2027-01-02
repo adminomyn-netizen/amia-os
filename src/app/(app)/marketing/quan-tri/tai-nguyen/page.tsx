@@ -7,7 +7,7 @@ import { NhanTrangThai } from "@/components/ui/NhanTrangThai";
 import { NutHop, type Truong } from "@/components/ui/BieuMau";
 import { TaiTepTaiNguyen } from "@/components/marketing/TaiTepTaiNguyen";
 import {
-  LOAI_TAI_NGUYEN, QUYEN_TAI_NGUYEN, banMoiNhat, duocSuaTaiNguyen, duocTaiTaiNguyen, duocXemTaiNguyen, hetHanQuyenSuDung, khopTimTaiNguyen, laLoaiTaiNguyen,
+  LOAI_TAI_NGUYEN, QUYEN_TAI_NGUYEN, banMoiNhat, duocSuaTaiNguyen, duocTaiLenTaiNguyen, duocTaiTaiNguyen, duocXemTaiNguyen, hetHanQuyenSuDung, khopTimTaiNguyen, laLoaiTaiNguyen,
 } from "@/lib/mkt-quan-tri";
 import { nguoiThaoTac, nhanSuMkt, tenNguoi, thieuBang } from "@/lib/mkt-quan-tri-db";
 import { doiTrangThaiTaiNguyen, suaTaiNguyen, themPhienBan, themTaiNguyen } from "./actions";
@@ -25,7 +25,7 @@ const kb = (n: number | null) => (n == null ? "" : n >= 1048576 ? `${(n / 104857
  *  Quyền xem / tải kiểm ở máy chủ trên từng tài nguyên; tư liệu khách hàng không bao giờ để cả phòng xem. */
 export default async function TrangTaiNguyen({ searchParams }: { searchParams: Promise<{ q?: string; loai?: string; cd?: string; tt?: string }> }) {
   const nd = await yeuCauQuyen("mkt.xem");
-  const sp = await searchParams, ng = await nguoiThaoTac(nd), db = sb(), hom = homNayHCM();
+  const sp = await searchParams, ng = await nguoiThaoTac(nd), db = sb(), hom = homNayHCM(), taiLen = duocTaiLenTaiNguyen(ng);
   const tt = sp.tt === "luu_tru" ? "luu_tru" : "dang_dung";
   let q = db.from("mkt_tai_nguyen").select("id, ma, goc_id, phien_ban, ten, loai, the, dich_vu, chien_dich_id, link, duong_dan, ten_tep, mime, kich_thuoc, chu_so_huu_id, quyen, tu_lieu_khach, han_quyen_su_dung, trang_thai, ghi_chu, tao_boi, tao_luc").eq("trang_thai", tt).order("tao_luc", { ascending: false }).limit(3000);
   if (sp.loai && laLoaiTaiNguyen(sp.loai)) q = q.eq("loai", sp.loai);
@@ -45,13 +45,13 @@ export default async function TrangTaiNguyen({ searchParams }: { searchParams: P
     { ten: "chien_dich_id", nhan: "Chiến dịch", loai: "chon", luaChon: lcCd },
     { ten: "chu_so_huu_id", nhan: "Chủ sở hữu", loai: "chon", luaChon: [{ gia_tri: "", nhan: "Người tạo" }, ...nhanSu.map((n) => ({ gia_tri: n.id, nhan: n.ho_ten }))] },
     { ten: "quyen", nhan: "Quyền truy cập", loai: "chon", luaChon: Object.entries(QUYEN_TAI_NGUYEN).map(([gia_tri, nhan]) => ({ gia_tri, nhan })) },
-    { ten: "tu_lieu_khach", nhan: "Tư liệu khách hàng (ảnh / video khách)", loai: "chon", luaChon: [{ gia_tri: "0", nhan: "Không" }, { gia_tri: "1", nhan: "Có: chỉ quản trị / chủ sở hữu xem, không công khai" }] },
+    { ten: "tu_lieu_khach", nhan: "Tư liệu khách hàng (ảnh / video khách)", loai: "chon", luaChon: [{ gia_tri: "0", nhan: "Không" }, { gia_tri: "1", nhan: "Có: chỉ trưởng marketing + Sếp xem / tải (người đưa lên cũng không)" }] },
     { ten: "han_quyen_su_dung", nhan: "Hạn quyền sử dụng", loai: "ngay", ghiChu: "Trống = không thời hạn." }, { ten: "ghi_chu", nhan: "Ghi chú", loai: "nhieu_dong", rong: true },
   ];
   return (
     <div>
-      <TieuDeNoi quayLai={{ href: "/marketing/quan-tri", nhan: "Tổng quan" }} tieuDe="Kho tài nguyên" phu="Source, ảnh, video, guideline của phòng. Tệp lưu ở kho riêng tư, mở bằng link ký ngắn hạn; tư liệu khách hàng chỉ quản trị / chủ sở hữu xem.">
-        {coBang && ng.sua && <NutHop nhan="Thêm tài nguyên" tieuDe="Thêm tài nguyên" action={themTaiNguyen} truong={truong} rong giaTri={{ loai: "anh", quyen: "phong", tu_lieu_khach: "0", chu_so_huu_id: "" }} />}
+      <TieuDeNoi quayLai={{ href: "/marketing/quan-tri", nhan: "Tổng quan" }} tieuDe="Kho tài nguyên" phu="Source, ảnh, video, guideline của phòng. Video / file nặng dán link; ảnh, PDF ≤ 10 MB lưu kho riêng tư, mở bằng link ký ngắn hạn. Tư liệu khách hàng chỉ trưởng marketing + Sếp xem / tải. Tải lên cần quyền riêng “Tải tài nguyên lên” (mặc định, chỉnh được ở màn Phân quyền).">
+        {coBang && taiLen && <NutHop nhan="Thêm tài nguyên" tieuDe="Thêm tài nguyên" action={themTaiNguyen} truong={truong} rong giaTri={{ loai: "anh", quyen: "phong", tu_lieu_khach: "0", chu_so_huu_id: "" }} />}
       </TieuDeNoi>
       {!coBang && <ChuaBat chu="Chưa có dữ liệu, chờ bật phân hệ: bảng Kho tài nguyên chưa có trên cơ sở dữ liệu (chờ Sếp duyệt chạy migration 0488)." />}
       <BoLoc action="/marketing/quan-tri/tai-nguyen" nutXoa="/marketing/quan-tri/tai-nguyen" o={[
@@ -91,9 +91,9 @@ export default async function TrangTaiNguyen({ searchParams }: { searchParams: P
                       {t.duong_dan && (taiDuoc
                         ? <><a href={`/api/mkt-tai-nguyen/${t.id}`} target="_blank" rel="noopener noreferrer" className="text-nhan-dam hover:underline">Xem</a><a href={`/api/mkt-tai-nguyen/${t.id}?tai=1`} className="text-nhan-dam hover:underline">Tải ({kb(t.kich_thuoc)})</a></>
                         : <span className="text-muc-3">{het ? "Hết hạn quyền sử dụng: chỉ quản trị tải" : "Không có quyền tải"}</span>)}
-                      {sua && !t.duong_dan && !t.link && ng.sua && <TaiTepTaiNguyen id={t.id} />}
+                      {sua && !t.duong_dan && !t.link && taiLen && <TaiTepTaiNguyen id={t.id} />}
                       {sua && <NutHop kieu="chu" nhan="Sửa" tieuDe={`Sửa ${t.ma}`} an={{ id: t.id }} action={suaTaiNguyen} truong={truong} rong giaTri={{ ten: t.ten, loai: t.loai, link: t.link ?? "", the: t.the.join(", "), dich_vu: t.dich_vu ?? "", chien_dich_id: t.chien_dich_id ?? "", chu_so_huu_id: t.chu_so_huu_id ?? "", quyen: t.quyen, tu_lieu_khach: t.tu_lieu_khach ? "1" : "0", han_quyen_su_dung: t.han_quyen_su_dung ?? "", ghi_chu: t.ghi_chu ?? "" }} />}
-                      {sua && ng.sua && <NutHop kieu="chu" nhan="Phiên bản mới" tieuDe={`Phiên bản mới cho ${t.ten}`} an={{ id: t.id }} action={themPhienBan} truong={[{ ten: "link", nhan: "Link bản mới (hoặc để trống rồi Tải tệp)", loai: "chu", rong: true }, { ten: "ghi_chu", nhan: "Thay đổi gì", loai: "nhieu_dong", rong: true }]} />}
+                      {sua && taiLen && <NutHop kieu="chu" nhan="Phiên bản mới" tieuDe={`Phiên bản mới cho ${t.ten}`} an={{ id: t.id }} action={themPhienBan} truong={[{ ten: "link", nhan: "Link bản mới (hoặc để trống rồi Tải tệp)", loai: "chu", rong: true }, { ten: "ghi_chu", nhan: "Thay đổi gì", loai: "nhieu_dong", rong: true }]} />}
                       {sua && <NutHop kieu="chu" nguy={tt === "dang_dung"} nhan={tt === "dang_dung" ? "Lưu trữ" : "Dùng lại"} tieuDe={tt === "dang_dung" ? "Lưu trữ tài nguyên?" : "Dùng lại tài nguyên?"} an={{ id: t.id, den: tt === "dang_dung" ? "luu_tru" : "dang_dung" }} action={doiTrangThaiTaiNguyen} xacNhan={tt === "dang_dung" ? "Chuyển cả các phiên bản vào Lưu trữ (không xoá)." : "Đưa lại vào danh sách đang dùng."} />}
                     </span>
                     {!!cu.length && (

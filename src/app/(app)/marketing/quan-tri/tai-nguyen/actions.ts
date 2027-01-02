@@ -7,7 +7,7 @@ import { sb, thongBaoLoi } from "@/lib/db";
 import { chuoi, chuoiHoacNull } from "@/lib/form";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
-  KHO_MKT_TAI_NGUYEN, chuanLink, docThe, duocSuaTaiNguyen, kiemTraTepTaiNguyen, laLoaiTaiNguyen, laQuyenTaiNguyen, loaiTepTaiNguyen, nhomTaiNguyen, quyenHieuLucTaiNguyen,
+  KHO_MKT_TAI_NGUYEN, chuanLink, docThe, duocSuaTaiNguyen, duocTaiLenTaiNguyen, kiemTraTepTaiNguyen, laLoaiTaiNguyen, laQuyenTaiNguyen, loaiTepTaiNguyen, nhomTaiNguyen, quyenHieuLucTaiNguyen,
 } from "@/lib/mkt-quan-tri";
 import { maKe, nguoiThaoTac, thieuBang } from "@/lib/mkt-quan-tri-db";
 
@@ -25,11 +25,17 @@ type TaiNguyen = {
   han_quyen_su_dung: string | null; trang_thai: string; ghi_chu: string | null; tao_boi: string | null;
 };
 
-async function nguoi(quyen: "mkt.xem" | "mkt.sua" = "mkt.xem") {
-  const nd = await kiemQuyen(quyen);
+async function nguoi() {
+  const nd = await kiemQuyen("mkt.xem");
   if (!nd) return null;
   return { nd, ng: await nguoiThaoTac(nd) };
 }
+/** Tải tài nguyên lên (thêm, phiên bản mới, tải tệp): cờ "mkt.tai_tai_nguyen", Chủ / quản trị phòng luôn được. */
+async function nguoiTaiLen() {
+  const q = await nguoi();
+  return q && duocTaiLenTaiNguyen(q.ng) ? q : null;
+}
+const LOI_TAI_LEN = "Cần quyền \"Tải tài nguyên lên\" (Sếp cấp ở màn Phân quyền) hoặc là quản trị phòng Marketing.";
 async function tai(id: string) {
   if (!LA_UUID.test(id)) return { t: null, error: null };
   const { data, error } = await sb().from("mkt_tai_nguyen").select(COT).eq("id", id).maybeSingle();
@@ -59,8 +65,8 @@ function docThongTin(fd: FormData): { row: ThongTin } | { loi: string } {
 
 /** Thêm tài nguyên (người có "mkt.sua"). Tệp tải sau bằng nút "Tải tệp" trên dòng. */
 export async function themTaiNguyen(fd: FormData): Promise<KQ> {
-  const q = await nguoi("mkt.sua");
-  if (!q) return { loi: KHONG_DU_QUYEN };
+  const q = await nguoiTaiLen();
+  if (!q) return { loi: LOI_TAI_LEN };
   const r = docThongTin(fd);
   if ("loi" in r) return r;
   const { error } = await sb().from("mkt_tai_nguyen").insert({ ...r.row, chu_so_huu_id: r.row.chu_so_huu_id ?? q.nd.nhanVienId, ma: await maKe("mkt_tai_nguyen", "TN", 5), tao_boi: q.nd.nhanVienId });
@@ -90,8 +96,8 @@ export async function suaTaiNguyen(fd: FormData): Promise<KQ> {
 }
 /** Phiên bản mới: dòng mới cùng nhóm, chép thông tin, link mới (nếu có); tệp tải sau. Bản cũ giữ nguyên. */
 export async function themPhienBan(fd: FormData): Promise<KQ> {
-  const q = await nguoi("mkt.sua");
-  if (!q) return { loi: KHONG_DU_QUYEN };
+  const q = await nguoiTaiLen();
+  if (!q) return { loi: LOI_TAI_LEN };
   const { t, error: e0 } = await tai(chuoi(fd, "id"));
   if (e0) return loi(e0);
   if (!t || !duocSuaTaiNguyen(t, q.ng)) return { loi: "Chỉ chủ sở hữu hoặc quản trị phòng thêm phiên bản." };
@@ -128,8 +134,8 @@ export async function doiTrangThaiTaiNguyen(fd: FormData): Promise<KQ> {
 
 // ─── Tệp: xin link ký → trình duyệt tải thẳng lên kho → máy chủ kiểm tệp có thật + kích thước rồi mới ghi ─
 export async function xinLinkTepTaiNguyen(fd: FormData): Promise<KQ & { duongDan?: string; token?: string }> {
-  const q = await nguoi("mkt.sua");
-  if (!q) return { loi: KHONG_DU_QUYEN };
+  const q = await nguoiTaiLen();
+  if (!q) return { loi: LOI_TAI_LEN };
   const { t, error: e0 } = await tai(chuoi(fd, "id"));
   if (e0) return loi(e0);
   if (!t || !duocSuaTaiNguyen(t, q.ng)) return { loi: "Chỉ chủ sở hữu hoặc quản trị phòng tải tệp." };
@@ -142,8 +148,8 @@ export async function xinLinkTepTaiNguyen(fd: FormData): Promise<KQ & { duongDan
   return { ok: true, duongDan, token: data.token };
 }
 export async function xacNhanTepTaiNguyen(fd: FormData): Promise<KQ> {
-  const q = await nguoi("mkt.sua");
-  if (!q) return { loi: KHONG_DU_QUYEN };
+  const q = await nguoiTaiLen();
+  if (!q) return { loi: LOI_TAI_LEN };
   const { t, error: e0 } = await tai(chuoi(fd, "id"));
   if (e0) return loi(e0);
   if (!t || !duocSuaTaiNguyen(t, q.ng)) return { loi: "Chỉ chủ sở hữu hoặc quản trị phòng tải tệp." };

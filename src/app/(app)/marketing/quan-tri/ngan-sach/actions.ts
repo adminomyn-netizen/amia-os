@@ -5,7 +5,7 @@ import { kiemQuyen, KHONG_DU_QUYEN } from "@/lib/auth";
 import { sb, thongBaoLoi } from "@/lib/db";
 import { chuoi, chuoiHoacNull, so } from "@/lib/form";
 import { docThang, kiemChuyenNganSach, kiemDaoChi, laLoaiChi, laQuanTriPhong, nguonThucChi, suaDuocCamKet, suaDuocKhoan, trungNguonKhoan } from "@/lib/mkt-quan-tri";
-import { maKe, nguoiThaoTac, thieuBang, xemTienMkt } from "@/lib/mkt-quan-tri-db";
+import { layNguongChuDuyet, maKe, nguoiThaoTac, thieuBang, xemTienMkt } from "@/lib/mkt-quan-tri-db";
 
 // Ngân sách MKT (0487, đặc tả 9). Chỉ là SỐ KẾ HOẠCH: không tạo phiếu chi, không ghi sổ quỹ / thanh toán / công nợ.
 // Thực chi Ads / Outsource đọc từ nguồn có sẵn; ở đây chỉ ghi đợt chi cho loại không có nguồn tự động.
@@ -91,17 +91,19 @@ export async function chuyenKhoan(fd: FormData): Promise<KQ> {
   if (!k) return { loi: "Khoản không tồn tại." };
   const den = chuoi(fd, "den"), lyDo = chuoi(fd, "ly_do").slice(0, 500);
   const camKet = den === "da_cam_ket" ? (tien(fd, "cam_ket") ?? k.cam_ket) : k.cam_ket;
-  const r = kiemChuyenNganSach(k.trang_thai, den, { ng: q.ng, laNguoiDeXuat: k.de_xuat_boi === q.nd.nhanVienId, camKet: camKet == null ? null : Number(camKet), lyDo });
+  const { nguong } = await layNguongChuDuyet();
+  const r = kiemChuyenNganSach(k.trang_thai, den, { ng: q.ng, laNguoiDeXuat: k.de_xuat_boi === q.nd.nhanVienId, camKet: camKet == null ? null : Number(camKet), lyDo, duToan: Number(k.du_toan), nguong });
   if ("loi" in r) return r;
+  const tuDuyet = "tuDuyet" in r && !!r.tuDuyet;
   const bay = new Date().toISOString();
   const doi = {
-    trang_thai: den, ly_do_cuoi: lyDo || null, sua_luc: bay, ...(den === "da_gui" ? { gui_luc: bay } : {}), ...(den === "da_duyet" ? { duyet_boi: q.nd.nhanVienId, duyet_luc: bay } : {}),
+    trang_thai: den, ly_do_cuoi: lyDo || null, sua_luc: bay, ...(den === "da_gui" ? { gui_luc: bay } : {}), ...(den === "da_duyet" ? { duyet_boi: q.nd.nhanVienId, duyet_luc: bay, tu_duyet: tuDuyet } : {}),
     ...(den === "da_cam_ket" ? { cam_ket: camKet } : {}),
   };
   const { data, error } = await sb().from("mkt_ns_khoan").update(doi).eq("id", k.id).eq("trang_thai", k.trang_thai).select("id");
   if (error) return loi(error);
   if (!data?.length) return { loi: "Khoản vừa được người khác đổi, tải lại trang." };
-  await ghiLichSu(k.id, k.trang_thai, den, q.nd.nhanVienId, { lyDo, ...(den === "da_cam_ket" ? { truoc: { cam_ket: k.cam_ket }, sau: { cam_ket: camKet } } : {}) });
+  await ghiLichSu(k.id, k.trang_thai, den, q.nd.nhanVienId, { lyDo: tuDuyet ? `Tự duyệt (Sếp duyệt khoản mình đề xuất, dự toán trên ngưỡng ${nguong.toLocaleString("vi-VN")} đ)${lyDo ? ` · ${lyDo}` : ""}` : lyDo, ...(den === "da_cam_ket" ? { truoc: { cam_ket: k.cam_ket }, sau: { cam_ket: camKet } } : {}) });
   lamMoi();
   return { ok: true };
 }

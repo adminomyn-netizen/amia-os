@@ -220,6 +220,7 @@ export const MODULE: Module[] = [
         { ten: "Kho tài nguyên", moTa: "Source, ảnh, video, guideline: thẻ, dịch vụ, chiến dịch, phiên bản, chủ sở hữu, quyền truy cập, hạn quyền sử dụng; tìm, xem trước, tải, lưu trữ. Tư liệu khách hàng không công khai.", duongDan: "/marketing/quan-tri/tai-nguyen", trangThai: "san_sang", quyen: ["mkt.xem"] },
         { ten: "Quy trình & SOP", moTa: "Mẫu quy trình có phiên bản: vai trò, bước, SLA, checklist, người duyệt; duyệt rồi mới dùng; tạo việc từ SOP (việc từng bước, phụ thuộc tuần tự) lưu phiên bản áp dụng.", duongDan: "/marketing/quan-tri/sop", trangThai: "san_sang", quyen: ["mkt.xem"] },
         { ten: "Đề xuất & phê duyệt", moTa: "Đề xuất chi phí, booking, thay đổi kế hoạch: gửi, duyệt / từ chối / yêu cầu bổ sung theo cấp, không tự duyệt; sau duyệt gắn khoản ngân sách hoặc việc có sẵn.", duongDan: "/marketing/quan-tri/de-xuat", trangThai: "san_sang", quyen: ["mkt.xem"] },
+        { ten: "Cài đặt Quản trị Marketing", moTa: "Ngưỡng bắt buộc Sếp duyệt ngân sách / đề xuất (mặc định 0 đ) và các mặc định đã chốt.", duongDan: "/marketing/quan-tri/cai-dat", trangThai: "san_sang", quyen: ["mkt.xem"] },
         { ten: "Báo cáo vận hành", moTa: "Báo cáo ngày / tuần / tháng / chiến dịch / outsource, lọc theo kỳ, người, chiến dịch, kênh, loại việc; xuất CSV / XLSX; nhận xét quản lý.", duongDan: "/marketing/bao-cao/van-hanh", trangThai: "san_sang", quyen: ["mkt.xem"] },
       ] },
       { nhan: "Giới thiệu & theo dõi", the: [

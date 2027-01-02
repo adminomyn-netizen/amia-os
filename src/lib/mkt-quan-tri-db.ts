@@ -143,3 +143,8 @@ export async function tenNguoi(ids: (string | null | undefined)[]): Promise<Map<
 export const maKe = async (khoa: string, tien: string, n = 5) => `${tien}${String(Number((await sb().rpc("so_tiep_theo", { p_khoa: khoa })).data ?? 0)).padStart(n, "0")}`;
 /** Thời điểm hiện tại cho trang máy chủ (gọi qua hàm để trang không gọi Date.now trực tiếp lúc dựng). */
 export const bayGio = () => Date.now();
+/** Chiến dịch đã có cột mới của 0486 (insight, đối tượng, thông điệp, key visual, KPI)? Chưa có ⇒ biểu mẫu / lưu chiến dịch giữ như cũ. */
+export async function coCotChienDichMoi(): Promise<boolean> {
+  const { error } = await sb().from("chien_dich").select("insight").limit(1);
+  return !error;
+}

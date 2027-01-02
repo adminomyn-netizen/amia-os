@@ -9,6 +9,7 @@ import { bat, chuoi, chuoiHoacNull, so } from "@/lib/form";
 import { chuanSdt, coSdtHopLe, homNayHCM } from "@/lib/dinh-dang";
 import { CAN_LY_DO, KET_QUA_LIEN_HE, docMucHoaHong } from "@/lib/marketing";
 import { layLeadChoXuLy } from "@/lib/lead-quyen";
+import { coCotChienDichMoi } from "@/lib/mkt-quan-tri-db";
 
 type KQ = { ok?: true; loi?: string };
 const lamMoi = () => { revalidatePath("/marketing", "layout"); revalidatePath("/khach-hang/viec-goi"); };
@@ -168,7 +169,10 @@ export async function luuChienDich(fd: FormData): Promise<KQ> {
   if (!ten || !["branding", "slogan", "khuyen_mai", "thong_diep"].includes(chuoi(fd, "muc_tieu"))) return { loi: "Nhập tên và chọn mục tiêu (một trong Branding, Slogan, Khuyến mãi, Thông điệp)." };
   if (bd && kt && kt < bd) return { loi: "Ngày kết thúc phải sau ngày bắt đầu." };
   const row = { ten, muc_tieu: chuoi(fd, "muc_tieu"), kenh: chuoiHoacNull(fd, "kenh"), chi_nhanh_id: chuoiHoacNull(fd, "chi_nhanh_id"), nguon_id: chuoiHoacNull(fd, "nguon_id"), ngan_sach: tien(fd, "ngan_sach"), bat_dau: bd, ket_thuc: kt, owner_id: chuoiHoacNull(fd, "owner_id") ?? nd.nhanVienId, ghi_chu: chuoiHoacNull(fd, "ghi_chu") };
-  const { error } = id ? await sb().from("chien_dich").update(row).eq("id", id) : await sb().from("chien_dich").insert({ ...row, ma: await dem("chien_dich", "CD", 4) });
+  // Trường đặc tả mục 6 (0486): chỉ gửi khi DB đã có cột (chưa chạy 0486 thì biểu mẫu cũ chạy y như trước).
+  const moi = (await coCotChienDichMoi()) ? { insight: chuoiHoacNull(fd, "insight"), doi_tuong: chuoiHoacNull(fd, "doi_tuong"), thong_diep: chuoiHoacNull(fd, "thong_diep"), key_visual: chuoiHoacNull(fd, "key_visual"),
+    kpi_mo_ta: chuoiHoacNull(fd, "kpi_mo_ta"), kpi_muc_tieu: chuoi(fd, "kpi_muc_tieu") === "" ? null : Math.max(0, so(fd, "kpi_muc_tieu")), kpi_don_vi: chuoiHoacNull(fd, "kpi_don_vi") } : {};
+  const { error } = id ? await sb().from("chien_dich").update({ ...row, ...moi }).eq("id", id) : await sb().from("chien_dich").insert({ ...row, ...moi, ma: await dem("chien_dich", "CD", 4) });
   if (error) return { loi: thongBaoLoi(error) };
   lamMoi();
   return { ok: true };

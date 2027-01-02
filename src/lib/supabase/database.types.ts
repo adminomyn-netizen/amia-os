@@ -15729,6 +15729,105 @@ export type Database = {
         }
         Relationships: []
       }
+      mkt_tai_nguyen: {
+        Row: {
+          chien_dich_id: string | null
+          chu_so_huu_id: string | null
+          dich_vu: string | null
+          duong_dan: string | null
+          ghi_chu: string | null
+          goc_id: string | null
+          han_quyen_su_dung: string | null
+          id: string
+          kich_thuoc: number | null
+          link: string | null
+          loai: string
+          ma: string
+          mime: string | null
+          phien_ban: number
+          quyen: string
+          sua_luc: string
+          tao_boi: string | null
+          tao_luc: string
+          ten: string
+          ten_tep: string | null
+          the: string[]
+          trang_thai: string
+          tu_lieu_khach: boolean
+        }
+        Insert: {
+          chien_dich_id?: string | null
+          chu_so_huu_id?: string | null
+          dich_vu?: string | null
+          duong_dan?: string | null
+          ghi_chu?: string | null
+          goc_id?: string | null
+          han_quyen_su_dung?: string | null
+          id?: string
+          kich_thuoc?: number | null
+          link?: string | null
+          loai: string
+          ma: string
+          mime?: string | null
+          phien_ban?: number
+          quyen?: string
+          sua_luc?: string
+          tao_boi?: string | null
+          tao_luc?: string
+          ten: string
+          ten_tep?: string | null
+          the?: string[]
+          trang_thai?: string
+          tu_lieu_khach?: boolean
+        }
+        Update: {
+          chien_dich_id?: string | null
+          chu_so_huu_id?: string | null
+          dich_vu?: string | null
+          duong_dan?: string | null
+          ghi_chu?: string | null
+          goc_id?: string | null
+          han_quyen_su_dung?: string | null
+          id?: string
+          kich_thuoc?: number | null
+          link?: string | null
+          loai?: string
+          ma?: string
+          mime?: string | null
+          phien_ban?: number
+          quyen?: string
+          sua_luc?: string
+          tao_boi?: string | null
+          tao_luc?: string
+          ten?: string
+          ten_tep?: string | null
+          the?: string[]
+          trang_thai?: string
+          tu_lieu_khach?: boolean
+        }
+        Relationships: []
+      }
+      mkt_tai_nguyen_tai: {
+        Row: {
+          id: number
+          luc: string
+          nguoi_id: string | null
+          tai_nguyen_id: string
+        }
+        Insert: {
+          id?: number
+          luc?: string
+          nguoi_id?: string | null
+          tai_nguyen_id: string
+        }
+        Update: {
+          id?: number
+          luc?: string
+          nguoi_id?: string | null
+          tai_nguyen_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       v_cong_no_ncc: {

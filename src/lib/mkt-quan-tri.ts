@@ -612,3 +612,63 @@ export function kiemDaoChi(dong: { id: number; loai: string } | null, daDao: Rea
   if (daDao.has(dong.id)) return { loi: "Đợt chi này đã được đảo." };
   return lyDo.trim() ? { ok: true } : { loi: "Ghi lý do đảo." };
 }
+
+// ---------- Kho tài nguyên (đặc tả 11; migration 0488) ----------
+export const LOAI_TAI_NGUYEN = { anh: "Ảnh", video: "Video", thiet_ke: "Source thiết kế", guideline: "Guideline", mau: "Mẫu / template", tai_lieu: "Tài liệu", khac: "Khác" } as const;
+export const laLoaiTaiNguyen = (v: unknown): v is keyof typeof LOAI_TAI_NGUYEN => typeof v === "string" && v in LOAI_TAI_NGUYEN;
+export const QUYEN_TAI_NGUYEN = { phong: "Cả phòng Marketing", quan_tri: "Chỉ quản trị phòng", rieng: "Chủ sở hữu + quản trị" } as const;
+export type QuyenTaiNguyen = keyof typeof QUYEN_TAI_NGUYEN;
+export const laQuyenTaiNguyen = (v: unknown): v is QuyenTaiNguyen => typeof v === "string" && v in QUYEN_TAI_NGUYEN;
+export const KHO_MKT_TAI_NGUYEN = "mkt-tai-nguyen";
+export const TEP_TAI_NGUYEN_TOI_DA = 10 * 1024 * 1024;
+const DUOI_TN: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", heic: "image/heic", pdf: "application/pdf" };
+export function loaiTepTaiNguyen(ten: string): { duoi: string; mime: string } | null {
+  const duoi = (ten.split(".").pop() ?? "").toLowerCase();
+  return DUOI_TN[duoi] ? { duoi, mime: DUOI_TN[duoi] } : null;
+}
+/** Kho chỉ nhận ảnh / PDF ≤ 10 MB; video và file nguồn nặng để dạng link. */
+export function kiemTraTepTaiNguyen(ten: string, kichThuoc: number): string | null {
+  if (!loaiTepTaiNguyen(ten)) return "Kho chỉ nhận ảnh JPG, PNG, WEBP, HEIC hoặc PDF. Video / file nguồn: dán link (Drive, Canva...).";
+  if (!(kichThuoc > 0)) return "Tệp rỗng.";
+  if (kichThuoc > TEP_TAI_NGUYEN_TOI_DA) return "Tệp quá 10 MB: dán link thay vì tải lên.";
+  return null;
+}
+type TaiNguyenQuyen = { quyen: string; tu_lieu_khach: boolean; chu_so_huu_id: string | null; tao_boi: string | null };
+/** Tư liệu khách hàng không bao giờ để cả phòng xem: ép về "chỉ quản trị". */
+export const quyenHieuLucTaiNguyen = (quyen: QuyenTaiNguyen, tuLieuKhach: boolean): QuyenTaiNguyen => (tuLieuKhach && quyen === "phong" ? "quan_tri" : quyen);
+const laChu = (t: Pick<TaiNguyenQuyen, "chu_so_huu_id" | "tao_boi">, id: string) => t.chu_so_huu_id === id || (!t.chu_so_huu_id && t.tao_boi === id);
+/** Xem (thấy trong danh sách): cả phòng với quyền 'phong' (không phải tư liệu khách); 'quan_tri' → quản trị; 'rieng' → chủ sở hữu + quản trị. */
+export function duocXemTaiNguyen(t: TaiNguyenQuyen, ng: NguoiThaoTac): boolean {
+  if (laQuanTriPhong(ng)) return true;
+  const q = quyenHieuLucTaiNguyen(laQuyenTaiNguyen(t.quyen) ? t.quyen : "quan_tri", t.tu_lieu_khach);
+  if (q === "phong") return true;
+  return q === "rieng" && laChu(t, ng.nhanVienId);
+}
+/** Mở / tải tệp: xem được VÀ (quản trị, chủ sở hữu, hoặc có quyền sửa Marketing); hết hạn quyền sử dụng thì chỉ quản trị. */
+export function duocTaiTaiNguyen(t: TaiNguyenQuyen & { han_quyen_su_dung: string | null }, ng: NguoiThaoTac, homNay: string): boolean {
+  if (!duocXemTaiNguyen(t, ng)) return false;
+  if (laQuanTriPhong(ng)) return true;
+  if (hetHanQuyenSuDung(t.han_quyen_su_dung, homNay)) return false;
+  return laChu(t, ng.nhanVienId) || ng.sua;
+}
+/** Sửa thông tin / lưu trữ / thêm phiên bản: chủ sở hữu hoặc quản trị. */
+export const duocSuaTaiNguyen = (t: Pick<TaiNguyenQuyen, "chu_so_huu_id" | "tao_boi">, ng: NguoiThaoTac) => laQuanTriPhong(ng) || laChu(t, ng.nhanVienId);
+export const hetHanQuyenSuDung = (han: string | null, homNay: string) => !!han && han.slice(0, 10) < homNay;
+/** Nhóm phiên bản: bản đầu là chính nó. */
+export const nhomTaiNguyen = (t: { id: string; goc_id: string | null }) => t.goc_id ?? t.id;
+/** Bản mới nhất của mỗi nhóm + danh sách bản cũ (mới → cũ). */
+export function banMoiNhat<T extends { id: string; goc_id: string | null; phien_ban: number }>(ds: readonly T[]): { moi: T; cu: T[] }[] {
+  const m = new Map<string, T[]>();
+  for (const t of ds) m.set(nhomTaiNguyen(t), [...(m.get(nhomTaiNguyen(t)) ?? []), t]);
+  return [...m.values()].map((vs) => { const s = [...vs].sort((a, b) => b.phien_ban - a.phien_ban); return { moi: s[0], cu: s.slice(1) }; });
+}
+/** Thẻ (tag) từ chuỗi "a, b, #c": bỏ trống, bỏ #, chữ thường, không trùng, tối đa 20 thẻ × 40 ký tự. */
+export const docThe = (raw: string) => [...new Set(raw.split(/[,;\n]/).map((x) => x.trim().replace(/^#/, "").toLowerCase().slice(0, 40)).filter(Boolean))].slice(0, 20);
+const khongDau = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
+/** Tìm theo tên / thẻ / dịch vụ / mã (không dấu, mọi từ đều phải khớp). */
+export function khopTimTaiNguyen(t: { ten: string; ma: string; the: readonly string[]; dich_vu: string | null }, q: string): boolean {
+  const tu = khongDau(q).split(/\s+/).filter(Boolean);
+  if (!tu.length) return true;
+  const chu = khongDau([t.ten, t.ma, t.dich_vu ?? "", ...t.the].join(" "));
+  return tu.every((x) => chu.includes(x));
+}

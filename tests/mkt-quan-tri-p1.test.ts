@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { kiemChuyenNganSach, kiemDaoChi, nguonThucChi, thucChiKhoan, tinhKhoan, tongNganSach, trungNguonKhoan, type NguoiThaoTac } from "@/lib/mkt-quan-tri";
+import {
+  banMoiNhat, docThe, duocSuaTaiNguyen, duocTaiTaiNguyen, duocXemTaiNguyen, hetHanQuyenSuDung, khopTimTaiNguyen, kiemChuyenNganSach, kiemDaoChi, kiemTraTepTaiNguyen, nguonThucChi,
+  quyenHieuLucTaiNguyen, thucChiKhoan, tinhKhoan, tongNganSach, trungNguonKhoan, type NguoiThaoTac,
+} from "@/lib/mkt-quan-tri";
 
 // Quản trị Marketing P1 (migration 0487–0490): Ngân sách, Kho tài nguyên, SOP, Đề xuất & phê duyệt. Số liệu giả, tròn.
 const QT: NguoiThaoTac = { nhanVienId: "ql", vaiTro: "marketing", quanTri: true, duyet: true, sua: true };
@@ -86,5 +89,63 @@ describe("ngân sách (đặc tả 9)", () => {
     expect(code).toMatch(/create unique index if not exists mkt_ns_khoan_ads_mot on public\.mkt_ns_khoan \(chien_dich_id, thang\) where loai_chi = 'ads'/);
     expect(code).toMatch(/create unique index if not exists mkt_ns_khoan_os_mot on public\.mkt_ns_khoan \(hop_dong_id\) where loai_chi = 'outsource'/);
     expect(code).toMatch(/mkt_ns_chi_chi_them before update or delete on public\.mkt_ns_chi/);
+  });
+});
+
+describe("kho tài nguyên (đặc tả 11)", () => {
+  const tn = (o: Partial<Parameters<typeof duocTaiTaiNguyen>[0]> = {}) => ({ quyen: "phong", tu_lieu_khach: false, chu_so_huu_id: "nv", tao_boi: "nv", han_quyen_su_dung: null, ...o });
+  const NV2: NguoiThaoTac = { ...NV, nhanVienId: "nv2" };
+  const CHI_XEM: NguoiThaoTac = { nhanVienId: "x", vaiTro: "chi_xem", quanTri: false, duyet: false, sua: false };
+  it("tư liệu khách hàng không bao giờ để cả phòng xem", () => {
+    expect(quyenHieuLucTaiNguyen("phong", true)).toBe("quan_tri");
+    expect(quyenHieuLucTaiNguyen("rieng", true)).toBe("rieng");
+    expect(quyenHieuLucTaiNguyen("phong", false)).toBe("phong");
+    // Dữ liệu cũ lỡ để 'phong' + tư liệu khách (DB đã chặn) vẫn bị coi là chỉ quản trị.
+    expect(duocXemTaiNguyen(tn({ tu_lieu_khach: true }), NV2)).toBe(false);
+    expect(duocXemTaiNguyen(tn({ tu_lieu_khach: true }), QT)).toBe(true);
+  });
+  it("xem theo quyền truy cập; quyền lạ coi như chỉ quản trị", () => {
+    expect(duocXemTaiNguyen(tn(), NV2)).toBe(true);
+    expect(duocXemTaiNguyen(tn({ quyen: "quan_tri" }), NV2)).toBe(false);
+    expect(duocXemTaiNguyen(tn({ quyen: "quan_tri" }), CHU)).toBe(true);
+    expect(duocXemTaiNguyen(tn({ quyen: "rieng" }), NV)).toBe(true);
+    expect(duocXemTaiNguyen(tn({ quyen: "rieng" }), NV2)).toBe(false);
+    expect(duocXemTaiNguyen(tn({ quyen: "rieng", chu_so_huu_id: null, tao_boi: "nv2" }), NV2)).toBe(true);
+    expect(duocXemTaiNguyen(tn({ quyen: "khac" }), NV2)).toBe(false);
+  });
+  it("tải: cần xem được + (chủ sở hữu / quyền sửa / quản trị); hết hạn quyền sử dụng chỉ quản trị", () => {
+    expect(duocTaiTaiNguyen(tn(), NV2, "2027-01-02")).toBe(true);
+    expect(duocTaiTaiNguyen(tn(), CHI_XEM, "2027-01-02")).toBe(false);
+    expect(duocTaiTaiNguyen(tn({ han_quyen_su_dung: "2027-01-01" }), NV, "2027-01-02")).toBe(false);
+    expect(duocTaiTaiNguyen(tn({ han_quyen_su_dung: "2027-01-02" }), NV, "2027-01-02")).toBe(true);
+    expect(duocTaiTaiNguyen(tn({ han_quyen_su_dung: "2027-01-01" }), QT, "2027-01-02")).toBe(true);
+    expect(hetHanQuyenSuDung(null, "2027-01-02")).toBe(false);
+    expect([duocSuaTaiNguyen(tn(), NV), duocSuaTaiNguyen(tn(), NV2), duocSuaTaiNguyen(tn(), QT)]).toEqual([true, false, true]);
+  });
+  it("tệp: chỉ ảnh / PDF ≤ 10 MB", () => {
+    expect(kiemTraTepTaiNguyen("a.png", 1000)).toBeNull();
+    expect(kiemTraTepTaiNguyen("a.PDF", 10 * 1024 * 1024)).toBeNull();
+    expect(kiemTraTepTaiNguyen("a.mp4", 1000)).toMatch(/link/);
+    expect(kiemTraTepTaiNguyen("a.jpg", 10 * 1024 * 1024 + 1)).toMatch(/10 MB/);
+    expect(kiemTraTepTaiNguyen("a.jpg", 0)).toMatch(/rỗng/);
+  });
+  it("phiên bản: lấy bản mới nhất mỗi nhóm, bản cũ giữ lại", () => {
+    const r = banMoiNhat([{ id: "a", goc_id: null, phien_ban: 1 }, { id: "b", goc_id: "a", phien_ban: 3 }, { id: "c", goc_id: "a", phien_ban: 2 }, { id: "d", goc_id: null, phien_ban: 1 }]);
+    expect(r.map((x) => [x.moi.id, x.cu.map((c) => c.id)])).toEqual([["b", ["c", "a"]], ["d", []]]);
+  });
+  it("thẻ + tìm không dấu", () => {
+    expect(docThe("Trị nám, #Laser, laser, , before-after")).toEqual(["trị nám", "laser", "before-after"]);
+    const t = { ten: "Ảnh trước sau trị nám", ma: "TN00001", the: ["laser"], dich_vu: "Điều trị da" };
+    expect(khopTimTaiNguyen(t, "tri nam")).toBe(true);
+    expect(khopTimTaiNguyen(t, "laser dieu tri")).toBe(true);
+    expect(khopTimTaiNguyen(t, "video")).toBe(false);
+    expect(khopTimTaiNguyen(t, "  ")).toBe(true);
+  });
+  it("migration 0488: chỉ bảng mới, kho riêng tư không ghi đè, tư liệu khách không để cả phòng", () => {
+    const code = kiemMigration("0488_mkt_tai_nguyen.sql");
+    expect(code).toMatch(/check \(not tu_lieu_khach or quyen <> 'phong'\)/);
+    expect(code).toMatch(/values \('mkt-tai-nguyen', 'mkt-tai-nguyen', false,/);
+    expect(code).toMatch(/on conflict \(id\) do nothing/);
+    expect(code).toMatch(/mkt_tai_nguyen_tai_chi_them before update or delete/);
   });
 });

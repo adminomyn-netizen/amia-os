@@ -15828,6 +15828,114 @@ export type Database = {
         }
         Relationships: []
       }
+      mkt_sop: {
+        Row: {
+          id: string
+          loai_viec: string | null
+          ma: string
+          mo_ta: string | null
+          nguoi_duyet_id: string | null
+          sua_luc: string
+          tao_boi: string | null
+          tao_luc: string
+          ten: string
+          trang_thai: string
+        }
+        Insert: {
+          id?: string
+          loai_viec?: string | null
+          ma: string
+          mo_ta?: string | null
+          nguoi_duyet_id?: string | null
+          sua_luc?: string
+          tao_boi?: string | null
+          tao_luc?: string
+          ten: string
+          trang_thai?: string
+        }
+        Update: {
+          id?: string
+          loai_viec?: string | null
+          ma?: string
+          mo_ta?: string | null
+          nguoi_duyet_id?: string | null
+          sua_luc?: string
+          tao_boi?: string | null
+          tao_luc?: string
+          ten?: string
+          trang_thai?: string
+        }
+        Relationships: []
+      }
+      mkt_sop_phien_ban: {
+        Row: {
+          buoc: Json
+          duyet_boi: string | null
+          duyet_luc: string | null
+          ghi_chu: string | null
+          gui_luc: string | null
+          id: string
+          ly_do_cuoi: string | null
+          phien_ban: number
+          sop_id: string
+          tao_boi: string | null
+          tao_luc: string
+          trang_thai: string
+        }
+        Insert: {
+          buoc: Json
+          duyet_boi?: string | null
+          duyet_luc?: string | null
+          ghi_chu?: string | null
+          gui_luc?: string | null
+          id?: string
+          ly_do_cuoi?: string | null
+          phien_ban: number
+          sop_id: string
+          tao_boi?: string | null
+          tao_luc?: string
+          trang_thai?: string
+        }
+        Update: {
+          buoc?: Json
+          duyet_boi?: string | null
+          duyet_luc?: string | null
+          ghi_chu?: string | null
+          gui_luc?: string | null
+          id?: string
+          ly_do_cuoi?: string | null
+          phien_ban?: number
+          sop_id?: string
+          tao_boi?: string | null
+          tao_luc?: string
+          trang_thai?: string
+        }
+        Relationships: []
+      }
+      mkt_sop_ap_dung: {
+        Row: {
+          id: string
+          luc: string
+          phien_ban_id: string
+          tao_boi: string | null
+          viec_goc_id: string
+        }
+        Insert: {
+          id: string
+          luc?: string
+          phien_ban_id: string
+          tao_boi?: string | null
+          viec_goc_id: string
+        }
+        Update: {
+          id?: string
+          luc?: string
+          phien_ban_id?: string
+          tao_boi?: string | null
+          viec_goc_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       v_cong_no_ncc: {
@@ -16338,6 +16446,14 @@ export type Database = {
       mkt_nghiem_thu: {
         Args: { p_dong: Json; p_nguoi: string; p_viec: string }
         Returns: number
+      }
+      mkt_sop_duyet: {
+        Args: { p_nguoi: string; p_phien_ban: string }
+        Returns: undefined
+      }
+      mkt_tao_viec_tu_sop: {
+        Args: { p_khoa: string; p_nguoi: string; p_phien_ban: string; p_viec: Json }
+        Returns: string
       }
       mkt_mo_lai_nghiem_thu: {
         Args: { p_dong: Json; p_ly_do: string; p_nguoi: string; p_viec: string }

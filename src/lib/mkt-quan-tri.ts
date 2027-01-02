@@ -672,3 +672,72 @@ export function khopTimTaiNguyen(t: { ten: string; ma: string; the: readonly str
   const chu = khongDau([t.ten, t.ma, t.dich_vu ?? "", ...t.the].join(" "));
   return tu.every((x) => chu.includes(x));
 }
+
+// ---------- Quy trình & SOP (đặc tả 11; migration 0489) ----------
+export const VAI_TRO_SOP = { content: "Content", design: "Designer", editor: "Editor", quan_ly: "Quản lý", khac: "Khác" } as const;
+export type VaiTroSop = keyof typeof VAI_TRO_SOP;
+/** Vai trò bước → loại việc (để KPI / báo cáo theo vai trò khớp Điều phối). */
+const LOAI_THEO_VAI: Record<VaiTroSop, LoaiViec> = { content: "content", design: "design", editor: "video", quan_ly: "khac", khac: "khac" };
+export const TT_SOP: Record<string, { ten: string; kieu: Kieu }> = {
+  nhap: { ten: "Nháp", kieu: "tram" }, cho_duyet: { ten: "Chờ duyệt", kieu: "cho" }, hieu_luc: { ten: "Đang hiệu lực", kieu: "tot" }, thay_the: { ten: "Đã thay thế", kieu: "tram" },
+};
+export type BuocSop = { ten: string; vai_tro: VaiTroSop; sla_gio: number | null; checklist: string[] };
+/** Đọc bước SOP từ ô nhiều dòng: mỗi dòng "Tên bước | vai trò | SLA giờ | mục 1; mục 2". Vai trò: content, design, editor, quan_ly, khac (hoặc tên tiếng Việt). */
+export function docBuocSop(raw: string): { buoc: BuocSop[] } | { loi: string } {
+  const dong = raw.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+  if (!dong.length) return { loi: "Nhập ít nhất một bước." };
+  if (dong.length > 30) return { loi: "Tối đa 30 bước." };
+  const vai = (s: string): VaiTroSop | null => {
+    const k = s.trim().toLowerCase();
+    if (!k) return "khac";
+    const hit = (Object.entries(VAI_TRO_SOP) as [VaiTroSop, string][]).find(([ma, ten]) => ma === k || ten.toLowerCase() === k);
+    return hit ? hit[0] : null;
+  };
+  const buoc: BuocSop[] = [];
+  for (const [i, d] of dong.entries()) {
+    const [ten = "", v = "", sla = "", ck = ""] = d.split("|").map((x) => x.trim());
+    if (!ten || ten.length > 200) return { loi: `Dòng ${i + 1}: nhập tên bước (tối đa 200 ký tự).` };
+    const vt = vai(v);
+    if (!vt) return { loi: `Dòng ${i + 1}: vai trò "${v}" không hợp lệ (content, design, editor, quan_ly, khac).` };
+    const gio = sla === "" ? null : Number(sla.replace(",", "."));
+    if (gio != null && !(Number.isFinite(gio) && gio > 0 && gio <= 1000)) return { loi: `Dòng ${i + 1}: SLA là số giờ từ 0 đến 1000 (trống = không đặt).` };
+    const checklist = ck.split(";").map((x) => x.trim().slice(0, 200)).filter(Boolean).slice(0, 30);
+    buoc.push({ ten, vai_tro: vt, sla_gio: gio, checklist });
+  }
+  return { buoc };
+}
+/** Bước SOP → chữ để sửa lại trong ô nhiều dòng (ngược của docBuocSop). */
+export const chuBuocSop = (buoc: readonly BuocSop[]) => buoc.map((b) => [b.ten, b.vai_tro, b.sla_gio ?? "", b.checklist.join("; ")].join(" | ")).join("\n");
+/** Chuyển trạng thái phiên bản SOP: soạn → gửi duyệt (người soạn / quản trị); duyệt / trả về: quản trị, không tự duyệt bản mình soạn; trả về cần lý do. */
+export function kiemChuyenSop(tu: string, den: string, o: { ng: NguoiThaoTac; laNguoiSoan: boolean; lyDo: string }): { ok: true } | { loi: string } {
+  const duoc: Record<string, string[]> = { nhap: ["cho_duyet"], cho_duyet: ["hieu_luc", "nhap"] };
+  if (!(duoc[tu] ?? []).includes(den)) return { loi: "Không chuyển được sang trạng thái này." };
+  if (tu === "nhap") return o.laNguoiSoan || laQuanTriPhong(o.ng) ? { ok: true } : { loi: "Chỉ người soạn hoặc quản trị phòng gửi duyệt SOP." };
+  if (!laQuanTriPhong(o.ng)) return { loi: "Chỉ Sếp hoặc quản trị phòng Marketing duyệt / trả về SOP." };
+  if (den === "hieu_luc" && o.laNguoiSoan) return { loi: "Không tự duyệt phiên bản SOP mình soạn." };
+  if (den === "nhap" && !o.lyDo.trim()) return { loi: "Ghi lý do trả về." };
+  return { ok: true };
+}
+/** Hạn từng bước = ngày bắt đầu + số ngày cộng dồn theo SLA (mặc định 8 giờ làm việc / ngày, làm tròn lên; tính theo ngày lịch). Bước không SLA lấy hạn bước trước. */
+export function hanCacBuoc(batDau: string, buoc: readonly Pick<BuocSop, "sla_gio">[], gioMotNgay = 8): string[] {
+  let gio = 0;
+  return buoc.map((b) => { gio += b.sla_gio ?? 0; return cong(batDau, Math.ceil(gio / gioMotNgay)); });
+}
+export type DongViecSop = { tieu_de: string; brief: string | null; loai: string; chien_dich_id: string | null; nguoi_lam_id: string | null; nguoi_duyet_id: string | null; bat_dau: string; han: string; gio_du_kien: number | null; bat_buoc: boolean };
+/** Dựng việc gốc + việc từng bước (checklist + phiên bản vào brief). Người làm theo vai trò; vai "Quản lý" / "Khác" để trống cho quản lý giao. */
+export function dungViecTuSop(o: {
+  sop: { ma: string; ten: string; loai_viec: string | null; nguoi_duyet_id: string | null }; phienBan: number; buoc: readonly BuocSop[]; tieuDe: string; batDau: string; brief: string | null;
+  chienDichId: string | null; nguoiTheoVai: Partial<Record<VaiTroSop, string | null>>;
+}): DongViecSop[] {
+  const han = hanCacBuoc(o.batDau, o.buoc), nhan = `SOP ${o.sop.ma} · ${o.sop.ten} · phiên bản V${o.phienBan}`;
+  const goc: DongViecSop = {
+    tieu_de: o.tieuDe.slice(0, 300), brief: [o.brief, `Theo ${nhan}. Việc con là từng bước, bước sau chờ bước trước Duyệt.`].filter(Boolean).join("\n\n").slice(0, 5000), loai: o.sop.loai_viec ?? "khac",
+    chien_dich_id: o.chienDichId, nguoi_lam_id: null, nguoi_duyet_id: o.sop.nguoi_duyet_id, bat_dau: o.batDau, han: han[han.length - 1] ?? o.batDau, gio_du_kien: null, bat_buoc: false,
+  };
+  return [goc, ...o.buoc.map((b, i) => ({
+    tieu_de: `${o.tieuDe.slice(0, 200)} · B${i + 1} ${b.ten}`.slice(0, 300),
+    brief: [`${nhan} · bước ${i + 1}/${o.buoc.length} · vai trò ${VAI_TRO_SOP[b.vai_tro]}${b.sla_gio ? ` · SLA ${b.sla_gio} giờ` : ""}`, b.checklist.length ? `Checklist:\n${b.checklist.map((c) => `- [ ] ${c}`).join("\n")}` : ""].filter(Boolean).join("\n\n").slice(0, 5000),
+    loai: LOAI_THEO_VAI[b.vai_tro], chien_dich_id: o.chienDichId, nguoi_lam_id: o.nguoiTheoVai[b.vai_tro] ?? null, nguoi_duyet_id: o.sop.nguoi_duyet_id,
+    bat_dau: i === 0 ? o.batDau : han[i - 1], han: han[i], gio_du_kien: b.sla_gio, bat_buoc: true,
+  }))];
+}

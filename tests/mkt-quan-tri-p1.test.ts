@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  banMoiNhat, docThe, duocSuaTaiNguyen, duocTaiTaiNguyen, duocXemTaiNguyen, hetHanQuyenSuDung, khopTimTaiNguyen, kiemChuyenNganSach, kiemDaoChi, kiemTraTepTaiNguyen, nguonThucChi,
+  banMoiNhat, chuBuocSop, docBuocSop, docThe, dungViecTuSop, hanCacBuoc, kiemChuyenSop, duocSuaTaiNguyen, duocTaiTaiNguyen, duocXemTaiNguyen, hetHanQuyenSuDung, khopTimTaiNguyen, kiemChuyenNganSach, kiemDaoChi, kiemTraTepTaiNguyen, nguonThucChi,
   quyenHieuLucTaiNguyen, thucChiKhoan, tinhKhoan, tongNganSach, trungNguonKhoan, type NguoiThaoTac,
 } from "@/lib/mkt-quan-tri";
 
@@ -19,7 +19,7 @@ function kiemMigration(tep: string, bangCuDuocAlter: string[] = []) {
   expect(sql).toContain("set local lock_timeout");
   expect(sql.trim().split("\n").slice(-2).join("\n")).toContain("select public.khoa_tat_ca_bang();");
   expect([...new Set([...code.matchAll(/^alter table public\.(\w+)/gm)].map((m) => m[1]))]).toEqual(bangCuDuocAlter);
-  expect(/\b(update|delete from|truncate)\s+public\./i.test(code)).toBe(false);
+  expect(/\b(update|delete from|truncate)\s+public\.(?!mkt_(ns|tai_nguyen|sop|de_xuat))/i.test(code)).toBe(false); // chỉ hàm của bảng mới P1 được update
   expect(/\bdrop\s+(table|column)\b/i.test(code)).toBe(false);
   // Không chạm bảng kế toán / sổ quỹ.
   expect(/\bpublic\.(thanh_toan|phieu_chi|so_quy|cong_no)\b/i.test(code)).toBe(false);
@@ -147,5 +147,53 @@ describe("kho tài nguyên (đặc tả 11)", () => {
     expect(code).toMatch(/values \('mkt-tai-nguyen', 'mkt-tai-nguyen', false,/);
     expect(code).toMatch(/on conflict \(id\) do nothing/);
     expect(code).toMatch(/mkt_tai_nguyen_tai_chi_them before update or delete/);
+  });
+});
+
+describe("quy trình & SOP (đặc tả 11)", () => {
+  const MAU = "Viết bài | content | 8 | Đúng brief; Có CTA\nThiết kế ảnh | Designer | 12 | Đúng key visual\nDuyệt cuối | quan_ly |  | ";
+  it("đọc bước: vai trò theo mã hoặc tên, SLA giờ, checklist; đọc ngược lại được", () => {
+    const r = docBuocSop(MAU);
+    expect("buoc" in r && r.buoc).toEqual([
+      { ten: "Viết bài", vai_tro: "content", sla_gio: 8, checklist: ["Đúng brief", "Có CTA"] },
+      { ten: "Thiết kế ảnh", vai_tro: "design", sla_gio: 12, checklist: ["Đúng key visual"] },
+      { ten: "Duyệt cuối", vai_tro: "quan_ly", sla_gio: null, checklist: [] },
+    ]);
+    if ("buoc" in r) expect(docBuocSop(chuBuocSop(r.buoc))).toEqual(r);
+    expect("loi" in docBuocSop("")).toBe(true);
+    expect(docBuocSop("A | thu_ky | 1")).toMatchObject({ loi: expect.stringMatching(/vai trò/) });
+    expect(docBuocSop("A | content | -2")).toMatchObject({ loi: expect.stringMatching(/SLA/) });
+  });
+  it("hạn từng bước = bắt đầu + SLA cộng dồn (8 giờ = 1 ngày, làm tròn lên)", () => {
+    expect(hanCacBuoc("2027-01-04", [{ sla_gio: 8 }, { sla_gio: 12 }, { sla_gio: null }, { sla_gio: 5 }])).toEqual(["2027-01-05", "2027-01-07", "2027-01-07", "2027-01-08"]);
+  });
+  it("duyệt: quản trị, không tự duyệt bản mình soạn; trả về cần lý do", () => {
+    expect(kiemChuyenSop("nhap", "cho_duyet", { ng: NV, laNguoiSoan: true, lyDo: "" })).toEqual({ ok: true });
+    expect("loi" in kiemChuyenSop("nhap", "cho_duyet", { ng: NV, laNguoiSoan: false, lyDo: "" })).toBe(true);
+    expect(kiemChuyenSop("cho_duyet", "hieu_luc", { ng: QT, laNguoiSoan: false, lyDo: "" })).toEqual({ ok: true });
+    expect(kiemChuyenSop("cho_duyet", "hieu_luc", { ng: QT, laNguoiSoan: true, lyDo: "" })).toEqual({ loi: "Không tự duyệt phiên bản SOP mình soạn." });
+    expect("loi" in kiemChuyenSop("cho_duyet", "hieu_luc", { ng: NV, laNguoiSoan: false, lyDo: "" })).toBe(true);
+    expect("loi" in kiemChuyenSop("cho_duyet", "nhap", { ng: QT, laNguoiSoan: false, lyDo: "" })).toBe(true);
+    expect("loi" in kiemChuyenSop("hieu_luc", "nhap", { ng: QT, laNguoiSoan: false, lyDo: "x" })).toBe(true);
+  });
+  it("tạo việc từ SOP: việc gốc + từng bước, người theo vai trò, ghi phiên bản áp dụng trong brief", () => {
+    const r = docBuocSop(MAU);
+    if (!("buoc" in r)) throw new Error("mẫu sai");
+    const ds = dungViecTuSop({ sop: { ma: "SOP001", ten: "Bài đăng", loai_viec: "content", nguoi_duyet_id: "ql" }, phienBan: 2, buoc: r.buoc, tieuDe: "Bài tháng 1", batDau: "2027-01-04", brief: null, chienDichId: "c1", nguoiTheoVai: { content: "nv", design: "ds" } });
+    expect(ds).toHaveLength(4);
+    expect(ds[0]).toMatchObject({ tieu_de: "Bài tháng 1", loai: "content", bat_buoc: false, nguoi_lam_id: null, han: "2027-01-07", chien_dich_id: "c1" });
+    expect(ds[0].brief).toContain("SOP SOP001 · Bài đăng · phiên bản V2");
+    expect(ds.slice(1).map((d) => [d.loai, d.nguoi_lam_id, d.bat_dau, d.han, d.nguoi_duyet_id])).toEqual([
+      ["content", "nv", "2027-01-04", "2027-01-05", "ql"], ["design", "ds", "2027-01-05", "2027-01-07", "ql"], ["khac", null, "2027-01-07", "2027-01-07", "ql"],
+    ]);
+    expect(ds[1].brief).toContain("- [ ] Có CTA");
+    expect(ds.every((d) => d.han >= d.bat_dau)).toBe(true);
+  });
+  it("migration 0489: khoá nội dung phiên bản, một bản hiệu lực, tạo việc không trùng, không thêm cột mkt_viec", () => {
+    const code = kiemMigration("0489_mkt_sop.sql");
+    expect(code).toMatch(/create unique index if not exists mkt_sop_phien_ban_hieu_luc_mot on public\.mkt_sop_phien_ban \(sop_id\) where trang_thai = 'hieu_luc'/);
+    expect(code).toMatch(/select viec_goc_id into v_goc from public\.mkt_sop_ap_dung where id = p_khoa;\s+if found then return v_goc; end if;/);
+    expect(code).toMatch(/Không tự duyệt phiên bản SOP mình soạn/);
+    expect(code).toMatch(/revoke all on function public\.mkt_tao_viec_tu_sop\(uuid, uuid, jsonb, uuid\) from public, anon, authenticated/);
   });
 });
